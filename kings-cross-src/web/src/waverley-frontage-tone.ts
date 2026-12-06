@@ -645,3 +645,93 @@ ${facade?'':'#ifdef USE_COLOR\n'} {
 ${facade?'':'#endif\n'}#endif
 // balmoral-stone-29-end`;
 }
+/** Wave 30 (F1, F6; both frontage baselines 4a847bfc; R-wv2-a2, R-wv2-b). Day-only, like BALMORAL_W22: compiled into the day programs
+ *  alone (waverley-frontage.ts), after balmoralStone29, so the night programs keep their bytes. ASSUMED values, tuned from captures.
+ *  - `bands` (F1, both s1/s2 gap 1: the east end's cornices and balcony course cast 1-2 px shadows, x 300-940 y 380-620; R-wv2-a2: heavy
+ *    cornices casting clear shadow bands): on the street fronts a hard-topped shadow `px` pixels deep within `m` metres, darkened to
+ *    `tone`, under the frieze's foot (`frieze`: wave 29's band sat at the facade's top, 25.5 m, behind the frieze and cornice boxes, so it
+ *    never showed; from `top`, the bows' head shade, down, so the bows take it too), the balcony slab and each sill course. Where wave 29's
+ *    own band already darkens, only the difference is taken, so no pixel goes darker than `tone`.
+ *  - `cornice` (F1, as `bands`: the cornice body in the frieze's shade read as one dark mass with the frieze, so its shadow read as none):
+ *    in the paint, on the street fronts, the main cornice's upright face (the frieze-coloured box from `face[0]` to `face[1]` m over P)
+ *    taken `lift` (linear) toward a lit stone lip, and the frieze under it (`frieze` m) darkened to `shade`, so a lit cornice stands over its
+ *    shadow. The soffits keep wave 24's tone.
+ *  - `streak` (F6, s1 gap 1/2, s2 gap 1/2: the east end's shade one uniform tone, x 300-940 y 400-600, and the Mound's face too clean,
+ *    x 20-530 y 200-420; R-wv2-a2 and R-wv2-b: soot streaks run down the bays from the cornice): long streaks hanging from the cornice's
+ *    foot (`from` m over P), world-space columns `cell` m apart (as wave 28's), `on` of them drawn, each its own width (`width` of the cell),
+ *    length (`len` m) and darkness (to `dark`), fading out where a column falls under `fade` px.
+ *  - `bays` (F6, s1/s2: no variation between bays on the street fronts): a smooth noise along the wall, `wave` m a cycle, takes the street
+ *    fronts' tone +/- `k`, so whole bays part in value.
+ *  - `upper` (F6, s1 gap 2: the Mound's upper storeys darker in R-wv2-b): on the Mound's faces the storeys from `from[0]` to `from[1]` m
+ *    over P down to `dark`, under the cornice.
+ *  - `lift`: the facade's street fronts and Mound faces lifted (linear) so their means hold under the new soot and bands.
+ *  - `splay` (F1, s2 gap 3, w29 p2: the Mound's bays read as flat horizontal bands at native size, x 20-530 y 230-420; MEASURED on
+ *    4a847bfc at y 230-340: the sunward splays (normal (-0.49,0,0.87)) 135-145 luma-ish against their fronts' 155-166, so the bays
+ *    read inverted, and the far splays no darker than the fronts): on the Mound's canted bays the splay facing the sun (`lit` normals,
+ *    plan [x, z]) `gain` (linear) and the one turned away (`dark` normals) `shade`, matched within `match` (cosine). */
+export const BALMORAL_W30={bands:{top:24.5,frieze:23.9,balcony:8.2,sills:[12.78,16.48,20.08] as const,px:[5,5,4] as const,m:[[.3,.7],[.3,.7],[.25,.5]] as const,tone:.45},
+ cornice:{face:[25.0,26.5] as const,lift:2.6,frieze:[23.3,25.0] as const,shade:.6},
+ streak:{from:25.0,cell:2.1,on:.5,width:[.35,.7] as const,len:[5,14] as const,dark:.62,fade:[6,10] as const},
+ bays:{wave:7.3,k:.12},upper:{from:[13,24] as const,dark:.84},lift:{street:1.08,mound:1.05},
+ splay:{gain:1.32,shade:.5,match:.97}} as const;
+/** BALMORAL_W30 as GLSL for a Lambert fragment program after balmoralStone29: `gate` (a GLSL float) limits it to the hotel's stone; `P`
+ *  the hotel's street level; `facade` set in the facade's program; otherwise the paint's, `frieze` the frieze's vertex colour (linear);
+ *  `splays` the Mound's canted bays' splay normals, plan [x, z]. Needs vNormal, vViewPosition and the hemisphere light. */
+export function balmoralStone30(gate:string,P:number,facade:boolean,frieze:readonly number[],splays:{lit:readonly (readonly [number,number])[];dark:readonly (readonly [number,number])[];box:readonly number[]}):string{
+ const W=BALMORAL_W30,B=W.bands,S=W.streak,W29=BALMORAL_W29,f=(v:number)=>v.toFixed(4);
+ const h=(x:string,k:number)=>`fract(sin((${x})*${f(k)})*43758.55)`;
+ const band=(top:string,at:number,px:number,m:readonly number[],tone:number)=>`${f(1-tone)}*step(0.0,${top}-yH)*(1.0-step(clamp(${f(px)}*yFw,${f(m[0]!)},${f(m[1]!)}),${f(at)}-yH))`;
+ const uniq=(l:readonly (readonly [number,number])[])=>[...new Map(l.map(v=>[v.map(x=>x.toFixed(4)).join(),v] as const)).values()];
+ const [bx0,bz0,bx1,bz1]=splays.box,inBox=`step(${f(bx0!)},yW.x)*step(yW.x,${f(bx1!)})*step(${f(bz0!)},yW.z)*step(yW.z,${f(bz1!)})`;
+ const match=(list:readonly (readonly [number,number])[])=>list.length?`${list.map(([x,z])=>`smoothstep(${f(W.splay.match)},${f((1+W.splay.match)/2)},dot(normalize(yN.xz+vec2(0.00001,0.0)),vec2(${f(x)},${f(z)})))`).reduce((a,b)=>`max(${a},${b})`)}*${inBox}*yUp`:'0.0';
+ return `
+// balmoral-stone-30-begin
+#if NUM_HEMI_LIGHTS > 0
+${facade?'':'#ifdef USE_COLOR\n'} {
+  float yFull = smoothstep(0.3,0.45,dot(hemisphereLights[0].skyColor,vec3(0.2126,0.7152,0.0722)))*(${gate});
+  vec3 yN = normalize((vec4(vNormal,0.0)*viewMatrix).xyz);
+  vec3 yW = cameraPosition - vViewPosition*mat3(viewMatrix);
+  float yH = yW.y-${f(P)};
+  float yUp = 1.0-smoothstep(0.3,0.5,abs(yN.y));
+  float yMound = max(smoothstep(0.45,0.8,-yN.x),smoothstep(0.45,0.8,yN.z))*step(0.0,yH)*yUp;
+  float yStreet = max(smoothstep(0.45,0.8,-yN.z),smoothstep(0.45,0.8,yN.x))*step(0.0,yH)*yUp;
+  float yK = 1.0;
+  // wave 30 (BALMORAL_W30.streak): long soot streaks hanging from the cornice's foot down the bays, street fronts and Mound faces
+  float yA = (yW.x+yW.z)/${f(S.cell)};
+  float yCol = floor(yA);
+  float yWid = 0.5*mix(${f(S.width[0])},${f(S.width[1])},${h('yCol+3.1',5.17)});
+  float yX = fract(yA)-0.5-(0.5-yWid)*(2.0*${h('yCol+3.1',7.77)}-1.0);
+  float yIn = (1.0-smoothstep(0.0,yWid,abs(yX)))*step(1.0-${f(S.on)},${h('yCol+3.1',9.31)});
+  float yLen = mix(${f(S.len[0])},${f(S.len[1])},${h('yCol+3.1',2.71)});
+  float yDrop = ${f(S.from)}-yH;
+  float ySt = yIn*step(0.0,yDrop)*clamp(1.0-yDrop/yLen,0.0,1.0)*(1.0-smoothstep(${f(1/S.fade[1])},${f(1/S.fade[0])},fwidth(yA)));
+  yK *= 1.0-(1.0-${f(S.dark)})*(0.55+0.45*${h('yCol+3.1',4.41)})*ySt*max(yStreet,yMound);
+  // wave 30 (BALMORAL_W30.upper): the Mound faces' upper storeys darker
+  yK *= mix(1.0,${f(W.upper.dark)},smoothstep(${f(W.upper.from[0])},${f(W.upper.from[1])},yH)*step(yH,${f(BALMORAL_W29.gable.below)})*yMound);${facade?`
+  // wave 30 (BALMORAL_W30.bays): the street fronts' bays part in value along the wall
+  float yB = yA*${f(S.cell/W.bays.wave)};
+  float yBf = fract(yB);
+  float yBn = mix(${h('floor(yB)+0.7',3.97)},${h('floor(yB)+1.7',3.97)},yBf*yBf*(3.0-2.0*yBf));
+  yK *= 1.0+${f(W.bays.k)}*(2.0*yBn-1.0)*yStreet;
+  // wave 30 (BALMORAL_W30.bands): hard shadows under the frieze's foot, the balcony and the sills on the street fronts, beyond wave 29's
+  float yFw = fwidth(yH);
+  float yB30 = ${band(f(B.top),B.frieze,B.px[0],B.m[0],B.tone)};
+  yB30 = max(yB30,${band(f(B.balcony),B.balcony,B.px[1],B.m[1],B.tone)});${B.sills.map(y=>`
+  yB30 = max(yB30,${band(f(y),y,B.px[2],B.m[2],B.tone)});`).join('')}
+  float yB29 = ${band(f(W29.balcony.at),W29.balcony.at,W29.balcony.px,W29.balcony.m,W29.balcony.tone)};${W29.sills.map(y=>`
+  yB29 = max(yB29,${band(f(y),y,W29.sill.px,W29.sill.m,W29.sill.tone)});`).join('')}
+  float yD = min(1.0,(1.0-yB30)/(1.0-yB29));
+  yK *= mix(1.0,${f(W.lift.street)},yStreet)*mix(1.0,${f(W.lift.mound)},yMound);
+  // wave 30 (BALMORAL_W30.splay): the Mound's canted bays, the sunward splay lit and the far one in shade
+  yK *= mix(1.0,${f(W.splay.gain)},${match(uniq(splays.lit))});
+  yK *= mix(1.0,${f(W.splay.shade)},${match(uniq(splays.dark))});
+  diffuseColor.rgb *= mix(vec3(1.0),pow(vec3(mix(1.0,yD,yStreet)),vec3(${W29.warm.map(f).join(',')})),yFull);`:`
+  // wave 30 (BALMORAL_W30.cornice): the main cornice's upright face a lit lip, the frieze under it in its shadow, on the street fronts
+  float yFr = (1.0-step(0.002,length(vColor.rgb-vec3(${frieze.map(v=>v.toFixed(5)).join(',')}))))*yStreet;
+  yK *= mix(1.0,${f(W.cornice.lift)},yFr*step(${f(W.cornice.face[0])},yH)*step(yH,${f(W.cornice.face[1])}));
+  yK *= mix(1.0,${f(W.cornice.shade)},yFr*step(${f(W.cornice.frieze[0])},yH)*step(yH,${f(W.cornice.frieze[1])}));`}
+  diffuseColor.rgb *= mix(1.0,yK,yFull);
+ }
+${facade?'':'#endif\n'}#endif
+// balmoral-stone-30-end`;
+}

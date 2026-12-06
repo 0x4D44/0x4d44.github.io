@@ -1008,6 +1008,10 @@ export const DORMER_PEDIMENT_W27={head:[1.6,1.2] as const,finial:[.2,.8] as cons
 // so the day paint program (balmoralStone28) can take them, on the Mound's faces, to the gables' tone: in the dressing's own colour they
 // stood pale on the darkened gables, as white flecks from the Mound.
 export const GABLE_SCROLL_W27={proud:.16,share:.8,r:[.34,.5] as const,seat:.03,curl:{edges:[165,75,-15,-105] as const,band:[.45,.55,.62,.7] as const,eye:.3},lit:{tip:.8},colour:0xc0ad8c} as const;
+/** Wave 30 (F1, both frontage baselines 4a847bfc: the volutes read as blocks or knots, east end x 470-525 y 285-330, Mound x 60-520
+ *  y 130-200): each of the curl's three band quarters split in `split` (its outline round at 6-9 px, not a square), and the sunk eye a
+ *  `eyeSides`-gon `eye` of the radius (was a 0.3 diamond, a 1 px dash), so the curl reads as a lit ring round a dark eye. ASSUMED. */
+export const VOLUTE_W30={split:2,eye:.4,eyeSides:6} as const;
 /** The volutes of a stepped outline (dutchGable's half and ledges, relative heights): [centre across, centre height, radius] each, at
  *  the foot of each scroll, none where a sight-line cap has cut the tier above. */
 function scrollsOf(half:readonly [number,number][],ledges:readonly number[]):[number,number,number][]{
@@ -1029,9 +1033,11 @@ function gableScrolls(b:BalmoralBatches,scrolls:readonly [number,number,number][
  for(const [cx,y,rs] of scrolls){const cy=P+y;
   for(const sd of sides){const at=(a:number,rr:number,o:number)=>face(sd*(cx+rr*Math.cos(a*d)),o,cy+rr*Math.sin(a*d));
    // pass 2: three quads of band, the eye, and the underside of its lowest turn (normal 60 degrees down); open inboard and under
-   const A=G.curl.edges,w=G.curl.band;
-   for(let k=0;k<3;k++){const a0=A[k]!,a1=A[k+1]!;b.paint.poly([at(a0,rs*(1-w[k]!),G.proud),at(a1,rs*(1-w[k+1]!),G.proud),at(a1,rs,G.proud),at(a0,rs,G.proud)],undefined,k===0?{normal:unit([n[0],n[1]+G.lit.tip,n[2]]),color:dress}:{normal:n,color:dress});}
-   const e=rs*G.curl.eye;b.paint.poly([0,90,180,270].map(a=>at(a+45,e,G.proud*.4)),undefined,{normal:n,color:shade});
+   const A=G.curl.edges,w=G.curl.band,V=VOLUTE_W30;
+   // wave 30 (VOLUTE_W30): each quarter of the band split in `split`, so the curl's outline reads round, not square
+   for(let k=0;k<3;k++)for(let j=0;j<V.split;j++){const t0=j/V.split,t1=(j+1)/V.split,a0=A[k]!+(A[k+1]!-A[k]!)*t0,a1=A[k]!+(A[k+1]!-A[k]!)*t1,w0=w[k]!+(w[k+1]!-w[k]!)*t0,w1=w[k]!+(w[k+1]!-w[k]!)*t1;
+    b.paint.poly([at(a0,rs*(1-w0),G.proud),at(a1,rs*(1-w1),G.proud),at(a1,rs,G.proud),at(a0,rs,G.proud)],undefined,k===0?{normal:unit([n[0],n[1]+G.lit.tip,n[2]]),color:dress}:{normal:n,color:dress});}
+   const e=rs*V.eye;b.paint.poly(Array.from({length:V.eyeSides},(_,i)=>at(90+i*360/V.eyeSides,e,G.proud*.4)),undefined,{normal:n,color:shade});
    b.paint.poly([at(A[2]!,rs,0),at(A[3]!,rs,0),at(A[3]!,rs,G.proud),at(A[2]!,rs,G.proud)],undefined,{facing:[0,-1,0],color:shade});}}
 }
 /** Wave 17 (F1, both frontage baselines 1e96ba5b: from wv-balmoral-east-end, x 300-940 y 210-440, the gables read as stepped stone slabs,
@@ -1484,6 +1490,7 @@ export function balmoralBody(b:BalmoralBatches,input:BalmoralInput,tower:{centre
  // the street bays counted in the loop's order
  const W24=BALMORAL_W24_GABLES,cantedZ=bays.filter(([a,c])=>(c[1]-a[1])/Math.hypot(c[0]-a[0],c[1]-a[1])<-.8).map(([a,c,t])=>a[1]+(c[1]-a[1])*t).sort((p,q)=>q-p);
  let streetBay=0;
+ const splays={lit:[] as [number,number][],dark:[] as [number,number][],box:[Infinity,Infinity,-Infinity,-Infinity] as [number,number,number,number]};
  for(const [a,c,t,w,o0] of bays){const len=Math.hypot(c[0]-a[0],c[1]-a[1]);
   const along:V3=[(c[0]-a[0])/len,0,(c[1]-a[1])/len],n:V3=[along[2],0,-along[0]],s=len*t,m:Pt=[a[0]+along[0]*s+along[2]*o0,a[1]+along[2]*s-along[0]*o0];
   if(Math.hypot(m[0]-tower.centre[0],m[1]-tower.centre[1])<12)continue;
@@ -1498,6 +1505,11 @@ export function balmoralBody(b:BalmoralBatches,input:BalmoralInput,tower:{centre
   if(canted){const d=1.4,wf=w-d,y0=P+8.5,y3=top,u0=s/L.bay+shift(m,s/L.bay),uw=wf/L.bay,us0=.5+shift(m,.5),pt=(x:number,o:number,y:number):V3=>[m[0]+along[0]*x+n[0]*o,y,m[1]+along[2]*x+n[2]*o];
    b.facade.poly([pt(-wf,d,y0),pt(wf,d,y0),pt(wf,d,y3),pt(-wf,d,y3)],[[u0-uw,v(y0)],[u0+uw,v(y0)],[u0+uw,v(y3)],[u0-uw,v(y3)]],{normal:n});
    const us=Math.hypot(d,d)/2/L.bay;
+   // wave 30 (waverley-frontage-tone.ts BALMORAL_W30.splay): the splays' normals, the one facing more south (the noon sun's side) lit,
+   // and the bay's plan box with a 3 m margin
+   {const sp=[-1,1].map(sd=>{const u=unit([n[0]+along[0]*sd,0,n[2]+along[2]*sd]);return [u[0],u[2]] as [number,number];}).sort((p,q)=>q[1]-p[1]);
+    splays.lit.push(sp[0]!);splays.dark.push(sp[1]!);
+    for(const sd of [-1,1]){const q=pt(sd*(w+3),d+3,0),r=pt(sd*(w+3),-3,0);for(const z of [q,r]){splays.box[0]=Math.min(splays.box[0],z[0]);splays.box[1]=Math.min(splays.box[1],z[2]);splays.box[2]=Math.max(splays.box[2],z[0]);splays.box[3]=Math.max(splays.box[3],z[2]);}}}
    for(const sd of [-1,1]){const q=sd<0?[pt(-w,0,y0),pt(-wf,d,y0),pt(-wf,d,y3),pt(-w,0,y3)]:[pt(wf,d,y0),pt(w,0,y0),pt(w,0,y3),pt(wf,d,y3)];
     b.facade.poly(q,[[us0-us,v(y0)],[us0+us,v(y0)],[us0+us,v(y3)],[us0-us,v(y3)]],{normal:unit([n[0]+along[0]*sd,0,n[2]+along[2]*sd])});}
    b.paint.poly([pt(-w,0,y0),pt(w,0,y0),pt(wf,d,y0),pt(-wf,d,y0)],undefined,{facing:[0,-1,0],color:cornice});
@@ -1691,5 +1703,5 @@ export function balmoralBody(b:BalmoralBatches,input:BalmoralInput,tower:{centre
  // shaft and its lamps keep their heights)
  neTurretWindows(b,ne,P,ring);
  revolve(b.paint,ne[0],ne[1],NE_TURRET.cap.map(([r,y])=>[r,P+L.cornice+y] as [number,number]),8,lead,Math.PI/8);
- return {features,corners:{west,ne},bayGables,oriels,stacks,towerStacks:[] as {min:[number,number];max:[number,number]}[]};
+ return {features,corners:{west,ne},bayGables,oriels,stacks,splays,towerStacks:[] as {min:[number,number];max:[number,number]}[]};
 }
