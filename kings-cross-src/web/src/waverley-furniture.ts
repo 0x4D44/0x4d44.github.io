@@ -147,8 +147,10 @@ export const WAVERLEY_W12_KIOSK={stall:.45,transom:1.85,head:2.25,pier:.3,bays:3
  *  transom lights, running about 20 px past the kiosk's corner): the awning a sloped canopy the kiosk's length, corner to corner, from
  *  `awning[2]` m over the deck at the fascia (under its sign) down `awning[1]` m over its `awning[0]` m projection, its top the railing
  *  green (lit) and its underside a darker green, with a separate `valance` m strip in the canopies' cream (WAVERLEY_PAINT.valance) at
- *  its edge; all of it over the transom lights' 2.25 m head. The same 12 triangles a kiosk. */
-export const WAVERLEY_W32_KIOSK={doorGlass:[.35,1.85,.6] as const,endSign:1,ledge:[.18,.08] as const,ledgeColor:0xb9bdbf,awning:[.3,.07,2.4] as const,valance:.06,
+ *  its edge; all of it over the transom lights' 2.25 m head. The same 12 triangles a kiosk. Pass 3b (own p3 capture: a hairline, its
+ *  outer corner still a few px past the body's in the oblique view): 0.42 m out, 0.09 m fall, and its outer edge drawn in by the
+ *  projection at each end (a hipped plan), so seen obliquely its corner stays inside the kiosk's. */
+export const WAVERLEY_W32_KIOSK={doorGlass:[.35,1.85,.6] as const,endSign:1,ledge:[.18,.08] as const,ledgeColor:0xb9bdbf,awning:[.42,.09,2.41] as const,valance:.055,
  awningTop:0x2c5a3f,awningUnder:0x15301f,valanceColor:0xe6dcc0} as const;
 // Wave 18, S2 (station baseline 7a84404b s1, defect 4: "salmon-pink blocks on top of vertical hangers" in wv-roof-underside x 275-298,
 // y 205-240; b3 has no such colour): the insulators' brown 0x5b3b2a, lifted by the ironwork's glow, rendered salmon (MEASURED 130,110,100);
@@ -541,10 +543,10 @@ export function waverleyFurnitureBatches(fp:WaverleyFurniturePlan):WaverleyFurni
   fittings.box([k.x,deck+K.stall+Q.ledge[1]/2,k.z],[gw,Q.ledge[1],D+2*Q.ledge[0]],{rotY:along,color:rgb(Q.ledgeColor),skip:['+x','-x']});
   // pass 3: per long side a sloped canopy (lit top, darker underside) from the fascia's face, and a cream valance strip at its edge
   {const P=(u:number,v:number,y:number):V3=>[k.x+ax*u-az*v,deck+y,k.z+az*u+ax*v],v0=D/2+.04,v1=v0+Q.awning[0],y0=Q.awning[2],y1=y0-Q.awning[1],l=Math.hypot(Q.awning[0],Q.awning[1]);
-   for(const sg of [-1,1]){const top:V3=[-az*sg*Q.awning[1]/l,Q.awning[0]/l,ax*sg*Q.awning[1]/l],quad=[P(-L/2,sg*v0,y0),P(L/2,sg*v0,y0),P(L/2,sg*v1,y1),P(-L/2,sg*v1,y1)];
+   for(const sg of [-1,1]){const top:V3=[-az*sg*Q.awning[1]/l,Q.awning[0]/l,ax*sg*Q.awning[1]/l],e=L/2-Q.awning[0],quad=[P(-L/2,sg*v0,y0),P(L/2,sg*v0,y0),P(e,sg*v1,y1),P(-e,sg*v1,y1)];
     fittings.poly(quad,undefined,{facing:top,color:rgb(Q.awningTop)});
     fittings.poly(quad,undefined,{facing:[-top[0],-top[1],-top[2]],color:rgb(Q.awningUnder)});
-    fittings.poly([P(-L/2,sg*v1,y1-Q.valance),P(L/2,sg*v1,y1-Q.valance),P(L/2,sg*v1,y1),P(-L/2,sg*v1,y1)],undefined,{facing:[-az*sg,0,ax*sg],color:rgb(Q.valanceColor)});}}
+    fittings.poly([P(-e,sg*v1,y1-Q.valance),P(e,sg*v1,y1-Q.valance),P(e,sg*v1,y1),P(-e,sg*v1,y1)],undefined,{facing:[-az*sg,0,ax*sg],color:rgb(Q.valanceColor)});}}
  }
  for(const g of fp.gates){
   // A ticket-gate cabinet: grey body along the platform (local z), a dark top.
