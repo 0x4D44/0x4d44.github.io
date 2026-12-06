@@ -973,7 +973,9 @@ function w30GlareChunk():string{
 // 1.4, the core a narrow band of R.L (about 0.05 of R.L is ~100 px here, MEASURED off the plan grid: R.L's contours ring the sun's mirror
 // point, so the band is a bloom round it), gain 5.5 under a cap of 6, and faded out within `gable` m (plan) of the gable wall's line
 // (WAVERLEY_GABLE_WALL.ends), so the panes beside the gables keep the broad lobe only and the gables stand off them.
-export const WAVERLEY_W31_GLARE={lobe:[0,.6] as const,peak:1.4,core:[.37,.45] as const,coreGain:5.5,cap:6,gable:[4,12] as const,far:[150,260] as const} as const;
+// Pass 3b (own r31e capture: the near glass fell to 131, the core gone: the slopes run away from the gable wall along the ridges, so
+// 4-12 m off it is ~80-230 px to the right, past the R.L band): faded within 1-4 m of the wall, the band a step lower.
+export const WAVERLEY_W31_GLARE={lobe:[0,.6] as const,peak:1.4,core:[.33,.42] as const,coreGain:5.5,cap:6,gable:[1,4] as const,far:[150,260] as const} as const;
 function w31GlareChunk():string{
  const G=WAVERLEY_W31_GLARE,S=WAVERLEY_W25_SUN_FACE,GW=WAVERLEY_GABLE_WALL.ends,f=(v:number)=>v.toFixed(4);
  return `// waverley-roof-w31-glare-begin
