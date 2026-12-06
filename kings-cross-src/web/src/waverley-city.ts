@@ -2199,8 +2199,12 @@ export const SCOTT_W31={angle:{tone:[.71,.64,.55] as const,sideAt:[[.15,.28],[.9
   *  shade 2.4 and albedo 1.15 took the base box's median 49 to 63 but its p90 100 to 146, pale sky-lit west faces, while the mid
   *  bands fell to 0.36; the capture's luma runs about linear in the light here): the sky lift on every face, the sun held down, the
   *  middle eased. Pass 1c (the s2 capture: bands 0.38/0.39/0.43/0.34, the base box median 49 to 57, p90 115): `lowSky` 1.5 to 2,
-  *  `lowSun` 0.88 to 0.8. ASSUMED factors, measured against R-wv3-b. */
- grade:{stone:[1.7,1.9],low:[13,19],mid:[17,22,44,48],lowSky:2,lowSun:.8,midBody:.93}} as const;
+  *  `lowSun` 0.88 to 0.8. Pass 2 (the w31 p1 landing scorer: the west pier, x 585-615 y 490-600, bleached cream-white streaks,
+  *  p90 155 and peaks 213; the central pier's soot, x 640-665 y 480-597, harsh pale and dark stripes; the midtones still dark): the
+  *  sky lift off faces turned west (their outward normal's -x past `west`, the sky-lit faces the view sees), the base stage's soot
+  *  streaks drawn `calm` of the way to their even tone `even` (SCOTT_SOOT's own 0.9 times its dark-warm middle), and the middle
+  *  stages' albedo `midBody` 0.93 to 0.97. ASSUMED factors, measured against R-wv3-b. */
+ grade:{stone:[1.7,1.9],low:[13,19],mid:[17,22,44,48],lowSky:2,lowSun:.8,midBody:.97,west:[.2,.6],calm:.6,even:[.869,.799,.693]}} as const;
 /** W20 C2 (318381d5 baselines, both city scorers: from wv-scott-monument the buttresses end in plain prisms and thin spikes, the plinth,
  *  x 635-690 y 595-625, a plain dark box; R-wv3-b's buttresses rise off a stepped platform, every pinnacle crocketed and finialled):
  *  (pass 2: the slim shafts' and lesser pinnacles' crockets withdrawn, invisible from the frozen view, the w20 p1 landing scorer) each buttress base (the `baseHeight` m OSM blocks under `baseMax` m2) stands in `steps`, each
@@ -2403,7 +2407,7 @@ function scottW30Light(axis:readonly [number,number],base:number):string{const W
  reflectedLight.indirectDiffuse *= mix( 1.0, ${f(W.shadow)}, ss * sp );
  reflectedLight.indirectDiffuse += ${f(W.fill)} * vec3( ${SCOTT_FACING.bounce.map(f).join(', ')} ) * diffuseColor.rgb * ss * ( 1.0 - sc ) * sday; }
 #endif`;}
-/** W31 C2: by day the stone graded by height (SCOTT_W31.grade), outside the crossing's core and off the marble and lit steps. Needs vScottW. */
+/** W31 C2: by day the stone graded by height (SCOTT_W31.grade), outside the crossing's core and off the marble and lit steps. Needs vScottW, vScottN. */
 function scottW31Light(axis:readonly [number,number],base:number):string{const G=SCOTT_W31.grade,C=SCOTT_W29,f=(v:number)=>v.toFixed(3);
  return `
 #ifdef USE_COLOR
@@ -2413,8 +2417,10 @@ function scottW31Light(axis:readonly [number,number],base:number):string{const G
  float vlo = 1.0 - smoothstep( ${f(base+G.low[0])}, ${f(base+G.low[1])}, vScottW.y );
  float vmid = smoothstep( ${f(base+G.mid[0])}, ${f(base+G.mid[1])}, vScottW.y ) * ( 1.0 - smoothstep( ${f(base+G.mid[2])}, ${f(base+G.mid[3])}, vScottW.y ) );
  float va = mix( 1.0, ${f(G.midBody)}, vmid * vk );
- reflectedLight.directDiffuse *= va * mix( 1.0, ${f(G.lowSun)}, vlo * vk );
- reflectedLight.indirectDiffuse *= va * mix( 1.0, ${f(G.lowSky)}, vlo * vk ); }
+ float vw = 1.0 - smoothstep( ${f(G.west[0])}, ${f(G.west[1])}, - normalize( vScottN ).x );
+ vec3 ve = mix( vec3( 1.0 ), vec3( ${G.even.map(f).join(', ')} ) / max( scottSoot( vScottW ), vec3( 0.01 ) ), ${f(G.calm)} * vlo * vk );
+ reflectedLight.directDiffuse *= va * ve * mix( 1.0, ${f(G.lowSun)}, vlo * vk );
+ reflectedLight.indirectDiffuse *= va * ve * mix( 1.0, ${f(G.lowSky)}, vlo * vk * vw ); }
 #endif`;}
 /** W29 C2: by day the sun up, the sky down on the body, and up in the crossing under the canopy (SCOTT_W29). Needs vScottW, vScottN. */
 function scottW29Light(axis:readonly [number,number],base:number):string{const W=SCOTT_W29,f=(v:number)=>v.toFixed(3);
