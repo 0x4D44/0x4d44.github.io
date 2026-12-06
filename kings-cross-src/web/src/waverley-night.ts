@@ -762,7 +762,9 @@ export const WAVERLEY_W29_NIGHT={strip:.9,fill:[1.05,.87,.59] as const,moon:WAVE
 // pass 2e own capture br30f: the panels right (55 roof, 71 Calton) but the frame dark (11,27,48 roof, 23,34,64 Calton) and the copings
 // not warm (Calton 90,86,95, roof by a lamp 68,65,56): the floor back to 0.07 on dark paint, falling to half on the pale (the paint's
 // luma, `floor` times 1.5-1.5 luma, clamped), and the lamp on tops 0.12 with the uprights 0.22 of that
-export const NB_PARAPET_NIGHT = { gain: 0.12, upright: 0.22, floor: 0.07, pool: [6, 16] as readonly number[], moon: 0.5, colour: [1.0, 0.69, 0.38] } as const;
+// pass 2f own capture br30g: frame and panels right, but the copings' fronts unchanged (Calton 90,86,95, roof 68,65,56): they are
+// uprights, held to the panels' share. The coping's band (`coping` m over the deck to the top) takes the tops' full lamp
+export const NB_PARAPET_NIGHT = { gain: 0.12, upright: 0.22, coping: [0.85, 1.0] as readonly number[], floor: 0.07, pool: [6, 16] as readonly number[], moon: 0.5, colour: [1.0, 0.69, 0.38] } as const;
 const NB_PARAPET_NIGHT_GLSL = `
 // north-bridge-parapet-night-begin
 {
@@ -774,7 +776,7 @@ const NB_PARAPET_NIGHT_GLSL = `
   float nbPool = 0.0;${NB_LAMP_HEADS.map(([x,,z],i)=>`
   vec2 nbL${i} = vStationLampWorld.xz-vec2(${x.toFixed(2)},${z.toFixed(2)}); nbPool += 1.0-smoothstep(${NB_PARAPET_NIGHT.pool.map(v=>v.toFixed(1)).join(',')},length(nbL${i}));`).join('')}
   vec3 nbAlbedo = diffuseColor.rgb*dot(diffuseColor.rgb,vec3(0.2126,0.7152,0.0722));
-  totalEmissiveRadiance += nbPar*min(nbPool,1.0)*mix(${NB_PARAPET_NIGHT.upright.toFixed(2)},1.0,max(normalize(vStationLampNormal).y,0.0))*${NB_PARAPET_NIGHT.gain.toFixed(3)}*vec3(${NB_PARAPET_NIGHT.colour.map(v=>v.toFixed(2)).join(',')})*nbAlbedo;
+  totalEmissiveRadiance += nbPar*min(nbPool,1.0)*mix(${NB_PARAPET_NIGHT.upright.toFixed(2)},1.0,max(max(normalize(vStationLampNormal).y,0.0),smoothstep(${NB_PARAPET_NIGHT.coping.map(v=>v.toFixed(2)).join(',')},vStationLampWorld.y+vNorthBridgeDeck)))*${NB_PARAPET_NIGHT.gain.toFixed(3)}*vec3(${NB_PARAPET_NIGHT.colour.map(v=>v.toFixed(2)).join(',')})*nbAlbedo;
 }
 // north-bridge-parapet-night-end`;
 export function createWaverleyGlow(scene: THREE.Object3D, sky?: THREE.Mesh): NightLayer & {dispose():void} {
