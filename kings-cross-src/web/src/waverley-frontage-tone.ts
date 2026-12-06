@@ -764,15 +764,20 @@ ${facade?'':'#endif\n'}#endif
  *    196,179,167 (MEASURED here)): on the Mound faces under `below` m, albedo luma over `at` (linear) compressed to `slope` of its excess.
  *  - `teeth` (F1 gap 1, both: the cornices thin, R-wv2-a2 a heavy modillion cornice): in the paint's program, on the street fronts, the
  *    dressings (frieze, cornice and head-shade colours) between `band[0]` and `band[1]` m over P carry a modillion row: a block `width` of
- *    each `pitch` m drawn in the cornice stone at `lit` of its colour, over the frieze's shadow; gone where a pitch falls under `fade` px,
- *    so it never beads at distance. */
-export const BALMORAL_W31={warm:{tint:[1.23,.97,.74] as const,top:26.6,from:[.04,.12] as const},bays:{k:.42},soot:{from:[20.5,24.2] as const,dark:.72},
- grey:{from:[12,16] as const,tint:[.97,1.12,1.36] as const},knee:{below:13.5,at:.34,slope:.35},
- teeth:{band:[24.6,25.0] as const,pitch:.75,width:.44,lit:.8,fade:[5,8] as const}} as const;
+ *    each `pitch` m drawn in the cornice stone at `lit` of its colour, over the frieze's shadow, and the same blocks on the main cornice's
+ *    soffit (`soffit` m, the frieze-coloured underside the street sees from below); gone where a pitch falls under `fade` px, so it never
+ *    beads at distance. Pass 2 (the p1a capture: at 0.75 m the bows' blocks read as 2-4 px dots): the pitch 1.05 m, the consoles' quarter bay.
+ *  Pass 2 (the p1a capture, MEASURED: east end x 320-920 y 400-680 43,32,24 (R-B 17) but luma 34 against BASE 36; the Mound's lower band
+ *  x 50-500 y 300-420 p50 fell 127 to 104 luma, as the knee caught the plain lifted stone; its upper band R-B 18 against R-wv2-b's 27):
+ *  `warm` 1.06 lighter, `knee` at 1.3 (the lit splays only) and half the excess, `grey` less blue. */
+export const BALMORAL_W31={warm:{tint:[1.3,1.03,.78] as const,top:26.6,from:[.04,.12] as const},bays:{k:.42},soot:{from:[20.5,24.2] as const,dark:.72},
+ grey:{from:[12,16] as const,tint:[1.02,1.13,1.27] as const},knee:{below:13.5,at:1.3,slope:.5},
+ teeth:{band:[24.6,25.0] as const,soffit:[24.9,25.05] as const,pitch:1.05,width:.42,lit:.8,fade:[7,11] as const}} as const;
 /** BALMORAL_W31 as GLSL for a Lambert fragment program after balmoralStone30: `gate` (a GLSL float) limits it to the hotel's stone; `P`
  *  the hotel's street level; `facade` set in the facade's program; otherwise the paint's, `dress` its dressing vertex colours (linear).
  *  Needs vNormal, vViewPosition and the hemisphere light. */
-export function balmoralStone31(gate:string,P:number,facade:boolean,dress:{frieze:readonly number[];cornice:readonly number[];headShade:readonly number[]}):string{
+export function balmoralStone31(gate:string,P:number,facade:boolean|'tower',dress:{frieze:readonly number[];cornice:readonly number[];headShade:readonly number[]}):string{
+ if(facade==='tower')return balmoralTower31(P);
  const W=BALMORAL_W31,T=W.teeth,f=(v:number)=>v.toFixed(4),v3=(c:readonly number[])=>`vec3(${c.map(v=>v.toFixed(5)).join(',')})`;
  const is=(c:readonly number[])=>`(1.0-step(0.002,length(vColor.rgb-${v3(c)})))`;
  return `
@@ -804,10 +809,29 @@ ${facade?'':'#ifdef USE_COLOR\n'} {
   float qA = (qW.x+qW.z)/${f(T.pitch)};
   float qFa = fwidth(qA);
   float qT = (1.0-smoothstep(${f(T.width)}-qFa,${f(T.width)}+qFa,fract(qA)))*(1.0-smoothstep(${f(1/T.fade[1])},${f(1/T.fade[0])},qFa));
-  qT *= qStreet*step(${f(T.band[0])},qH)*step(qH,${f(T.band[1])})*max(max(${is(dress.frieze)},${is(dress.cornice)}),${is(dress.headShade)});
+  float qSoffit = smoothstep(0.8,0.9,-qN.y)*step(${f(T.soffit[0])},qH)*step(qH,${f(T.soffit[1])})*${is(dress.frieze)};
+  qT *= max(qStreet*step(${f(T.band[0])},qH)*step(qH,${f(T.band[1])})*max(max(${is(dress.frieze)},${is(dress.cornice)}),${is(dress.headShade)}),qSoffit);
   qC = mix(qC,${v3(dress.cornice)}*${f(T.lit)},qT);`}
   diffuseColor.rgb = mix(diffuseColor.rgb,qC,qFull);
  }
 ${facade?'':'#endif\n'}#endif
 // balmoral-stone-31-end`;
+}
+/** BALMORAL_W31.warm on the tower's street faces at every height (the tower's own stone, its texture's program), so the shaft keeps the
+ *  body's red-brown (the p1a capture: the body warmed, the shaft left a grey taupe beside it). */
+function balmoralTower31(P:number):string{
+ const f=(v:number)=>v.toFixed(4),W=BALMORAL_W31.warm;
+ return `
+// balmoral-tower-31-begin
+#if NUM_HEMI_LIGHTS > 0
+ {
+  float qFull = smoothstep(0.3,0.45,dot(hemisphereLights[0].skyColor,vec3(0.2126,0.7152,0.0722)));
+  vec3 qN = normalize((vec4(vNormal,0.0)*viewMatrix).xyz);
+  vec3 qW = cameraPosition - vViewPosition*mat3(viewMatrix);
+  float qStreet = max(smoothstep(0.45,0.8,-qN.z),smoothstep(0.45,0.8,qN.x))*step(0.0,qW.y-${f(P)})*(1.0-smoothstep(0.3,0.5,abs(qN.y)));
+  float qL = dot(diffuseColor.rgb,vec3(0.2126,0.7152,0.0722));
+  diffuseColor.rgb *= mix(vec3(1.0),vec3(${W.tint.map(f).join(',')}),qFull*qStreet*smoothstep(${f(W.from[0])},${f(W.from[1])},qL));
+ }
+#endif
+// balmoral-tower-31-end`;
 }
