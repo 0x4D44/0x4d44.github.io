@@ -41,7 +41,7 @@ import { LAWN_NIGHT } from './waverley-city-ground.ts';
 import { concourseCarvingNight } from './waverley-station-block.ts';
 import { bookingHallFrame, bookingHallLamps, bookingHallNightDomeTexture, bookingHallPendants, WAVERLEY_HALL, WAVERLEY_HALL_PAINT, WAVERLEY_W27_WALLS } from './waverley-booking-hall.ts';
 import { WAVERLEY_ROOF_PROFILE, WAVERLEY_STATION_SOLID, WAVERLEY_W29_UNDERSIDE_SKY } from './waverley-roof.ts';
-import { waverleyW30CutDay } from './waverley-w30-sun.ts';
+import { waverleyW30CutDay, waverleyW35NightDeck } from './waverley-w30-sun.ts';
 
 /** The share of the roof underside's daylight glow left at full night (waverley-underside-night). ASSUMED: dark glass, a trace of sky. */
 export const WAVERLEY_UNDERSIDE_NIGHT_GLOW = .1;
@@ -1859,7 +1859,7 @@ vWaverleyRoofAirWorld = (modelMatrix*roofAirPosition).xyz;`);
     if (!m || Array.isArray(m) || !m.userData?.w30RoofSun || w30Seen.has(m)) return;
     w30Seen.add(m);
     const before = m.onBeforeCompile, key = m.customProgramCacheKey;
-    m.onBeforeCompile = (shader, renderer) => { before.call(m, shader, renderer); if (hasNight()) shader.fragmentShader = waverleyW30CutDay(shader.fragmentShader); };
+    m.onBeforeCompile = (shader, renderer) => { before.call(m, shader, renderer); if (hasNight()) shader.fragmentShader = waverleyW35NightDeck(waverleyW30CutDay(shader.fragmentShader)); }; // wave 35: the deck asphalt after dark too
     m.customProgramCacheKey = () => key.call(m) + (hasNight() ? '-w30-night' : '');
     nightPrograms.push(m); m.needsUpdate = true;
     undo.push(() => { m.onBeforeCompile = before; m.customProgramCacheKey = key; m.needsUpdate = true; });

@@ -98,7 +98,7 @@ export const WAVERLEY_W34_SUN={transom:.72,mullion:.15,width:[.3,2.6] as const,s
  *  tone (waverleyW29Tone); `guide` the guidance strip's factor with it, under the roof
  *  and in the open. `open`: the tone's gain where the sun does not come through the roof, whose light is taken WAVERLEY_W30_SUN.lit times under
  *  it and not there (capture d1, one tone: the open deck 0.62 of the coper, the roofed 0.82, MEASURED). Day only (the marked blocks). */
-export const WAVERLEY_W34_DECK={from:.95,tone:[.14,.152,.182] as const,open:1.5,wear:.1,size:2.4,grain:.06,grainSize:.05,guide:[.54,.8] as const} as const;
+export const WAVERLEY_W34_DECK={from:.95,tone:[.14,.152,.182] as const,open:1.5,wear:.1,size:2.4,grain:.1,grainSize:.05,guide:[.54,.8] as const} as const;
 /** Wave 34 (both: "the coper is a seamless band", wv-platform-signal x 170-380, y 450-800; b and b2 show jointed slabs): the coper in slabs
  *  about `slab` m long (the edge's length in a whole number of them: the geometry's u, waverley-station-structure.ts waverleyCoperSlabs),
  *  each `spread` up or down in tone, with a dark joint `joint` m wide keeping `keep` of the tone. ASSUMED sizes, off R-wv1-b. */
@@ -362,9 +362,75 @@ export const WAVERLEY_W30_DAY_BLOCK=/\/\/ waverley-w30-([a-z-]+)-begin[\s\S]*?\/
 export function waverleyW30CutDay(text:string):string{ return text.replace(WAVERLEY_W30_DAY_BLOCK,''); }
 /** `text` with the paving's day tone after wave 29's flag wear block (its end mark is this page's own text, so, as above, the match sits outside the hook). */
 function waverleyW30AddPaving(text:string):string{
- return text.replace('// waverley-flag-wear-begin\n','// waverley-w30-coper-distance-begin\nfloat w34Inboard = 1e9; // wave 34: metres in from the nearest track edge\n// waverley-w30-coper-distance-end\n// waverley-flag-wear-begin\n')
+ return text.replace('// waverley-flag-wear-functions-end',()=>`// waverley-flag-wear-functions-end\n${WAVERLEY_W35_DECK_GLSL}`).replace('// waverley-flag-wear-begin\n','// waverley-w30-coper-distance-begin\nfloat w34Inboard = 1e9; // wave 34: metres in from the nearest track edge\n// waverley-w30-coper-distance-end\n// waverley-flag-wear-begin\n')
   .replace('  float grime = ','// waverley-w30-coper-read-begin\n  w34Inboard = coperD;\n// waverley-w30-coper-read-end\n  float grime = ')
   .replace('// waverley-flag-wear-end',`${WAVERLEY_W34_DECK_GLSL}${WAVERLEY_W30_PAVING_GLSL}// waverley-flag-wear-end`);
+}
+/** Wave 35 (station baselines 27fa62cf, S3, both scorers: "the deck is smooth and uniform, no wear, patches or stains", wv-platform-signal
+ *  x 400-1280, y 500-800; night: "still paving slabs where the day shows asphalt"): the asphalt's wear, by day and night alike, in a frame
+ *  turned to the platforms' run (`along`, MEASURED: most track edges lie 163-167 degrees). `patch`: squared repairs, at most one to a
+ *  `cell` (m along, across), in `share` of them, each `tone` [most, least] of the deck's own with a dark sealed joint `seam` m wide;
+ *  a third of them long and narrow (a service trench). `stain`: spills, one to a `cell` m in `share`, up to `r` m, `dark` darker;
+ *  `gum`: trodden spots, the same terms. `streak`: scuffs drawn out along the platform, [along, across] m, `dark`. Everything darkens or
+ *  stays, so the deck is never paler. Each fades out by pixel footprint. ASSUMED sizes. No loops, textures or triangles. */
+export const WAVERLEY_W35_DECK={along:[.9681,-.2504] as const,patch:{cell:[6.2,2.1] as const,share:.5,tone:[.74,.9] as const,seam:.035,keep:.6},
+ stain:{cell:1.15,share:.4,r:.24,dark:.2},gum:{cell:.34,share:.45,r:.026,dark:.3},streak:{size:[3.2,.16] as const,dark:.13},
+ /** after dark: the linear tone in place of the flags', about their mean there so the floor's night level holds (ASSUMED from the map's factors) */
+ night:[.25,.272,.33] as const} as const;
+/** `w35Deck(p, px)`: the share of the asphalt's tone kept at world plan point `p`, `px` the pixel's footprint (m). Uses flagWearHash, flagWearNoise. */
+export const WAVERLEY_W35_DECK_GLSL=(()=>{const D=WAVERLEY_W35_DECK,P=D.patch,[ax,az]=D.along;return `// waverley-w35-deck-begin
+float w35Spot(vec2 q, float cell, float share, float r, float px) {
+ vec2 i = floor(q / cell);
+ float h = flagWearHash(i + 11.3);
+ float k = fract(h * 57.31);
+ float size = r * (0.35 + 0.65 * k);
+ vec2 at = (vec2(fract(h * 91.7), fract(h * 23.9)) - 0.5) * (cell - 2.4 * r);
+ float d = length(q - (i + 0.5) * cell - at) - size * (0.65 + 0.7 * flagWearNoise(q / r * 1.7));
+ return step(1.0 - share, h) * (0.4 + 0.6 * k) * (1.0 - smoothstep(-0.3 * r - px, 0.1 * r + px, d));
+}
+float w35Deck(vec2 p, float px) {
+ vec2 q = vec2(dot(p, vec2(${f(ax)}, ${f(az)})), dot(p, vec2(${f(-az)}, ${f(ax)})));
+ vec2 cell = vec2(${f(P.cell[0])}, ${f(P.cell[1])});
+ float row = floor(q.y / cell.y);
+ vec2 c = vec2(q.x / cell.x + flagWearHash(vec2(row, 5.3)), q.y / cell.y);
+ vec2 i = vec2(floor(c.x), row);
+ float h = flagWearHash(i + 3.7);
+ float a = flagWearHash(i + 17.9);
+ float b = flagWearHash(i + 41.3);
+ float trench = step(0.67, b);
+ vec2 size = mix(vec2(0.45 + 1.3 * a, 0.32 + 0.5 * fract(a * 13.7)), vec2(1.6 + 1.3 * a, 0.17), trench);
+ vec2 slip = (vec2(fract(h * 37.1), fract(h * 71.9)) - 0.5) * (cell - 2.0 * size - 0.15);
+ vec2 l = abs((c - i - 0.5) * cell - slip + 0.04 * (flagWearNoise(q * 2.3) - 0.5));
+ float d = max(l.x - size.x, l.y - size.y);
+ float near = step(${f(1-P.share)}, h) * (1.0 - smoothstep(0.2, 0.6, px));
+ float inside = 1.0 - smoothstep(-px, px, d);
+ float seam = (1.0 - smoothstep(${f(P.seam/2)}, ${f(P.seam/2)} + px, abs(d))) * min(1.0, ${f(P.seam)} / max(px, 1e-4));
+ float keep = mix(1.0, mix(${f(P.tone[0])}, ${f(P.tone[1])}, fract(b * 29.3)), inside * near) * mix(1.0, ${f(P.keep)}, seam * near);
+ float streak = smoothstep(0.5, 0.85, flagWearNoise(q / vec2(${f(D.streak.size[0])}, ${f(D.streak.size[1])}) + 2.9)) * (1.0 - smoothstep(0.06, 0.2, px));
+ float stain = w35Spot(q, ${f(D.stain.cell)}, ${f(D.stain.share)}, ${f(D.stain.r)}, px) * (1.0 - smoothstep(0.08, 0.25, px));
+ float gum = w35Spot(q + 7.7, ${f(D.gum.cell)}, ${f(D.gum.share)}, ${f(D.gum.r)}, px) * (1.0 - smoothstep(0.015, 0.05, px));
+ return keep * (1.0 - ${f(D.streak.dark)} * streak) * (1.0 - ${f(D.stain.dark)} * stain) * (1.0 - ${f(D.gum.dark)} * gum);
+}
+// waverley-w35-deck-end
+`;})();
+/** Wave 35: the night program's text (after waverleyW30CutDay) with the asphalt in place of the flags, at their level, so day and night
+ *  show one deck; `text` unchanged where it is not the paving's. The marks are this page's own (see waverleyW30CutDay). */
+export function waverleyW35NightDeck(text:string):string{
+ if(!text.includes('// waverley-flag-wear-begin\n')||!text.includes('float w35Deck('))return text;
+ const D=WAVERLEY_W35_DECK,A=WAVERLEY_W34_DECK;
+ return text.replace('// waverley-flag-wear-begin\n','float w35Inboard = 1e9; // metres in from the nearest track edge\n// waverley-flag-wear-begin\n')
+  .replace('  float grime = ','  w35Inboard = coperD;\n  float grime = ')
+  .replace('// waverley-flag-wear-end',()=>`// waverley-w35-night-deck-begin
+{
+ vec2 w35P = (cameraPosition - vViewPosition * mat3(viewMatrix)).xz;
+ float w35Px = length(fwidth(w35P));
+ float w35In = smoothstep(${f(A.from-.03)}, ${f(A.from+.03)}, w35Inboard) * waverleyW29Tone;
+ float w35Grain = (flagWearNoise(w35P / ${f(A.grainSize)}) - 0.5) * (1.0 - smoothstep(0.02, 0.06, w35Px));
+ diffuseColor.rgb = mix(diffuseColor.rgb, vec3(${D.night.map(f).join(', ')}) * (1.0 + ${f(2*A.grain)} * w35Grain) * w35Deck(w35P, w35Px), w35In);
+ waverleyW29JointSun *= 1.0 - w35In;
+}
+// waverley-w35-night-deck-end
+// waverley-flag-wear-end`);
 }
 /** GLSL at the end of the paving's flag wear, before wave 30's open tone: the asphalt (WAVERLEY_W34_DECK). Reads w34Inboard (the block above). */
 export const WAVERLEY_W34_DECK_GLSL=`// waverley-w30-asphalt-begin
@@ -375,6 +441,7 @@ export const WAVERLEY_W34_DECK_GLSL=`// waverley-w30-asphalt-begin
  float w34Near = 1.0 - smoothstep(0.02, 0.06, length(fwidth(w34P.xz)));
  float w34Grain = flagWearNoise(w34P.xz / ${f(WAVERLEY_W34_DECK.grainSize)}) - 0.5;
  vec3 w34Asphalt = vec3(${WAVERLEY_W34_DECK.tone.map(f).join(', ')}) * (1.0 + ${f(2*WAVERLEY_W34_DECK.wear)} * w34Wear + ${f(2*WAVERLEY_W34_DECK.grain)} * w34Near * w34Grain);
+ w34Asphalt *= w35Deck(w34P.xz, length(fwidth(w34P.xz))); // wave 35 (WAVERLEY_W35_DECK)
  // the cover where the sun's ray meets the roof (as waverleyW30SunApply), so the open gain ends on the line the lit shafts do
  vec3 w34Key = vec3(0.0, 1.0, 0.0);
 #if NUM_DIR_LIGHTS > 0
