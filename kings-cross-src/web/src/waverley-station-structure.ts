@@ -1973,8 +1973,16 @@ export const WAVERLEY_W28_PLATFORMS={halo:{centre:2.27,reach:[.55,1.35] as const
  * paled back toward the clean grey wave 27 cured): `tone` is not laid on the end ramps or the far open west platforms (WAVERLEY_W27_ENDS,
  * by the same ramp and far weights), so the Mound view keeps BASE's paving; the platform views' near paving takes it all; after dark the
  * moon scaling (WAVERLEY_W29_NIGHT.moon) follows the same share (`waverleyW29Tone`). */
-export const WAVERLEY_W29_PLATFORMS={tone:[1.47,1.43,1.37] as const,guide:[1.78,1.66,1.62] as const,guideEdge:{soft:.45,edge:1.1},joint:{lift:.1,near:[1.2,2.4] as const,pixel:{base:.035,cover:.1}},
- edge:{band:[.25,.4,1.2,1.7] as const,dark:.2,warm:.035,low:.55,size:2.1}} as const;
+/* Landing pass 2 (w29 platforms p1 cmp scores; the s2 HOLD: "the strip edges look out of focus", "the flag grid has almost gone where the
+ * light is strong", wv-north-bridge-side x 900-1100 y 650-780 3 levels at 175, "the edge-wear band reads as a brown stain", red - blue
+ * +15-20 at wv-platform-5-west x 440 y 720, "the warming applied to all the flags goes against b2", R-wv1-b2 red - blue about -6; s1: "the
+ * strip lighter than the paving at night"). MEASURED on capture p6: the flags 164,162,159, the strip 137,136,129, the band between coper
+ * and tactile 133,124,113. `tone` neutral to a shade cool (red 2 levels down, blue 8 up); `guide` neutral-cool for a core about 136, and
+ * the rims' feathering withdrawn (`guideEdge.edge` 1: a crisp edge); `joint.sun`: the joints darken the paving's direct (sun) light by
+ * this share where the near or pixel lifts lay, so in sun they show 6-10 levels and under the roof stay faint; `edge` only on the coper
+ * side of the tactile (0.6 m), patchy along it, cooled (`warm` negative) against wave 22's brown grime there. */
+export const WAVERLEY_W29_PLATFORMS={tone:[1.43,1.43,1.51] as const,guide:[1.74,1.66,1.84] as const,guideEdge:{soft:.45,edge:1},joint:{lift:.1,near:[1.2,2.4] as const,pixel:{base:.035,cover:.1},sun:.15},
+ edge:{band:[.25,.35,.5,.6] as const,dark:.2,warm:-.08,low:.3,size:1.6}} as const;
 export function addFlagWear(material:THREE.MeshLambertMaterial,edges:readonly (readonly [Pt,Pt])[]=[]):void{
  const before=material.onBeforeCompile,key=material.customProgramCacheKey(),W=WAVERLEY_W11_FLAG_WEAR,f=(x:number)=>x.toFixed(4),SW=WAVERLEY_W20_SLAB_WEAR,W21=WAVERLEY_W21_SLAB_WEAR;
  const segs=edges.slice(0,W21.maxEdges).map(([a,b])=>new THREE.Vector4(a[0],a[1],b[0],b[1])),G=W21.grime,P=W21.patch,K=WAVERLEY_W27_PAVING.walk,T=WAVERLEY_W26_PAVING.flagTone,E=WAVERLEY_W27_ENDS,WM=WAVERLEY_W27_PAVING.mottle,WJ=WAVERLEY_W27_PAVING.joint,H=WAVERLEY_W28_PLATFORMS.halo;
@@ -1989,8 +1997,10 @@ float flagWearNoise(vec2 p){vec2 i=floor(p),q=fract(p);q=q*q*(3.0-2.0*q);
  return mix(mix(flagWearHash(i),flagWearHash(i+vec2(1.0,0.0)),q.x),mix(flagWearHash(i+vec2(0.0,1.0)),flagWearHash(i+vec2(1.0,1.0)),q.x),q.y);}
 // waverley-flag-wear-functions-end`)
    .replace('#include <lights_fragment_end>',`#include <lights_fragment_end>
-reflectedLight.directDiffuse *= ${f(WAVERLEY_W27_PAVING.sun)}; // wave 27 pass 4: the sunlit open paving back toward BASE's level (WAVERLEY_W27_PAVING.sun)`)
+reflectedLight.directDiffuse *= ${f(WAVERLEY_W27_PAVING.sun)}; // wave 27 pass 4: the sunlit open paving back toward BASE's level (WAVERLEY_W27_PAVING.sun)
+reflectedLight.directDiffuse *= 1.0 - ${f(WAVERLEY_W29_PLATFORMS.joint.sun)} * waverleyW29JointSun; // wave 29 landing pass 2: the joints show in sun`)
    .replace('#include <map_fragment>',`#include <map_fragment>
+float waverleyW29JointSun = 0.0; // wave 29 landing pass 2: where the joints darken the sun light (WAVERLEY_W29_PLATFORMS.joint.sun)
 float waverleyW29Tone = 1.0; // wave 29 pass 6: the share of WAVERLEY_W29_PLATFORMS.tone laid here (0 on the end ramps and the far west; read after dark, waverley-night.ts)
 // waverley-flag-wear-begin
 {
@@ -2085,6 +2095,7 @@ ${segs.length?` // wave 21 (WAVERLEY_W21_SLAB_WEAR.grime): grime behind the cope
   diffuseColor.rgb *= 1.0 + ${f(WAVERLEY_W29_PLATFORMS.joint.lift)} * w29Joint * w29JointNear;
   float w29Tpp = jointPx.x < jointPx.y ? jointW.x * 128.0 : jointW.y * 42.6667; // texels a pixel across the nearer joint
   diffuseColor.rgb *= 1.0 + (${f(WAVERLEY_W29_PLATFORMS.joint.pixel.base)} + ${f(WAVERLEY_W29_PLATFORMS.joint.pixel.cover)} * clamp(2.0 / max(w29Tpp, 1e-3), 0.0, 1.0)) * jointLine * jointNear * (1.0 - w29JointNear);
+  waverleyW29JointSun = max(jointLine * jointNear * (1.0 - w29JointNear), w29Joint * w29JointNear);
 
  }
 #endif

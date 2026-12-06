@@ -26,7 +26,7 @@ import { NORTH_BRIDGE, WAVERLEY_BRIDGE_LAMPS, WAVERLEY_BRIDGE_SHADE, WAVERLEY_RE
 // the wave-11 rule) at `innerGain` 2.5 (was 2), so the warm falls off along the parapet away from the lamp behind the eye over about
 // 11 m, and the moon's share falls with it (own p1 at 8 m read the gradient but lit the parapet between lamps; ASSUMED, tuned)
 export const WAVERLEY_BRIDGE_PARAPET = { reach: 3.2, gain: 0.16, colour: [1.0, 0.5, 0.15], inner: [-0.25, 1.15], innerReach: 6.4, moon: 0.5, innerGain: 2.5 } as const;// p1 fix pass 2: br6 patches peaked at 127,109,108 (base 51,62,85), too bright and pink
-import { WAVERLEY_W7_IRON_NIGHT ,WAVERLEY_W8_GUIDE_MESH, WAVERLEY_W28_TRACKBED, WAVERLEY_W29_PLATFORMS} from './waverley-station-structure.ts';
+import { WAVERLEY_W7_IRON_NIGHT ,WAVERLEY_W8_GUIDE, WAVERLEY_W8_GUIDE_MESH, WAVERLEY_W28_TRACKBED, WAVERLEY_W29_PLATFORMS} from './waverley-station-structure.ts';
 import { WAVERLEY_TRAY_NIGHT } from './waverley-furniture.ts';
 import { WAVERLEY_LEVELS } from './waverley-mesh.ts';
 import { LAWN_NIGHT } from './waverley-city-ground.ts';
@@ -730,7 +730,8 @@ export const WAVERLEY_W27_NIGHT={fill:[.026,.024,.022] as const,rails:0x474d55,f
  * cool level and the fill, a step up and warm, is what lifts it. */
 /* Pass 5 (own capture p4, MEASURED wv-platform-11-east night: the gaps x 0-450, y 600-800 35,34,36 against the pool x 600-700, y 600-700
  * at 59.4, 1.7x, BASE 2.2x; the floor there is mostly the fill): `fill` times about 0.62, for gaps near 27, warm. */
-export const WAVERLEY_W29_NIGHT={fill:[1.05,.87,.59] as const,moon:WAVERLEY_W29_PLATFORMS.tone.map(k=>1/k) as unknown as readonly [number,number,number]} as const;
+/* Landing pass 2: `strip`, the share of the paving's fill (at its noise's middle) the guidance strip takes after dark, with the paving's night ambient cut. */
+export const WAVERLEY_W29_NIGHT={strip:.65,fill:[1.05,.87,.59] as const,moon:WAVERLEY_W29_PLATFORMS.tone.map(k=>1/k) as unknown as readonly [number,number,number]} as const;
 /* Pass 4 (w27 platforms p1 cmp score: the open platform away from pools, wv-north-bridge-side x 500-800, y 600-800, 15 -> 25 "plausible,
  * but flat"): `fall`: the fill scaled from fall[0] to full by soft world noise fall[1] m across (the paving's own flagWearNoise), so it
  * gathers and thins across the platform, not one even lift. ASSUMED. */
@@ -975,7 +976,18 @@ totalEmissiveRadiance *= mix(1.0,${WAVERLEY_W7_IRON_NIGHT.toFixed(2)},uStationLa
   // Wave 8 (S4, w8 hall p2 score: the west canopies' undersides dark under their bright tops in the Mound view at night): the faces of
   // that draw that look down or sideways (its soffits and valance backs, not the guidance strip on the floor) glow warm, as lit from the
   // platform lamps under them (ASSUMED gain, set from captures). Night only.
-  patch(WAVERLEY_W8_GUIDE_MESH,WAVERLEY_W8_SOFFIT_NIGHT,'(1.0-step(0.5,vStationLampNormal.y))');
+  // Wave 29 landing pass 2 (w29 platforms p1 cmp score s1: "the strip lighter than the paving at night", wv-platform-11-east x 650-690
+  // y 760 32,36,48 against the fill's 24,23,26): the strip's band takes the paving's night ambient cut and its warm fill (WAVERLEY_W29_NIGHT.strip).
+  // Night program only; the day text is unchanged.
+  patch(WAVERLEY_W8_GUIDE_MESH,WAVERLEY_W8_SOFFIT_NIGHT,'(1.0-step(0.5,vStationLampNormal.y))',false,'',false,undefined,{diffuse:`// waverley-w29-strip-night-begin
+#ifdef USE_MAP
+if (vMapUv.x > ${(1.5/(WAVERLEY_W8_GUIDE.stripes+2)).toFixed(4)}) {
+ reflectedLight.indirectDiffuse *= mix(1.0, 0.15, uStationLampLevel);
+ reflectedLight.directDiffuse *= mix(1.0, 0.45, uStationLampLevel);
+ totalEmissiveRadiance += uStationLampLevel*diffuseColor.rgb*vec3(${WAVERLEY_W27_NIGHT.fill.map((k,i)=>glsl(k*WAVERLEY_W29_NIGHT.fill[i]!*WAVERLEY_W29_NIGHT.strip)).join(',')});
+}
+#endif
+// waverley-w29-strip-night-end`});
   // The mall's wall down the Waverley Steps: warm pools under the canopy lamps, one every 4 m (STEPS lamps), fading down the wall.
   // Wave 4: the wall takes the platform ambient cut (the scene's night lights washed it at 150-190 top to bottom), so the pools read.
   patch('waverley-steps-wall',[0,0,0],'1.0',false,`
