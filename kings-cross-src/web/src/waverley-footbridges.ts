@@ -747,7 +747,7 @@ export function balustradeMaterial():THREE.MeshLambertMaterial{
  m.onBeforeCompile=shader=>{
   shader.uniforms.uWinNight=windowNight;
   shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nuniform float uWinNight;').replace('#include <emissivemap_fragment>',
-   `#include <emissivemap_fragment>\ntotalEmissiveRadiance += vec3( ${WAVERLEY_BRIDGE_NIGHT.balustrade.map(v=>v.toFixed(3)).join(', ')} ) * uWinNight * w35Lamp;`.replace('\ntotal',`
+   `#include <emissivemap_fragment>
 float w35Lamp = ${glslF(L.floor)};
 #ifdef USE_MAP
 if ( vMapUv.x >= 0.0 ) {
@@ -755,7 +755,7 @@ if ( vMapUv.x >= 0.0 ) {
   w35Lamp += ${glslF(L.peak)} / ( 1.0 + dot( w35D, w35D ) / ${glslF(L.reach)} );
 }
 #endif
-total`));
+totalEmissiveRadiance += vec3( ${WAVERLEY_BRIDGE_NIGHT.balustrade.map(v=>v.toFixed(3)).join(', ')} ) * uWinNight * w35Lamp;`);
  };
  m.customProgramCacheKey=()=>'waverley-footbridge-balustrade-night-w35';
  return m;

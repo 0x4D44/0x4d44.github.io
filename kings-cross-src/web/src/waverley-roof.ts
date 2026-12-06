@@ -1453,6 +1453,8 @@ export function addArcadeFarHeads(material:THREE.MeshLambertMaterial):void{
  *  from the girders): half-width, and the moulded profile [out, y], an ovolo under a square nose, its top at the girder's underside,
  *  6.45 m. ASSUMED. */
 export const WAVERLEY_W35_CORBEL={half:.3,profile:[[0,5.75],[.22,5.9],[.4,6.15],[.4,6.45]] as const} as const;
+/** `glsl` after addArcadeInnerFill's block, which this file writes (not three's text, so it is matched out here and not in the hook). */
+const afterArcadeFill=(text:string,glsl:string):string=>text.replace('// waverley-arcade-inner-end',()=>`// waverley-arcade-inner-end\n${glsl}`);
 /** Pass 2 (the 67005c50 score): the bays are set out along world x, `bay` m a bay (four to the girders' 12 m pitch; `across` m along the
  *  wall, 3 / cos of its skew), so a pilaster stands under every gutter girder; the impost spans the pier from jamb to jamb with its top
  *  at the springing, so the archivolt stands on it; and every edge is box-filtered.
@@ -1468,15 +1470,14 @@ export const WAVERLEY_W35_WALL={bay:3,across:3.111,height:8.4,half:1.05,spring:6
 export function addArcadeAshlar(material:THREE.MeshLambertMaterial):void{
  const before=material.onBeforeCompile,key=material.customProgramCacheKey(),A=WAVERLEY_W35_WALL,F=WAVERLEY_GABLE_FACE,f=(x:number)=>x.toFixed(4);
  material.onBeforeCompile=(shader,renderer)=>{before.call(material,shader,renderer);
-  shader.fragmentShader=shader.fragmentShader.replace('#include <common>',`#include <common>
+  shader.fragmentShader=afterArcadeFill(shader.fragmentShader.replace('#include <common>',`#include <common>
 float w35Hash( vec2 p ) { return fract( sin( dot( p, vec2( 12.9898, 78.233 ) ) )*43758.5453 ); }
 float w35Noise( vec2 p ) {
   vec2 i = floor( p );
   vec2 t = fract( p );
   t = t*t*( 3.0-2.0*t );
   return mix( mix( w35Hash( i ), w35Hash( i+vec2( 1.0, 0.0 ) ), t.x ), mix( w35Hash( i+vec2( 0.0, 1.0 ) ), w35Hash( i+vec2( 1.0, 1.0 ) ), t.x ), t.y );
-}`).replace('// waverley-arcade-inner-end',`// waverley-arcade-inner-end
-// waverley-arcade-w35-begin
+}`),`// waverley-arcade-w35-begin
 #ifdef USE_MAP
 {
   vec3 w35N = ( vec4( normal, 0.0 ) * viewMatrix ).xyz;
