@@ -33,8 +33,8 @@ const sunAt=(cover:number)=>{
 const under=(x:number,z:number,h:number)=>[x-L[0]!*(h-deck)/L[1]!,deck,z-L[2]!*(h-deck)/L[1]!];
 test('W30 S2/S3 1: the sun under the roof is shaded where the ray meets a gutter girder or a rafter, and full between',()=>{
  const sun=sunAt(1),gMid=(S.gutter.top+S.gutter.bottom)/2;DERIVATIVES.width=.002;
- const clear=sun(under(WAVERLEY_ROOF_PROFILE.pitch*3+6,1.5,WAVERLEY_ROOF_PROFILE.gutter+WAVERLEY_ROOF_PROFILE.rise-S.rafter.drop-S.rafter.depth/2));
- // between: half a bay from the furrow, half a rafter spacing from the nearest rafter at whatever height the ray meets the glazing
+ const clear=sun(under(WAVERLEY_ROOF_PROFILE.pitch*3+6.5,1.5,WAVERLEY_ROOF_PROFILE.gutter+WAVERLEY_ROOF_PROFILE.rise-S.rafter.drop-S.rafter.depth/2));
+ // between: half a bay from the furrow, half a purlin spacing off the ridge's, half a rafter spacing from the nearest rafter
  assert.ok(clear>.97,`full sun between the members: ${clear}`);
  const gutter=sun(under(WAVERLEY_ROOF_PROFILE.pitch*3,1.5,gMid));
  assert.ok(gutter<1-.8*S.gutter.dark,`a gutter girder's shadow: ${gutter}`);
@@ -42,7 +42,9 @@ test('W30 S2/S3 1: the sun under the roof is shaded where the ray meets a gutter
  const x=WAVERLEY_ROOF_PROFILE.pitch*3+1,h=WAVERLEY_ROOF_PROFILE.gutter+WAVERLEY_ROOF_PROFILE.rise/6-S.rafter.drop-S.rafter.depth/2;
  const rafter=sun(under(x,3,h));
  assert.ok(rafter<1-.8*S.rafter.dark,`a rafter's shadow: ${rafter}`);
- assert.ok(sun(under(x,4.5,h))>.97,'and full sun half a spacing off it');
+ assert.ok(sun(under(x+.5,4.5,h))>.97,'and full sun half a spacing off it (and off the purlins)');
+ const ph=h+S.rafter.drop+S.rafter.depth/2-.05-.06;
+ const pv=sun(under(x,4.5,ph));assert.ok(pv<1-.4*S.purlin.dark,`${pv}: a purlin's fainter, softer shadow (a 0.1 m member under a 0.13 m blur) (one a metre along the slope: x a whole metre)`);
  assert.ok([S.gutter.dark,S.plate.dark,S.rafter.dark].every(k=>k>=.4&&k<=.7),'hard stripes, not black: the shade keeps the sky and some sun (R-wv1-b)');
  assert.equal(sunAt(0)(under(WAVERLEY_ROOF_PROFILE.pitch*3,1.5,gMid)),1,'no roof over the ray (open platforms): full sun');
  DERIVATIVES.width=1;assert.ok(Math.abs(sun(under(WAVERLEY_ROOF_PROFILE.pitch*3,1.5,gMid))-S.mean)<1e-6,'far off: the pattern\'s mean, no moire');

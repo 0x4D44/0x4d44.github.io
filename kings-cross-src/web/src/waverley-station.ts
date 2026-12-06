@@ -132,6 +132,7 @@ structure.ironwork.append(fitted.overhead);structure.ironwork.append(fitted.ole)
  const blister=own(material('platformEdgeStrip').clone() as THREE.MeshLambertMaterial),blisterMap=stationTexture('blister');blister.map=blisterMap;blister.color.setHex(blisterMap?0xffffff:0xcfae3a);blister.vertexColors=true;// wave 8: tinted under open sky (WAVERLEY_W8_OPEN_TACTILE)
  // Wave 30 (waverley-w30-sun.ts): the roof's steel shades the sun on the platforms, their edges and faces and the south wall, by day.
  const sun=stationRoof?waverleyW30Sun(stationRoof,WAVERLEY_ROOF_CUTOUTS,plan):undefined;
+ platforms.userData.w30Sun=sun;// waverley-scene.ts lays it on the trackbed
  const roofSun=(m:THREE.MeshLambertMaterial,paving=false)=>{if(sun)addRoofSun(m,sun,paving);return m;};
  roofSun(paving,true);roofSun(faceStone);roofSun(blister);
  add(platforms,platformTops,paving,'waverley-platform-surfaces');add(platforms,structure.faces,faceStone,'waverley-platform-faces');

@@ -18,19 +18,21 @@ import * as THREE from 'three';
 import type {Pt} from '../../core/geo.ts';
 import type {WaverleyArea} from '../../core/waverley-data.ts';
 import {underRoof,WAVERLEY_STRUCTURE,type WaverleyStationPlan} from './waverley-station-structure.ts';
-import {WAVERLEY_ROOF_PROFILE} from './waverley-roof.ts';
+import {WAVERLEY_ROOF_PROFILE,WAVERLEY_ROOF_PURLINS} from './waverley-roof.ts';
 
 /** The shadow's members and strengths.
  *  `gutter`: the gutter girders' plan half-width (m; the 0.3 m chords, WAVERLEY_STRUCTURE.chordWidth) and their section's bottom and top
  *  (WAVERLEY_STRUCTURE gutterGirderTop less its depth); `dark` the share of the sun a point in their shadow loses (a lattice lets some through).
  *  `plate`: the platform girders' (riveted plate, WAVERLEY_STRUCTURE platformGirderTop, Depth), solid, so darker.
  *  `rafter`: the rafters' plan half-width and depth (WAVERLEY_STRUCTURE rafterWidth, rafterDepth), their tops `drop` under the glazing.
+ *  `purlin`: the purlins up each slope a metre apart (waverley-roof.ts WAVERLEY_ROOF_PURLINS, their size and gap there), slight, so their
+ *  shadows are soft, fainter lines across the platforms between the girders' (pass 2: the pass-1 capture's stripes were sparse beside b's).
  *  `soft`: the shadow's edge, half-width (m): soft[0] plus soft[1] per metre from the member to the point (the sun's 0.53-degree disc,
  *  about 0.0093 m a metre, and the glass's own blur; ASSUMED). `far`: past this pixel footprint (m) the pattern gives way to its mean
  *  (`mean`), so it does not alias into moire at distance. `cover`: the coverage map's texel (m).
  *  The strengths are ASSUMED, set against R-wv1-b and R-wv1-b3 (shade about 0.75-0.85 of the lit flags in b; MEASURED in memory). */
 export const WAVERLEY_W30_SUN={gutter:{half:.15,bottom:6.45,top:7.95,dark:.5},plate:{half:.15,bottom:6.55,top:7.70,dark:.62},
- rafter:{half:.06,depth:.3,drop:.03,dark:.55},soft:[.03,.012] as const,far:[.18,.5] as const,mean:.9,cover:1,maxLines:64} as const;
+ rafter:{half:.06,depth:.3,drop:.03,dark:.55},purlin:{dark:.45},soft:[.03,.012] as const,far:[.18,.5] as const,mean:.9,cover:1,maxLines:64} as const;
 /** The paving's own two (addRoofSun with `paving`): `open`, linear factors on the flags where they are not under the roof (and not on the
  *  ends or the far west, which keep BASE's tone, WAVERLEY_W29_PLATFORMS), so the sunlit open island is neutral to a shade warm, not lilac:
  *  MEASURED on BASE 4a847bfc wv-north-bridge-side x 900-1100, y 650-780, 170,173,183 (blue 13 over red); R-wv1-b's sunlit flags 230,231,226
@@ -73,7 +75,7 @@ export function waverleyW30Sun(roof:Pick<WaverleyArea,'outer'|'holes'>&{rampSlot
 const f=(x:number)=>x.toFixed(4);
 /** GLSL: `w30RoofSun(p, l)`, the share of the sun reaching world point `p` with `l` the world direction to the sun (l.y > 0). */
 export function waverleyW30SunGlsl(lines:number):string{
- const S=WAVERLEY_W30_SUN,G=S.gutter,P=S.plate,R=S.rafter,RP=WAVERLEY_ROOF_PROFILE,half=RP.pitch/2;
+ const S=WAVERLEY_W30_SUN,G=S.gutter,P=S.plate,R=S.rafter,RP=WAVERLEY_ROOF_PROFILE,PU=WAVERLEY_ROOF_PURLINS,half=RP.pitch/2;
  return `// waverley-w30-sun-functions-begin
 uniform sampler2D uW30SunCover;
 uniform vec4 uW30SunRect;
@@ -119,7 +121,13 @@ ${lines?` vec2 p0 = w30SunAt(p, l, ${f(P.bottom)});
  vec2 r1 = w30SunAt(p, l, rh + ${f(R.depth/2)});
  float rz = ${f(WAVERLEY_STRUCTURE.purlinSpacing)} * floor(0.5 * (r0.y + r1.y) / ${f(WAVERLEY_STRUCTURE.purlinSpacing)} + 0.5);
  float occR = w30SunBand(r0.y - rz, r1.y - rz, ${f(R.half)}, soft);
- float lit = (1.0 - ${f(G.dark)} * occG) * (1.0 - ${f(P.dark)} * occP) * (1.0 - ${f(R.dark)} * occR);
+ // the purlins, along the slopes every ${f(RP.pitch/2/PU.perSlope)} m
+ float ph = rh + ${f(R.drop+R.depth/2-PU.gap-PU.depth/2)};
+ vec2 u0 = w30SunAt(p, l, ph - ${f(PU.depth/2)});
+ vec2 u1 = w30SunAt(p, l, ph + ${f(PU.depth/2)});
+ float ux = ${f(RP.phase)} + ${f(RP.pitch/2/PU.perSlope)} * floor((0.5 * (u0.x + u1.x) - ${f(RP.phase)}) / ${f(RP.pitch/2/PU.perSlope)} + 0.5);
+ float occU = w30SunBand(u0.x - ux, u1.x - ux, ${f(PU.width/2)}, soft);
+ float lit = (1.0 - ${f(G.dark)} * occG) * (1.0 - ${f(P.dark)} * occP) * (1.0 - ${f(R.dark)} * occR) * (1.0 - ${f(S.purlin.dark)} * occU);
  lit = mix(lit, ${f(S.mean)}, smoothstep(${f(S.far[0])}, ${f(S.far[1])}, length(fwidth(p))));
  return mix(1.0, lit, w30SunCover(w30SunAt(p, l, ${f(RP.gutter)})) * step(p.y, ${f(P.bottom-.3)}));
 }
