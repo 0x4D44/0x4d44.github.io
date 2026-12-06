@@ -1037,7 +1037,7 @@ ${kind==='paint'?'':`  vec3 kT = texture2D(map,vMapUv).rgb;
   totalEmissiveRadiance *= mix(vec3(1.0),${v3(W.lead)},kLead);
   // wave 34 (BALMORAL_W34.glass.pane): sky in the hotel's attic panes
   float kIn = step(${f(paint!.box[0]!-4)},kW.x)*step(kW.x,${f(paint!.box[2]!+4)})*step(${f(paint!.box[1]!-4)},kW.z)*step(kW.z,${f(paint!.box[3]!+4)})*step(19.0,kH)*step(kH,45.0);
-  totalEmissiveRadiance += ${v3(G.sky.map(v=>v*G.pane))}*${is(paint!.pane)}*(1.0-kMound)*kIn*kDay;`}
+  totalEmissiveRadiance += ${v3(G.sky.map(v=>v*G.pane))}*${is(paint!.pane)}*(1.0-kMound*(1.0-step(0.3,max(-kN.z,kN.x))))*kIn*kDay;`}
  }
 #endif
 #endif
