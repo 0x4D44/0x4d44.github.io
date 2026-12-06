@@ -26,5 +26,16 @@
  "borePortRadius": 1.675,
  "boreAxisY": 1.225,
  "gapToTrainM": 0.09,
- "psd": false
+ "psd": false,
+ "lightmap": {
+  "file": "station_kelvinbridge_lm.jpg",
+  "scale": 0.13912,
+  "objects": [
+   "hall_shell",
+   "hall_trim",
+   "hall_signs",
+   "hall_furniture",
+   "end_walls"
+  ]
+ }
 }

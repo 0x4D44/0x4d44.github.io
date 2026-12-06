@@ -30,5 +30,17 @@
  "borePortRadius": 1.675,
  "boreAxisY": 1.225,
  "gapToTrainM": 0.09,
- "psd": true
+ "psd": true,
+ "lightmap": {
+  "file": "station_ibrox_lm.jpg",
+  "scale": 0.60415,
+  "objects": [
+   "hall_shell",
+   "hall_trim",
+   "hall_signs",
+   "hall_furniture",
+   "end_walls",
+   "hall_art"
+  ]
+ }
 }
