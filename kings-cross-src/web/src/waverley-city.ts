@@ -19,7 +19,8 @@ import {Streets,shopBand,shopTexture,SHOP_BAND} from './waverley-city-shops.ts';
 import {buildBurialGround,burialGrassMaterial} from './waverley-city-burial.ts';
 import {salisburyCover} from './waverley-salisbury.ts';
 import {CRAG_JOINTS,caltonCragBreakup,caltonCrag,nelsonMonument,nationalColumns,castleWalls,castleBattery,CASTLE_BATTERY,obelisk,stGilesCrown,governorsHouse,stoneShell,stonePyramid,crocketedPinnacle,scottArches,scottFaces,scottStatue,SCOTT_FACES,SCOTT_GABLES,MONUMENT_OMIT_IDS,GOVERNORS_HOUSE,CASTLE_CRAG,CALTON_CRAG,NATIONAL_FORM,cragJointTexture,cragMapScale,CALTON_BUSH,caltonBushGlsl} from './waverley-city-monuments.ts';
-import type {CragClump} from './waverley-city-monuments.ts';
+import type {CragClump,WallRun} from './waverley-city-monuments.ts';
+import {runTone} from './waverley-city-monuments.ts';
 import {unpackWaverleyScene} from '../../core/waverley-data.ts';
 import {PARK_AIR} from './waverley-backdrop.ts';
 import {WAVERLEY_STEPS_ROOF_ID} from './waverley-station.ts';
@@ -416,7 +417,9 @@ export function cragPlug(b:Batch,ground:Pick<Terrain,'heightAt'>):void{
  *  pattern across the face (x 600-1180, y 410-520): the 0.6 m `grain` hash, about 2 px a cell at the castle view (MEASURED: the face
  *  ~275 m from the eye, ~0.29 m a pixel), from .1 to .035. The ramp under the west curtain (x 660-695, y 378-392, 109 against the
  *  west rock's ~91): `scrub.topRock` .85 to .72. ASSUMED. */
-export const CASTLE_BASALT={sunFace:1.3,ramp:{cell:2.6,rise:1.6,amp:.12,joint:.8,width:.12},tone:[92,92,86] as const,stamp:{start:.45,len:[.3,.8] as [number,number],k:[.35,1] as [number,number],edge:.06,lip:.45},warp:1.2,col:4,colVary:1.4,joint:.14,jointBreak:[.42,.62] as [number,number],jointRun:3.5,cleft:.45,cleftFill:.4,shelf:[4,9] as [number,number],lip:.3,undercut:.4,grade:.15,columnAmp:.1,patch:9,patchAmp:.1,lit:[.55,1.85] as [number,number],litAt:[.4,.65] as [number,number],fill:.9,sunGate:[.5,1.5] as [number,number],fillTint:[.93,.98,1.12] as const,west:.5,crestTone:.6,crestBand:[51,57] as [number,number],crestWest:[-644,-636] as [number,number],westEase:[-.7,.2] as [number,number],topDim:.6,far:[450,800] as [number,number],wrap:1.2,flatten:.4,crest:45,crestFlat:.97,
+/** W32 C6 (city s2, 8c4c42f5: "repeated pale rectangular ledge stamps", x 700-1160, y 410-500): `stamp.lip` .45 to .2, the painted lips
+ *  near the rock's tone, now that the columns and clefts stand in the geometry (waverley-city-monuments.ts CRAG_COLUMNS). ASSUMED. */
+export const CASTLE_BASALT={sunFace:1.3,ramp:{cell:2.6,rise:1.6,amp:.12,joint:.8,width:.12},tone:[92,92,86] as const,stamp:{start:.45,len:[.3,.8] as [number,number],k:[.35,1] as [number,number],edge:.06,lip:.2},warp:1.2,col:4,colVary:1.4,joint:.14,jointBreak:[.42,.62] as [number,number],jointRun:3.5,cleft:.45,cleftFill:.4,shelf:[4,9] as [number,number],lip:.3,undercut:.4,grade:.15,columnAmp:.1,patch:9,patchAmp:.1,lit:[.55,1.85] as [number,number],litAt:[.4,.65] as [number,number],fill:.9,sunGate:[.5,1.5] as [number,number],fillTint:[.93,.98,1.12] as const,west:.5,crestTone:.6,crestBand:[51,57] as [number,number],crestWest:[-644,-636] as [number,number],westEase:[-.7,.2] as [number,number],topDim:.6,far:[450,800] as [number,number],wrap:1.2,flatten:.4,crest:45,crestFlat:.97,
  shelfTilt:.2,shelfDrop:.4,shelfThick:[.55,1.5] as [number,number],lipFade:12,jointDrop:.4,colSwing:5,recess:.45,recessShare:.34,recessRun:6,jointWander:[.5,1.8] as [number,number],jointLip:.5,lipBand:[1.15,2.6] as [number,number],grain:.035,grainCell:.6,litFlat:[.4,.35,.2] as [number,number,number],fillFoot:.22,fillFall:[52,68] as [number,number],away:{k:.55,ease:[-.95,-.45] as [number,number],cool:[.9,.97,1.1] as const},recessDepth:[.12,.5] as [number,number],recessBand:6.5,recessWander:3,
  scrub:{halo:2.6,cleftCell:[2.5,1.2] as [number,number],cleftAt:[.42,.52] as [number,number],ledgeBias:.8,ledgeMid:.62,ledgeY:[52,56] as [number,number],ledgeCell:2.2,ledgeAt:[.45,.49] as [number,number],edge:-636,wander:4,top:[69,73] as [number,number],topRock:.72,tone:.9,dark:[.018,.032,.011] as const,light:[.05,.07,.026] as const}} as const;
 const castleBasaltTone=()=>CASTLE_BASALT.tone.map(c=>Math.pow(c/255,2.2));
@@ -2786,7 +2789,7 @@ gablets(ring,sb+t.top);pinnacles(below,y,ring,k<SCOTT_TIERS.length-1);if(k<SCOTT
  const monuments=new Batch({colored:true});nelsonMonument(monuments,parts,ground);nationalColumns(monuments,parts,ground);obelisk(monuments,parts,ground);stGilesCrown(monuments,parts,ground);
  // wave 7: the scrub clumps on both crags (CASTLE_CRAG.clumps), one mesh
  const cragScrub=new Batch({colored:true});
- const crag=new Batch({colored:true}),wallsFrom=monuments.positions.length;castleWalls(monuments,LANDUSE.castleWalls,ground,crag,castleBuildingAt(),cragScrub);castleBattery(monuments,ground);
+ const crag=new Batch({colored:true}),wallsFrom=monuments.positions.length,wallRuns:WallRun[]=[];castleWalls(monuments,LANDUSE.castleWalls,ground,crag,castleBuildingAt(),cragScrub,wallRuns);for(const r of wallRuns)runTone(monuments,r);castleBattery(monuments,ground);
  // W24 C1: the rock ridge over the north curtain's foot (CRAG_PLUG), only where the Castle's crag is drawn (not over a test stub's ground)
  if(crag.count)cragPlug(crag,ground);
  for(let i=wallsFrom;i<monuments.positions.length;i+=3)if(inCastle([monuments.positions[i],monuments.positions[i+2]]))for(let k=0;k<3;k++)monuments.colors[i+k]*=CASTLE_TONE.walls[k]*CASTLE_RUBBLE.curtain[k];
