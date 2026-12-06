@@ -382,7 +382,7 @@ def macro_dict(spec):
     return md
 
 REST_MOUTH_UP = 0.3
-REST_MOUTH_SHAPE = (('mouth-upperlip-volume-decr', 0.45), ('mouth-cupidsbow-incr', 0.4), ('mouth-dimples-in', 0.3), ('mouth-trans-backward', 0.35), ('mouth-scale-depth-decr', 0.5), ('mouth-lowerlip-volume-decr', 0.3))
+REST_MOUTH_SHAPE = (('mouth-upperlip-volume-decr', 0.45), ('mouth-cupidsbow-incr', 0.4), ('mouth-dimples-in', 0.3), ('mouth-trans-backward', 0.35), ('mouth-scale-depth-decr', 0.5), ('mouth-lowerlip-volume-decr', 0.3))   # (thinner still - upper 0.65, lower 0.5 - opened the lips onto the inside of the mouth: face review 6 trial)
 FACE_REGIONS = dict(nose=0.5, mouth=0.3, chin=0.5, cheek=0.5, eyebrows=0.4, forehead=0.45, ears=0.5, eyes=0.35)   # region -> the largest weight used there   # (mouth 0.3, was 0.45: lopsided mouths and smirks at rest on ya_smile_polo, ya_tattoo_tank, teen_runner, woman_student, ya_ginger_braid ... - reviews 36 - 40)
 
 def face_targets(human, seed):

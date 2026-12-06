@@ -16,7 +16,7 @@ import { smoothHead, faceDetail, poreCanvas } from './face.js';
 import { EXPR, moodStep, chatStep } from './expr.js';
 import { PROX, LOOK, chooseSpot, newAttention, attend } from './waiting.js';
 import { LookRig } from './look_three.js';
-export const SKIN_SSS = { wrap: 0.45, col: [0.55, 0.22, 0.14], sheen: 0.22 };   // the skin's subsurface approximation (_skinShader)
+export const SKIN_SSS = { wrap: 0.45, col: [0.55, 0.22, 0.14], sheen: 0.15 };   // (sheen 0.15, was 0.22: an oily gloss on every face - face review 6) the skin's subsurface approximation (_skinShader)
 export const SKIN_FACE = { cavity: 0.5, flush: [1.06, 0.84, 0.8], shine: 0.38, bump: 0.45, poreRepeat: 40 };   // how the skin shader uses face.js's terms: darkening in the cavities, the flush's tint, the shine's cut in roughness; the pores
 /** the hair shells' cut-offs: layer k keeps the strands whose height (the shell texture's alpha) passes [0] + [1] * k */
 /** the hair's blended second pass (_materialPasses): on, the faintest alpha it keeps, and its strength */
