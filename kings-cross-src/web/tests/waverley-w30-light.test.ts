@@ -88,6 +88,8 @@ test('W30 scene: the deck, its strips, edges and faces and the south wall take t
  }
  const coper=compile((scene.group.getObjectByName('waverley-platform-edges') as THREE.Mesh).material as THREE.Material).fragmentShader;
  assert.ok(coper.includes(`float w30Sun = max(0.0, 1.0 - ${S.coper.toFixed(4)} * (1.0 - w30RoofSun(`)&&S.coper>1&&S.coper<2.5,'the near-white coper\'s shade scaled up (on the tone curve\'s shoulder)');
+ const guide=compile((scene.group.getObjectByName('waverley-guidance-strip-and-canopy-soffits') as THREE.Mesh).material as THREE.Material).fragmentShader;
+ assert.ok(guide.includes(`vec3(${WAVERLEY_W30_PAVING.open.map(k=>k.toFixed(4)).join(', ')}), w30OpenG)`),'the strip takes the open paving\'s tone, so it is no blue line on the warmed island');
  const m=(scene.group.getObjectByName('waverley-platform-surfaces') as THREE.Mesh).material as THREE.Material,u=compile(m).uniforms as Record<string,THREE.IUniform>;
  const cover=u.uW30SunCover!.value as THREE.DataTexture,rect=(u.uW30SunRect!.value as THREE.Vector4).toArray(),{width,height,data}=cover.image as {width:number;height:number;data:Uint8Array};
  const at=(x:number,z:number)=>data[Math.floor((z-rect[1]!)*rect[3]!*height)*width+Math.floor((x-rect[0]!)*rect[2]!*width)];

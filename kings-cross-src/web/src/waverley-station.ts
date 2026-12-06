@@ -133,7 +133,7 @@ structure.ironwork.append(fitted.overhead);structure.ironwork.append(fitted.ole)
  // Wave 30 (waverley-w30-sun.ts): the roof's steel shades the sun on the platforms, their edges and faces and the south wall, by day.
  const sun=stationRoof?waverleyW30Sun(stationRoof,WAVERLEY_ROOF_CUTOUTS,plan):undefined;
  platforms.userData.w30Sun=sun;// waverley-scene.ts lays it on the trackbed
- const roofSun=(m:THREE.MeshLambertMaterial,paving=false,gain=1)=>{if(sun)addRoofSun(m,sun,paving,gain);return m;};
+ const roofSun=(m:THREE.MeshLambertMaterial,paving=false,gain=1,guide=false)=>{if(sun)addRoofSun(m,sun,paving,gain,guide);return m;};
  roofSun(paving,true);roofSun(faceStone);roofSun(blister);
  add(platforms,platformTops,paving,'waverley-platform-surfaces');add(platforms,structure.faces,faceStone,'waverley-platform-faces');
  structure.edges.append(structure.lip);
@@ -143,7 +143,7 @@ structure.ironwork.append(fitted.overhead);structure.ironwork.append(fitted.ole)
  // Wave 8, S3: b2's ribbed guidance strip, its own map (waverley-station-structure.ts guideTexture), the edges' paint glow.
  // Wave 8: b2's ribbed guidance strip on its own map (waverley-station-structure.ts guideTexture), with the west canopies' undersides
  // (UV 0, the map's white texel, their paint in vertex colour), apart from the fittings so the night lights them (waverley-night.ts).
- const guideMap=guideTexture();{const m=own(new THREE.MeshLambertMaterial({map:guideMap,vertexColors:true,emissive:0x2a2c2e}));addGuideWear(m);roofSun(m);add(platforms,structure.guide,m,WAVERLEY_W8_GUIDE_MESH);} // wave 27 pass 4: the strip broken into a worn scuff (waverley-station-structure.ts addGuideWear)
+ const guideMap=guideTexture();{const m=own(new THREE.MeshLambertMaterial({map:guideMap,vertexColors:true,emissive:0x2a2c2e}));addGuideWear(m);roofSun(m,false,1,true);add(platforms,structure.guide,m,WAVERLEY_W8_GUIDE_MESH);} // wave 27 pass 4: the strip broken into a worn scuff (waverley-station-structure.ts addGuideWear)
  waverleyCabRoad(structure.fittings,plan); // wave 26 S3 item 4: the floor under the roof asphalt, not the bare ground's khaki; in this draw (no polygon offset), under the ballast (waverley-station-structure.ts)
  {const m=own(paintMaterial(material('whiteSteel')));addCabRoadGrain(m);add(platforms,structure.fittings,m,'waverley-columns-and-furniture');} // wave 27 S3: the cab road's tarmac grain (waverley-station-structure.ts)
  // wave 26 S4: the turned pedestals in their own draw, the fittings' paint under a relief map (waverley-station-structure.ts WAVERLEY_W26_PEDESTAL)

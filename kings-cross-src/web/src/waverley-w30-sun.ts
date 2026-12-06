@@ -17,7 +17,7 @@
 import * as THREE from 'three';
 import type {Pt} from '../../core/geo.ts';
 import type {WaverleyArea} from '../../core/waverley-data.ts';
-import {underRoof,WAVERLEY_STRUCTURE,type WaverleyStationPlan} from './waverley-station-structure.ts';
+import {underRoof,WAVERLEY_STRUCTURE,WAVERLEY_W27_ENDS,WAVERLEY_W8_GUIDE,type WaverleyStationPlan} from './waverley-station-structure.ts';
 import {WAVERLEY_ROOF_PROFILE,WAVERLEY_ROOF_PURLINS} from './waverley-roof.ts';
 
 /** The shadow's members and strengths.
@@ -168,9 +168,22 @@ export const WAVERLEY_W30_PAVING_GLSL=`// waverley-w30-paving-begin
 }
 // waverley-w30-paving-end
 `;
+/** GLSL after the guidance strip's map (addRoofSun with `guide`): its band (u past the soffits' white texel) takes the open paving's
+ *  tone too (pass 4: capture l3's warmed island left the strip a blue-grey line on it, wv-north-bridge-side), east of the far west the
+ *  paving keeps BASE's tone on (WAVERLEY_W27_ENDS.far.west). */
+export const WAVERLEY_W30_GUIDE_GLSL=`// waverley-w30-guide-begin
+#ifdef USE_MAP
+if (vMapUv.x > ${(1.5/(WAVERLEY_W8_GUIDE.stripes+2)).toFixed(4)}) {
+ vec3 w30Pg = cameraPosition - vViewPosition * mat3(viewMatrix);
+ float w30OpenG = (1.0 - w30SunCover(w30Pg.xz)) * (1.0 - smoothstep(${f(WAVERLEY_W27_ENDS.far.west[0])}, ${f(WAVERLEY_W27_ENDS.far.west[1])}, w30Pg.x));
+ diffuseColor.rgb *= mix(vec3(1.0), vec3(${WAVERLEY_W30_PAVING.open.map(f).join(', ')}), w30OpenG);
+}
+#endif
+// waverley-w30-guide-end
+`;
 /** Shade `material`'s direct light under the roof's steel (WAVERLEY_W30_SUN); with `paving` (after addFlagWear) also WAVERLEY_W30_PAVING.
  *  Day program only (see the header). */
-export function addRoofSun(material:THREE.MeshLambertMaterial,sun:WaverleyW30Sun,paving=false,gain=1):void{
+export function addRoofSun(material:THREE.MeshLambertMaterial,sun:WaverleyW30Sun,paving=false,gain=1,guide=false):void{
  const before=material.onBeforeCompile,key=material.customProgramCacheKey();
  material.onBeforeCompile=(shader,renderer)=>{
   before.call(material,shader,renderer);
@@ -178,8 +191,9 @@ export function addRoofSun(material:THREE.MeshLambertMaterial,sun:WaverleyW30Sun
   if(sun.lines.length)shader.uniforms.uW30SunLines={value:sun.lines};
   shader.fragmentShader=shader.fragmentShader.replace('#include <common>',`#include <common>\n${waverleyW30SunGlsl(sun.lines.length)}`)
    .replace('#include <lights_fragment_end>',`#include <lights_fragment_end>\n${waverleyW30SunApply(gain)}`);
+  if(guide)shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>\n${WAVERLEY_W30_GUIDE_GLSL}`);
   if(paving)shader.fragmentShader=shader.fragmentShader.replace('// waverley-flag-wear-end',`${WAVERLEY_W30_PAVING_GLSL}// waverley-flag-wear-end`);
  };
- material.customProgramCacheKey=()=>key+'+waverley-w30-sun'+(paving?'-paving':'')+(gain===1?'':`-${gain}`);
+ material.customProgramCacheKey=()=>key+'+waverley-w30-sun'+(paving?'-paving':'')+(gain===1?'':`-${gain}`)+(guide?'-guide':'');
  material.userData.w30RoofSun=true;
 }
