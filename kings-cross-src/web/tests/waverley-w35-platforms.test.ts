@@ -11,8 +11,8 @@ import {Glsl} from './glsl.ts';
 
 const scene=buildWaverleyScene({lighting:false}),glow=createWaverleyGlow(scene.group);
 after(()=>{glow.dispose();scene.dispose();});
-const fragment=(level:number)=>{glow.setLevel(level);const t={vertexShader:THREE.ShaderLib.lambert.vertexShader,fragmentShader:THREE.ShaderLib.lambert.fragmentShader,uniforms:{}} as unknown as THREE.WebGLProgramParametersWithUniforms;
- ((scene.group.getObjectByName('waverley-platform-surfaces') as THREE.Mesh).material as THREE.Material).onBeforeCompile(t,undefined as never);glow.setLevel(0);return t.fragmentShader;};
+const fragment=(level:number,name='waverley-platform-surfaces')=>{glow.setLevel(level);const t={vertexShader:THREE.ShaderLib.lambert.vertexShader,fragmentShader:THREE.ShaderLib.lambert.fragmentShader,uniforms:{}} as unknown as THREE.WebGLProgramParametersWithUniforms;
+ ((scene.group.getObjectByName(name) as THREE.Mesh).material as THREE.Material).onBeforeCompile(t,undefined as never);glow.setLevel(0);return t.fragmentShader;};
 const between=(s:string,name:string)=>s.split(`// ${name}-begin`)[1]!.split(`// ${name}-end`)[0]!;
 
 test('W35 S3: the deck carries squared repairs, stains and scuffs, never paler, quiet at distance',()=>{
@@ -20,8 +20,10 @@ test('W35 S3: the deck carries squared repairs, stains and scuffs, never paler, 
  const g=new Glsl(noise+between(day,'waverley-w35-deck')),at=(x:number,z:number,px:number)=>g.call('w35Deck',[[x,z],px],{vars:{}}) as number;
  let sum=0,dark=0,n=0,top=0,far=0;
  for(let x=120;x<150;x+=.31)for(let z=-4;z<12;z+=.29){const v=at(x,z,.004);sum+=v;if(v<.85)dark++;top=Math.max(top,v);far=Math.max(far,1-at(x,z,1.2));n++;}
- assert.ok(top<=1+1e-9,'nothing over the deck\'s own tone');assert.ok(sum/n>.84&&sum/n<.97,`mean ${(sum/n).toFixed(3)}: worn, not repainted`);
- assert.ok(dark/n>.08&&dark/n<.35,`marked share ${(dark/n).toFixed(3)}`);assert.ok(far<1e-6,'gone where a pixel is over a metre');
+ assert.ok(top<=1+1e-9,'nothing over the deck\'s own tone');assert.ok(sum/n>.9&&sum/n<.99,`mean ${(sum/n).toFixed(3)}: worn, not repainted`);
+ assert.ok(dark/n>.02&&dark/n<.2,`marked share ${(dark/n).toFixed(3)}`);assert.ok(far<1e-6,'gone where a pixel is over a metre');
+ const strip=fragment(0,'waverley-guidance-strip-and-canopy-soffits');assert.ok(strip.indexOf('diffuseColor.rgb *= w35Deck(')>strip.indexOf('float w35Deck(')&&strip.includes('float w35Deck('),'the guidance strip wears with it, keeping its contrast');
+ assert.ok(!fragment(1,'waverley-guidance-strip-and-canopy-soffits').includes('w35Deck'),'the strip by day only');
  assert.ok(day.includes('w34Asphalt *= w35Deck('),'laid on the asphalt only');
 });
 

@@ -369,11 +369,12 @@ function waverleyW30AddPaving(text:string):string{
 /** Wave 35 (station baselines 27fa62cf, S3, both scorers: "the deck is smooth and uniform, no wear, patches or stains", wv-platform-signal
  *  x 400-1280, y 500-800; night: "still paving slabs where the day shows asphalt"): the asphalt's wear, by day and night alike, in a frame
  *  turned to the platforms' run (`along`, MEASURED: most track edges lie 163-167 degrees). `patch`: squared repairs, at most one to a
- *  `cell` (m along, across), in `share` of them, each `tone` [most, least] of the deck's own with a dark sealed joint `seam` m wide;
- *  a third of them long and narrow (a service trench). `stain`: spills, one to a `cell` m in `share`, up to `r` m, `dark` darker;
+ *  `cell` (m along, across), in `share` of them, each `tone` [most, least] of the deck's own, its edge `soft` m either
+ *  side (the w35 p1 score: dark seals read as loose cables and outlines, the patches too many); the guidance strip takes the same wear by
+ *  day, so it keeps its contrast with the deck. `stain`: spills, one to a `cell` m in `share`, up to `r` m, `dark` darker;
  *  `gum`: trodden spots, the same terms. `streak`: scuffs drawn out along the platform, [along, across] m, `dark`. Everything darkens or
  *  stays, so the deck is never paler. Each fades out by pixel footprint. ASSUMED sizes. No loops, textures or triangles. */
-export const WAVERLEY_W35_DECK={along:[.9681,-.2504] as const,patch:{cell:[4.6,2] as const,share:.68,tone:[.71,.85] as const,seam:.035,keep:.78},
+export const WAVERLEY_W35_DECK={along:[.9681,-.2504] as const,patch:{cell:[4.6,2] as const,share:.36,tone:[.78,.88] as const,soft:.05},
  stain:{cell:1.15,share:.4,r:.16,dark:.22},gum:{cell:.34,share:.45,r:.026,dark:.3},streak:{size:[3.2,.16] as const,dark:.09},
  /** after dark: the linear tone in place of the flags', about their mean there so the floor's night level holds (ASSUMED from the map's factors) */
  night:[.29,.315,.383] as const} as const;
@@ -397,16 +398,13 @@ float w35Deck(vec2 p, float px) {
  float h = flagWearHash(i + 3.7);
  float a = flagWearHash(i + 17.9);
  float b = flagWearHash(i + 41.3);
- float trench = step(0.67, b);
- vec2 size = mix(vec2(0.45 + 1.1 * a, 0.32 + 0.5 * fract(a * 13.7)), vec2(1.3 + 0.8 * a, 0.17), trench);
+ vec2 size = vec2(0.45 + 1.1 * a, 0.32 + 0.5 * fract(a * 13.7));
  vec2 slip = (vec2(fract(h * 37.1), fract(h * 71.9)) - 0.5) * (cell - 2.0 * size - 0.15);
- vec2 l = abs((c - i - 0.5) * cell - slip + 0.04 * (flagWearNoise(q * 2.3) - 0.5));
+ vec2 l = abs((c - i - 0.5) * cell - slip);
  float d = max(l.x - size.x, l.y - size.y);
  float near = step(${f(1-P.share)}, h) * (1.0 - smoothstep(0.2, 0.6, px));
- float w = max(min(px, fwidth(d)), 0.004); // crisp across the eye's line; px where d jumps from cell to cell
- float inside = 1.0 - smoothstep(-w, w, d);
- float seam = (1.0 - smoothstep(${f(P.seam/2)}, ${f(P.seam/2)} + w, abs(d))) * min(1.0, ${f(P.seam)} / w);
- float keep = mix(1.0, mix(${f(P.tone[0])}, ${f(P.tone[1])}, fract(b * 29.3)), inside * near) * mix(1.0, ${f(P.keep)}, seam * near);
+ float w = max(min(px, fwidth(d)), ${f(P.soft)}); // px where d jumps from cell to cell
+ float keep = mix(1.0, mix(${f(P.tone[0])}, ${f(P.tone[1])}, fract(b * 29.3)), near * (1.0 - smoothstep(-w, w, d)));
  float streak = smoothstep(0.5, 0.85, flagWearNoise(q / vec2(${f(D.streak.size[0])}, ${f(D.streak.size[1])}) + 2.9)) * (1.0 - smoothstep(0.06, 0.2, px));
  float stain = w35Spot(q, ${f(D.stain.cell)}, ${f(D.stain.share)}, ${f(D.stain.r)}, px) * (1.0 - smoothstep(0.08, 0.25, px));
  float gum = w35Spot(q + 7.7, ${f(D.gum.cell)}, ${f(D.gum.share)}, ${f(D.gum.r)}, px) * (1.0 - smoothstep(0.015, 0.05, px));
@@ -501,10 +499,17 @@ if (vMapUv.x > ${(1.5/(WAVERLEY_W8_GUIDE.stripes+2)).toFixed(4)}) {
  float w30OpenG = (1.0 - w30SunCover(w30Pg.xz)) * (1.0 - smoothstep(${f(WAVERLEY_W27_ENDS.far.west[0])}, ${f(WAVERLEY_W27_ENDS.far.west[1])}, w30Pg.x));
  diffuseColor.rgb *= mix(vec3(1.0), vec3(${WAVERLEY_W30_PAVING.open.map(f).join(', ')}), w30OpenG);
  diffuseColor.rgb *= mix(1.0, mix(${f(WAVERLEY_W34_DECK.guide[0])}, ${f(WAVERLEY_W34_DECK.guide[1])}, w30OpenG), 1.0 - smoothstep(${f(WAVERLEY_W27_ENDS.far.west[0])}, ${f(WAVERLEY_W27_ENDS.far.west[1])}, w30Pg.x)); // wave 34: on the asphalt
+ diffuseColor.rgb *= w35Deck(w30Pg.xz, length(fwidth(w30Pg.xz))); // wave 35: the deck's own wear, so the strip keeps its contrast
 }
 #endif
 // waverley-w30-guide-end
 `;
+/** The wear's functions for the guidance strip's day program, which lacks the paving's noise (marked, so the night program has none). */
+const WAVERLEY_W35_GUIDE_FUNCTIONS=`// waverley-w30-guide-wear-begin
+float flagWearHash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+float flagWearNoise(vec2 p){vec2 i=floor(p),q=fract(p);q=q*q*(3.0-2.0*q);
+ return mix(mix(flagWearHash(i),flagWearHash(i+vec2(1.0,0.0)),q.x),mix(flagWearHash(i+vec2(0.0,1.0)),flagWearHash(i+vec2(1.0,1.0)),q.x),q.y);}
+${WAVERLEY_W35_DECK_GLSL}// waverley-w30-guide-wear-end`;
 /** Shade `material`'s direct light under the roof's steel (WAVERLEY_W30_SUN); with `paving` (after addFlagWear) also WAVERLEY_W30_PAVING.
  *  Day program only (see the header). */
 export function addRoofSun(material:THREE.MeshLambertMaterial,sun:WaverleyW30Sun,paving=false,gain=1,guide=false,coarse=false):void{
@@ -516,7 +521,7 @@ export function addRoofSun(material:THREE.MeshLambertMaterial,sun:WaverleyW30Sun
   shader.uniforms.uW30Casters={value:sun.casters};
   shader.fragmentShader=shader.fragmentShader.replace('#include <common>',`#include <common>\n${waverleyW30SunGlsl(sun.lines.length,WAVERLEY_W30_SUN.casters.near,coarse)}`)
    .replace('#include <lights_fragment_end>',`#include <lights_fragment_end>\n${waverleyW30SunApply(gain,gain===1?WAVERLEY_W30_SUN.lit:1)}`);
-  if(guide)shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>\n${WAVERLEY_W30_GUIDE_GLSL}`);
+  if(guide)shader.fragmentShader=shader.fragmentShader.replace('#include <common>',`#include <common>\n${WAVERLEY_W35_GUIDE_FUNCTIONS}`).replace('#include <map_fragment>',`#include <map_fragment>\n${WAVERLEY_W30_GUIDE_GLSL}`);
   if(paving)shader.fragmentShader=waverleyW30AddPaving(shader.fragmentShader);
  };
  material.customProgramCacheKey=()=>key+'+waverley-w30-sun'+(paving?'-paving':'')+(gain===1?'':`-${gain}`)+(guide?'-guide':'')+(coarse?'-coarse':'');
