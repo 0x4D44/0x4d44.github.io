@@ -964,7 +964,9 @@ function w30GlareChunk():string{
 // near-white while the rest of the roof keeps a gentle gradient. The panes' bars, a gain like the panes', read as bright streaks through
 // it. Glass only: the solid strips are their own draw. ASSUMED gains; `core` set on the r31a/r31b captures (R.L about 0.44 on the near
 // glass at x 620-680 y 500-530, MEASURED by inverting the pass 1 gain).
-export const WAVERLEY_W31_GLARE={lobe:[0,.6] as const,peak:1.8,core:[.4,.56] as const,coreGain:2.6,cap:4.2,far:[150,260] as const} as const;
+// Pass 2 (own r31c capture: the core never fired, the near glass x 620-680 y 500-530 at 145 luma; inverting the two captures' gains
+// puts R.L there near 0.42, the view's highest on the glass): the core from .3 to .46, its gain 3.
+export const WAVERLEY_W31_GLARE={lobe:[0,.6] as const,peak:1.8,core:[.3,.46] as const,coreGain:3,cap:4.2,far:[150,260] as const} as const;
 function w31GlareChunk():string{
  const G=WAVERLEY_W31_GLARE,S=WAVERLEY_W25_SUN_FACE,f=(v:number)=>v.toFixed(4);
  return `// waverley-roof-w31-glare-begin
