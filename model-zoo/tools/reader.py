@@ -157,6 +157,12 @@ def pack(out_dir):
 HUMANIZE = ("Rewrite the text below so that it reads as if a person wrote it, not an AI: vary the sentence lengths, "
             "prefer plain words, drop stock phrases, and allow a little informality, but keep the meaning and roughly the length. "
             "Reply with only the rewritten text.\n\n{text}")
+# Second test attack, with prompts no training text was made with (READER_ATTACK_SET=test2).
+HUMANIZE2 = {
+    "paraphrase": ("Paraphrase the text below sentence by sentence in your own words, changing the wording and the sentence "
+                   "structure throughout. Keep the meaning and the length. Reply with only the paraphrase.\n\n{text}"),
+    "casual": ("Retype the text below the way a busy person would: contractions, a run-on or two, the odd small typo, an "
+               "opinion here and there, no tidy ending. Keep the content and the length. Reply with only the text.\n\n{text}")}
 REWRITERS = ("gpt-4o-mini", "claude-haiku-5-5")   # the test attack; training uses others, so the test rewriters stay unseen
 TRAIN_REWRITERS = ("gpt-4.1", "claude-sonnet-4-6")
 
@@ -166,12 +172,14 @@ def attack():
     READER_ATTACK_SET=train instead rewrites train-split mirrors with other rewriters, for training."""
     import run
     from concurrent.futures import ThreadPoolExecutor
-    training = os.environ.get("READER_ATTACK_SET") == "train"
+    which = os.environ.get("READER_ATTACK_SET")
+    training = which == "train"
+    prompts = HUMANIZE2 if which == "test2" else {"": HUMANIZE}
     ok = [r for r in detect.jl(os.path.join(DIR, "mirrors.jsonl")) if r.get("ok")]
     if training:
         src, rewriters, name = [r for r in ok if r["split"] == "train" and r["model"] not in HELD_OUT], TRAIN_REWRITERS, "attacked-train.jsonl"
     else:
-        src, rewriters, name = [r for r in ok if r["split"] == "test" or r["model"] in HELD_OUT], REWRITERS, "attacked.jsonl"
+        src, rewriters, name = [r for r in ok if r["split"] == "test" or r["model"] in HELD_OUT], REWRITERS, "attacked2.jsonl" if which == "test2" else "attacked.jsonl"
     src = sorted(src, key=lambda r: h("atk:" + r["id"]))[:int(os.environ.get("READER_ATTACK_N", "300"))]
     live = run.live_models()
     p = os.path.join(DIR, name)
@@ -179,13 +187,13 @@ def attack():
     lock = threading.Lock()
 
     def one(j):
-        w, r = j
-        res = run.call_retry(w, live[w], HUMANIZE.format(text=cut(r["text"])), detect.MAX_TOKENS)
-        rec = {"id": f"atk-{w}:{r['id']}", "model": r["model"], "rewriter": w, "ok": res["ok"], "text": detect.prose(res.get("text") or ""),
+        w, r, k = j
+        res = run.call_retry(w, live[w], prompts[k].format(text=cut(r["text"])), detect.MAX_TOKENS)
+        rec = {"id": f"atk{k}-{w}:{r['id']}", "attack": k, "model": r["model"], "rewriter": w, "ok": res["ok"], "text": detect.prose(res.get("text") or ""),
                "cost": run.cost(w, res.get("usage", {})) if res["ok"] else 0.0}
         with lock:
             jl_write(p, [rec], "a")
-    jobs = [(w, r) for r in src for w in rewriters if f"atk-{w}:{r['id']}" not in have]
+    jobs = [(w, r, k) for r in src for w in rewriters for k in prompts if f"atk{k}-{w}:{r['id']}" not in have]
     with ThreadPoolExecutor(8) as ex:
         list(ex.map(one, jobs))
     rs = detect.jl(p)
