@@ -26,7 +26,12 @@ import { NORTH_BRIDGE, WAVERLEY_BRIDGE_LAMPS, WAVERLEY_BRIDGE_SHADE, WAVERLEY_RE
 // pool gradient): the deck-side pool reaches `innerReach` 6.4 m (was 6; the most that still leaves nothing half way to the next lamp,
 // the wave-11 rule) at `innerGain` 2.5 (was 2), so the warm falls off along the parapet away from the lamp behind the eye over about
 // 11 m, and the moon's share falls with it (own p1 at 8 m read the gradient but lit the parapet between lamps; ASSUMED, tuned)
-export const WAVERLEY_BRIDGE_PARAPET = { reach: 3.2, gain: 0.16, colour: [1.0, 0.5, 0.15], inner: [-0.25, 1.15], innerReach: 6.4, moon: 0.5, innerGain: 2.5 } as const;// p1 fix pass 2: br6 patches peaked at 127,109,108 (base 51,62,85), too bright and pink
+// wave 32 (F4 night, both frontage baselines 8c4c42f5: the Mound view's parapet an even pinkish wash, x 205-1280 y 425-445): the
+// deck-side pool lit the outward elevation's unleaned shade strips too (every panel's top and north frame, 6.4 m round each lamp at
+// 2.5 times), so it now lights only faces not turned away from its lamp (the normal against the lamp's offset, under 0.5 m); the outward pool a tighter
+// core (`reach` 2.8, was 3.2), amber (was 1.0,0.5,0.15, pink over the moonlit stone) and the moon's share in it cut further (`moon`
+// 0.8, was 0.5), so each lamp reads as a warm pool falling off into the moonlit stone. ASSUMED, tuned from captures.
+export const WAVERLEY_BRIDGE_PARAPET = { reach: 2.8, gain: 0.16, colour: [1.0, 0.58, 0.22], inner: [-0.25, 1.15], innerReach: 6.4, moon: 0.8, innerGain: 2.5 } as const;// p1 fix pass 2: br6 patches peaked at 127,109,108 (base 51,62,85), too bright and pink
 import { WAVERLEY_W7_IRON_NIGHT ,WAVERLEY_W8_GUIDE, WAVERLEY_W8_GUIDE_MESH, WAVERLEY_W28_TRACKBED, WAVERLEY_W29_PLATFORMS} from './waverley-station-structure.ts';
 import { WAVERLEY_TRAY_NIGHT } from './waverley-furniture.ts';
 import { WAVERLEY_LEVELS } from './waverley-mesh.ts';
@@ -1573,7 +1578,7 @@ if (trimZone > 0.0) {
 float wbPoolLit = 0.0;
 if (uStationLampLevel > 0.0) {
   float wbOut = step(0.25,vBridgeSun);
-  float wbPool = 0.0;${wbLamps.map(([x,z],i)=>`\n  vec2 wbLamp${i} = vStationLampWorld.xz-vec2(${x.toFixed(2)},${z.toFixed(2)}); wbPool += max(0.0,exp(-dot(wbLamp${i},wbLamp${i})/${(WAVERLEY_BRIDGE_PARAPET.reach**2).toFixed(1)})-0.01)*wbOut+max(0.0,exp(-dot(wbLamp${i},wbLamp${i})/${(WAVERLEY_BRIDGE_PARAPET.innerReach**2).toFixed(1)})-0.03)*(1.0-step(0.001,vBridgeSun))*${wbInner(i)}*${WAVERLEY_BRIDGE_PARAPET.innerGain.toFixed(1)};`).join('')}
+  float wbPool = 0.0;${wbLamps.map(([x,z],i)=>`\n  vec2 wbLamp${i} = vStationLampWorld.xz-vec2(${x.toFixed(2)},${z.toFixed(2)}); wbPool += max(0.0,exp(-dot(wbLamp${i},wbLamp${i})/${(WAVERLEY_BRIDGE_PARAPET.reach**2).toFixed(1)})-0.01)*wbOut+max(0.0,exp(-dot(wbLamp${i},wbLamp${i})/${(WAVERLEY_BRIDGE_PARAPET.innerReach**2).toFixed(1)})-0.03)*(1.0-step(0.001,vBridgeSun))*step(dot(vStationLampNormal.xz,wbLamp${i}),0.5)*${wbInner(i)}*${WAVERLEY_BRIDGE_PARAPET.innerGain.toFixed(1)};`).join('')}
   totalEmissiveRadiance += uStationLampLevel*vec3(${WAVERLEY_BRIDGE_PARAPET.colour.join(',')})*diffuseColor.rgb*${WAVERLEY_BRIDGE_PARAPET.gain.toFixed(3)}*min(wbPool,1.0);
   wbPoolLit = uStationLampLevel*min(wbPool,1.0);
 }

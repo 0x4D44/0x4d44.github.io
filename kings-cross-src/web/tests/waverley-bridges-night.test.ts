@@ -37,7 +37,7 @@ test('Waverley Bridge\'s outward parapet stone takes faint warm patches round it
  const code=s.fragmentShader.split('// waverley-bridge-parapet-begin')[1]!.split('// waverley-bridge-parapet-end')[0]!;
  const f=scene.group.getObjectByName('waverley-frontage')!.userData.frontage.waverleyBridge.frame as {length:number;at:(s:number,t:number)=>Pt};
  const s0=WAVERLEY_BRIDGE_LAMPS.at(f.length)[1]!,lamp=f.at(s0,0),between=f.at(s0+WAVERLEY_BRIDGE_LAMPS.pitch/2,0);
- const wash=(sun:number,level=1,at:Pt=lamp)=>{const vars={vBridgeSun:sun,uStationLampLevel:level,vStationLampWorld:[at[0],9,at[1]],diffuseColor:[.7,.68,.6,1],totalEmissiveRadiance:[0,0,0]};new Glsl('').run(code,{vars});return vars.totalEmissiveRadiance as number[];};
+ const wash=(sun:number,level=1,at:Pt=lamp)=>{const vars={vBridgeSun:sun,uStationLampLevel:level,vStationLampNormal:[0,1,0],vStationLampWorld:[at[0],9,at[1]],diffuseColor:[.7,.68,.6,1],totalEmissiveRadiance:[0,0,0]};new Glsl('').run(code,{vars});return vars.totalEmissiveRadiance as number[];};
  const stone=wash(.3);
  // graded: between two lamps (12 m from each) under a tenth of the patch at a lamp (p1 score: an even wash)
  assert.ok(wash(.3,1,between)[0]!<.1*stone[0]!,`between lamps ${wash(.3,1,between)[0]!.toFixed(4)} against ${stone[0]!.toFixed(4)} at one`);
@@ -53,7 +53,7 @@ test('wave 11 (F4 night): each pool is a tight warm core, and the parapet\'s dec
  const code=s.fragmentShader.split('// waverley-bridge-parapet-begin')[1]!.split('// waverley-bridge-parapet-end')[0]!;
  const wb=scene.group.getObjectByName('waverley-frontage')!.userData.frontage.waverleyBridge as {frame:{length:number;at:(s:number,t:number)=>Pt};deck:(p:Pt)=>number};
  const s0=WAVERLEY_BRIDGE_LAMPS.at(wb.frame.length)[2]!,t=WAVERLEY_BRIDGE_LAMPS.sides[1]!,lamp=wb.frame.at(s0,t),y=wb.deck(lamp);
- const wash=(sun:number,h:number,at:Pt=lamp)=>{const vars={vBridgeSun:sun,uStationLampLevel:1,vStationLampWorld:[at[0],y+h,at[1]],diffuseColor:[.7,.68,.6,1],totalEmissiveRadiance:[0,0,0]};new Glsl('').run(code,{vars});return vars.totalEmissiveRadiance as number[];};
+ const wash=(sun:number,h:number,at:Pt=lamp)=>{const vars={vBridgeSun:sun,uStationLampLevel:1,vStationLampNormal:[0,1,0],vStationLampWorld:[at[0],y+h,at[1]],diffuseColor:[.7,.68,.6,1],totalEmissiveRadiance:[0,0,0]};new Glsl('').run(code,{vars});return vars.totalEmissiveRadiance as number[];};
  const inner=wash(0,.5);
  assert.ok(inner[0]!>.05&&inner[1]!<.7*inner[0]!&&inner[2]!<.4*inner[0]!,`a warm pool on the deck-side face ${inner.map(v=>v.toFixed(3))}`);
  assert.deepEqual(wash(0,-.5),[0,0,0],'nothing under the deck');assert.deepEqual(wash(0,1.4),[0,0,0],'nothing over the coping');
@@ -65,7 +65,9 @@ test('wave 11 (F4 night): each pool is a tight warm core, and the parapet\'s dec
  assert.ok(wash(0,.5,off)[0]!>.4*inner[0]!,'the deck-side pool reaches 4 m');
  assert.deepEqual(wash(0,.5,wb.frame.at(s0+WAVERLEY_BRIDGE_LAMPS.pitch/2,t)),[0,0,0],'nothing between lamps');
  // inside a pool the moon and sky light on the stone falls, after dark only
- assert.match(s.fragmentShader,/waverley-bridge-parapet-moon-begin[\s\S]*reflectedLight\.indirectDiffuse \*= 1\.0-0\.50\*wbPoolLit/);
+ // Re-pinned (wave 32, F4 night, both frontage baselines 8c4c42f5: the Mound view's parapet an even pinkish wash, the pools' orange over
+ // the moonlit stone reading pink): the moon's share inside a pool cut to 0.2 (was 0.5), so the core reads amber
+ assert.match(s.fragmentShader,/waverley-bridge-parapet-moon-begin[\s\S]*reflectedLight\.indirectDiffuse \*= 1\.0-0\.80\*wbPoolLit/);
 });
 
 test('lamp standards stand on both kerbs of Waverley Bridge, their heads over its deck',async()=>{

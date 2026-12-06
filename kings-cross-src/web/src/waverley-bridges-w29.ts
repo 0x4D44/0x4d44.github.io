@@ -4,6 +4,7 @@ import type * as THREE from 'three';
 import { rgb } from './materials.ts';
 import type { Batch, V3 } from './materials.ts';
 import { northRibEdges } from './waverley-bridges-w31.ts';
+import { northRibLight } from './waverley-bridges-w32.ts';
 
 /** Wave 29 (F3, frontage baseline 47e0174d s2 gap 2: the right span's arch ribs plain grey bands, wv-north-bridge-west x 930-1120
  *  y 305-370, with no plate or rivet detail; R-wv1-a: a riveted plate rib, its web in plates butted at cover-plate joints): each outer
@@ -28,12 +29,14 @@ export function northRibPlates(b: Batch, from: number, sections: readonly V3[][]
     b.colors[3 * at] = alt[0]; b.colors[3 * at + 1] = alt[1]; b.colors[3 * at + 2] = alt[2];
   }
   const unit = (d: V3): V3 => { const l = Math.hypot(d[0], d[1], d[2]) || 1; return [d[0] / l, d[1] / l, d[2] / l]; };
+  const straps = b.count;
   for (let i = P.strapEvery; i < n; i += P.strapEvery) {
     const sec = sections[i]!, top = sec[9]!, low = sec[10]!, opp = sec[4]!;
     const out = unit([top[0] - opp[0], 0, top[2] - opp[2]]), along = unit([sections[i + 1]![9]![0] - sections[i - 1]![9]![0], 0, sections[i + 1]![9]![2] - sections[i - 1]![9]![2]]);
     const p = (q: V3, k: number): V3 => [q[0] + out[0] * P.proud + along[0] * k, q[1], q[2] + out[2] * P.proud + along[2] * k];
     b.poly([p(low, -P.half), p(low, P.half), p(top, P.half), p(top, -P.half)], undefined, { facing: out, color: strap });
   }
+  northRibLight(b, from, n, straps);// wave 32: the web lit pale, the flange edges a step over the top (waverley-bridges-w32.ts)
 }
 
 /** Wave 29 (F5, frontage baseline 47e0174d s1 gap 2: the hotel's face down the steps pale and flat, wv-waverley-steps x 0-480 y 80-440,

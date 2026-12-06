@@ -22,6 +22,7 @@ import {convexHull} from './waverley-roof.ts';
 import {parapetSkin} from './waverley-bridges-w28.ts';
 import {northRibPlates} from './waverley-bridges-w29.ts';
 import {NORTH_RIB_EDGE,ribEdgeNight} from './waverley-bridges-w31.ts';
+import {SUN,WB_STEEL_W32} from './waverley-bridges-w32.ts';
 
 export const NORTH_BRIDGE={spanLength:53,ribsPerSpan:6,rise:5.8,
  /** Nominal height of the night lighting wash. The actual spring line follows the deck grade. */
@@ -192,7 +193,7 @@ export const WAVERLEY_BRIDGE={/** wave 12: 1.15 m (was 0.95; R-wv2-b2: chest hig
   * sun key only, never the moon or the sky: waverley-frontage.ts), so the west elevation under the noon pin reads the photo's sunlit values
   * (R-wv2-b MEASURED: parapet about RGB 165,161,150, girder 145,122,104) and not a shade value (wave 4 cap: about 107,109,114 and 105,99,97);
   * the night keeps the plain vertical face (scorer w5 p1: a leaned normal caught the moon). Gains tuned from captures. */
- lean:{girder:.19,stone:.3},
+ lean:{girder:WB_STEEL_W32.lean,stone:.3},
  /** wave 7 (F4, frontage baseline 8965d8d0: the plate-girder face read flat): a web stiffener under every parapet pilaster (the parapet's
   *  ~2.2 m pitch, so the two rhythms agree), `half` m either side of its line and `proud` m deep, a step darker than the web so the rhythm
   *  reads from the Mound (ASSUMED: R-wv2-b shows the girder band divided into panels; spacing and tone not published) */
@@ -203,7 +204,8 @@ export const WAVERLEY_BRIDGE={/** wave 12: 1.15 m (was 0.95; R-wv2-b2: chest hig
  /** wave 29 (F4, frontage baseline 47e0174d s1 gap 3: the girder band read as a second row of stone panels, Mound y 452-487; R-wv2-b: a
   *  plainer, weathered brown-grey plate girder): the web a darker weathered brown-grey (was 0xd3c5b0) and the stiffeners nearer it (was
   *  0x8f8473), so the band reads as one plate, not panels (inside the w7/w11/w25 pins). ASSUMED. */
- colour:{girder:0xc4b29a,flange:0xc0b49f,soffit:0x2f2a27,stiffener:0x9d907d,
+ // w32: oxide brown, as R-wv2-b (waverley-bridges-w32.ts)
+ colour:{girder:WB_STEEL_W32.girder,flange:0xc0b49f,soffit:0x2f2a27,stiffener:WB_STEEL_W32.stiffener,
   /** wave 5 (R-wv2-b: the panels read as a grid, each sunk face in its frame's shadow): the sunk face a step darker than its frame (ASSUMED) */
   sunk:0xcdc2aa}} as const;
 /** Wave 11 (F3, frontage baseline 50760dd3: North Bridge's carriageway read pale grey, sRGB 162,156,151 at x 0-1150, y 300-350 of
@@ -229,7 +231,7 @@ export const WAVERLEY_GIRDER_SHADOW={top:.16,flange:.14,colour:0x4a3c31} as cons
  *  in a tan a step under the web's (the lower web further under the deck's overhang; was 0x6b6157 in shade), and the web's stiffeners run
  *  down it to its foot, so the girder face reads about 2.4 m deep, the parapet's depth or more as the photo shows. ASSUMED tone. */
 // pass 3 (the p2 HOLD score: the plate a step darker than the web left a seam): the web's tone, one blue step apart so the two stay distinct (was 0xc8b9a2)
-export const WAVERLEY_GIRDER_PLATE={drop:1.05,out:.06,colour:0xc4b29b} as const;// wave 29: with the web (was 0xd3c5af)
+export const WAVERLEY_GIRDER_PLATE={drop:1.05,out:.06,colour:WB_STEEL_W32.plate} as const;// wave 29: with the web (was 0xd3c5af)
 /** Wave 10 (F4: the bridge's north end stopped in the air, x 0-200 in the Mound view): a dressed-stone end pier casing the girder ends,
  *  `along` m of the deck from its north end on each side, `proud` m past the parapet's face, from `below` m under the girders up to the
  *  coping's height (`over` 0: nothing stands above the coping, the wave-3 rule), with a pale cap; the end face closed in stone. No pier to the ground: the mapped tracks pass 1.8-2.4 m from the end
@@ -333,7 +335,6 @@ export const WAVERLEY_PARAPET={perBay:2,pilaster:.2,margin:.1,plinth:.2,rail:.08
  *  0.25 and over, deck-side under 0.001) and the night program's bytes are unchanged. Unseen from the Mound, whose eye is under the deck. ASSUMED. */
 export const WAVERLEY_PARAPET_INNER=.25;
 export const WAVERLEY_PARAPET_SKIN={split:.05,upper:0,out:.27,pilaster:.3,rail:.86,base:.14,litMargin:.1,shadeMargin:.16,stone:0xe6e1d3,panel:0xd8d4c5,lit:0xefeade,shade:0x9d9785} as const;
-const SUN=new WeakMap<Batch,Map<number,number>>();
 /** Mark the outward faces (vertices from `from` on, whose normal points along `out`) to take `k` of extra sun (WAVERLEY_BRIDGE.lean). */
 export function leanOut(b:Batch,from:number,out:V3,k:number=WAVERLEY_BRIDGE.lean.girder):void{
  let m=SUN.get(b);if(!m)SUN.set(b,m=new Map());

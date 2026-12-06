@@ -93,7 +93,7 @@ test('wave 28 F4/F6 night: the deck-side parapet pool reads 6 m from its lamp, a
   const code=s.fragmentShader.split('// waverley-bridge-parapet-begin')[1]!.split('// waverley-bridge-parapet-end')[0]!;
   const wb=scene.group.getObjectByName('waverley-frontage')!.userData.frontage.waverleyBridge as {frame:{length:number;at:(s:number,t:number)=>Pt};deck:(p:Pt)=>number};
   const s0=WAVERLEY_BRIDGE_LAMPS.at(wb.frame.length)[2]!,t=WAVERLEY_BRIDGE_LAMPS.sides[1]!,y=wb.deck(wb.frame.at(s0,t));
-  const wash=(at:Pt)=>{const vars={vBridgeSun:0,uStationLampLevel:1,vStationLampWorld:[at[0],y+.5,at[1]],diffuseColor:[.7,.68,.6,1],totalEmissiveRadiance:[0,0,0]};new Glsl('').run(code,{vars});return (vars.totalEmissiveRadiance as number[])[0]!;};
+  const wash=(at:Pt)=>{const vars={vBridgeSun:0,uStationLampLevel:1,vStationLampNormal:[0,1,0],vStationLampWorld:[at[0],y+.5,at[1]],diffuseColor:[.7,.68,.6,1],totalEmissiveRadiance:[0,0,0]};new Glsl('').run(code,{vars});return (vars.totalEmissiveRadiance as number[])[0]!;};
   assert.ok(wash(wb.frame.at(s0+6,t))>.06,`6 m off ${wash(wb.frame.at(s0+6,t)).toFixed(3)}`);
   assert.equal(wash(wb.frame.at(s0+WAVERLEY_BRIDGE_LAMPS.pitch/2,t)),0,'nothing between lamps');
  }finally{glow.dispose();}
