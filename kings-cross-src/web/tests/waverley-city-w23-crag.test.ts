@@ -44,7 +44,8 @@ test('the basalt is R-wv3-a\'s warm grey-brown: columns of varying width with de
  assert.ok(l>=60&&l<=110,`albedo luma ${l.toFixed(0)}`);
  assert.ok(r>=g&&g>=b&&r-b<=25,'warm grey-brown, not olive or blue');
  assert.ok(B.fill>0&&B.fill<=1.2,'lit as in the photo, at or below the walls');
- assert.ok(B.cleft<=.45,'deep clefts');
+ // re-pinned W33 pass 2 (deliberately, the lead's order on the w33 crag p1 score: the slots cut black slashes, floors to about luma 40): ceiling .45 to .7
+ assert.ok(B.cleft<=.7,'clefts under the rock');
  assert.ok(B.colVary>=1&&B.shelf[1]>=1.5*B.shelf[0],'columns and shelves vary, not a grid');
  assert.ok(B.lip>0&&B.undercut>B.lip,'a lit lip over a shadowed undercut');
  // re-pinned W25 (both city baselines, 023634bf, deliberately: the basalt's soft scrub read as blotches and a stretched smear at the

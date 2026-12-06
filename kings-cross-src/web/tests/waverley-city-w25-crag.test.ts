@@ -22,7 +22,8 @@ const B=(C as unknown as {CASTLE_BASALT:Record<string,unknown>}).CASTLE_BASALT a
 
 test('W25 C1/C6: the joints shallow with a lit lip; the rock cooler, lit at the crest, its lower and west faces in shade',()=>{
  assert.ok(B.cleft>=.35&&B.cleftFill<=.6,'a joint core about luma 30-40, not ink');
- assert.ok(B.jointLip>=.4&&B.lipBand&&B.lipBand[1]>=2.4,'a lit lip a pixel or two wide');
+ // re-pinned W33 pass 2 (deliberately, the lead's order on the w33 crag p1 score: the pale strips edging the slots removed): was at least .4
+ assert.ok(B.jointLip===0&&B.lipBand&&B.lipBand[1]>=2.4,'no lit lip');
  const [r,g,b]=B.tone;assert.ok(r>=g&&g>=b,'the wave-23 rule: red >= green >= blue');
  assert.ok(B.fillTint&&B.fillTint[2]>B.fillTint[0],'the shade fill cool (the rock read khaki)');
  assert.ok(B.west!==undefined&&B.west<=.5,'west faces in shade');

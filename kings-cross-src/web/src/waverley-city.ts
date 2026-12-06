@@ -445,9 +445,13 @@ export function cragPlug(b:Batch,ground:Pick<Terrain,'heightAt'>):void{
  *  .4 to .25, the W24 floor) and darker (`cleft` .45 to .35, the W25 floor), the shelves fewer (`shelfDrop` .4 to .55), so the faces
  *  read as uprights; no lit lip on a shelf (`stamp.lip` .2 to 0: the pale stamps); the ledge scrub on few ledges (`scrub.ledgeAt` .45-.49
  *  to .8-.84) and darker (`scrub.tone` .9 to .7): the green patches. ASSUMED within that. */
-export const CASTLE_BASALT={ledgeRock:.6,sunFace:1.3,ramp:{cell:2.6,rise:1.6,amp:.12,joint:.8,width:.12},tone:[92,92,86] as const,stamp:{start:.45,len:[.3,.8] as [number,number],k:[.35,1] as [number,number],edge:.06,lip:0},warp:1.2,col:4,colVary:1.4,joint:.14,jointBreak:[.3,.5] as [number,number],jointRun:3.5,cleft:.35,cleftFill:.4,shelf:[4,9] as [number,number],lip:.3,undercut:.4,grade:.15,columnAmp:.1,patch:9,patchAmp:.1,lit:[.55,1.85] as [number,number],litAt:[.4,.65] as [number,number],fill:.55,sunGate:[.5,1.5] as [number,number],fillTint:[.93,.98,1.12] as const,west:.5,crestTone:.6,crestBand:[51,57] as [number,number],crestWest:[-644,-636] as [number,number],westEase:[-.7,.2] as [number,number],topDim:.6,far:[450,800] as [number,number],wrap:.5,flatten:.4,crest:45,crestFlat:.97,
- shelfTilt:.2,shelfDrop:.55,shelfThick:[.55,1.5] as [number,number],lipFade:12,jointDrop:.25,colSwing:5,recess:.45,recessShare:.34,recessRun:6,jointWander:[.5,1.8] as [number,number],jointLip:.5,lipBand:[1.15,2.6] as [number,number],grain:.035,grainCell:.6,litFlat:[.4,.35,.2] as [number,number,number],fillFoot:.22,fillFall:[52,68] as [number,number],away:{k:.55,ease:[-.95,-.45] as [number,number],cool:[.9,.97,1.1] as const},recessDepth:[.12,.5] as [number,number],recessBand:6.5,recessWander:3,
- scrub:{halo:2.6,cleftCell:[2.5,1.2] as [number,number],cleftAt:[.52,.62] as [number,number],ledgeBias:.8,ledgeMid:.62,ledgeY:[52,56] as [number,number],ledgeCell:2.2,ledgeAt:[.8,.84] as [number,number],edge:-636,wander:4,top:[69,73] as [number,number],topRock:.72,tone:.7,dark:[.018,.032,.011] as const,light:[.05,.07,.026] as const}} as const;
+/** W33 pass 2 (landing scorer, w33 crag p1: under-35 luma pixels 2% to 10%, "cut slashes", pale strips edging them, a pale wedge at castle
+ *  view x 1055-1075, y 437-462): the slots' floor about luma 40 (`cleft` .35 to .7, no hanging shadow doubled in a slot, the scrub's
+ *  `dark` end lifted); `jointLip` .5 to 0 (the strips, day and night); the drawn crag's treads under `treadTop` m (world y; the wedge
+ *  is one, MEASURED by Node raycast, n.y .79 at y 46-51) at `treadRock`; `shelfDrop` .55 to .45 (shadowed ledges back on the sheets). */
+export const CASTLE_BASALT={treadRock:.42,treadTop:[50,54] as [number,number],ledgeRock:.6,sunFace:1.3,ramp:{cell:2.6,rise:1.6,amp:.12,joint:.8,width:.12},tone:[92,92,86] as const,stamp:{start:.45,len:[.3,.8] as [number,number],k:[.35,1] as [number,number],edge:.06,lip:0},warp:1.2,col:4,colVary:1.4,joint:.14,jointBreak:[.3,.5] as [number,number],jointRun:3.5,cleft:.7,cleftFill:.4,shelf:[4,9] as [number,number],lip:.3,undercut:.4,grade:.15,columnAmp:.1,patch:9,patchAmp:.1,lit:[.55,1.85] as [number,number],litAt:[.4,.65] as [number,number],fill:.55,sunGate:[.5,1.5] as [number,number],fillTint:[.93,.98,1.12] as const,west:.5,crestTone:.6,crestBand:[51,57] as [number,number],crestWest:[-644,-636] as [number,number],westEase:[-.7,.2] as [number,number],topDim:.6,far:[450,800] as [number,number],wrap:.5,flatten:.4,crest:45,crestFlat:.97,
+ shelfTilt:.2,shelfDrop:.45,shelfThick:[.55,1.5] as [number,number],lipFade:12,jointDrop:.25,colSwing:5,recess:.45,recessShare:.34,recessRun:6,jointWander:[.5,1.8] as [number,number],jointLip:0,lipBand:[1.15,2.6] as [number,number],grain:.035,grainCell:.6,litFlat:[.4,.35,.2] as [number,number,number],fillFoot:.22,fillFall:[52,68] as [number,number],away:{k:.55,ease:[-.95,-.45] as [number,number],cool:[.9,.97,1.1] as const},recessDepth:[.12,.5] as [number,number],recessBand:6.5,recessWander:3,
+ scrub:{halo:2.6,cleftCell:[2.5,1.2] as [number,number],cleftAt:[.52,.62] as [number,number],ledgeBias:.8,ledgeMid:.62,ledgeY:[52,56] as [number,number],ledgeCell:2.2,ledgeAt:[.8,.84] as [number,number],edge:-636,wander:4,top:[69,73] as [number,number],topRock:.72,tone:.7,dark:[.045,.055,.03] as const,light:[.05,.07,.026] as const}} as const;
 const castleBasaltTone=()=>CASTLE_BASALT.tone.map(c=>Math.pow(c/255,2.2));
 /** The GLSL helpers both crag materials share (CASTLE_BASALT): a value noise and the basalt colour at a world point and normal. */
 function castleBasaltGlsl(map:string):string{
@@ -519,6 +523,7 @@ vec3 castleBasalt( vec3 w, vec3 n ) {
  // W24: the recessed cells near black and unlit (gone with the fill past the far fade, so the far Castle stays one dark mass)
  float near = 1.0 - smoothstep( ${B.far[0].toFixed(1)}, ${B.far[1].toFixed(1)}, length( w - cameraPosition ) );
  float rec = near*( recX*wx + recZ*wz )/ws;
+ rec *= 1.0 - c.y; // W33 pass 2: no hanging shadow doubled in a slot
  rock *= mix( 1.0, ${B.recess.toFixed(2)}, rec );
  // W26 C6: the bared western crest (crestJ) at crestTone, by height and place only (pass 2, landing scorer, w26 p1: a tone keyed to
  // the normal stepped facet by facet, a dark band of stretched diagonal facets at castle view x 985-1085, y 393-412)
@@ -591,7 +596,8 @@ export function castleCragBasalt<M extends THREE.Material>(m:M):M{
    .replace('#include <color_fragment>',`#include <color_fragment>
 // castle-basalt-begin
 { vec3 n = normalize(vCastleBasaltN);
- diffuseColor.rgb = castleBasalt(vCastleBasaltW, n); }
+ diffuseColor.rgb = castleBasalt(vCastleBasaltW, n);
+ diffuseColor.rgb *= mix( 1.0, ${B.treadRock.toFixed(2)}, smoothstep( 0.5, 0.7, n.y )*( 1.0 - smoothstep( ${B.treadTop[0].toFixed(1)}, ${B.treadTop[1].toFixed(1)}, vCastleBasaltW.y ) ) ); }
 // castle-basalt-end`)
    .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
 // castle-basalt-normal-begin

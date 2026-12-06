@@ -681,9 +681,10 @@ export function castleCrag(b:Batch,pts:readonly Pt[],out:readonly Pt[],ground:Pi
     if(last)prof.push([Math.max(t+.3,tb),foot]);
     else{const yb=y1+C.stepLedge;t+=C.stepLean*(y0-yb);prof.push([t,yb]);}}
    // W33 (own capture c3: the filled slab's treads a dark S-shaped band across it by night): no treads on the sections within CRAG_FAN.plain m of its bend, each
-   // section one straight fall from rim to foot, out or back by its column
+   // section one straight fall from rim to foot, out or back by its column; pass 2 (w33 crag p1: a plain pointed facet, x 645-690,
+   // y 390-430): each block of a section stands up to 1.8 m further out by its own hash, so the ledges break at every section
    if(C===CASTLE_CRAG&&!plain&&Math.hypot(p[0]-CRAG_FAN.at[1][0],p[1]-CRAG_FAN.at[1][1])<CRAG_FAN.plain){const [t0,y0]=prof[2],[t1,y1]=prof.at(-1)!;
-    for(let k=3;k<prof.length-1;k++){const f=(y0-prof[k][1])/((y0-y1)||1);prof[k][0]=Math.max(t0,Math.min(t1,t0+(t1-t0)*f+col*Math.min(1,4*f,4*(1-f))));}}
+    for(let k=3;k<prof.length-1;k++){const f=(y0-prof[k][1])/((y0-y1)||1);prof[k][0]=Math.max(t0,Math.min(t1,t0+(t1-t0)*f+col*Math.min(1,4*f,4*(1-f))+1.8*cragHash(p[0],p[1],100+((k-2)>>1))));prof[k][0]=Math.max(prof[k][0],prof[k-1][0]);}}
   }else{
    for(const f of [.22,.42,.62,.82])prof.push([edge+(tb-edge)*f+j(5+f*10),lip+(foot-lip)*f+j(6+f*10)]);
    prof.push([tb,foot]);}

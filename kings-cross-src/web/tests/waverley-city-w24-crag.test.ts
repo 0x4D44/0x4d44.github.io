@@ -23,7 +23,8 @@ test('W24: the basalt has more range - greyer, lighter lit faces, near-black cle
  assert.ok(B.lit[1]-B.lit[0]>=1.1,'the lit faces spread wider (wave 23: .7 to 1.5)');
  // re-pinned W25 (both city baselines, 023634bf, deliberately: the near-black joint cores, p10 luma 11, read as ink slashes; the scorer
  // asks for cores about luma 30-40 with a lit lip): the clefts and recesses dark but not black, the fill only partly kept out of them
- assert.ok(B.cleft<=.45&&B.recess<=.5,'clefts and the hanging undercut shadows dark');
+ // re-pinned W33 pass 2 (deliberately, the lead's order on the w33 crag p1 score: the slots cut black slashes, floors to about luma 40): ceiling .45 to .7
+ assert.ok(B.cleft<=.7&&B.recess<=.5,'clefts and the hanging undercut shadows dark');
  assert.ok(B.cleftFill>=.4,'the fill partly kept out of the clefts');
  const fs=compile(mesh('waverley-castle-crag').material).fragmentShader;
  assert.match(fs,/rock \*= mix\( 1\.0, [\d.]+, rec \);/,'the recessed cells darkened');
@@ -105,7 +106,7 @@ test('W24 pass 3: a cooler lit rock under the walls, shaded down the face; reces
  assert.ok(r-b<=12&&r>=g,'cooler than wave 23\'s khaki: less yellow');
  assert.ok(B.lit[1]<=2&&B.fillFoot<=.6&&B.fillFall[1]>B.fillFall[0],'the fill eased and falling down the face');
  assert.ok(B.cleft>=.18,'a cleft is dark, not ink');
- assert.ok(B.jointWander[1]>=3*B.jointWander[0]&&B.jointLip>0,'width varies down a joint; a lit lip beside it');
+ assert.ok(B.jointWander[1]>=3*B.jointWander[0]&&B.jointLip===0,'width varies down a joint; no lit lip'); // re-pinned W33 pass 2 (deliberately, the lead's order on the w33 crag p1 score: the pale strips edging the slots removed): was > 0
  assert.ok(B.grain>0&&B.grainCell<1,'a fine grain');
  const fs=compile(mesh('waverley-castle-crag').material).fragmentShader;
  assert.match(fs,/float jd = min\( cf, 1\.0 - cf \) \+ /,'a ragged joint edge');
