@@ -1500,23 +1500,42 @@ export const WINDOW_GROUPS_GLSL=(()=>{const G=WINDOW_GROUPS,n=(x:number)=>x.toFi
  *  a near wall keeps its windows. The band's windows are not lit at night (its emissive is cut), the dormers' are. ASSUMED shares, after
  *  R-wv3-c2. Pass 2 (own capture f2: at `slate` .42 the band read near-black, luma 37 where the roofs read about 48, and the hash `salt`
  *  '#attic' left every large block facing the panorama, way/289728726, way/70836441, relation/1013995, unchosen, so the mid ridge did not
- *  change): `slate` .56, `share` .45 to .5, and the salt '#attic32', which chooses 8 of the 13 largest ridge-front blocks (a mix, not all). */
-export const ATTIC={share:.5,salt:'#attic32',minStoreys:3.5,level:.3,dormer:.55,slate:.56,tint:[.9,.98,1.14],far:[250,320]} as const;
+ *  change): `slate` .56, `share` .45 to .5, and the salt '#attic32', which chooses 8 of the 13 largest ridge-front blocks (a mix, not all).
+ *  Pass 2 (landing scorer, w29 fabric p1 HOLD: on the mid-ground blocks the band read as a flat painted grey stripe, under a stone coping
+ *  on a flat block, lighter and bluer than the drawn slates, (76,79,85) against (58,63,74), with blank runs and single-face bands):
+ *  - never under a flat roof (its parapet is the stone over the slate); a face takes it if its head is level within `level` of its
+ *    length and it stands `minFace` storeys, and a block only if its tallest face stands `minStoreys`, so a block's faces agree;
+ *  - `slate` .5 and `tint` bluer, toward the drawn slates; shaded as a slope leaning back, `lean` from its foot to its head, with a dark
+ *    gutter at its foot (`gutter`: `storey` of a storey or `px` pixels, whichever is more, at `tone`);
+ *  - dormers on every `every`-th bay, regular, drawn only where the window stands at least `px` pixels (wide, tall): a lighter cheek
+ *    (`cheek` of the slate) round a dark window (`glass` of the stone); smaller, the band is plain slate;
+ *  - only past `far` 380-420 m, so it works the far ridge, not the mid-ground. */
+export const ATTIC={share:.5,salt:'#attic32',minStoreys:3.5,minFace:2,level:.12,slate:.5,tint:[.82,.97,1.24],lean:[.86,1.06],gutter:{storey:.12,px:1.5,tone:.5},dormer:{every:2,px:[3,4],cheek:1.7,glass:.22},far:[380,420]} as const;
 export const atticBlock=(id:string):boolean=>((mixedHash(`${id}${ATTIC.salt}`)>>>6)%1000)/1000<ATTIC.share;
-export const ATTIC_GLSL=(()=>{const A=ATTIC,n=(x:number)=>x.toFixed(4),B=FACADE_WINDOWS.block,avg=new THREE.Color(CITY_TEXTURES.stone.average).toArray();return `
+export const ATTIC_GLSL=(()=>{const A=ATTIC,n=(x:number)=>x.toFixed(4),B=FACADE_WINDOWS.block,D=A.dormer,avg=new THREE.Color(CITY_TEXTURES.stone.average).toArray();return `
 #ifdef FABRIC_LOT
  float fabAtticSlate = 0.0;
  { float atOn = step( 0.5, vFabricAttic ) * smoothstep( ${n(A.far[0])}, ${n(A.far[1])}, length( vViewPosition ) );
   float atRow = floor( vFabricAge.x / ${n(CITY_TEXTURES.stone.tile[1])} - 0.02 ) - 1.0;
   float atBand = step( atRow, fabCell.y );
   vec2 atF = fract( vMapUv );
-  float atDormer = step( fract( sin( fabCell.x * 7.31 + vFabricAge.z * 41.7 ) * 43758.5453 ), ${n(A.dormer)} ) * step( atRow, fabCell.y ) * step( fabCell.y, atRow + 0.5 ) * step( ${n(B.x[0])}, atF.x ) * step( atF.x, ${n(B.x[1])} ) * step( ${n(B.y[0])}, atF.y );
-  fabAtticSlate = atOn * atBand * ( 1.0 - atDormer );
+  vec2 atW = max( fwidth( vMapUv ), vec2( 1e-4 ) );
+  float atUp = vMapUv.y - atRow;
+  float atBig = step( ${n(D.px[0])}, ${n(B.x[1]-B.x[0])} / atW.x ) * step( ${n(D.px[1])}, ${n(1-B.y[0])} / atW.y );
+  float atBay = step( 0.5, fabCell.x - ${n(D.every)} * floor( fabCell.x / ${n(D.every)} ) );
+  float atBox = atBig * atBay * step( atRow, fabCell.y ) * step( fabCell.y, atRow + 0.5 ) * step( ${n(B.x[0])}, atF.x ) * step( atF.x, ${n(B.x[1])} ) * step( ${n(B.y[0])}, atF.y );
+  float atGlass = atBox * step( ${n(B.x[0]+(B.x[1]-B.x[0])*.25)}, atF.x ) * step( atF.x, ${n(B.x[1]-(B.x[1]-B.x[0])*.25)} ) * step( ${n(B.y[0]+.15)}, atF.y ) * step( atF.y, 0.9 );
+  fabAtticSlate = atOn * atBand * ( 1.0 - atGlass );
   vec3 atSlate = diffuse * vec3( ${avg.map(n).join(', ')} ) * ${n(A.slate)} * vec3( ${A.tint.map(n).join(', ')} );
 #ifdef USE_COLOR
   atSlate *= dot( vColor.rgb, vec3( 0.2126, 0.7152, 0.0722 ) ) / max( vColor.rgb, vec3( 0.02 ) );
 #endif
-  diffuseColor.rgb = mix( diffuseColor.rgb, atSlate, fabAtticSlate ); }
+  float atTop = max( vFabricAge.x / ${n(CITY_TEXTURES.stone.tile[1])} - atRow, 0.5 );
+  atSlate *= mix( ${n(A.lean[0])}, ${n(A.lean[1])}, clamp( atUp / atTop, 0.0, 1.0 ) );
+  atSlate *= 1.0 - ${n(1-A.gutter.tone)} * ( 1.0 - smoothstep( 0.0, max( ${n(A.gutter.storey)}, ${n(A.gutter.px)} * atW.y ), atUp ) );
+  atSlate *= mix( 1.0, ${n(D.cheek)}, atBox * ( 1.0 - atGlass ) );
+  atSlate = mix( atSlate, diffuse * vec3( ${avg.map(n).join(', ')} ) * ${n(D.glass)}, atOn * atGlass );
+  diffuseColor.rgb = mix( diffuseColor.rgb, atSlate, atOn * atBand ); }
 #endif
 `;})();
 /** Patch the walls' material with FACADE_WINDOWS: the `fabricLot` attribute (each vertex its face's width, height and glass tone) remaps the map's UV and tones its glass. */
@@ -1675,7 +1694,8 @@ export function buildWaverleyCity(city:Pick<WaverleyData,'buildings'>,ground:Pic
   const wallFoot=b.minHeight?base+b.minHeight:base-.15,shopBlock=plan.eave-base>=SHOP_BAND.minWall;
   const lotFrom=wallFrom/3,lots:number[]=new Array(Math.max(0,buildings.positions.length/3-lotFrom)*3).fill(1);
   const ages:number[]=Array.from({length:Math.max(0,buildings.positions.length/3-lotFrom)*3},(_,q)=>FACADE_AGE.off[q%3]); // W26 C5 (FACADE_AGE): each vertex its face's top, soot and id // W20 C5 (FACADE_WINDOWS): each vertex its face's window size
-  const attics:number[]=new Array(Math.max(0,buildings.positions.length/3-lotFrom)).fill(0),attic=oldTown&&!castle&&!modern&&!turret&&!roofStorey(b.id)&&atticBlock(b.id); // W29 C5 (ATTIC)
+  const attics:number[]=new Array(Math.max(0,buildings.positions.length/3-lotFrom)).fill(0),attic=oldTown&&!castle&&!modern&&!turret&&plan.shape!=='flat'&&!roofStorey(b.id)&&atticBlock(b.id); // W29 C5 (ATTIC; pass 2: never under a flat roof's parapet)
+  let atticTop=-Infinity;
   let levelTop=Infinity;if(b.id===CALTON_ROAD_BLOCK.id)for(let i=wallFrom/3*2;i<buildings.uvs.length;i+=8){const k=i/2*3;levelTop=Math.min(levelTop,buildings.positions[k+7],buildings.positions[k+10]);} // W28: its lowest wall head
   if(!style&&!plain)for(let i0=wallFrom/3*2,i=i0;i<buildings.uvs.length;i+=8){const face=Math.floor((i-i0)/8),level=b.id===CALTON_ROAD_BLOCK.id&&Math.min(buildings.positions[i/2*3+7],buildings.positions[i/2*3+10])<levelTop+.5,r=facadeRhythm(level?`${b.id}#4`:modern||!face?b.id:`${b.id}#${face}`,oldTown),k=i/2,P=buildings.positions; // W28 (CALTON_ROAD_LEVEL)
    const ends:Pt[]=[[P[k*3],P[k*3+2]],[P[k*3+3],P[k*3+5]]],mid:Pt=[(ends[0][0]+ends[1][0])/2,(ends[0][1]+ends[1][1])/2];
@@ -1717,7 +1737,9 @@ export function buildWaverleyCity(city:Pick<WaverleyData,'buildings'>,ground:Pic
     // soot follow a raked head along its slope, not the face's highest corner
     for(let q=0;q<4;q++){const vq=k+q;let top=tv;for(let r=0;r<4;r++){const vr=k+r;if(r!==q&&vr*2+1<buildings.uvs.length&&Math.abs(P[vq*3]-P[vr*3])+Math.abs(P[vq*3+2]-P[vr*3+2])<1e-6){top=Math.max(buildings.uvs[vq*2+1],buildings.uvs[vr*2+1]);break;}}
      ages.splice((k-lotFrom+q)*3,3,top,a[1],a[2]);}
-    if(attic&&tv>=ATTIC.minStoreys*CITY_TEXTURES.stone.tile[1]&&Math.abs(P[k*3+7]-P[k*3+10])<ATTIC.level*len)for(let q=0;q<4;q++)attics[k-lotFrom+q]=1;}}
+    atticTop=Math.max(atticTop,tv);
+    if(attic&&tv>=ATTIC.minFace*CITY_TEXTURES.stone.tile[1]&&Math.abs(P[k*3+7]-P[k*3+10])<ATTIC.level*len)for(let q=0;q<4;q++)attics[k-lotFrom+q]=1;}}
+  if(atticTop<ATTIC.minStoreys*CITY_TEXTURES.stone.tile[1])attics.fill(0); // pass 2: the block's height decides, so its faces agree
   if(!style&&!plain&&!modern&&cityToned(b)&&area>=FRONTAGE_RUNS.area)frontageRuns(buildings,wallFrom/3,b.id,b.outer,band,stone!,oldTown&&!castle); // the mapped outline: a crease never starts a run
   if(!style&&!plain){
    const phase=cityBlockHash(b.id)*0.61803398875, seed=phase-Math.floor(phase);
