@@ -59,7 +59,7 @@ test('wave 30 F3 night: the North Bridge parapet\'s deck-side faces lit grey-war
   // pass 3 (the w30 bridges p2 HOLD score: the Calton view's coping at or over its noon, flat): the coping keeps under half its moon and a
   // small, short lamp share
   assert.ok(NB_PARAPET_NIGHT.copingMoon<=.5&&NB_PARAPET_NIGHT.band<=.1&&NB_PARAPET_NIGHT.pool[0]!<=3,'the coping dim, the pool short');
-  assert.ok(luma(run(coping,-18,0,between))<luma(moon),`the coping between lamps under the untouched moon: ${luma(run(coping,-18,0,between)).toFixed(4)}`);
+  assert.ok(luma(pool)<.08,`the coping top by a lamp about half its noon (~0.15): ${luma(pool).toFixed(4)}`);
   const outward=run(rgb(NORTH_PARAPET.frame),-18,.3);
   assert.ok(Math.abs(luma(outward)-luma(moon))<1e-6&&outward[0]!>0,'the outward faces only the moon, greyed alike');
  }finally{glow.dispose();}

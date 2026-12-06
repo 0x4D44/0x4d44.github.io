@@ -770,7 +770,10 @@ export const WAVERLEY_W29_NIGHT={strip:.9,fill:[1.05,.87,.59] as const,moon:WAVE
 // along, at or over its own noon ~106, a flat pink-beige with no falloff): the greyed moon lifted the pale coping's sRGB luma (86 with no
 // lamp, BASE 64), so on the coping's paint (luma over ~0.75; the panels 0.67 and frame 0.3 untouched) the moon and sky keep `copingMoon`
 // 0.4, the band takes 0.08 of the tops' lamp (was 0.4), and the pool is full only to 2 m and gone by 12 m (was 6-16), so it falls off
-export const NB_PARAPET_NIGHT = { gain: 0.12, upright: 0.22, coping: [0.85, 1.0] as readonly number[], band: 0.08, floor: 0.07, copingMoon: 0.4, pool: [2, 12] as readonly number[], moon: 0.7, colour: [1.0, 0.69, 0.38] } as const;
+// pass 3 own capture br30k: with the pool measured round the lantern's foot the near parapet (about 8 m across) fell out of every pool and
+// wv-roof-from-north-bridge's coping went flat (65,62,54 p10 to p90): the distance is taken along the bridge (`axis`, MEASURED from the
+// frame's ends) with the across part at `across` 0.7 (0.5 let the lamp across the road, ~16 m, light the far parapet a third), so the pool falls off along the parapet and still reaches it
+export const NB_PARAPET_NIGHT = { gain: 0.12, upright: 0.22, coping: [0.85, 1.0] as readonly number[], band: 0.08, floor: 0.07, copingMoon: 0.4, pool: [2, 12] as readonly number[], axis: [0.272, 0.962] as readonly number[], across: 0.7, moon: 0.7, colour: [1.0, 0.69, 0.38] } as const;
 const NB_PARAPET_NIGHT_GLSL = `
 // north-bridge-parapet-night-begin
 {
@@ -782,8 +785,8 @@ const NB_PARAPET_NIGHT_GLSL = `
   reflectedLight.directDiffuse *= 1.0-${(1-NB_PARAPET_NIGHT.copingMoon).toFixed(2)}*nbCoping;
   reflectedLight.indirectDiffuse *= 1.0-${(1-NB_PARAPET_NIGHT.copingMoon).toFixed(2)}*nbCoping;
   totalEmissiveRadiance += nbAll*max(vec3(0.0),${NB_PARAPET_NIGHT.floor.toFixed(3)}*clamp(1.5-1.5*dot(diffuseColor.rgb,vec3(0.2126,0.7152,0.0722)),0.5,1.0)*diffuseColor.rgb-reflectedLight.directDiffuse-reflectedLight.indirectDiffuse);
-  float nbPool = 0.0;${NB_LAMP_HEADS.map(([x,,z],i)=>`
-  vec2 nbL${i} = vStationLampWorld.xz-vec2(${x.toFixed(2)},${z.toFixed(2)}); nbPool += 1.0-smoothstep(${NB_PARAPET_NIGHT.pool.map(v=>v.toFixed(1)).join(',')},length(nbL${i}));`).join('')}
+  float nbPool = 0.0;${NB_LAMP_HEADS.map(([x,,z],i,_h,A=NB_PARAPET_NIGHT.axis.map(v=>v.toFixed(3)).join(','),B=[NB_PARAPET_NIGHT.axis[1]!,-NB_PARAPET_NIGHT.axis[0]!].map(v=>v.toFixed(3)).join(','))=>`
+  vec2 nbL${i} = vStationLampWorld.xz-vec2(${x.toFixed(2)},${z.toFixed(2)}); nbPool += 1.0-smoothstep(${NB_PARAPET_NIGHT.pool.map(v=>v.toFixed(1)).join(',')},length(vec2(dot(nbL${i},vec2(${A})),${NB_PARAPET_NIGHT.across.toFixed(2)}*dot(nbL${i},vec2(${B})))));`).join('')}
   vec3 nbAlbedo = diffuseColor.rgb*dot(diffuseColor.rgb,vec3(0.2126,0.7152,0.0722));
   totalEmissiveRadiance += nbPar*min(nbPool,1.0)*mix(${NB_PARAPET_NIGHT.upright.toFixed(2)},1.0,max(max(normalize(vStationLampNormal).y,0.0),${NB_PARAPET_NIGHT.band.toFixed(2)}*smoothstep(${NB_PARAPET_NIGHT.coping.map(v=>v.toFixed(2)).join(',')},vStationLampWorld.y+vNorthBridgeDeck)))*${NB_PARAPET_NIGHT.gain.toFixed(3)}*vec3(${NB_PARAPET_NIGHT.colour.map(v=>v.toFixed(2)).join(',')})*nbAlbedo;
 }
