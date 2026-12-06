@@ -1,4 +1,5 @@
 Built output. Do not edit these files here.
 
-Source: github.com/0x4D44/fable_videos (private), AIfutures/, commit b9158c4.
-To change it, edit there, run "python build.py web", and copy out/web/* over this folder.
+Source: github.com/0x4D44/fable_videos (private), AIfutures/, commit 0d2f5d5.
+To change it, edit there, run "python build.py web" (and "python build.py recording" for film.mp4 and
+film.vtt), and copy out/web/* over this folder.

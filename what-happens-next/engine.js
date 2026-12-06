@@ -3,7 +3,7 @@
 //
 //   const eng = await createEngine(device, timeline, { common, loadScene, text, finalFormat, scale });
 //   await eng.prepare();                      // compile every scene in the timeline; throws with file:line on errors
-//   eng.frame(t, targetView, { seed, mouse: [x, y, on, down], drift, hold });
+//   eng.frame(t, targetView, { seed, mouse: [x, y, on, down], from: [x, y], drift, hold, lab: [on, tool, seconds, 0], budget, text });
 //
 // A scene whose source starts with  //!sim W H [substeps]  owns a float state texture that its sim() advances at a
 // fixed step, so a simulation gives the same picture at time t however the frames before it were visited.
@@ -44,19 +44,21 @@ export async function createEngine(device, tl, opts) {
     scenes.set(name, s);
     return s;
   }
-  const uniBuf = () => device.createBuffer({ size: 128, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
+  const uniBuf = () => device.createBuffer({ size: 160, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
   const sceneU = [uniBuf(), uniBuf()], simU = uniBuf();
   const sceneT = [tex(W, H), tex(W, H)];
   const dummy = tex(1, 1, STATE).createView();
   const sceneBG = (buf, view) => device.createBindGroup({ layout: sceneBGL, entries: [{ binding: 0, resource: { buffer: buf } }, { binding: 1, resource: view }, { binding: 2, resource: lin }] });
 
   function uniform(s, t, o, st) {
-    const f = new Float32Array(32), m = o.mouse ?? [0, 0, 0, 0];
+    const f = new Float32Array(40), m = o.mouse ?? [0, 0, 0, 0];
     f.set([W, H, LW / LH, 2 / H, t - s.start, s.dur, t + (o.drift ?? 0), (t - s.start) / s.dur]);
     for (let i = 0; i < 12; i++) f[8 + i] = s.cues[i] ?? 1e6;
     f.set(s.par, 20);
     f.set(m, 24);
     if (st) f.set([st.w, st.h, st.steps, 1 / (FPS * st.sub)], 28);
+    if (o.lab) f.set(o.lab, 32);
+    f.set(o.from ?? m.slice(0, 2), 36);
     return f;
   }
 
@@ -71,7 +73,7 @@ export async function createEngine(device, tl, opts) {
       sims.set(shot.id, st);
     }
     if (st.frames > target + 1) { st.frames = 0; st.steps = 0; }   // time went backwards: replay from the start
-    const step = (time) => {
+    const step = (time, o) => {
       device.queue.writeBuffer(simU, 0, uniform(shot, time, o, st));
       const enc = device.createCommandEncoder();
       const p = enc.beginRenderPass({ colorAttachments: [{ view: st.view[1 - st.cur], loadOp: "clear", storeOp: "store", clearValue: [0, 0, 0, 0] }] });
@@ -79,9 +81,18 @@ export async function createEngine(device, tl, opts) {
       device.queue.submit([enc.finish()]);
       st.cur = 1 - st.cur; st.steps++;
     };
-    if (st.steps === 0) step(shot.start);                             // FRAME() == 0: the initial state
-    while (st.frames < target) { for (let k = 0; k < st.sub; k++) step(shot.start + (st.frames + k / st.sub) / FPS); st.frames++; }
-    if (o.hold) for (let k = 0; k < st.sub; k++) step(t);            // paused in the live edition: the simulation keeps running
+    const replay = { drift: o.drift }, film = { ...o, lab: null };   // film time is the film's: no lab in it, and nobody touches a replay
+    if (st.steps === 0) step(shot.start, replay);                     // FRAME() == 0: the initial state
+    // a live host gives a budget: after a jump the simulation catches up over several frames, on screen, instead of freezing the page
+    for (let n = o.budget ?? Infinity; st.frames < target && n > 0; n--) {
+      const oo = target - st.frames > 2 ? replay : film;
+      for (let k = 0; k < st.sub; k++) step(shot.start + (st.frames + k / st.sub) / FPS, oo);
+      st.frames++;
+    }
+    if (st.frames >= target) {                                         // paused in the live edition: the simulation runs on, o.hold film frames a call
+      st.owed = (st.owed ?? 0) + (+o.hold || 0) * st.sub;
+      for (; st.owed >= 1; st.owed--) { step(t, o); st.ran = true; }
+    }
     return st;
   }
 
@@ -156,6 +167,7 @@ export async function createEngine(device, tl, opts) {
   /** Draw the film at time t into view. Every scene on screen must have been prepared. */
   function frame(t, view, o = {}) {
     const { a, b, mix, bright } = at(t);
+    for (const st of sims.values()) st.ran = false;
     const live = [a, b].filter(Boolean).map((s, k) => {
       const sc = scenes.get(s.scene);
       if (!sc) throw new Error("scene not prepared: " + s.scene);
@@ -202,6 +214,7 @@ export async function createEngine(device, tl, opts) {
     draw(pFinal, view, bindTex(V.c, V.m[0], "final"), put([(o.seed ?? Math.round(t * FPS)) % 1000, 0, 0, 0, W, H]));
     device.queue.writeBuffer(slotBuf, 0, slotData, 0, slot * 64);
     device.queue.submit([enc.finish()]);
+    return [...sims.values()].some((st) => st.ran);   // whether a held simulation stepped (and so saw the pointer where it now is)
   }
 
   /** Compile scenes (all in the timeline by default). Returns the names that failed with their messages. */
@@ -215,5 +228,7 @@ export async function createEngine(device, tl, opts) {
     return failed;
   }
 
-  return { W, H, frame, prepare, at, has: (name) => scenes.has(name), stateFormat: STATE };
+  /** Start every running simulation again from its shot's first frame (what a viewer did to it is forgotten). */
+  const resetSims = () => { for (const st of sims.values()) { st.frames = 0; st.steps = 0; } };
+  return { W, H, frame, prepare, at, resetSims, has: (name) => scenes.has(name), stateFormat: STATE };
 }
