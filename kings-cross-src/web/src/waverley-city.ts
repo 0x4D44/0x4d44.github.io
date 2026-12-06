@@ -1460,7 +1460,7 @@ export const oldTownGrime=(id:string,stone:readonly number[]):number=>{const G=O
  *  ranges; each face `jitter` either way by a hash of the face), so neighbouring blocks no longer share one grid. Block heights
  *  unchanged (the crest tiers wait on a ruling). ASSUMED tones, after R-wv3-c3. */
 export const RIDGE_W32={tone:{'way/289728726':.62,'way/70836441':1.12,'relation/1013995':.78,'way/70870585':.6,'way/827355660':.62,'way/288813522':.82,'way/694033136':.7,'way/288924177':.58,'way/616305960':.72,'way/43013024':.66,'way/762653926':.8} as Readonly<Record<string,number>>,
- hue:[1,.96,1.2] as const,gables:{ids:['way/289728726'],share:1,lot:[8,11]},
+ hue:[1,.93,1.06] as const,gables:{ids:['way/289728726'],share:1,lot:[8,11]},
  rhythm:{'way/289728726':[2,2.8],'way/70836441':[3.6,3.9],'relation/1013995':[3.3,4.4],'way/70870585':[2.3,3.1],'way/288813522':[3,3.5],'way/694033136':[2.1,3.3],'way/288924177':[2.8,2.9],'way/616305960':[4,4.2]} as Readonly<Record<string,readonly [number,number]>>,jitter:.06} as const;
 /** A RIDGE_W32 block's stone multiplier (its tone times the hue), or undefined. */
 export const ridgeTone=(id:string):[number,number,number]|undefined=>{const t=RIDGE_W32.tone[id];return t===undefined?undefined:[t*RIDGE_W32.hue[0],t*RIDGE_W32.hue[1],t*RIDGE_W32.hue[2]];};

@@ -39,7 +39,9 @@ test('W31 C5: the crest gables stand at a tenement gable\'s scale, legible at th
 });
 
 test('W31 C5: the crest gables stay inside the gable budget (w19\'s 1500, re-pinned to 2100 for pass 2\'s riser blocks)',()=>{
- const tris=crestGables().reduce((s,q)=>s+q.tris,0);assert.ok(tris>0&&tris<=2100,`${tris}`);
+ // re-pinned deliberately in W32 (RIDGE_W32.gables: way/289728726 gables every wall-head lot, 3 to 6 gables, +150 triangles inside
+ // the W32 fabric item's 400-triangle allocation): 2100 to 2200, same form of bound
+ const tris=crestGables().reduce((s,q)=>s+q.tris,0);assert.ok(tris>0&&tris<=2200,`${tris}`);
 });
 
 test('W31 C5: the right group\'s faces each take their own stone, and the Old Town\'s swing wider, so a block reads as a row of buildings',()=>{
