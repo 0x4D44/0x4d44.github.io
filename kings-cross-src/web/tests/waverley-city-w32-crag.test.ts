@@ -67,7 +67,8 @@ test('W32 C6 pass 2: no drawn scrub added (pass 1\'s cleft clumps read as green 
  // (own capture c9: decided on the moved face, they fell on new cells and two floated as saucers)
  assert.equal(tris,744,'BASE\'s clumps, no more and no fewer');
  const crag=scene.group.getObjectByName('waverley-castle-crag') as THREE.Mesh,cg=crag.geometry;
- assert.equal((cg.index?cg.index.count:cg.attributes.position.count)/3,2992,'MEASURED: BASE\'s 2992 crag triangles (the fans decided without the columns too)');
+ // re-pinned W33 (deliberately, the wave-33 brief: the left slab's two 14-15 m cells filled with sections, CRAG_FAN at -598, 340): 2992 to 3118
+ assert.equal((cg.index?cg.index.count:cg.attributes.position.count)/3,3118,'MEASURED: 2992 and the W33 fan\'s 126 (the fans decided without the columns too)');
 });
 
 test('W32 C1: the curtains greyer, each wall run its own tone',()=>{

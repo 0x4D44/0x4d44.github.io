@@ -722,7 +722,10 @@ const cragColumn=(p:Pt)=>{const K=CRAG_COLUMNS,h=(k:number)=>cragHash(p[0],p[1],
  *  directions between them fill the fan about every `step` m, so the corner falls in broken blocks like the rest of the face. Only on the
  *  Castle's crag (CASTLE_CRAG), and only at the bends within `reach` m of `at` (x, z): filling every fan on the rock (pass 1) took
  *  sections at the west flank's foot under the precinct's floor and changed faces the scorers did not name. ASSUMED. */
-export const CRAG_FAN={gap:10,step:4,row:3,at:[[-582,352]] as readonly Pt[],reach:4} as const;
+/** W33 C6 (both fe31e32c city baselines: the left slab, castle view x 615-690, y 390-445, "inclined strata"). MEASURED (Node, the mesh's
+ *  cells): two cells 14 and 15 m wide where the curtain behind bends (at -598, 340), their ledges running diagonally from one
+ *  section to the next: the same fan, so the same fill; no scrub clump within `bare` (x, z, m) of them (wave 32's clumps on the face read as saucers). */
+export const CRAG_FAN={gap:10,step:4,row:3,at:[[-582,352],[-598,340]] as readonly Pt[],reach:4,bare:[-595,310,16]} as const;
 /** Wave 17 C1 (city scorer, w16 castle p1: the slab remnant at wv-castle-from-princes-st x 553-602, y 383-440, still (33,36,30), near-
  *  black with a straight edge at x 601, where the crag's lit faces read (50-55,52-54,44-46)): the crag's tone within `full` m (plan) of
  *  `at` (the slab's middle, MEASURED: its faces at -584..-568, 318..329) is lifted by `lift` (linear; pass 1's .6 read (43,46,40)), eased back to the crag's own over `fade`
@@ -781,7 +784,7 @@ function grid(b:Batch,G:V3[][],o:Pt,C:CragForm,scrub?:ClumpSink,P?:V3[][]):void{
    // pass 3 (scorer: "an evenly spaced grid of blob[s]"): each clump at a random point in its cell (bilinear), not the cell's centre
    const fu=hsh(67),fv=hsh(68),lerp=(a:V3,b:V3,t:number):V3=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t],at=lerp(lerp(m[0],m[1],fu),lerp(m[3],m[2],fu),fv);
    const F=C.clumpField;
-   if(!F){if(hsh(60)<(up>C.scrubUp?C.clumps:C.faceClumps))scrubClump(scrub,at,[o[0],0,o[1]],C,hsh);}
+   if(!F){if(!(cols&&Math.hypot(c[0]-CRAG_FAN.bare[0],c[2]-CRAG_FAN.bare[1])<CRAG_FAN.bare[2])&&hsh(60)<(up>C.scrubUp?C.clumps:C.faceClumps))scrubClump(scrub,at,[o[0],0,o[1]],C,hsh);}
    else{const f=clumpField(at[0],at[2],F.cell);if(f>=F.gap&&up>C.scrubUp){const g=Math.min(1,(f-F.gap)/(1-F.gap-.2)),k=F.grow[0]+(F.grow[1]-F.grow[0])*g;
     scrubClump(scrub,at,[o[0],0,o[1]],C,hsh,k);
     if(f>=F.satellite){const a=hsh(69)*Math.PI*2,r=(C.clumpR[0]+(C.clumpR[1]-C.clumpR[0])*hsh(62))/2*k*.7;scrubClump(scrub,[at[0]+Math.cos(a)*r,at[1]-r*.15,at[2]+Math.sin(a)*r],[o[0],0,o[1]],C,s=>hsh(s+40),k*.6);}}}}}

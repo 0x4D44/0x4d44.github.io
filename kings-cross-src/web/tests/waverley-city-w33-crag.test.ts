@@ -46,3 +46,12 @@ test('W33 C1: the curtains a dark coursed rubble near the rock, their floodlit n
  const g=N.CASTLE_NIGHT_WALLS.gain['waverley-city-monuments'];
  assert.ok(Math.abs(g*luma(...R)/(.25*luma(1.02,1.08,1.02))-1)<=.05,`night gain ${g}`);
 });
+
+test('W33 C6: the left slab (castle view x 615-690, y 390-445) stands in narrow sections, not two cells 14-15 m wide',()=>{
+ const g=(scene.group.getObjectByName('waverley-castle-crag') as THREE.Mesh).geometry.toNonIndexed(),P=g.getAttribute('position');let worst=0,seen=0;
+ for(let t=0;t<P.count;t+=3){const v=[0,1,2].map(k=>new THREE.Vector3().fromBufferAttribute(P,t+k)),c=v[0].clone().add(v[1]).add(v[2]).divideScalar(3);
+  if(c.x<-606||c.x>-588||c.z<302||c.z>311||c.y<45||c.y>68)continue;seen++;
+  const x=v.map(p=>p.x);worst=Math.max(worst,Math.max(...x)-Math.min(...x));}
+ g.dispose();
+ assert.ok(seen>=12,`faces measured: ${seen}`);assert.ok(worst<10,`widest cell ${worst.toFixed(1)} m (fe31e32c: about 16)`);
+});
