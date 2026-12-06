@@ -4,7 +4,8 @@ import assert from 'node:assert/strict';
 import test,{after} from 'node:test';
 import * as THREE from 'three';
 import {buildWaverleyScene} from '../src/waverley-scene.ts';
-import {NB_IRON_DAY,NB_STANDARD,nbIronDayGlsl} from '../src/waverley-bridge-lamps.ts';
+import {loadWaverleyLamps} from '../src/waverley-lamps.ts';
+import {NB_IRON_DAY,NB_LAMP_HEADS,NB_STANDARD,nbIronDayGlsl} from '../src/waverley-bridge-lamps.ts';
 import {NORTH_RIB_PLATES} from '../src/waverley-bridges-w29.ts';
 import {NORTH_PARAPET} from '../src/waverley-frontage-bridges.ts';
 import {createWaverleyGlow,NB_PARAPET_NIGHT} from '../src/waverley-night.ts';
@@ -41,15 +42,31 @@ test('wave 30 F3 night: the North Bridge parapet\'s deck-side faces lit grey-war
   const compile=()=>{const s={uniforms:{},vertexShader:THREE.ShaderLib.lambert!.vertexShader,fragmentShader:THREE.ShaderLib.lambert!.fragmentShader};(mesh.material as THREE.Material).onBeforeCompile(s as never,undefined as never);return s.fragmentShader;};
   glow.setLevel(0);assert.ok(!compile().includes('north-bridge-parapet-night'),'not in the day program');
   glow.setLevel(1);const code=compile().split('// north-bridge-parapet-night-begin')[1]!.split('// north-bridge-parapet-night-end')[0]!.replaceAll('reflectedLight.directDiffuse','rlDirect').replaceAll('reflectedLight.indirectDiffuse','rlIndirect');glow.setLevel(0);
-  const moon=[0,.022,.18],run=(albedo:readonly number[],nbDeck:number,sun=0)=>{
-   const vars={vNorthBridgeDeck:nbDeck,vBridgeSun:sun,uStationLampLevel:1,diffuseColor:[...albedo,1],totalEmissiveRadiance:[0,0,0],rlDirect:[...moon],rlIndirect:[0,0,0]};
+  // pass 2 (the w30 bridges p1 HOLD score: a flat warm wash): pools at each lantern, moonlight between them
+  const moon=[0,.022,.18],head=NB_LAMP_HEADS[2]!,run=(albedo:readonly number[],nbDeck:number,sun=0,at:readonly number[]=[head[0]+7.68,head[2]-2.16])=>{
+   const vars={vNorthBridgeDeck:nbDeck,vBridgeSun:sun,uStationLampLevel:1,vStationLampWorld:[at[0]!,head[1]-8,at[1]!],diffuseColor:[...albedo,1],totalEmissiveRadiance:[0,0,0],rlDirect:[...moon],rlIndirect:[0,0,0]};
    new Glsl('').run(code,{vars});
    return [0,1,2].map(k=>(vars.rlDirect as number[])[k]!+(vars.rlIndirect as number[])[k]!+(vars.totalEmissiveRadiance as number[])[k]!);};
-  const frame=run(rgb(NORTH_PARAPET.frame),-18),border=run(rgb(NORTH_PARAPET.border),-18);
-  assert.ok(frame[0]!>.3*frame[2]!&&frame[0]!<frame[2]!&&luma(frame)>1.5*luma(moon),`the frame lifted and greyed, still blue (BASE red 0): ${frame.map(v=>v.toFixed(3))}`);
-  assert.ok(luma(border)>.02,`the border dark paint, not black: ${border.map(v=>v.toFixed(3))}`);
+  // the east parapet 8 m out from the lantern (the lamps stand alternately ~4 m each side of the centreline, the parapets ~12 m), and
+  // half way along to the next lamp on that side (18 m along the bridge, which runs about 0.27,0.96)
+  const between=[head[0]+7.68+4.86,head[2]-2.16+17.3];
+  const coping=rgb(0xeee8d6),pool=run(coping,-18),off=run(coping,-18,0,between),frame=run(rgb(NORTH_PARAPET.frame),-18,0,between);
+  assert.ok(luma(pool)>3*luma(off),`a pool by the lamp ${pool.map(v=>v.toFixed(3))}, moonlit between ${off.map(v=>v.toFixed(3))}`);
+  assert.ok(pool[0]!>pool[2]!&&luma(pool)<.25,'warm, well under noon');
+  assert.ok(frame[0]!>.1*frame[2]!&&frame[2]!>2*frame[0]!,`the frame moonlit blue between lamps, not saturated (BASE red 0): ${frame.map(v=>v.toFixed(3))}`);
+  assert.ok(luma(run(rgb(NORTH_PARAPET.border),-18))>.02,'the border dark paint by a lamp, not black');
   assert.deepEqual(run(rgb(NORTH_PARAPET.frame),18),moon,'the arches (positive deck) untouched');
-  assert.deepEqual(run(rgb(NORTH_PARAPET.frame),-18,.3),moon,'the outward faces (extra sun) untouched');
-  assert.ok(NB_PARAPET_NIGHT.gain<=.4,'lamplight, not a flood');
+  const outward=run(rgb(NORTH_PARAPET.frame),-18,.3);
+  assert.ok(Math.abs(luma(outward)-luma(moon))<1e-6&&outward[0]!>0,'the outward faces only the moon, greyed alike');
  }finally{glow.dispose();}
+});
+
+test('wave 30 pass 2: the night pools sit at the loaded North Bridge standards\' lanterns',async()=>{
+ const lamps=await loadWaverleyLamps((x,z)=>scene.terrain.heightAt(x,z),false,scene.group);
+ try{
+  const m=lamps.group.getObjectByName('north-bridge-lamp-standards') as THREE.InstancedMesh,M=new THREE.Matrix4();
+  assert.equal(m.count,NB_LAMP_HEADS.length);
+  for(let i=0;i<m.count;i++){m.getMatrixAt(i,M);const v=new THREE.Vector3(NB_STANDARD.arm,(NB_STANDARD.lantern[0]!+NB_STANDARD.lantern[1]!)/2,0).applyMatrix4(M);
+   assert.ok(NB_LAMP_HEADS.some(h=>Math.hypot(h[0]-v.x,h[1]-v.y,h[2]-v.z)<.05),`lantern ${v.toArray().map(x=>x.toFixed(2))} listed`);}
+ }finally{lamps.dispose();}
 });

@@ -160,3 +160,10 @@ export function seatOnDeck(spots: Iterable<LampSpot>, root: THREE.Object3D): voi
     if (hit) spot.y = hit.point.y;
   }
 }
+
+/** Wave 30 pass 2 (the w30 bridges p1 HOLD score: the night parapet a flat warm wash, no pools): the North Bridge standards' lantern
+ *  centres (x, y, z), MEASURED from loadWaverleyLamps' instanced standards on main 4a847bfc (the lamp-roads data, seated on the deck);
+ *  waverley-frontage-w30-bridges.test.ts checks they still match the loaded standards. The night parapet pools (waverley-night.ts) fall
+ *  off from these. */
+export const NB_LAMP_HEADS: readonly (readonly [number, number, number])[] = [[111.17, 21.85, -73.01], [108.33, 22.33, -51.93],
+  [121.29, 22.65, -36.23], [118.44, 23.13, -15.22], [130.92, 23.42, -1.24], [128.13, 23.9, 19.99], [140.89, 24.2, 34.95], [138.06, 24.69, 56.06]];
