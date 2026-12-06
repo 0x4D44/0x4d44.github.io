@@ -816,8 +816,16 @@ export const WAVERLEY_W29_NIGHT={strip:.9,fill:[1.05,.87,.59] as const,moon:WAVE
  *  (WAVERLEY_W27_NIGHT.fill x WAVERLEY_W29_NIGHT.fill) raised by `lift` of itself, flat (no wear fall-off), so the floor between the pools
  *  rises evenly and the pools keep their peaks; the guidance strip (WAVERLEY_W29_NIGHT.strip) takes the same lift, so it stays at the paving's
  *  level. Night program only. ASSUMED. */
-export const WAVERLEY_W32_PAVING_LIFT = { lift: 1.0 } as const;
-export const w32PavingLift = (share: string): string => `totalEmissiveRadiance += uStationLampLevel*diffuseColor.rgb*vec3(${WAVERLEY_W27_NIGHT.fill.map((k,i)=>glsl(k*WAVERLEY_W29_NIGHT.fill[i]!*WAVERLEY_W32_PAVING_LIFT.lift)).join(',')})*${share}; // wave 32 (WAVERLEY_W32_PAVING_LIFT)`;
+// Pass 2 (own n3 capture: the open platform ends beyond the roof took the lift too, a brown lit deck with no lamp over it in
+// wv-north-bridge-side and under Waverley Bridge in wv-waverley-bridge-mound): only under the shed, between its west and east ends
+// (`west`, `east`: each a line x = a + b z through the roof footprint's end corners, MEASURED from waverley-roof userData.roofFootprint),
+// feathered `feather` m inside them.
+export const WAVERLEY_W32_PAVING_LIFT = { lift: 1.0, west: [-74.75, .269] as const, east: [314.67, .2652] as const, feather: 6 } as const;
+export const w32PavingLift = (share: string): string => {
+  const L = WAVERLEY_W32_PAVING_LIFT, x = (e: readonly number[]) => `(${glsl(e[0]!)}+${glsl(e[1]!)}*vStationLampWorld.z)`;
+  return `totalEmissiveRadiance += uStationLampLevel*diffuseColor.rgb*vec3(${WAVERLEY_W27_NIGHT.fill.map((k,i)=>glsl(k*WAVERLEY_W29_NIGHT.fill[i]!*L.lift)).join(',')})*${share}`
+    +`*smoothstep(${x(L.west)},${x(L.west)}+${glsl(L.feather)},vStationLampWorld.x)*(1.0-smoothstep(${x(L.east)}-${glsl(L.feather)},${x(L.east)},vStationLampWorld.x)); // wave 32 (WAVERLEY_W32_PAVING_LIFT)`;
+};
 /* Pass 4 (w27 platforms p1 cmp score: the open platform away from pools, wv-north-bridge-side x 500-800, y 600-800, 15 -> 25 "plausible,
  * but flat"): `fall`: the fill scaled from fall[0] to full by soft world noise fall[1] m across (the paving's own flagWearNoise), so it
  * gathers and thins across the platform, not one even lift. ASSUMED. */

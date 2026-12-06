@@ -114,10 +114,20 @@ test('wave 32: the Waverley Steps wall stone is lit from its lamps, under them d
   glow.setLevel(0);
 });
 
-test('wave 32: the platform paving and its guidance strip take the same flat fill lift', () => {
-  const line = (share: string) => `totalEmissiveRadiance += uStationLampLevel*diffuseColor.rgb*vec3(${WAVERLEY_W27_NIGHT.fill.map((k, i) => `(${(k*WAVERLEY_W29_NIGHT.fill[i]!*WAVERLEY_W32_PAVING_LIFT.lift).toFixed(3)})`).join(',')})*${share}; // wave 32 (WAVERLEY_W32_PAVING_LIFT)`;
-  assert.ok(WAVERLEY_W32_PAVING_LIFT.lift > 0);
-  assert.ok(fragment('waverley-platform-surfaces', 1).includes(line('1.0')), 'the paving');
-  assert.ok(fragment(WAVERLEY_W8_GUIDE_MESH, 1).includes(line(`(${WAVERLEY_W29_NIGHT.strip.toFixed(3)})`)), 'the strip, at its share');
+test('wave 32: the platform paving and its guidance strip take the same flat fill lift, under the shed only', () => {
+  const lift = (text: string) => text.split('\n').find(l => l.includes('// wave 32 (WAVERLEY_W32_PAVING_LIFT)'))!;
+  const run = (text: string, x: number, z: number) => {
+    const vars = { vStationLampWorld: [x, 0, z], uStationLampLevel: 1, diffuseColor: [.5, .5, .5, 1], totalEmissiveRadiance: [0, 0, 0] };
+    glsl.run(text, { vars });
+    return luma(vars.totalEmissiveRadiance as RGB);
+  };
+  const paving = lift(fragment('waverley-platform-surfaces', 1));
+  const fill = luma(WAVERLEY_W27_NIGHT.fill.map((k, i) => k*WAVERLEY_W29_NIGHT.fill[i]!*WAVERLEY_W32_PAVING_LIFT.lift*.5));
+  assert.ok(Math.abs(run(paving, 160, -16) - fill) < 2e-4, 'under the shed, wv-platform-5-west\'s deck: the full lift');
+  assert.ok(Math.abs(run(paving, 40, 28) - fill) < 2e-4, 'under the shed, wv-platform-11-east\'s deck');
+  assert.equal(run(paving, 330, -60), 0, 'the open platform end past the shed (wv-north-bridge-side)');
+  assert.equal(run(paving, -110, 40), 0, 'the platforms under Waverley Bridge (wv-waverley-bridge-mound)');
+  const strip = fragment(WAVERLEY_W8_GUIDE_MESH, 1);
+  assert.ok(strip.includes(`*(${WAVERLEY_W29_NIGHT.strip.toFixed(3)})*smoothstep(`) && strip.includes('// wave 32 (WAVERLEY_W32_PAVING_LIFT)'), 'the strip, at its share');
   glow.setLevel(0);
 });
