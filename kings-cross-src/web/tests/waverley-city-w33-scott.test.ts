@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import * as City from '../src/waverley-city.ts';
 import {scottSoot,SCOTT_W30,SCOTT_W26} from '../src/waverley-city.ts';
+import {SCOTT_FACES} from '../src/waverley-city-monuments.ts';
 
 type W33={knee:number;slope:number;up:readonly number[];lower:readonly number[];grain:{cell:number;stretch:number};weatherStretch:number};
 const w33=()=>{const W=(City as unknown as {SCOTT_W33?:W33}).SCOTT_W33;assert.ok(W,'SCOTT_W33');return W;};
@@ -39,4 +40,14 @@ test('W33 C2 grain: under the canopy walk, by day, the soot and weathering redra
  assert.ok(s.includes('float gk = gday * ( 1.0 - smoothstep( 19.000, 21.000, vScottW.y ) ) * ( 1.0 - clamp( scottUp, 0.0, 1.0 ) );'),'by day, under the walk, not where the W17 evening is');
  assert.ok(s.indexOf('float gk =')>s.indexOf('zt ), zday'),'after W32\'s line (the pinned lines untouched)');
  for(const o of [{from:21.11,to:38,fade:46,tip:50,foot:21.11,axis:[1,2]},{from:1,to:2}])assert.ok(!frag(o).includes('float gk ='),'not on the other stone callers');
+});
+
+test('W33 C2 pass 1d: by day the lower stone\'s sunlight down, not the arrises\'; the statue\'s marble out of every W33 rule',()=>{
+ const W=w33() as W33&{sun?:number;sunTo?:readonly number[];marble?:readonly number[]};assert.ok(W.sun!==undefined&&W.sunTo&&W.marble,'the pass 1d terms');
+ assert.ok(W.sun>=.5&&W.sun<.9&&W.marble[1]<SCOTT_FACES.marble[1]&&W.marble[0]>SCOTT_W26.arris,`sun ${W.sun}, marble ${W.marble}`);
+ const s=frag(full),m=`1.0 - smoothstep( ${f(W.marble[0])}, ${f(W.marble[1])}, vColor.g );`;
+ for(const v of ['gk','uk','kday'])assert.ok(s.includes(`${v} *= ${m}`),`${v}: not the marble`);
+ assert.ok(s.includes(`float uk = ( 1.0 - clamp( uScottNight, 0.0, 1.0 ) ) * ( 1.0 - smoothstep( ${f(W.sunTo[0])}, ${f(W.sunTo[1])}, vScottW.y ) );`)&&s.includes(`reflectedLight.directDiffuse *= mix( 1.0, ${f(W.sun)}, uk );`),'the sun, by day, the lower stage');
+ assert.ok(s.indexOf('float uk =')>s.indexOf('float sday ='),'after W30\'s light');
+ assert.ok(!frag({from:1,to:2}).includes('float uk ='),'not on the other stone callers');
 });

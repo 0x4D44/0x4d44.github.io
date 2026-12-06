@@ -2379,7 +2379,10 @@ export const SCOTT_W32={walk:{side:.6,rise:1.8,edge:.3},pale:.8,dark:1.12} as co
 /** Pass 1c (the s1b capture: the ledge box x 600-680 y 300-330 p90 110, its pale pixels the stage's corner arris faces, x 600-610
  *  and x 640-648, 5-10 px wide, kept at BASE): the arrises rolled off too, gentler, to `arrisSlope` over the knee, so they stay
  *  the lightest stone (about 110-130 where they were 110-150) but no longer cream bands. */
-export const SCOTT_W33={knee:.068,slope:.4,arrisSlope:.7,up:[.5,.8],arris:[1.25,1.3],lower:[19,21],grain:{cell:.6,stretch:1.5,amp:.5},weatherStretch:1.2} as const;
+/** Pass 1d (the s1c capture: the statue's marble greyed by the knee; the centre pier, x 640-690 y 500-600, median 63 to 75, paler than
+ *  BASE): the marble (vertex colour over `marble`; SCOTT_FACES.marble 4.0) out of all three rules; by day the lower stone's sunlight,
+ *  but the arrises', `sun` times, eased out over `sunTo` m, so the lit faces darken and the shaded buttresses hold. */
+export const SCOTT_W33={marble:[3.4,3.6],sun:.65,sunTo:[15,21],knee:.068,slope:.4,arrisSlope:.7,up:[.5,.8],arris:[1.25,1.3],lower:[19,21],grain:{cell:.6,stretch:1.5,amp:.5},weatherStretch:1.2} as const;
 /** W20 C2 (318381d5 baselines, both city scorers: from wv-scott-monument the buttresses end in plain prisms and thin spikes, the plinth,
  *  x 635-690 y 595-625, a plain dark box; R-wv3-b's buttresses rise off a stepped platform, every pinnacle crocketed and finialled):
  *  (pass 2: the slim shafts' and lesser pinnacles' crockets withdrawn, invisible from the frozen view, the w20 p1 landing scorer) each buttress base (the `baseHeight` m OSM blocks under `baseMax` m2) stands in `steps`, each
@@ -2620,8 +2623,20 @@ function scottW33Grain(base:number,evened:boolean):string{const W=SCOTT_W33,S=SC
  float gq = 1.0 - smoothstep( ${f(Q.fade[0])}, ${f(Q.fade[1])}, length( fwidth( vScottW ) ) );
  float gw0 = mix( 1.0, ${weather(Q.stretch)}, gq );
  float gw1 = mix( 1.0, ${weather(W.weatherStretch,W.grain.amp)}, gq );
+#ifdef USE_COLOR
+ gk *= 1.0 - smoothstep( ${f(W.marble[0])}, ${f(W.marble[1])}, vColor.g );
+#endif
  diffuseColor.rgb *= mix( vec3( 1.0 ), ( ${sootC('gt1')} * gw1 ) / max( ${sootC('gt0')} * gw0, vec3( 0.01 ) ), gk ); }
 `;}
+/** W33 pass 1d: by day the lower stone's sunlight down, but the arrises' and the marble's (SCOTT_W33). Needs vScottW. */
+function scottW33Sun(base:number):string{const W=SCOTT_W33,T=SCOTT_W30.trim,f=(v:number)=>v.toFixed(3);
+ return `
+{ float uk = ( 1.0 - clamp( uScottNight, 0.0, 1.0 ) ) * ( 1.0 - smoothstep( ${f(base+W.sunTo[0])}, ${f(base+W.sunTo[1])}, vScottW.y ) );
+#ifdef USE_COLOR
+ uk *= 1.0 - smoothstep( ${f(W.arris[0])}, ${f(W.arris[1])}, vColor.g ) * ( 1.0 - smoothstep( ${f(T[2])}, ${f(T[3])}, vColor.g ) );
+ uk *= 1.0 - smoothstep( ${f(W.marble[0])}, ${f(W.marble[1])}, vColor.g );
+#endif
+ reflectedLight.directDiffuse *= mix( 1.0, ${f(W.sun)}, uk ); }`;}
 /** W33 C2 gap 1: by day, after the tone map, the light over SCOTT_W33.knee rolled off on every face, the upright arrises more gently (pass 1b: not the copings; 1c). Needs vScottN. */
 function scottW33Knee():string{const W=SCOTT_W33,T=[W.arris[0],W.arris[1],SCOTT_W30.trim[2],SCOTT_W30.trim[3]],f=(v:number)=>v.toFixed(3);
  return `
@@ -2629,6 +2644,7 @@ function scottW33Knee():string{const W=SCOTT_W33,T=[W.arris[0],W.arris[1],SCOTT_
  float ka = 1.0;
 #ifdef USE_COLOR
  ka = 1.0 - smoothstep( ${f(T[0])}, ${f(T[1])}, vColor.g ) * ( 1.0 - smoothstep( ${f(T[2])}, ${f(T[3])}, vColor.g ) ) * ( 1.0 - smoothstep( ${f(W.up[0])}, ${f(W.up[1])}, normalize( vScottN ).y ) );
+ kday *= 1.0 - smoothstep( ${f(W.marble[0])}, ${f(W.marble[1])}, vColor.g );
 #endif
  float ky = dot( gl_FragColor.rgb, vec3( 0.2126, 0.7152, 0.0722 ) );
  float kf = ky > ${f(W.knee)} ? ( ${f(W.knee)} + ( ky - ${f(W.knee)} ) * ${f(W.slope)} ) / ky : 1.0;
@@ -2663,7 +2679,7 @@ ${facing.foot!==undefined&&facing.tip!==undefined?`float scottLift = mix( 1.0, m
 diffuseColor.rgb *= mix( vec3( 1.0 ), vec3( ${F.even.map(f).join(', ')} ) * ( ${f(S.lift)} * scottLift ) / max( scottSoot( vScottW ), vec3( 0.01 ) ), ${f(F.evenness)} * scottUp );
 `:''}vec3 scottSky = mix( vec3( 1.0 ), vec3( ${F.bounce.map(v=>f(v*F.west)).join(', ')} )${facing.foot!==undefined&&facing.tip!==undefined?` * ( ${f(SCOTT_UPPER.up)} / scottLift )`:''}, scottDay * clamp( 1.0 - scottN.x, 0.0, 1.0 ) * ( 1.0 - clamp( scottN.y, 0.0, 1.0 ) ) );`:''))
    .replace('#include <emissivemap_fragment>',(facing&&facing.base!==undefined?scottW28(facing.base,facing.gables)+(facing.axis?scottW29Weather()+scottW30(facing.axis,facing.base,facing.from,facing.to)+scottW32Tone()+scottW33Grain(facing.base,facing.foot!==undefined&&facing.tip!==undefined):''):'')+'#include <emissivemap_fragment>')
-   .replace('#include <lights_fragment_end>',`#include <lights_fragment_end>\nreflectedLight.directDiffuse *= mix( ${f(S.sunDay)}, ${f(S.sun)}, clamp( uScottNight, 0.0, 1.0 ) );\nreflectedLight.indirectDiffuse *= mix( ${f(S.sky)}, 1.0, clamp( uScottNight, 0.0, 1.0 ) );${facing?'\nreflectedLight.indirectDiffuse *= scottSky;':''}${upper?`\nreflectedLight.indirectDiffuse *= mix( ${f(SCOTT_W26.day.sky)}, 1.0, clamp( uScottNight, 0.0, 1.0 ) );`:''}${upper?.base!==undefined?`\nreflectedLight.directDiffuse *= mix( ${f(SCOTT_W28.sun)}, 1.0, clamp( uScottNight, 0.0, 1.0 ) );`:''}${facing&&upper?.base!==undefined&&upper.axis?scottW29Light(upper.axis,upper.base)+scottW30Light(upper.axis,upper.base):''}`)
+   .replace('#include <lights_fragment_end>',`#include <lights_fragment_end>\nreflectedLight.directDiffuse *= mix( ${f(S.sunDay)}, ${f(S.sun)}, clamp( uScottNight, 0.0, 1.0 ) );\nreflectedLight.indirectDiffuse *= mix( ${f(S.sky)}, 1.0, clamp( uScottNight, 0.0, 1.0 ) );${facing?'\nreflectedLight.indirectDiffuse *= scottSky;':''}${upper?`\nreflectedLight.indirectDiffuse *= mix( ${f(SCOTT_W26.day.sky)}, 1.0, clamp( uScottNight, 0.0, 1.0 ) );`:''}${upper?.base!==undefined?`\nreflectedLight.directDiffuse *= mix( ${f(SCOTT_W28.sun)}, 1.0, clamp( uScottNight, 0.0, 1.0 ) );`:''}${facing&&upper?.base!==undefined&&upper.axis?scottW29Light(upper.axis,upper.base)+scottW30Light(upper.axis,upper.base)+scottW33Sun(upper.base):''}`)
    .replace('#include <tonemapping_fragment>','#include <tonemapping_fragment>'+(facing&&facing.base!==undefined&&facing.axis?scottW33Knee():''));};
  m.customProgramCacheKey=()=>`${key}+${SCOTT_SOOT_KEY}`;
  return m;
