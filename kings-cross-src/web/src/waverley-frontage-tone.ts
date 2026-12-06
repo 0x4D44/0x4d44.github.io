@@ -769,9 +769,11 @@ ${facade?'':'#endif\n'}#endif
  *    beads at distance. Pass 2 (the p1a capture: at 0.75 m the bows' blocks read as 2-4 px dots): the pitch 1.05 m, the consoles' quarter bay.
  *  Pass 2 (the p1a capture, MEASURED: east end x 320-920 y 400-680 43,32,24 (R-B 17) but luma 34 against BASE 36; the Mound's lower band
  *  x 50-500 y 300-420 p50 fell 127 to 104 luma, as the knee caught the plain lifted stone; its upper band R-B 18 against R-wv2-b's 27):
- *  `warm` 1.06 lighter, `knee` at 1.3 (the lit splays only) and half the excess, `grey` less blue. */
+ *  `warm` 1.06 lighter, `knee` at 1.3 (the lit splays only) and half the excess, `grey` less blue.
+ *  Pass 3 (the p2 capture, MEASURED: the Mound's lower band p50 held at 127 luma but its p90 R 206 against the asked 195-200):
+ *  `knee` at 1.2 and 0.4 of the excess. */
 export const BALMORAL_W31={warm:{tint:[1.3,1.03,.78] as const,top:26.6,from:[.04,.12] as const},bays:{k:.42},soot:{from:[20.5,24.2] as const,dark:.72},
- grey:{from:[12,16] as const,tint:[1.02,1.13,1.27] as const},knee:{below:13.5,at:1.3,slope:.5},
+ grey:{from:[12,16] as const,tint:[1.02,1.13,1.27] as const},knee:{below:13.5,at:1.2,slope:.4},
  teeth:{band:[24.6,25.0] as const,soffit:[24.9,25.05] as const,pitch:1.05,width:.42,lit:.8,fade:[7,11] as const}} as const;
 /** BALMORAL_W31 as GLSL for a Lambert fragment program after balmoralStone30: `gate` (a GLSL float) limits it to the hotel's stone; `P`
  *  the hotel's street level; `facade` set in the facade's program; otherwise the paint's, `dress` its dressing vertex colours (linear).
