@@ -23,6 +23,7 @@ import {parapetSkin} from './waverley-bridges-w28.ts';
 import {northRibPlates} from './waverley-bridges-w29.ts';
 import {NORTH_RIB_EDGE,ribEdgeNight} from './waverley-bridges-w31.ts';
 import {SUN,WB_STEEL_W32} from './waverley-bridges-w32.ts';
+import {frontColumns,markW34,paintStoneW34} from './waverley-bridges-w34.ts';
 
 export const NORTH_BRIDGE={spanLength:53,ribsPerSpan:6,rise:5.8,
  /** Nominal height of the night lighting wash. The actual spring line follows the deck grade. */
@@ -377,7 +378,7 @@ function masonry(b:Batch,from:number,course:number,base:number,to=b.count):void{
 export function paintStoneAttribute(b:Batch):Float32Array{
  const a=new Float32Array(2*b.count);for(const [f,t,c,y] of MASONRY.get(b)??[])for(let i=f;i<t;i++){a[2*i]=c;a[2*i+1]=y;}
  for(const [f,t] of DAY_LIFT.get(b)??[])for(let i=f;i<t;i++)if(a[2*i]===0)a[2*i+1]=WAVERLEY_ABUTMENT_DAY.flag;
- return a;
+ paintStoneW34(b,a);return a;
 }
 /** A bridge's outward horizontal direction on side 0 (west) or 1 (east), at mid-length. */
 const outwardOf=(f:{length:number;at(s:number,t:number):Pt},side:number):V3=>{const a=f.at(f.length/2,0),c=f.at(f.length/2,1);return side?unit([c[0]-a[0],0,c[1]-a[1]]):unit([a[0]-c[0],0,a[1]-c[1]]);};
@@ -448,7 +449,7 @@ function parapets(b:Batch,f:Frame,deck:Deck):void{
     {const l=a+P.pilaster/2;run(l,c-P.pilaster/2,P.recessHalf+.01,r1-P.margin,r1,C(P.lit));run(l,l+P.margin,P.recessHalf+.01,r0,r1-P.margin,C(P.lit));}
     run(m-w,m+w,P.panelHalf,r0+P.margin,r1-P.margin,C(P.panel));}
   }
-  for(let i=0;i<=count*P.perBay;i++){const s=i*step/P.perBay;run(s-P.pilaster/2,s+P.pilaster/2,.21,r0,top,stone);}// pilasters, up under the coping (wave 4: no notch at the bed moulding)
+  for(let i=0;i<=count*P.perBay;i++){const s=i*step/P.perBay;run(s-P.pilaster/2,s+P.pilaster/2,.225,r0,H-K,stone);}// pilasters, up to the coping (wave 34: they stopped short of it)
   leanOut(b,from,outwardOf(f,side),WAVERLEY_BRIDGE.lean.stone);
   // the recesses stay in shade: no extra sun on their faces (the leanOut above marks them; unmark by colour)
   {const m=SUN.get(b),rc=C(P.recess);if(m)for(let v=from;v<b.count;v++)if(Math.abs(b.colors[3*v]!-rc[0])<1e-6&&Math.abs(b.colors[3*v+1]!-rc[1])<1e-6&&Math.abs(b.colors[3*v+2]!-rc[2])<1e-6)m.delete(v);}
@@ -885,13 +886,15 @@ export function waverleyBridge(b:Batch,input:WaverleyBridgeInput){
    const rear=inBy([x,z])!==front,from=b.count;bridgeColumn(b,x,z,bottom,top,ax,az,rear?BRIDGE_COLOURS.deepColumn:BRIDGE_COLOURS.column,rear?WAVERLEY_BRIDGE_COLUMN_SHAPE.rear:1);columns.push({x,z,bottom,top});
    if(rear){let r=REAR.get(b);if(!r)REAR.set(b,r=[]);r.push([from,b.count]);}}
  }
- fascia(b,f,deck,f.length/Math.max(1,Math.round(f.length/2.2)));// wave 7: the parapet's pitch (was 1.8 m)
+ let m=b.count;fascia(b,f,deck,f.length/Math.max(1,Math.round(f.length/2.2)));// wave 7: the parapet's pitch (was 1.8 m)
+ markW34(b,m,f,deck,false);
  underDeck(b,f,deck,input.columns);
- parapets(b,f,deck);
+ m=b.count;parapets(b,f,deck);markW34(b,m,f,deck,true);
+ const front=frontColumns(b,f,deck);
  const ramp=input.ground?marketStreetRamp(b,f,deck,input.ground):null;
  const end=northEnd(b,f,deck);
  const abutment=input.ground?northAbutment(b,f,deck,input.ground,end):null;
- return {frame:f,columns,ramp,end,abutment};
+ return {frame:f,columns,front,ramp,end,abutment};
 }
 
 /** The north abutment (WAVERLEY_BRIDGE_ABUTMENT). Returns its parts' extents (s from the bridge's north end, negative
