@@ -227,6 +227,8 @@ export function chimney(batch:Batch,at:{x:number;z:number;y:number},u:Pt,eave:nu
  *  to a back gable standing on the roof there, its cheeks closing down onto the roof below. No window (landing scorer, w19 oldtown2
  *  p2: a gable's one dark pane read as a spot, wv-balmoral-east-end x 94-98, y 587-595, wv-north-bridge-west x 844-855, y 94-102). ASSUMED. */
 export const GABLET_CHEEK=1.2;
+/** W31 pass 2: how far a crow step or a Dutch tier reaches down into the one below it (no T-junction crack at its foot). ASSUMED. */
+export const GABLET_SEAM=.12;
 /** W27 C5 (both city scorers, 1abe832f, C5 gap 2: the ridge wants "crow-stepped and Dutch gable ends", R-wv3-c2): a Dutch (shaped)
  *  head, in place of a plain one: full width up `shoulder` of its gable, a neck `neck` of its half-width up to `top` of the gable, and a
  *  pediment `cap` of its half-width wide to the apex; each tier stands outside the straight rake, so the outline reads shouldered,
@@ -251,11 +253,16 @@ export function gablet(front:Batch,roof:Batch,g:Gablet,at:(x:number,z:number)=>n
  const head=(k:number,face:V3,c:Rgb)=>{if(g.dutch&&!g.steps){const D=DUTCH_HEAD,y1=top+g.gable*D.shoulder,y2=top+g.gable*D.top,a=hw*D.neck,b=hw*D.cap;
    for(const fc of k===0?[face,behind]:[face]){const cc=fc===face?c:dark;
     front.poly([P(-hw,k,top),P(hw,k,top),P(hw,k,y1),P(-hw,k,y1)],[[0,0],[2*hw,0],[2*hw,y1-top],[0,y1-top]],{facing:fc,color:cc});
-    front.poly([P(-a,k,y1),P(a,k,y1),P(a,k,y2),P(-a,k,y2)],[[hw-a,y1-top],[hw+a,y1-top],[hw+a,y2-top],[hw-a,y2-top]],{facing:fc,color:cc});
+    // W31 pass 2 (GABLET_SEAM): the neck reaches down into the shoulder and up into the pediment, so neither foot is a T-junction
+    const e1=y1-Math.min(GABLET_SEAM,(y1-top)/2),e2=y2+Math.min(GABLET_SEAM,(ridge-y2)*(1-a/Math.max(b,a+1e-6))*.9);
+    front.poly([P(-a,k,e1),P(a,k,e1),P(a,k,e2),P(-a,k,e2)],[[hw-a,e1-top],[hw+a,e1-top],[hw+a,e2-top],[hw-a,e2-top]],{facing:fc,color:cc});
     front.poly([P(-b,k,y2),P(b,k,y2),P(0,k,ridge)],[[hw-b,y2-top],[hw+b,y2-top],[hw,g.gable]],{facing:fc,color:cc});}return;}
   if(!g.steps){front.poly([P(-hw,k,top),P(hw,k,top),P(0,k,ridge)],[[0,0],[2*hw,0],[hw,g.gable]],{facing:face,color:c});return;}
-  const s=hw/g.steps,r=g.gable/g.steps;for(let i=0;i<g.steps;i++){const a=hw-i*s,y0=top+i*r,y1=y0+r;front.poly([P(-a,k,y0),P(a,k,y0),P(a,k,y1),P(-a,k,y1)],[[0,0],[2*a,0],[2*a,r],[0,r]],{facing:face,color:c});
-   if(k===0)front.poly([P(-a,k,y0),P(a,k,y0),P(a,k,y1),P(-a,k,y1)],[[0,0],[2*a,0],[2*a,r],[0,r]],{facing:behind,color:dark});}};
+  // W31 pass 2 (landing scorer, waverley-w31-fabric-p1-cmp-score.md: a sky pinhole at a step's inner corner, wv-north-bridge-side x 57,
+  // y 197): a step's foot corners lay on the step below's top edge (a T-junction the rasteriser cracks), so each step above the first
+  // reaches GABLET_SEAM m down into the one below, coplanar in the same stone
+  const s=hw/g.steps,r=g.gable/g.steps;for(let i=0;i<g.steps;i++){const a=hw-i*s,y0=top+i*r-(i?Math.min(GABLET_SEAM,r/2):0),y1=top+(i+1)*r,h=y1-y0;front.poly([P(-a,k,y0),P(a,k,y0),P(a,k,y1),P(-a,k,y1)],[[0,0],[2*a,0],[2*a,h],[0,h]],{facing:face,color:c});
+   if(k===0)front.poly([P(-a,k,y0),P(a,k,y0),P(a,k,y1),P(-a,k,y1)],[[0,0],[2*a,0],[2*a,h],[0,h]],{facing:behind,color:dark});}};
  front.poly([P(-hw,0,g.y),P(hw,0,g.y),P(hw,0,top),P(-hw,0,top)],[[0,0],[2*hw,0],[2*hw,g.height],[0,g.height]],{facing,color});head(0,facing,color);
  const reach=Math.max(g.depth,30),kt=reachUp(at,g.x,g.z,n,top,reach),kr=reachUp(at,g.x,g.z,n,ridge,reach);
  for(const sa of [-1,1]){const side:V3=[t[0]*sa,0,t[1]*sa],a=sa*hw;

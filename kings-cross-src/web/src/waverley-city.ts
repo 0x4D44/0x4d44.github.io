@@ -1166,7 +1166,11 @@ export function headStack(g:Gablet):{across:number;top:number;foot:number;pots:n
  *  apex stays under the ridge as before, and a ridge stack behind it no longer stops it (`stackBehind`: the stack stands over the ridge,
  *  so over the apex, and stays in view); a platform gable still gives way to a stack. ASSUMED sizes, after R-wv3-c3 (gables of three
  *  to four bays, 8-10 m). */
-export const RIDGE_GABLES={lot:[9,14],width:[.62,.82],hw:[2.6,4.6],pitch:1.25,steps:4,stackBehind:true} as const;
+/** Pass 2 (landing scorer, waverley-w31-fabric-p1-cmp-score.md: the five Market Street heads, panorama x 135-240, y 385-410, near
+ *  identical in width and spacing, a sawtooth; pass 1's lots of 9-14 m at 0.62-0.82 of the lot nearly all met the 4.6 m cap): each
+ *  head takes its own width (`width` of its lot, half-width within `hw`), its own pitch within `pitch` and its own count of crow
+ *  steps within `steps`, by a hash of the head. ASSUMED ranges. */
+export const RIDGE_GABLES={lot:[9,14],width:[.42,.82],hw:[2.4,4.6],pitch:[1.05,1.45],steps:[3,5],stackBehind:true} as const;
 export function oldTownGablets(id:string,plan:RoofPlan,ring:readonly Pt[],holes:readonly (readonly Pt[])[],party:PartyWalls|undefined):Gablet[]{
  const f=plan.frame,G={...OLD_TOWN_GABLETS,...RIDGE_GABLES},out:Gablet[]=[];if(plan.shape!=='planes'||!f||!(G.ids as readonly string[]).includes(id))return out;
  const c0=centre([...ring]),el=Math.hypot(G.eye[0]-c0[0],G.eye[1]-c0[1]),toward:Pt=[(G.eye[0]-c0[0])/el,(G.eye[1]-c0[1])/el];
@@ -1179,12 +1183,12 @@ export function oldTownGablets(id:string,plan:RoofPlan,ring:readonly Pt[],holes:
   if(!eave&&!end)continue;
   for(let s=0,k=0;s<len-2;k++){const h=mixedHash(`${id}#gablet${e}.${k}`),F=(sh:number)=>((h>>>sh)%1000)/1000,lot=Math.min(len-s,G.lot[0]+(G.lot[1]-G.lot[0])*F(0)),s0=s;s+=lot;
    if(F(10)>=G.share)continue;let hw=Math.max(G.hw[0],Math.min(G.hw[1],lot*(G.width[0]+(G.width[1]-G.width[0])*F(20))/2));if(2*hw+1>lot)continue;
-   const m=s0+lot/2,x=a[0]+d[0]*m,z=a[1]+d[1]*m,y=ya,steps=F(5)<G.crow?G.steps:0;
-   let height=G.height[0]+(G.height[1]-G.height[0])*F(15),gable=hw*G.pitch,depth=0;
+   const m=s0+lot/2,x=a[0]+d[0]*m,z=a[1]+d[1]*m,y=ya,steps=F(5)<G.crow?G.steps[0]+Math.min(G.steps[1]-G.steps[0],Math.floor(F(18)*(G.steps[1]-G.steps[0]+1))):0,pitch=G.pitch[0]+(G.pitch[1]-G.pitch[0])*F(12); // W31 pass 2: each head its own pitch and steps
+   let height=G.height[0]+(G.height[1]-G.height[0])*F(15),gable=hw*pitch,depth=0;
    // a platform roof's gable stands over the platform; a sharp ridge's (or a slope's that reaches it within the gable) stays under the roof
    if(platform&&plan.top-y<=G.front&&(end||F(25)<.7)){const over=G.over[0]+(G.over[1]-G.over[0])*F(25);height=plan.top+over-y;
     const kp=end?0:(plan.top-y)/Math.max(.01,inAt([x,z],1)-y);depth=kp+G.depth[0]+(G.depth[1]-G.depth[0])*F(28);}
-   else{const room=plan.top-G.margin-y;if(height+gable>room){height=room-gable;if(height<1.1){gable=room-1.1;hw=gable/G.pitch;height=1.1;}}if(hw<1||gable<.9)continue;}
+   else{const room=plan.top-G.margin-y;if(height+gable>room){height=room-gable;if(height<1.1){gable=room-1.1;hw=gable/pitch;height=1.1;}}if(hw<1||gable<.9)continue;}
    const g:Gablet={x,z,y,n:o,hw,height,gable,steps,depth},t:Pt=[-o[1],o[0]],P=(u:number,kk:number):Pt=>[x+t[0]*u-o[0]*kk,z+t[1]*u-o[1]*kk];
    const back=depth||(plan.top-G.margin-y)/Math.max(.01,inAt([x,z],1)-y);
    if(![P(-hw,.05),P(hw,.05),P(-hw,back+.1),P(hw,back+.1)].every(on))continue;

@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {oldTownGablets,oldTownTiers,OLD_TOWN_GABLETS,RIDGE_GABLES,FACE_TONES,OLD_TOWN_FACES,faceTone,faceToned,waverleyHeight,roofVariety} from '../src/waverley-city.ts';
-import {roofPlan,withCreases,gablet} from '../src/waverley-city-roofs.ts';
+import {roofPlan,withCreases,gablet,GABLET_SEAM} from '../src/waverley-city-roofs.ts';
 import {Batch} from '../src/materials.ts';
 import {createTerrain} from '../../core/terrain.ts';
 import type {TerrainFile} from '../../core/terrain.ts';
@@ -24,10 +24,16 @@ test('W31 C5: the crest gables stand at a tenement gable\'s scale, legible at th
  const gs=crestGables();
  // BASE (9f1ab05b): 27 gables on 5 blocks, at most 6.4 m wide under a 3.2 m head (3-6 px in the panorama)
  const big=gs.filter(({g})=>2*g.hw>=6&&g.gable>=3.7);
- assert.ok(big.length>=16,`${big.length} gables 6 m wide under a 3.7 m head`);
+ // pass 2: the heads vary (RIDGE_GABLES' ranges), so fewer stand at the full size: 14 of 31 (was 16 at pass 1's one size)
+ assert.ok(big.length>=12,`${big.length} gables 6 m wide under a 3.7 m head`);
  assert.ok(new Set(gs.map(q=>q.id)).size>=9,`${new Set(gs.map(q=>q.id)).size} crest blocks carry gables`);
- for(const {g} of gs){assert.ok(g.hw<=RIDGE_GABLES.hw[1]+1e-9,'within the half-width cap');assert.ok(Math.abs(g.gable/g.hw-RIDGE_GABLES.pitch)<1e-9||g.gable<g.hw*RIDGE_GABLES.pitch,'at the Scots pitch or under the roof');
-  if(g.steps)assert.equal(g.steps,RIDGE_GABLES.steps);}
+ for(const {g} of gs){assert.ok(g.hw<=RIDGE_GABLES.hw[1]+1e-9,'within the half-width cap');assert.ok(g.gable<=g.hw*RIDGE_GABLES.pitch[1]+1e-9,'no steeper than the pitch range');
+  if(g.steps)assert.ok(g.steps>=RIDGE_GABLES.steps[0]&&g.steps<=RIDGE_GABLES.steps[1]);}
+ // pass 2 (landing scorer, w31 p1: the Market Street heads a sawtooth of equal teeth): the heads differ in width, rise and steps
+ const ms=gs.filter(q=>q.id==='way/294344731').map(q=>q.g);assert.ok(ms.length>=4);
+ assert.ok(Math.max(...ms.map(g=>g.hw))-Math.min(...ms.map(g=>g.hw))>=1.5,'widths vary');
+ assert.ok(Math.max(...ms.map(g=>g.gable))-Math.min(...ms.map(g=>g.gable))>=1.5,'heads vary');
+ assert.ok(new Set(gs.filter(q=>q.g.steps).map(q=>q.g.steps)).size>=2,'step counts vary');
  // crow-stepped and Dutch heads both stand among them
  assert.ok(gs.filter(q=>q.g.steps).length>=10&&gs.filter(q=>q.g.dutch).length>=5,'crow-stepped and Dutch heads');
 });
@@ -43,4 +49,17 @@ test('W31 C5: the right group\'s faces each take their own stone, and the Old To
  assert.ok(Math.max(...ts)-Math.min(...ts)>=.3,`faces ${Math.min(...ts).toFixed(2)}-${Math.max(...ts).toFixed(2)}`);
  for(const t of ts)assert.ok(Math.abs(t-1)<=FACE_TONES.tone+1e-9);
  assert.ok(FACE_TONES.tone>OLD_TOWN_FACES.tone&&FACE_TONES.tone<=.2,'wider than wave 18\'s, inside its bound');
+});
+
+test('W31 pass 2: a crow step and a Dutch neck reach into the tier below, so no foot corner is a T-junction (the sky pinhole)',()=>{
+ // landing scorer, w31 p1: sky at wv-north-bridge-side x 57, y 197, a step's inner corner on the step below's top edge
+ for(const kind of [{steps:4},{steps:0,dutch:true}]){const g={x:0,z:0,y:0,n:[0,1] as [number,number],hw:4,height:2,gable:5,depth:0,...kind},f=new Batch({colored:true});
+  gablet(f,f,g,(_x,z)=>-z*1.2,[1,1,1],[1,1,1]);const P=f.positions,front:[number,number][]=[];for(let i=0;i<P.length;i+=3)if(Math.abs(P[i+2])<1e-9)front.push([P[i],P[i+1]]);
+  // every narrower tier's foot corner (|x| under hw, over the wall head) has a twin GABLET_SEAM lower or reaches under its tier's line
+  const feet=[...new Set(front.filter(([x,y])=>Math.abs(x)<g.hw-1e-6&&Math.abs(x)>1e-6&&y>g.height+1e-6).map(([x])=>Math.abs(x).toFixed(4)))];
+  assert.ok(feet.length>=1,'tiers');
+  for(const a of feet){const ys=front.filter(([x])=>Math.abs(Math.abs(x)-Number(a))<1e-4).map(([,y])=>y);
+   // the tier's foot never lies on a wider tier's top edge (a T-junction): on BASE each step's foot stood at the level of the top of the step below
+   const lo=Math.min(...ys),wider=front.filter(([x])=>Math.abs(x)>Number(a)+1e-4).map(([,y])=>y);assert.ok(!wider.some(y=>Math.abs(y-lo)<1e-6),`${kind.steps?'crow':'dutch'} tier at ${a}`);
+   if(kind.steps)assert.ok(wider.some(y=>y>=lo+GABLET_SEAM-1e-6),'reaches GABLET_SEAM into the step below');}}
 });
