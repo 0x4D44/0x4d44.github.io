@@ -2376,7 +2376,10 @@ export const SCOTT_W32={walk:{side:.6,rise:1.8,edge:.3},pale:.8,dark:1.12} as co
  *  square cells at the old streaks' full contrast; the ledge bands, x 600-680 y 300-330, p90 111 to 110, their coping fronts kept
  *  lit as trim): the new cells' noise drawn `grain.amp` of the way from its middle (0.5), the soot's and the weathering's; the knee
  *  spares the arrises (vertex colour over `arris`, SCOTT_W26.arris 1.35) only, not the copings (1.17); `knee` 0.075 to 0.068. */
-export const SCOTT_W33={knee:.068,slope:.4,up:[.5,.8],arris:[1.25,1.3],lower:[19,21],grain:{cell:.6,stretch:1.5,amp:.5},weatherStretch:1.2} as const;
+/** Pass 1c (the s1b capture: the ledge box x 600-680 y 300-330 p90 110, its pale pixels the stage's corner arris faces, x 600-610
+ *  and x 640-648, 5-10 px wide, kept at BASE): the arrises rolled off too, gentler, to `arrisSlope` over the knee, so they stay
+ *  the lightest stone (about 110-130 where they were 110-150) but no longer cream bands. */
+export const SCOTT_W33={knee:.068,slope:.4,arrisSlope:.7,up:[.5,.8],arris:[1.25,1.3],lower:[19,21],grain:{cell:.6,stretch:1.5,amp:.5},weatherStretch:1.2} as const;
 /** W20 C2 (318381d5 baselines, both city scorers: from wv-scott-monument the buttresses end in plain prisms and thin spikes, the plinth,
  *  x 635-690 y 595-625, a plain dark box; R-wv3-b's buttresses rise off a stepped platform, every pinnacle crocketed and finialled):
  *  (pass 2: the slim shafts' and lesser pinnacles' crockets withdrawn, invisible from the frozen view, the w20 p1 landing scorer) each buttress base (the `baseHeight` m OSM blocks under `baseMax` m2) stands in `steps`, each
@@ -2619,7 +2622,7 @@ function scottW33Grain(base:number,evened:boolean):string{const W=SCOTT_W33,S=SC
  float gw1 = mix( 1.0, ${weather(W.weatherStretch,W.grain.amp)}, gq );
  diffuseColor.rgb *= mix( vec3( 1.0 ), ( ${sootC('gt1')} * gw1 ) / max( ${sootC('gt0')} * gw0, vec3( 0.01 ) ), gk ); }
 `;}
-/** W33 C2 gap 1: by day, after the tone map, the light over SCOTT_W33.knee rolled off on every face but the upright arrises (pass 1b: not the copings). Needs vScottN. */
+/** W33 C2 gap 1: by day, after the tone map, the light over SCOTT_W33.knee rolled off on every face, the upright arrises more gently (pass 1b: not the copings; 1c). Needs vScottN. */
 function scottW33Knee():string{const W=SCOTT_W33,T=[W.arris[0],W.arris[1],SCOTT_W30.trim[2],SCOTT_W30.trim[3]],f=(v:number)=>v.toFixed(3);
  return `
 { float kday = 1.0 - clamp( uScottNight, 0.0, 1.0 );
@@ -2629,7 +2632,8 @@ function scottW33Knee():string{const W=SCOTT_W33,T=[W.arris[0],W.arris[1],SCOTT_
 #endif
  float ky = dot( gl_FragColor.rgb, vec3( 0.2126, 0.7152, 0.0722 ) );
  float kf = ky > ${f(W.knee)} ? ( ${f(W.knee)} + ( ky - ${f(W.knee)} ) * ${f(W.slope)} ) / ky : 1.0;
- gl_FragColor.rgb *= mix( 1.0, kf, ka * kday ); }`;}
+ float kfa = ky > ${f(W.knee)} ? ( ${f(W.knee)} + ( ky - ${f(W.knee)} ) * ${f(W.arrisSlope)} ) / ky : 1.0;
+ gl_FragColor.rgb *= mix( 1.0, mix( kfa, kf, ka ), kday ); }`;}
 export function scottSoot<M extends THREE.Material>(m:M,upper?:{from:number;to:number;fade?:number;tip?:number;foot?:number;axis?:readonly [number,number];base?:number;gables?:readonly {a:readonly number[];b:readonly number[];z:readonly number[];n:readonly number[]}[]}):M{
  const before=m.onBeforeCompile,key=m.customProgramCacheKey(),S=SCOTT_SOOT,f=(v:number)=>v.toFixed(3);
  m.onBeforeCompile=(sh,r)=>{before.call(m,sh,r);

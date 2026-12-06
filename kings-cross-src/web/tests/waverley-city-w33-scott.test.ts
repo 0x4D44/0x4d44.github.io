@@ -20,9 +20,11 @@ test('W33 C2 tone: by day the light over the knee rolled off after the tone map,
  const s=frag(full),i=s.indexOf('float ky = dot( gl_FragColor.rgb');
  assert.ok(i>s.indexOf('#include <tonemapping_fragment>')&&i<s.indexOf('#include <colorspace_fragment>'),'after the tone map, before the colour space');
  assert.ok(s.includes(`float kf = ky > ${f(W.knee)} ? ( ${f(W.knee)} + ( ky - ${f(W.knee)} ) * ${f(W.slope)} ) / ky : 1.0;`),'a soft knee');
- assert.ok(s.includes('gl_FragColor.rgb *= mix( 1.0, kf, ka * kday );')&&s.includes('float kday = 1.0 - clamp( uScottNight, 0.0, 1.0 );'),'by day only');
+ const AS=(W as W33&{arrisSlope?:number}).arrisSlope;assert.ok(AS!==undefined&&AS>W.slope&&AS<1,'the arrises rolled off more gently (pass 1c: kept at BASE they read as cream bands)');
+ assert.ok(s.includes(`float kfa = ky > ${f(W.knee)} ? ( ${f(W.knee)} + ( ky - ${f(W.knee)} ) * ${f(AS!)} ) / ky : 1.0;`),'the arrises\' gentler knee');
+ assert.ok(s.includes('gl_FragColor.rgb *= mix( 1.0, mix( kfa, kf, ka ), kday );')&&s.includes('float kday = 1.0 - clamp( uScottNight, 0.0, 1.0 );'),'by day only');
  const A=(W as W33&{arris:readonly number[]}).arris;assert.ok(A&&A[0]>SCOTT_W26.coping&&A[1]<SCOTT_W26.arris&&SCOTT_W30.trim[2]>SCOTT_W26.arris,'between the copings and the arrises');
- assert.ok(s.includes(`ka = 1.0 - smoothstep( ${f(A[0])}, ${f(A[1])}, vColor.g )`),'the arrises (SCOTT_W26.arris) kept lit, not the copings (pass 1b)');
+ assert.ok(s.includes(`ka = 1.0 - smoothstep( ${f(A[0])}, ${f(A[1])}, vColor.g )`),'the arrises (SCOTT_W26.arris) kept lighter, not the copings (pass 1b)');
  for(const o of [{from:21.11,to:38,fade:46,tip:50,foot:21.11,axis:[1,2]},{from:1,to:2}])assert.ok(!frag(o).includes('float ky ='),'not on the other stone callers');
 });
 
