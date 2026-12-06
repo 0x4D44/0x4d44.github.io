@@ -1002,6 +1002,36 @@ function w31GlareChunk():string{
 #endif
 // waverley-roof-w31-glare-end`;
 }
+/** Wave 33, S1 item 1 (both fe31e32c station baselines: "the glass is an even matte grey grid with one soft sheen, wv-roof-from-north-bridge
+ *  x 880-1240 y 470-620; in wv1-a the panes go silver across whole slopes"): by day, on the sun-facing slopes seen from above, the sky's
+ *  reflection evens each slope toward a silver tone: the glass's light (after every earlier chunk) is drawn toward `tone` (linear), the
+ *  dark panes lifted by an exponent `lo` (under 1 compresses), the bright bars and the glare only eased by `hi`, so the slope reads as
+ *  pale reflecting glass with lighter bars and the glare's hot spot keeps its core. The strength follows the mirrored view ray's angle to
+ *  the sun (smoothstep `lobe` on R.L, at most `gain`), which changes slowly across a slope, so whole slopes go silver together with a
+ *  gradient up the view, not one patch; faded out past `far` m. Eye above `eye[1]` m only (the views from above). ASSUMED values, read
+ *  off R-wv1-a; no published reflectance. */
+export const WAVERLEY_W33_SKY={lobe:[-.15,.25] as const,gain:.85,tone:.24,lo:.45,hi:.8,far:[150,260] as const,eye:[8,12] as const} as const;
+function w33SkyChunk():string{
+ const K=WAVERLEY_W33_SKY,S=WAVERLEY_W25_SUN_FACE,f=(v:number)=>v.toFixed(4);
+ return `// waverley-roof-w33-sky-begin
+#if NUM_DIR_LIGHTS > 0 && defined(USE_MAP)
+{
+  vec3 w33N = normalize(normal);
+  vec3 w33V = normalize(vViewPosition);
+  vec3 w33R = 2.0*dot(w33N,w33V)*w33N-w33V; // the mirrored view ray, reflect(-V,N) written out (the Node evaluator has no reflect)
+  float w33Sun = smoothstep(${f(S.sun[0])},${f(S.sun[1])},dot(w33N,directionalLights[0].direction));
+  float w33Near = 1.0-smoothstep(${f(K.far[0])},${f(K.far[1])},length(vViewPosition));
+  float w33Eye = smoothstep(${f(K.eye[0])},${f(K.eye[1])},cameraPosition.y);
+  float w33S = smoothstep(${f(K.lobe[0])},${f(K.lobe[1])},dot(w33R,directionalLights[0].direction))*${f(K.gain)}*w33Sun*w33Near*w33Eye*WAVERLEY_SHEEN_DAY;
+  float w33L = max(dot(reflectedLight.directDiffuse+reflectedLight.indirectDiffuse,vec3(0.2126,0.7152,0.0722)),1e-4);
+  float w33E = mix(${f(K.lo)},${f(K.hi)},step(${f(K.tone)},w33L));
+  float w33K = mix(1.0,${f(K.tone)}*pow(w33L/${f(K.tone)},w33E)/w33L,w33S);
+  reflectedLight.directDiffuse *= w33K;
+  reflectedLight.indirectDiffuse *= w33K;
+}
+#endif
+// waverley-roof-w33-sky-end`;
+}
 /** Add the sky sheen to the top cassettes' Lambert program, after the lights (and the roof shade) are summed. */
 export function addRoofSheen(material:THREE.MeshLambertMaterial):void{
  const before=material.onBeforeCompile,key=material.customProgramCacheKey(),S=WAVERLEY_ROOF_SHEEN,G=WAVERLEY_ROOF_GLARE,T=WAVERLEY_ROOF_TRANSOM_GLINT,V=WAVERLEY_ROOF_SILVER,W=WAVERLEY_ROOF_W10_GLASS,B=WAVERLEY_W12_CASSETTE_BARS;
@@ -1115,7 +1145,8 @@ ${w26GlassBarsChunk()}
 ${w28GlintOutChunk()}
 ${w29GlassChunk()}
 ${w30GlareChunk()}
-${w31GlareChunk()}`);
+${w31GlareChunk()}
+${w33SkyChunk()}`);
  };
  material.customProgramCacheKey=()=>key+'-waverley-roof-sheen';
 }

@@ -1221,6 +1221,11 @@ function structureBatches(plan:WaverleyStationPlan,detail:boolean):WaverleyStruc
  for(const c of plan.cutouts)for(let i=0;i<c.length;i++)roofScreen(clad,c[i],c[(i+1)%c.length],S.fasciaBottom,S.valancePiece,C.fascia,q=>outsideRoof(q)||edgeDistance(q,o)<.05,detail?WAVERLEY_W29_CUT_SCREEN.top:Infinity);
  // Rafters: a bar up each slope, its top rafterGap under the glazing (measured square to the slope; the drop is the same vertically,
  // divided by the slope's cosine). The top face is left out: it is hidden under the cassettes.
+ if(detail){ // wave 33 (WAVERLEY_W33_CUT_RAFTERS): the slope North Bridge cuts, framed
+  const cut=waverleyCutRafters(plan),drop=(S.rafterGap+S.rafterDepth/2)/Math.cos(Math.atan2(WAVERLEY_ROOF_PROFILE.rise,WAVERLEY_ROOF_PROFILE.pitch/2)),at=(x:number,z:number):V3=>[x,roofHeight(x)-drop,z];
+  for(const [a,b,z]of cut.rafters)bar(ironwork,at(a,z),at(b,z),S.rafterWidth,S.rafterDepth,C.iron,['up'],'rivet');
+  if(cut.verge){const [p,q]=cut.verge;bar(ironwork,at(q[0],q[1]),at(p[0],p[1]),S.rafterWidth,S.rafterDepth,C.iron,['up'],'rivet');}
+ }
  const pairs=new Set(plan.purlins.map(([x0,,z])=>`${Math.round(x0*1000)}:${Math.round(z*1000)}`));
  for(const [x0,x1,z]of plan.purlins){
   const xm=(x0+x1)/2,cos=Math.cos(Math.atan2(WAVERLEY_ROOF_PROFILE.rise,WAVERLEY_ROOF_PROFILE.pitch/2)),drop=(S.rafterGap+S.rafterDepth/2)/cos,at=(x:number):V3=>[x,roofHeight(x)-drop,z];
@@ -1648,8 +1653,39 @@ function w30GutterChunk():string{
   }
   // waverley-iron-w30-gutter-end`;
 }
+/** Wave 33, S2 item 3 (both fe31e32c station baselines: "the chords and webs read as thick flat-shaded square bars in a dense even X band",
+ *  wv-platform-5-west x 0-1280 y 150-300, wv-roof-underside x 0-1230 y 60-200; R-wv1-b3 shows slender riveted angles). The flats keep
+ *  their size (waverley-w20-steel.test.ts pins them at least 1.5 x latticeDepth), so each broad face is shaded as an angle seen from below:
+ *  its upper `lit` of the width (the edge toward the glass) a lit leg edge at `litTone`, a `root` band under it in the leg's shadow at
+ *  `rootTone`, the rest of the face `face`, so a near flat reads as a slender bright edge over a shaded leg, not one flat cream bar. Faded
+ *  out where a pixel spans `fade` of the face (far flats keep BASE's tone). Shader only. ASSUMED tones, read off R-wv1-b3. */
+// Pass 2 (own r33a capture: a diagonal flat's fwidth spans ~0.15-0.2 of its face): the fade from 0.3 to 0.5.
+// Pass 3 (own r33b capture: still hardly a change): the face is mostly the paint's glow, so the shading scales the glow too; and the lit
+// edge is wider and brighter, near the glass behind it, so the darker part left reads as the slender member.
+export const WAVERLEY_W33_FLAT_ANGLE={lit:.35,litTone:1.6,root:.12,rootTone:.55,face:.92,fade:[.3,.5] as const} as const;
+/** Wave 33, S1 (both fe31e32c station baselines: wv-platform-signal x 0-1000 y 50-240, "a flat white slab with a staggered plate edge"): it is
+ *  the underside of the slope from the furrow at x 144 up to the ridge at 138, cut by North Bridge. A rafter pair needs its whole bay
+ *  under the roof, so this slope had none, and its purlins ended ragged at the cut. With `detail`: a rafter every `step` m from the furrow
+ *  up to the ridge or `clear` m short of the cut, and a verge bar `inset` m inside the cut over the purlins' ends. The rafters' section.
+ *  ASSUMED (R-wv1-b3's rafters; no photo of this edge). 2 m, not 1.5: at 1.5 the drawn frame rose 324 triangles (MEASURED, r33c). */
+export const WAVERLEY_W33_CUT_RAFTERS={furrow:144,ridge:138,step:2,clear:.3,inset:.2,min:1} as const;
+export function waverleyCutRafters(plan:Pick<WaverleyStationPlan,'purlins'|'cutouts'|'outline'|'holes'>):{rafters:[number,number,number][];verge:[Pt,Pt]|null}{
+ const K=WAVERLEY_W33_CUT_RAFTERS,x1=K.furrow-WAVERLEY_STRUCTURE.chordWidth/2,roof={outer:plan.outline,holes:plan.holes},rafters:[number,number,number][]=[];
+ const drawn=plan.purlins.filter(q=>Math.abs(q[1]-x1)<1e-3).map(q=>q[2]);if(!drawn.length||!plan.cutouts.length)return {rafters,verge:null};
+ const ok=(x:number,z:number,m:number=K.clear)=>underRoof(roof as never,[x,z],m,plan.cutouts as never);
+ let verge:[Pt,Pt]|null=null;
+ // the verge: the cut's own edge where it crosses this slope, set in from it
+ for(const c of plan.cutouts)for(let i=0;i<c.length;i++){const a=c[i],b=c[(i+1)%c.length];if((a[0]-K.ridge)*(b[0]-K.furrow)>0&&(a[0]-K.furrow)*(b[0]-K.ridge)>0)continue;
+  const at=(x:number):Pt=>[x,a[1]+(b[1]-a[1])*(x-a[0])/(b[0]-a[0])],len=Math.hypot(b[0]-a[0],b[1]-a[1]);
+  for(const s of [1,-1]){const n:Pt=[-(b[1]-a[1])/len*s*K.inset,(b[0]-a[0])/len*s*K.inset],q=[K.ridge,x1].map(x=>{const p=at(x-n[0]);return [p[0]+n[0],p[1]+n[1]] as Pt;});
+   if(q.every(p=>ok(p[0],p[1],K.inset*.9)))verge=[q[0],q[1]];}}
+ // from the verge's foot along the slope, away from the bridge, until the whole bay's own rafter pairs take over (or the roof ends)
+ if(verge)for(let z=Math.floor(verge[1][1]/K.step)*K.step;ok(x1,z)&&!drawn.some(d=>Math.abs(d-z)<.1);z-=K.step){
+  let x=x1;while(x-.05>=K.ridge&&ok(x-.05,z))x-=.05;if(x1-x>=K.min)rafters.push([x1,x,z]);}
+ return {rafters,verge};
+}
 export function addIronProfile(material:THREE.MeshLambertMaterial):void{
- const before=material.onBeforeCompile,key=material.customProgramCacheKey(),U=WAVERLEY_W8_IRON_UV,V=WAVERLEY_W24_STEEL,W=WAVERLEY_W15_GRIME,K=WAVERLEY_W21_STEEL,f=(x:number)=>x.toFixed(4);
+ const before=material.onBeforeCompile,key=material.customProgramCacheKey(),U=WAVERLEY_W8_IRON_UV,V=WAVERLEY_W24_STEEL,W=WAVERLEY_W15_GRIME,K=WAVERLEY_W21_STEEL,A=WAVERLEY_W33_FLAT_ANGLE,f=(x:number)=>x.toFixed(4);
  // wave 10 (WAVERLEY_W10_RIVETS): `out` = a rivet head's tone `across` m off its row: a small bright dot, faded where a pixel is coarse
  const R=WAVERLEY_W10_RIVETS,G=WAVERLEY_W12_RIVETS,rivet=(across:string,out:string,pitch:number=G.pitch,dot:number=R.dot,lit:number=R.lit,group=true)=>`float ${out}Px = fwidth(vIronUv.x);
     float ${out}R = length(vec2(abs(fract(vIronUv.x/${f(pitch)})-0.5)*${f(pitch)},${across}));
@@ -1735,6 +1771,13 @@ if (vIronUv.y > 1.5) {
     ${rivet('flatAcross','flatRivetK',WAVERLEY_W11_WEB_RIVETS.pitch,WAVERLEY_W11_WEB_RIVETS.dot,WAVERLEY_W11_WEB_RIVETS.lit,WAVERLEY_W11_WEB_RIVETS.group)}
     ironK = flatRivetK;
     ironK *= mix(${f(K.bevel[1])}, 1.0, smoothstep(0.0, ${f(K.bevel[0])}, ironF))*mix(${f(K.bevel[2])}, 1.0, smoothstep(0.0, ${f(K.bevel[0])}, 1.0-ironF)); // wave 21: a rolled bar's edges (WAVERLEY_W21_STEEL.bevel)
+    // waverley-iron-w33-angle-begin (wave 33, WAVERLEY_W33_FLAT_ANGLE): the flat read as an angle, a lit leg edge over its shadowed face
+    float w33Edge = smoothstep(${f(1-A.lit)}-ironW, ${f(1-A.lit)}+ironW, ironF);
+    float w33Root = smoothstep(${f(1-A.lit-A.root)}-ironW, ${f(1-A.lit-A.root)}+ironW, ironF)*(1.0-w33Edge);
+    float w33AngleK = mix(mix(${f(A.face)}, ${f(A.rootTone)}, w33Root), ${f(A.litTone)}, w33Edge);
+    ironK *= mix(w33AngleK, 1.0, smoothstep(${f(A.fade[0])}, ${f(A.fade[1])}, ironW));
+    waverleyIronGlowK = mix(w33AngleK, 1.0, smoothstep(${f(A.fade[0])}, ${f(A.fade[1])}, ironW)); // pass 3: the glow with the paint
+    // waverley-iron-w33-angle-end
   } else if (ironCls > ${f(U.angle-.5)}) {
     float legLit = 1.0-smoothstep(${f(U.legEdge)}-ironW,${f(U.legEdge)}+ironW,ironF);
     ironK = mix(${f(U.legFace)},1.0,legLit);

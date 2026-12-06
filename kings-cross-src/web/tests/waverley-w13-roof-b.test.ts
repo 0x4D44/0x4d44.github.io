@@ -71,7 +71,9 @@ test('W13 roof B S2: rivets only on the gussets, closer and darker, three rows u
  // the web: a second row in the gusset
  assert.ok(run(3+G.pitch/2,at(U.web,WAVERLEY_W13_GUSSET_ROWS.web))<.5*run(3.5,at(U.web,WAVERLEY_W13_GUSSET_ROWS.web)),'web gusset row');
  // a flat: heads at its ends (whole u), none in its middle
- assert.ok(W.group&&run(1+W.pitch/2,at(W.cls,.5))<.5,'a flat\'s end');assert.equal(run(.5+W.pitch/2,at(W.cls,.5)),1,'a flat\'s middle');
+ assert.ok(W.group&&run(1+W.pitch/2,at(W.cls,.5))<.5,'a flat\'s end');// Re-pinned wave 33 (deliberately; WAVERLEY_W33_FLAT_ANGLE shades a near flat's face as an angle, so its middle is the face's tone, not 1):
+ // no rivet head in the middle, so the middle equals the plain face beside it, half a pitch along, exactly as before.
+ assert.equal(run(.5+W.pitch/2,at(W.cls,.5)),run(.5+W.pitch,at(W.cls,.5)),'a flat\'s middle');assert.ok(run(.5+W.pitch/2,at(W.cls,.5))>.8,'a flat\'s middle is no dark head');
  // a flat's u counts whole metres end to end, at least one
  const data=unpackWaverleyScene(JSON.parse(readFileSync(new URL('../src/data/waverley-scene.json',import.meta.url),'utf8')));
  const built=buildWaverleyStation(data,{rangeUnder:()=>({min:0,max:0,mean:0})} as never);
