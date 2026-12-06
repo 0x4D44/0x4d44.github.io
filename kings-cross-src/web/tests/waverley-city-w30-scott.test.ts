@@ -45,7 +45,9 @@ test('W30 C2 outline: an angle pinnacle out on each corner of every piered stage
  const built=buildWaverleyCityLandmarks(flat);
  try{const g=(built.group.getObjectByName('waverley-scott-monument') as THREE.Mesh).geometry,p=g.getAttribute('position') as THREE.BufferAttribute;
   // W31 re-pin (deliberate): plus the wave-31 brief's +400 (SCOTT_W31); waverley-city-w31-scott.test.ts pins it over 9f1ab05b.
-  const t=(g.index?.count??p.count)/3;assert.ok(t<=23740+300+400,`${t} triangles (4a847bfc's 23,740 plus the W30 allocation of 300 and the W31 of 400)`);
+  const t=(g.index?.count??p.count)/3;
+  // W32 re-pin (deliberate): plus the wave-32 brief's +300 (SCOTT_W32.walk); waverley-city-w32-scott.test.ts pins it over 8c4c42f5.
+  assert.ok(t<=23740+300+400+300,`${t} triangles (4a847bfc's 23,740 plus the W30 allocation of 300, the W31 of 400 and the W32 of 300)`);
   let lo=spire().height-spire().roofHeight;
   for(const T of SCOTT_TIERS.slice(0,-1)){const R=rectangleOf(scaled(T.scale)),v:Pt=[-R.u[1],R.u[0]],ya=T.top-A.under-A.spire-A.shaft;assert.ok(ya-A.corbel>lo+1,`stage to ${T.top} m: the corbel off the floor`);lo=T.top;
    const corners=new Set<string>();

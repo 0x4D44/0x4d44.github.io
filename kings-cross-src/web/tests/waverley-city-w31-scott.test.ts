@@ -49,5 +49,6 @@ test('W31 C2 tone: the day grade withdrawn, the monument\'s stone shader as BASE
 });
 
 test('W31 C2: the monument inside the wave\'s +400 triangles over 9f1ab05b (24,040, MEASURED)',()=>{
- mesh((_p,_c,t)=>assert.ok(t<=24040+400,`${t} triangles`));
+ // W32 re-pin (deliberate): plus the wave-32 brief's +300 (SCOTT_W32.walk); waverley-city-w32-scott.test.ts pins it over 8c4c42f5.
+ mesh((_p,_c,t)=>assert.ok(t<=24040+400+300,`${t} triangles`));
 });

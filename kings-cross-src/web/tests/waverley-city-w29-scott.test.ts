@@ -55,5 +55,6 @@ test('W29 C2: nothing without the base and axis (the other stone callers unchang
  try{const g=(b.group.getObjectByName('waverley-scott-monument') as THREE.Mesh).geometry,t=(g.index?.count??g.getAttribute('position').count)/3;
   // W30 re-pin (deliberate): plus the wave-30 brief's +300 for the angle pinnacles (SCOTT_W30.angle); W29 itself added none.
   // W31 re-pin (deliberate): plus the wave-31 brief's +400 (SCOTT_W31); waverley-city-w31-scott.test.ts pins it over 9f1ab05b.
-  assert.ok(t<=23372+400+300+400,`${t} triangles (the w28 cap and the w30 and w31 allocations; W29 adds none)`);}finally{b.dispose();}
+  // W32 re-pin (deliberate): plus the wave-32 brief's +300 (SCOTT_W32.walk); waverley-city-w32-scott.test.ts pins it over 8c4c42f5.
+  assert.ok(t<=23372+400+300+400+300,`${t} triangles (the w28 cap and the w30, w31 and w32 allocations; W29 adds none)`);}finally{b.dispose();}
 });
