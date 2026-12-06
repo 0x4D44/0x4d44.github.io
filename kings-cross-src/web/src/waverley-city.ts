@@ -1664,7 +1664,7 @@ export const RIGHT_W33={groups:[
  // W34 C5 (MID_ROOFS): the mid block's fronts in tall Georgian sashes, each face its own bays
  {ids:['way/84904098'],sat:1,tint:[1,1,1],lots:[{bay:2.7,storey:4.2,win:[.8,1,.9],tone:1},{bay:3.6,storey:4.6,win:[.95,1,1.05],tone:1},{bay:3,storey:3.7,win:[.85,.9,.85],tone:1}]},
  // W35 C5: Register House's long front in broad, tall sashes
- {ids:['relation/963741'],sat:1,tint:[1,1,1],lots:[{bay:4.4,storey:5.2,win:[.9,1,.9],tone:1}]}]} as const satisfies {groups:readonly {ids:readonly string[];sat:number;tint:readonly [number,number,number];stack?:readonly [number,number,number];lots:readonly Lot[]}[]};
+ {ids:['relation/963741'],sat:1,tint:[1,1,1],lots:[{bay:4.4,storey:4.4,win:[.9,1,.9],tone:1}]}]} as const satisfies {groups:readonly {ids:readonly string[];sat:number;tint:readonly [number,number,number];stack?:readonly [number,number,number];lots:readonly Lot[]}[]};
 /** A RIGHT_W33 block's group, or undefined. */
 export const rightGroup=(id:string)=>RIGHT_W33.groups.find(g=>(g.ids as readonly string[]).includes(id));
 /** A RIGHT_W33 face's lot (its key `id` or `id#face`, as facadeRhythm takes it), or undefined. */
