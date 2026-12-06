@@ -37,7 +37,9 @@ test('wave 29 F6: by day the Mound faces\' pale dressings come down to the stone
   assert.ok(luma(p)<=SL*BALMORAL_W29.pale.knee*1.001,`the dressing ${(luma(p)/SL).toFixed(3)} of the stone`);
   assert.ok(p[1]!/p[0]!<pale[1]!/pale[0]!-.05,'warmer than the dressing\'s own hue');assert.ok(p[2]!/p[0]!<pale[2]!/pale[0]!-.05,'less blue');
   const st=run(facade,stone,W,[3,14,0],{u:.5});
-  const hue=BALMORAL_W29.pale.hue;assert.ok(st.every((v,i)=>Math.abs(v/stone[i]!-hue[i]!)<1e-6),'the stone takes R-wv2-b\'s hue ratio');
+  // pass 6 (the p1 HOLD score: the mid-tones rose, p50 hue about 23 deg against the photo's 31): the stone takes the milder `mid` ratio
+  const mid=BALMORAL_W29.pale.mid;assert.ok(st.every((v,i)=>Math.abs(v/stone[i]!-mid[i]!)<1e-6),'the stone takes the mid-tone ratio');
+  assert.ok(st[1]!/st[0]!>.93*stone[1]!/stone[0]!,'the stone no redder than 7% in G/R');
   if(facade)assert.ok(luma(run(facade,pale,S,[3,14,0],{u:.5,eye:-100}))>luma(pale)*.95,'the street fronts\' dressings keep their value in the facade');
   assert.deepEqual(run(facade,pale,W,[3,14,0],{u:.5,sky:.05}),pale,'the night kept');
  }
@@ -58,6 +60,7 @@ test('wave 29 F1/F6: hard bands a few pixels deep under the cornice, balcony cou
  for(const [y,px,m] of [[BALMORAL_LEVELS.cornice,B.cornice.px,B.cornice.m],[B.balcony.at,B.balcony.px,B.balcony.m],...B.sills.map(y=>[y,B.sill.px,B.sill.m] as const)] as [number,number,readonly number[]][]){
   const depth=Math.min(Math.max(px*fw,m[0]!),m[1]!);
   assert.ok(at(y-.5*depth)<flat*.7,`a band under ${y} m`);
+  {const c=run(true,stone,S,[3,y-.5*depth,0],{fw,u:.2,eye:-100});assert.ok(c[2]!/c[0]!<stone[2]!/stone[0]!,`the band under ${y} m a warm brown, not grey`);}
   assert.ok(Math.abs(at(y-depth-.05)/flat-1)<.01||y-depth-.05<0||B.sills.some(s=>Math.abs(s-(y-depth-.05))<.5),`its foot hard at ${y} m`);
  }
  // the set-back strip: on a set-back group's first bay edge, not on a forward group's
@@ -81,5 +84,7 @@ test('wave 29 pass 3 F6: by day the street fronts\' pale dressings in the paint 
  assert.deepEqual(east(stone),stone,'the walling kept');
  assert.deepEqual(east(pale,C.top+.5),pale,'none over the cornice');
  assert.deepEqual(east(pale,14,.05),pale,'none at night');
- assert.ok(Math.abs(luma(run(false,pale,W,[3,14,0]))/(SL*BALMORAL_W29.pale.knee)-1)<.15,'not on the Mound faces (only their knee)');
+ // pass 6: on the Mound faces the paint's pale courses take the knee and the warm shadow brown (`course`), not the street's 0.5
+ const m=run(false,pale,W,[3,14,0]),c=BALMORAL_W29.pale.course;assert.ok(Math.abs(luma(m)/(SL*BALMORAL_W29.pale.knee*luma(c))-1)<.1,'the Mound\'s courses a warm brown');
+ assert.ok(m[2]!/m[0]!<.8*pale[2]!/pale[0]!,'brown, not mauve');
 });
