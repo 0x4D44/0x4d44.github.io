@@ -1538,7 +1538,7 @@ export const WINDOW_GROUPS_GLSL=(()=>{const G=WINDOW_GROUPS,n=(x:number)=>x.toFi
  *  - own capture f5: a pale block's band (way/70955020, the WEATHERED_NAMED lift, x 121-170 y 438-452) read luma 89 against the drawn
  *    slates' 65, as the band kept the block's brightness: it keeps it only within `blockLum` (the walls' vertex luminance runs .17-1.9),
  *    so every band is about the drawn slate's tone. */
-export const ATTIC={share:.5,salt:'#attic32',minStoreys:3.5,minFace:2,level:.12,slate:.5,tint:[.82,.97,1.24],lean:[.86,1.06],blockLum:[.4,.62],gutter:{storey:.12,px:1.5,tone:.5},dormer:{every:2,px:[3,4],cheek:1.7,glass:.22},far:[380,420]} as const;
+export const ATTIC={share:.5,salt:'#attic32',minStoreys:3.5,minFace:2,level:.12,slate:.5,tint:[.82,.97,1.24],lean:[.86,1.06],blockLum:[.4,.62],gutter:{storey:.12,px:1.5,tone:.5},dormer:{every:2,px:[2,4],cheek:1.7,glass:.22},far:[380,420]} as const; // W30 C5 (both 4a847bfc city baselines, C5 gap 2/3: the bands "carry no dormers"; MEASURED: at the mid ridge's 450-550 m a window is 2-2.5 px wide, 4.5 px tall, so the 3 px gate drew none): a dormer from 2 px wide
 export const atticBlock=(id:string):boolean=>((mixedHash(`${id}${ATTIC.salt}`)>>>6)%1000)/1000<ATTIC.share;
 export const ATTIC_GLSL=(()=>{const A=ATTIC,n=(x:number)=>x.toFixed(4),B=FACADE_WINDOWS.block,D=A.dormer,avg=new THREE.Color(CITY_TEXTURES.stone.average).toArray();return `
 #ifdef FABRIC_LOT
