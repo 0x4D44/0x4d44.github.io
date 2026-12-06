@@ -322,11 +322,13 @@ export const CROWN_LOBES_TONE={cell:4.5,lit:1.2,shade:.74,at:[.35,.65] as const,
  *  less half a clump). ASSUMED foot. */
 // pass 2 (landing scorer, w32 p1: bare trunks still at castle view x 1085-1095, y 545-600 and x 1160, y 525-560, the belt's park trees
 // (-703, 265) and (-728, 278), 20-25 m): a park tree (BELT_CANOPY) hangs to `park` of its height, its crown down to the shrub bank
-export const CROWN_LOW={foot:.2,park:.04,top:.95,bottom:.8} as const;
+// own capture g4: the (-728, 278) park tree's bole still bare at x 1160-1172, y 542-563: a park crown's half-height outgrows 1.6 of its
+// width, where the clumps' height is clamped (leafSprites' leafSy), so its clumps reach only about `parkBottom` of it down
+export const CROWN_LOW={foot:.2,park:.04,parkBottom:.55,top:.95,bottom:.8} as const;
 /** The vertical scale a castle-side crown takes (CROWN_LOW), and how far its centre drops: from its centre `c` and vertical half-height
  *  `h` (world m) over ground `y0`, a tree `height` m tall. */
-export function crownLow(c:number,h:number,y0:number,height:number,foot:number=CROWN_LOW.foot):{h:number;c:number}{
- const L=CROWN_LOW,top=c+L.top*h,need=(top-(y0+foot*height))/(L.top+L.bottom);
+export function crownLow(c:number,h:number,y0:number,height:number,foot:number=CROWN_LOW.foot,bottom:number=CROWN_LOW.bottom):{h:number;c:number}{
+ const L=CROWN_LOW,top=c+L.top*h,need=(top-(y0+foot*height))/(L.top+bottom);
  if(need<=h)return {h,c};return {h:need,c:top-L.top*need};
 }
 /** W27 pass 2 C3 (landing scorer, w27 p1: the castle view's crowns before the crag mostly mid-to-dark greens, flat-tone blobs; R-wv3-a:
@@ -460,8 +462,8 @@ transformedNormal = normalize( normalize( transformedNormal ) + vec3( leafCorner
 // pass 2 (landing scorer, w32 p1: the blossom "salt noise", hard near-white 1-3 px dots on near-black shrubs, median 37): flower heads
 // clustered on one `cell` m octave (about 3-6 px across at the band's 150-200 m), softer edged (`soft`), cream and pale pink (`tone`,
 // `gain` 1), at most `peak` of the way over the leaves (moderate contrast); and by day the shrubs' leaves `lift` times brighter, tinted
-// `tint` (the sunlit mid-greens of R-wv3-a: its band reads 0.73 of the lawn, MEASURED x 170-500, y 750-830; the capture's lawn 89, band 35)
-export const LEAF_BLOOM={cell:1,cut:.6,soft:.12,area:.2,tone:[.96,.9,.82] as const,pink:[.95,.84,.86] as const,gain:1,peak:.8,dense:[.6,1] as const,lift:3.4,tint:[1.08,1.04,.8] as const} as const;
+// `tint` (own capture g4: 3.4 drew the band at median 79, 0.90 of the lawn; 2.8 for about 0.75) (the sunlit mid-greens of R-wv3-a: its band reads 0.73 of the lawn, MEASURED x 170-500, y 750-830; the capture's lawn 89, band 35)
+export const LEAF_BLOOM={cell:1,cut:.6,soft:.12,area:.2,tone:[.96,.9,.82] as const,pink:[.95,.84,.86] as const,gain:1,peak:.8,dense:[.6,1] as const,lift:2.8,tint:[1.08,1.04,.8] as const} as const;
 export const LEAF_BLOOM_KEY='waverley-leaf-bloom';
 export function leafBloom<M extends THREE.Material>(m:M):M{
  const before=m.onBeforeCompile,key=m.customProgramCacheKey(),B=LEAF_BLOOM,f=(v:number)=>v.toFixed(3);

@@ -31,7 +31,7 @@ test('W32 C3: a castle-side park crown reaches down to a fifth of its tree, its 
  // drawn: every park tree (BELT_CANOPY) in the garden crowns' draw reaches its foot
  const parks=trees.filter(t=>t.canopy),m=mesh('waverley-garden-crowns') as THREE.InstancedMesh,M=new THREE.Matrix4(),p=new THREE.Vector3(),q=new THREE.Quaternion(),s=new THREE.Vector3();
  let n=0;for(let i=0;i<m.count;i++){m.getMatrixAt(i,M);M.decompose(p,q,s);const t=parks.find(t=>Math.hypot(t.x-p.x,t.z-p.z)<1e-3);if(!t)continue;n++;
-  assert.ok(p.y-L.bottom*s.y<=t.y+L.park*t.height+1e-3,`park tree at (${t.x.toFixed(0)}, ${t.z.toFixed(0)}): clumps from ${(p.y-L.bottom*s.y-t.y).toFixed(1)} m of ${t.height.toFixed(1)}`);}
+  assert.ok(p.y-L.parkBottom*s.y<=t.y+L.park*t.height+1e-3,`park tree at (${t.x.toFixed(0)}, ${t.z.toFixed(0)}): clumps from ${(p.y-L.bottom*s.y-t.y).toFixed(1)} m of ${t.height.toFixed(1)}`);}
  assert.equal(n,parks.length);
 });
 

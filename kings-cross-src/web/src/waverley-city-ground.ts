@@ -1279,7 +1279,7 @@ q.setFromAxisAngle(up,r*6.283);
      const sy=f.form==='conifer'?Math.min(f.sy,CONIFER.aspect*t.crown*Math.min(f.sx,f.sz)/ch):t.birch?Math.min(f.sy,BIRCH_SPECIMEN.depth*t.height/2/ch):f.sy,lift=Math.max(1,Math.min(rockFootLift(t),ROCK_FOOT_EMERGENT.aspect*t.crown*Math.min(f.sx,f.sz)/(ch*sy))); // W19 C3: an emergent head (ROCK_FOOT_EMERGENT), its underside where it was
      let cy=t.birch?t.y+t.height-ch*sy:t.y+t.height-ch+ch*Math.max(0,sy-1)*.7+ch*sy*(lift-1),hy=ch*sy*lift;
      // W32 C3: a castle-side broadleaf crown hangs low, its top held (CROWN_LOW)
-     if((broadleafOnly(t)||t.canopy)&&t.kind!=='scrub'&&!t.birch&&f.form!=='tall'&&f.form!=='conifer'&&!t.tone){const L=crownLow(cy,hy,t.y,t.height,t.canopy?CROWN_LOW.park:CROWN_LOW.foot);cy=L.c;hy=L.h;}
+     if((broadleafOnly(t)||t.canopy)&&t.kind!=='scrub'&&!t.birch&&f.form!=='tall'&&f.form!=='conifer'&&!t.tone){const L=t.canopy?crownLow(cy,hy,t.y,t.height,CROWN_LOW.park,CROWN_LOW.parkBottom):crownLow(cy,hy,t.y,t.height);cy=L.c;hy=L.h;}
      m.compose(new THREE.Vector3(t.x,cy,t.z),q,new THREE.Vector3(t.crown*f.sx*(f.form==='conifer'?-1:1),hy,t.crown*f.sz));} // W12: a conifer mirrored (CONE) // a deeper crown grows upward, clear of the ground
     else m.compose(new THREE.Vector3(t.x,bare?t.y+ch:t.y+t.height-ch,t.z),q,new THREE.Vector3(t.crown,ch,t.crown));crowns.setMatrixAt(i,m);
     // ASSUMED leaf greens (R-wv3-a: fresh lime-greens in sun, darker conifers and holly between)
