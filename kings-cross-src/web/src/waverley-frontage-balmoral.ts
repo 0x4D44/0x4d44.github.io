@@ -695,7 +695,7 @@ export function balmoralTowerTexture(faceWidth:number):THREE.CanvasTexture|null{
   g.fillStyle=LIGHT;g.fillRect(0,Y(43),W,.28*ky);
   for(const k of [-1,1]){const w=1.1,x=(mid+k*3.55-w/2)*kx,top=Y(46.5),bottom=Y(43.3),r=w*kx/2;
    const arch=(e:number)=>{g.beginPath();g.moveTo(x-e,bottom);g.lineTo(x-e,top+r);g.arc(x+r,top+r,r+e,Math.PI,0);g.lineTo(x+2*r+e,bottom);g.fill();};
-   g.fillStyle=LIGHT;arch(.2*kx);g.fillStyle='#3d342b';arch(0);
+   g.fillStyle=LIGHT;arch(.2*kx);g.fillStyle='#4e4337';arch(0);
    const edge=(mid+k*4.75)*kx;
    const s=g.createLinearGradient(edge,0,edge-k*.9*kx,0);s.addColorStop(0,'rgba(30,23,17,.6)');s.addColorStop(1,'rgba(30,23,17,0)');g.fillStyle=s;g.fillRect(Math.min(edge,edge-k*.9*kx),Y(T.stage),.9*kx,(T.stage-T.corbel)*ky);}
   {const s=g.createLinearGradient(0,Y(T.stage),0,Y(T.stage-1.1));s.addColorStop(0,'rgba(30,23,17,.75)');s.addColorStop(1,'rgba(30,23,17,0)');g.fillStyle=s;g.fillRect(0,Y(T.stage),W,1.1*ky);}
@@ -724,9 +724,9 @@ export function balmoralTower(b:BalmoralBatches,input:BalmoralInput,dialRadius:n
   obox(b.paint,[o[0]+n[0]*.3,P+T.corbel-.45,o[2]+n[2]*.3],right,up,n,[hw+.3,.45,.3],cornice);
   for(let s=-hw+.6;s<=hw-.5;s+=.9)obox(b.paint,[o[0]+n[0]*.2+right[0]*s,P+T.shaft+.25,o[2]+n[2]*.2+right[2]*s],right,up,n,[.18,.3,.2],stone);
   // the gallery round the dials on the corbel table (R-wv2-b): a slab 0.9 m proud, balusters (front faces only) and a rail
-  obox(b.paint,[o[0]+n[0]*.45,P+T.corbel+.12,o[2]+n[2]*.45],right,up,n,[hw+.9,.12,.45],cornice);
-  obox(b.paint,[o[0]+n[0]*.82,P+T.corbel+1.02,o[2]+n[2]*.82],right,up,n,[hw+.9,.07,.08],cornice);
-  for(let s=-hw-.6;s<=hw+.6;s+=.4){const q:V3=[o[0]+n[0]*.86+right[0]*s,0,o[2]+n[2]*.86+right[2]*s];
+  obox(b.paint,[o[0]+n[0]*.45,P+T.corbel+.12,o[2]+n[2]*.45],right,up,n,[hw-.6,.12,.45],cornice);// wave 35: the gallery ends inside the corner turrets
+  obox(b.paint,[o[0]+n[0]*.82,P+T.corbel+1.02,o[2]+n[2]*.82],right,up,n,[hw-.6,.07,.08],cornice);
+  for(let s=-hw+.6;s<=hw-.6;s+=.4){const q:V3=[o[0]+n[0]*.86+right[0]*s,0,o[2]+n[2]*.86+right[2]*s];
    b.paint.poly([[q[0]-right[0]*.06,P+T.corbel+.24,q[2]-right[2]*.06],[q[0]+right[0]*.06,P+T.corbel+.24,q[2]+right[2]*.06],[q[0]+right[0]*.06,P+T.corbel+.95,q[2]+right[2]*.06],[q[0]-right[0]*.06,P+T.corbel+.95,q[2]-right[2]*.06]],undefined,{normal:n,color:stone});}
   // clock-stage cornice and the Dutch gable over the dial (HES "Dutch gabled bays"; outline ASSUMED from R-wv2-b)
   obox(b.paint,[o[0]+n[0]*.15,P+T.stage-.2,o[2]+n[2]*.15],right,up,n,[hw+.15,.25,.25],cornice);
@@ -775,7 +775,7 @@ export function balmoralTower(b:BalmoralBatches,input:BalmoralInput,dialRadius:n
   revolve(b.paint,p[0],p[2],[[R.r+.16,P+T.stage-.4],[R.r+.16,P+T.stage+.15],[r,neck]],8,cornice,Math.PI/8);
   revolve(b.paint,p[0],p[2],[[r,P+T.turret-.3],[r+.09,P+T.turret-.3],[r+.09,P+T.turret],[r,P+T.turret]],8,cornice,Math.PI/8);// wave 9: 0.09 proud (was 0.14) on the larger shaft
   // polygonal: a dark arched slit on every other face of the top stage, so the eight faces read (R-wv2-b)
-  for(let i=0;i<8;i+=2){const a=i*Math.PI/4,nn:V3=[Math.cos(a),0,Math.sin(a)],rr=R.r*Math.cos(Math.PI/8)+.02,hw=.24,y0=P+T.stage-3.6,y1=P+T.stage-1.1;// wave 35: on the broad shaft
+  for(let i=0;i<8;i+=2){const a=i*Math.PI/4,nn:V3=[Math.cos(a),0,Math.sin(a)],rr=R.r*Math.cos(Math.PI/8)+.02,hw=.2,y0=P+T.stage-2.55,y1=P+T.stage-.85;// wave 35: on the broad shaft
    b.paint.poly([[p[0]+nn[0]*rr-nn[2]*hw,y0,p[2]+nn[2]*rr+nn[0]*hw],[p[0]+nn[0]*rr+nn[2]*hw,y0,p[2]+nn[2]*rr-nn[0]*hw],[p[0]+nn[0]*rr+nn[2]*hw,y1,p[2]+nn[2]*rr-nn[0]*hw],[p[0]+nn[0]*rr-nn[2]*hw,y1,p[2]+nn[2]*rr+nn[0]*hw]],undefined,{normal:nn,color:C(BALMORAL_COLOURS.pane)});}
   // the ogee crown spire (R-wv2-a, R-wv2-b; ASSUMED): a convex foot, a long concave waist and a needle, eight-sided like the shaft
   const y=P+T.turret;// pass 3: a short ogee cap to P+turretCap and a 0.6 m point
@@ -788,7 +788,7 @@ export function balmoralTower(b:BalmoralBatches,input:BalmoralInput,dialRadius:n
   // polygonal turrets with domed ogee caps): a full dome swelling 0.25 m past the shaft and rounding over to a short concave neck, then
   // a ball and point (ASSUMED profile, R-wv2-b); the foot ring at the shaft top is unchanged, so the near cap's clearance of the sight
   // line to the crown from Princes Street (w5) holds
-  revolve(b.paint,p[0],p[2],[[0,y],[r+.08,y],[r+.08,y+.1],[r+.3,y+.25],[r+R.cap,y+.6],[r+.32,y+.95],[r+.04,y+1.25],[r-.35,y+1.5],[.32,y+1.75],[.17,y+1.92],[.13,P+T.turretCap-.25],[.13,P+T.turretCap],[.2,P+T.turretCap+.1],[.2,P+T.turretCap+.2],[.08,P+T.turretCap+.3],[0,P+T.turretCap+.6]],8,lead,Math.PI/8);
+  revolve(b.paint,p[0],p[2],[[0,y],[r+.08,y],[r+.08,y+.1],[r+.3,y+.3],[r+R.cap,y+.6],[r+.32,y+.95],[r+.04,y+1.25],[r-.35,y+1.5],[.32,y+1.75],[.17,y+1.92],[.13,P+T.turretCap-.25],[.13,P+T.turretCap],[.2,P+T.turretCap+.1],[.2,P+T.turretCap+.2],[.08,P+T.turretCap+.3],[0,P+T.turretCap+.6]],8,lead,Math.PI/8);
  }
  // the roof behind the gables and the octagonal lantern on it; wave 5: lead, not the batch's bare white (it read as a pale slab under the drum
  // from the Mound)

@@ -55,7 +55,7 @@ test('wave 35 night: dark panes in lit gables, faces turned from the lamps darke
  const undo=lightWaverleyNight(built.group,.6),glow=createWaverleyGlow(built.group);glow.setLevel(1);
  try{
   const code=block(shaderOf('waverley-frontage-structure'),'balmoral-night-35');
-  const run=(col:readonly number[],n:number[],h:number,ps=[-1,0],e=[.04,.016,.004])=>{const vars:Record<string,Value>={trimZone:1,trimHeight:h,vColor:[...col],diffuseColor:[...col,1],vPaintStone:ps,vStationLampNormal:n,uStationLampLevel:1,totalEmissiveRadiance:[...e]};
+  const run=(col:readonly number[],n:number[],h:number,ps=[-1,0],e=[.04,.016,.004])=>{const vars:Record<string,Value>={trimZone:1,trimHeight:h,vStationLampWorld:[0,P+h,0],vColor:[...col],diffuseColor:[...col,1],vPaintStone:ps,vStationLampNormal:n,uStationLampLevel:1,totalEmissiveRadiance:[...e]};
    new Glsl('').run(code,{vars});return {e:vars.totalEmissiveRadiance as number[],d:(vars.diffuseColor as number[]).slice(0,3)};};
   const N=[0,0,-1],front=luma(run(stone,N,28).e);
   assert.ok(luma(run(pane,N,28,[0,0]).e)<.25*front,'the panes dark');

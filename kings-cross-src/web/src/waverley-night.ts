@@ -1331,6 +1331,7 @@ reflectedLight.indirectDiffuse *= mix(vec3(1.0), vec3(${WAVERLEY_W29_NIGHT.moon.
     const base=scene.getObjectByName('waverley-frontage')?.userData.frontage?.P??box.max.y-BALMORAL_LEVELS.cornice;
     const height=`(${p}.y-${base.toFixed(3)})`;
     const corners=scene.getObjectByName('waverley-frontage')?.userData.frontage?.hotel?.corners as {west:readonly number[];ne:readonly number[]}|undefined;
+    const turrets=(scene.getObjectByName('waverley-frontage')?.userData.frontage?.turrets ?? []) as [number,number][];// wave 35
     const stackBoxes=scene.getObjectByName('waverley-frontage')?.userData.frontage?.hotel?.towerStacks as {min:[number,number];max:[number,number]}[]|undefined;
     // wave 6: the Waverley Bridge deck lamps' feet, for the parapet patches (waverley-bridge-parapet below)
     const wbFrame=scene.getObjectByName('waverley-frontage')?.userData.frontage?.waverleyBridge?.frame as {length:number;at:(s:number,t:number)=>[number,number]}|undefined;
@@ -1742,11 +1743,14 @@ if (trimZone > 0.0 && trimHeight > 18.0 && vPaintStone.y < 1.5) {
   float n35Side = ${BALMORAL_NIGHT_35.side.toFixed(2)}+${BALMORAL_NIGHT_35.key.toFixed(2)}*max(0.0,max(dot(n35N,vec3(-0.34,0.0,-0.94)),dot(n35N,vec3(-0.9,0.0,0.43))));
   float n35Up = ${BALMORAL_NIGHT_35.high.toFixed(2)}+${BALMORAL_NIGHT_35.foot.toFixed(2)}*exp(-abs(trimHeight-25.5)/2.5);
   float n35Stone = clamp(dot(vColor.rgb,vec3(0.2126,0.7152,0.0722))/${BALMORAL_NIGHT_35.stone.toFixed(2)},${BALMORAL_NIGHT_35.dark.toFixed(2)},1.2);
-  float n35On = uStationLampLevel*(1.0-n35Lead)*(1.0-n35Bow)*step(0.5,1.0-vPaintStone.y)*smoothstep(18.0,19.5,trimHeight);
+  float n35On = uStationLampLevel*(1.0-n35Lead)*(1.0-n35Bow)*step(0.003,length(vColor.rgb-vec3(${rgb(BALMORAL_COLOURS.slate).join(',')})))*step(0.5,1.0-vPaintStone.y)*smoothstep(18.0,19.5,trimHeight);
   totalEmissiveRadiance *= mix(vec3(1.0),vec3(${BALMORAL_NIGHT_35.hue.map(v=>v.toFixed(2)).join(',')})*n35Stone*n35Side*n35Up,n35On);
   totalEmissiveRadiance = mix(totalEmissiveRadiance,vec3(${BALMORAL_NIGHT_35.bowGlow.join(',')})*n35Side*(1.0-0.5*smoothstep(26.0,28.4,trimHeight)),n35Bow*uStationLampLevel);
   diffuseColor.rgb = mix(diffuseColor.rgb,vec3(${rgb(BALMORAL_COLOURS.stone).map(v=>(v*BALMORAL_NIGHT_35.bow).toFixed(4)).join(',')}),n35Bow*uStationLampLevel);
 }
+// the corner turrets stand proud of the gallery, so its balustrade's shade (stageFlood) does not cross them
+${turrets.length ? `if (trimZone > 0.0 && vPaintStone.y > 1.5 && trimHeight > 41.0 && trimHeight < 42.1 && (${turrets.map(([x,z])=>`length(vStationLampWorld.xz-vec2(${x.toFixed(2)},${z.toFixed(2)})) < 1.65`).join(' || ')}))
+  totalEmissiveRadiance = max(totalEmissiveRadiance,uStationLampLevel*clamp(2.65*dot(diffuseColor.rgb,vec3(0.2126,0.7152,0.0722)),0.45,1.23)*0.9*vec3(0.20,0.12,0.05));` : ''}
 // balmoral-night-35-end
 // waverley-bridge-parapet-begin
 // Wave 6 (F4 night): Waverley Bridge's outward parapet and cornice stone (bridgeSun's stone lean, waverley-frontage-bridges.ts) faintly
