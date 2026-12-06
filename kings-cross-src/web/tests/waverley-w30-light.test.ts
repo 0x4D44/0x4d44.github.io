@@ -1,0 +1,90 @@
+// Wave 30, station sunlight (station baselines 4a847bfc: S2 light, S3 roof shadow, near joints, the open island's tint).
+import assert from 'node:assert/strict';
+import test,{after} from 'node:test';
+import * as THREE from 'three';
+import type {Pt} from '../../core/geo.ts';
+import {addFlagWear} from '../src/waverley-station-structure.ts';
+import {buildWaverleyScene} from '../src/waverley-scene.ts';
+import {createWaverleyGlow} from '../src/waverley-night.ts';
+import {addRoofSun,waverleyW30GirderLines,waverleyW30Sun,waverleyW30SunGlsl,WAVERLEY_W30_DAY_BLOCK,WAVERLEY_W30_PAVING,WAVERLEY_W30_PAVING_GLSL,WAVERLEY_W30_SUN} from '../src/waverley-w30-sun.ts';
+import {WAVERLEY_ROOF_PROFILE} from '../src/waverley-roof.ts';
+import {DERIVATIVES,Glsl,Mat,Sampler,type Value} from './glsl.ts';
+
+const compile=(m:THREE.Material)=>{const t={vertexShader:THREE.ShaderLib.lambert.vertexShader,fragmentShader:THREE.ShaderLib.lambert.fragmentShader,uniforms:{}} as unknown as THREE.WebGLProgramParametersWithUniforms;
+ m.onBeforeCompile(t,undefined as never);return t;};
+
+test('W30 girder lines: the platform girders chained into straight lines, a turn kept apart',()=>{
+ const spans:[Pt,Pt][]=[[[0,0],[12,0]],[[12,0],[24,.1]],[[36,.2],[24,.1]],[[36,.2],[44,8]]];
+ const lines=waverleyW30GirderLines({spans,bridged:[]});
+ assert.equal(lines.length,2,'three in line make one; the 45-degree turn stays its own');
+ const long=lines.find(l=>Math.hypot(l[1][0]-l[0][0],l[1][1]-l[0][1])>30)!;
+ assert.deepEqual([long[0],long[1]].map(p=>p[0]).sort((a,b)=>a-b),[0,36]);
+});
+
+// The shader's logic, run: the sun from the capture's noon (MEASURED off the frozen views' rig, 205,571,348).
+const L=new THREE.Vector3(205,571,348).normalize().toArray();
+const deck=.915,S=WAVERLEY_W30_SUN;
+const sunAt=(cover:number)=>{
+ const g=new Glsl(waverleyW30SunGlsl(0));
+ return (p:number[])=>g.call('w30RoofSun',[p,L],{vars:{uW30SunCover:new Sampler(null),uW30SunRect:[-1000,-1000,1/2000,1/2000]},
+  fns:{texture2D:()=>[cover,0,0,1],mod:(a:Value,b:Value)=>{const x=a as number,y=b as number;return x-y*Math.floor(x/y);}}}) as number;
+};
+// a deck point whose ray meets height h at plan point (x, z)
+const under=(x:number,z:number,h:number)=>[x-L[0]!*(h-deck)/L[1]!,deck,z-L[2]!*(h-deck)/L[1]!];
+test('W30 S2/S3 1: the sun under the roof is shaded where the ray meets a gutter girder or a rafter, and full between',()=>{
+ const sun=sunAt(1),gMid=(S.gutter.top+S.gutter.bottom)/2;DERIVATIVES.width=.002;
+ const clear=sun(under(WAVERLEY_ROOF_PROFILE.pitch*3+6,1.5,WAVERLEY_ROOF_PROFILE.gutter+WAVERLEY_ROOF_PROFILE.rise-S.rafter.drop-S.rafter.depth/2));
+ // between: half a bay from the furrow, half a rafter spacing from the nearest rafter at whatever height the ray meets the glazing
+ assert.ok(clear>.97,`full sun between the members: ${clear}`);
+ const gutter=sun(under(WAVERLEY_ROOF_PROFILE.pitch*3,1.5,gMid));
+ assert.ok(gutter<1-.8*S.gutter.dark,`a gutter girder's shadow: ${gutter}`);
+ // the rafter at z 3 m, met where the glazing is at its gutter height (x on a furrow, but there the gutter girder too: x a metre off it)
+ const x=WAVERLEY_ROOF_PROFILE.pitch*3+1,h=WAVERLEY_ROOF_PROFILE.gutter+WAVERLEY_ROOF_PROFILE.rise/6-S.rafter.drop-S.rafter.depth/2;
+ const rafter=sun(under(x,3,h));
+ assert.ok(rafter<1-.8*S.rafter.dark,`a rafter's shadow: ${rafter}`);
+ assert.ok(sun(under(x,4.5,h))>.97,'and full sun half a spacing off it');
+ assert.ok([S.gutter.dark,S.plate.dark,S.rafter.dark].every(k=>k>=.4&&k<=.7),'hard stripes, not black: the shade keeps the sky and some sun (R-wv1-b)');
+ assert.equal(sunAt(0)(under(WAVERLEY_ROOF_PROFILE.pitch*3,1.5,gMid)),1,'no roof over the ray (open platforms): full sun');
+ DERIVATIVES.width=1;assert.ok(Math.abs(sun(under(WAVERLEY_ROOF_PROFILE.pitch*3,1.5,gMid))-S.mean)<1e-6,'far off: the pattern\'s mean, no moire');
+ DERIVATIVES.width=.002;
+});
+
+test('W30 S3 2-3: the open paving neutral to a shade warm, the joints faint near the eye and unchanged far',()=>{
+ const g=new Glsl(waverleyW30SunGlsl(0));
+ const run=(cover:number,dist:number)=>{const vars:Record<string,Value>={uW30SunCover:new Sampler(null),uW30SunRect:[-1000,-1000,1/2000,1/2000],cameraPosition:[0,2.5,dist],
+  vViewPosition:[0,0,dist],viewMatrix:new Mat(4,[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]),diffuseColor:[.5,.5,.5,1],waverleyW29Tone:1,waverleyW29JointSun:1};
+  g.run(WAVERLEY_W30_PAVING_GLSL,{vars,fns:{texture2D:()=>[cover,0,0,1]}});return vars;};
+ const open=run(0,30),roofed=run(1,30),near=run(1,2);
+ assert.deepEqual((roofed.diffuseColor as number[]).slice(0,3),[.5,.5,.5],'under the roof: as before');
+ const lin=(c:number)=>Math.pow(c/255,2.2),srgb=(c:number)=>255*Math.pow(c,1/2.2),base=[170,173,183],k=(open.diffuseColor as number[]).map(c=>c/.5);
+ const after=base.map((c,i)=>srgb(lin(c)*k[i]!));
+ assert.ok(after[2]!-after[0]!<=2&&after[2]!-after[0]!>=-6,`BASE's lilac island (blue 13 over red) neutral to a shade warm: ${after.map(Math.round)}`);
+ assert.ok(Math.abs(.2126*after[0]!+.7152*after[1]!+.0722*after[2]!-(.2126*170+.7152*173+.0722*183))<3,'its brightness kept');
+ assert.equal(near.waverleyW29JointSun,WAVERLEY_W30_PAVING.joint.keep,'near: the joints keep a share of their sun darkening');
+ assert.equal(open.waverleyW29JointSun,1,'far: unchanged');
+});
+
+test('W30 night: the day blocks cut leave the program byte for byte as before',()=>{
+ const sun={cover:new THREE.DataTexture(new Uint8Array(1),1,1),rect:new THREE.Vector4(),lines:[new THREE.Vector4(0,0,1,0)]};
+ const a=new THREE.MeshLambertMaterial({map:new THREE.Texture()});addFlagWear(a,[[[0,0],[10,0]]]);
+ const b=new THREE.MeshLambertMaterial({map:new THREE.Texture()});addFlagWear(b,[[[0,0],[10,0]]]);addRoofSun(b,sun,true);
+ const day=compile(b).fragmentShader;
+ assert.ok(day.includes('waverley-w30-sun-apply-begin')&&day.includes('waverley-w30-paving-begin')&&day.includes('waverley-w30-sun-functions-begin'));
+ assert.equal(day.replace(WAVERLEY_W30_DAY_BLOCK,''),compile(a).fragmentShader);
+});
+
+const scene=buildWaverleyScene({lighting:false}),glow=createWaverleyGlow(scene.group);
+after(()=>{glow.dispose();scene.dispose();});
+test('W30 scene: the deck, its strips, edges and faces and the south wall take the roof\'s shadow by day only',()=>{
+ for(const name of ['waverley-platform-surfaces','waverley-platform-faces','waverley-platform-edges','waverley-platform-tactile','waverley-guidance-strip-and-canopy-soffits','waverley-south-wall']){
+  const m=(scene.group.getObjectByName(name) as THREE.Mesh).material as THREE.Material;
+  glow.setLevel(0);const day=compile(m);glow.setLevel(1);const night=compile(m).fragmentShader;glow.setLevel(0);
+  assert.ok(day.fragmentShader.includes('waverley-w30-sun-apply-begin'),name);assert.ok(!/w30/i.test(night),`${name}: nothing of it after dark`);
+  const lines=(day.uniforms as Record<string,THREE.IUniform>).uW30SunLines?.value as THREE.Vector4[];
+  assert.ok(lines.length>10&&lines.length<=S.maxLines,`the platform girders, chained: ${lines.length}`);
+ }
+ const m=(scene.group.getObjectByName('waverley-platform-surfaces') as THREE.Mesh).material as THREE.Material,u=compile(m).uniforms as Record<string,THREE.IUniform>;
+ const cover=u.uW30SunCover!.value as THREE.DataTexture,rect=(u.uW30SunRect!.value as THREE.Vector4).toArray(),{width,height,data}=cover.image as {width:number;height:number;data:Uint8Array};
+ const at=(x:number,z:number)=>data[Math.floor((z-rect[1]!)*rect[3]!*height)*width+Math.floor((x-rect[0]!)*rect[2]!*width)];
+ assert.equal(at(290,-51.6),255,'platform 5 at the east view\'s eye: under the roof');assert.equal(at(rect[0]!+1,rect[1]!+1),0,'the map\'s corner, outside the outline: open');
+});

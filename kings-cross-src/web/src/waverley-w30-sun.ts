@@ -93,17 +93,20 @@ float w30RoofSun(vec3 p, vec3 l) {
  float reach = (${f(G.top)} - p.y) / l.y;
  float soft = ${f(S.soft[0])} + ${f(S.soft[1])} * reach;
  // the gutter girders, under every furrow
- vec2 g0 = w30SunAt(p, l, ${f(G.bottom)}), g1 = w30SunAt(p, l, ${f(G.top)});
+ vec2 g0 = w30SunAt(p, l, ${f(G.bottom)});
+ vec2 g1 = w30SunAt(p, l, ${f(G.top)});
  float gx = ${f(RP.phase)} + ${f(RP.pitch)} * floor((0.5 * (g0.x + g1.x) - ${f(RP.phase)}) / ${f(RP.pitch)} + 0.5);
  float occG = w30SunBand(g0.x - gx, g1.x - gx, ${f(G.half)}, soft);
  // the platform girders, column to column
  float occP = 0.0;
-${lines?` vec2 p0 = w30SunAt(p, l, ${f(P.bottom)}), p1 = w30SunAt(p, l, ${f(P.top)});
+${lines?` vec2 p0 = w30SunAt(p, l, ${f(P.bottom)});
+ vec2 p1 = w30SunAt(p, l, ${f(P.top)});
  for (int i = 0; i < ${lines}; i++) {
   vec4 e = uW30SunLines[i];
   vec2 ab = e.zw - e.xy;
   float len = max(length(ab), 1e-4);
-  vec2 dir = ab / len, nrm = vec2(-dir.y, dir.x);
+  vec2 dir = ab / len;
+  vec2 nrm = vec2(-dir.y, dir.x);
   float t = dot(0.5 * (p0 + p1) - e.xy, dir);
   float along = smoothstep(-0.2, 0.2, t) * (1.0 - smoothstep(len - 0.2, len + 0.2, t));
   occP = max(occP, along * w30SunBand(dot(p0 - e.xy, nrm), dot(p1 - e.xy, nrm), ${f(P.half)}, soft));
@@ -112,7 +115,8 @@ ${lines?` vec2 p0 = w30SunAt(p, l, ${f(P.bottom)}), p1 = w30SunAt(p, l, ${f(P.to
  vec2 r = w30SunAt(p, l, ${f(RP.gutter+RP.rise/2)});
  float rt = mod(r.x - ${f(RP.phase)}, ${f(RP.pitch)});
  float rh = ${f(RP.gutter)} + ${f(RP.rise)} * (1.0 - abs(rt - ${f(half)}) / ${f(half)}) - ${f(R.drop+R.depth/2)};
- vec2 r0 = w30SunAt(p, l, rh - ${f(R.depth/2)}), r1 = w30SunAt(p, l, rh + ${f(R.depth/2)});
+ vec2 r0 = w30SunAt(p, l, rh - ${f(R.depth/2)});
+ vec2 r1 = w30SunAt(p, l, rh + ${f(R.depth/2)});
  float rz = ${f(WAVERLEY_STRUCTURE.purlinSpacing)} * floor(0.5 * (r0.y + r1.y) / ${f(WAVERLEY_STRUCTURE.purlinSpacing)} + 0.5);
  float occR = w30SunBand(r0.y - rz, r1.y - rz, ${f(R.half)}, soft);
  float lit = (1.0 - ${f(G.dark)} * occG) * (1.0 - ${f(P.dark)} * occP) * (1.0 - ${f(R.dark)} * occR);
