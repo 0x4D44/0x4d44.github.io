@@ -677,7 +677,7 @@ ${facade?'':'#endif\n'}#endif
 // cornice left little by 8 m down; the sunward splays 1.09, 0.94 and 1.0 of their fronts): the streaks fade as the square root of
 // their run (`fall`), 12-24 m long, to 0.42; the bays +/-0.28; the splay gain 2.2.
 export const BALMORAL_W30={bands:{top:24.5,frieze:23.9,balcony:8.2,sills:[12.78,16.48,20.08] as const,px:[5,5,5] as const,m:[[.3,.7],[.3,.7],[.3,.55]] as const,tone:.4},
- cornice:{face:[25.0,26.5] as const,lift:2.6,frieze:[23.3,25.0] as const,shade:.6},
+ cornice:{face:[25.0,26.5] as const,lift:2.6,frieze:[23.3,25.0] as const,shade:.6,grey:.55},
  streak:{from:25.0,cell:2.1,on:.5,width:[.35,.7] as const,len:[12,24] as const,dark:.42,fall:.5,fade:[6,10] as const},
  bays:{wave:7.3,k:.28},upper:{from:[13,24] as const,dark:.84},lift:{street:1.12,mound:1.02},
  splay:{gain:2.2,shade:.5,match:.97}} as const;
@@ -736,7 +736,10 @@ ${facade?'':'#ifdef USE_COLOR\n'} {
   // wave 30 (BALMORAL_W30.cornice): the main cornice's upright face a lit lip, the frieze under it in its shadow, on the street fronts
   float yFr = (1.0-step(0.002,length(vColor.rgb-vec3(${frieze.map(v=>v.toFixed(5)).join(',')}))))*yStreet;
   yK *= mix(1.0,${f(W.cornice.lift)},yFr*step(${f(W.cornice.face[0])},yH)*step(yH,${f(W.cornice.face[1])}));
-  yK *= mix(1.0,${f(W.cornice.shade)},yFr*step(${f(W.cornice.frieze[0])},yH)*step(yH,${f(W.cornice.frieze[1])}));`}
+  float yFz = yFr*step(${f(W.cornice.frieze[0])},yH)*step(yH,${f(W.cornice.frieze[1])})*yFull;
+  yK *= mix(1.0,${f(W.cornice.shade)},yFz);
+  // pass 4 (the p3 capture: the darkened frieze a saturated brown, (42,33,22) at east end x 720 y 421): taken BALMORAL_W30.cornice.grey of the way to its luma
+  diffuseColor.rgb = mix(diffuseColor.rgb,vec3(dot(diffuseColor.rgb,vec3(0.2126,0.7152,0.0722)))*vec3(1.03,0.99,0.94),${f(W.cornice.grey)}*yFz);`}
   diffuseColor.rgb *= mix(1.0,yK,yFull);
  }
 ${facade?'':'#endif\n'}#endif
