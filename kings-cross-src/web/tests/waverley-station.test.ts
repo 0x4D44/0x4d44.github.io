@@ -179,7 +179,7 @@ test('W1 station: every part is counted, and dispose frees the owned materials',
  // concourseCarvingTexture; block p1 cmp score, "blocks S5" 1: no carving; the brief's +1 draw, and it cuts 632 triangles).
  // Re-pinned wave 23 footbridge (same form): 6+32 -> 6+33, the lift cases' glass in its own night-lit material (waverley-footbridges.ts
  // caseGlassMaterial; station baseline d752f33c s2: the lift glass in wv-footbridge-p11 unlit at night; the brief's +1 draw).
- assert.ok(s.stats.drawCalls<=6+35,`${s.stats.drawCalls} draws`);// re-pinned wave 24 platforms pass 2: +1, the cess band's own multiply draw (waverleyCessMaterial; the brief's +1)
+ assert.ok(s.stats.drawCalls<=6+36,`${s.stats.drawCalls} draws`);// re-pinned wave 34 hall: +1, the kiosks' and offices' painted fronts (waverley-w34-fronts.ts; the wave's +1 a worker). Re-pinned wave 24 platforms pass 2: +1, the cess band's own multiply draw (waverleyCessMaterial; the brief's +1)
  // re-pinned wave 26 platforms (deliberately): +1, the pedestals' own draw under their relief map (WAVERLEY_W26_PEDESTAL; the brief's +1)
  const m=(s.roof.getObjectByName('waverley-roof-ironwork') as THREE.Mesh).material as THREE.Material;let freed=0;m.addEventListener('dispose',()=>freed++);
  s.dispose();assert.equal(freed,1);
