@@ -38,7 +38,8 @@ export const WAVERLEY_W29_UNDERSIDE_SKY=1.35;
  *  x; and the sky round the sun is brighter still, up to `sun` x more where the view ray through the glass meets it (smoothstep
  *  `sunLobe` on its cosine). A day gate on the key light's strength (`day`, luminance of directionalLights[0].color: the noon sun
  *  ~3, the moon well under `day[0]`), so the night program's glass is BASE's. ASSUMED gains, read off R-wv1-b and b3. */
-export const WAVERLEY_W31_UNDERSIDE_SKY={square:[.25,.75] as const,graze:1,up:1.28,blue:[.92,.98,1.08] as const,sun:.25,sunLobe:[.5,.95] as const,day:[.6,1.2] as const} as const;
+// Pass 2 (own r31a capture: the panes rose only ~5 luma, wv-roof-underside x 300-500 y 0-40 164 -> 169): more lift.
+export const WAVERLEY_W31_UNDERSIDE_SKY={square:[.25,.75] as const,graze:1,up:1.45,blue:[.92,.98,1.08] as const,sun:.35,sunLobe:[.5,.95] as const,day:[.6,1.2] as const} as const;
 export function addUndersideSky(material:THREE.MeshLambertMaterial):void{
  const before=material.onBeforeCompile,key=material.customProgramCacheKey(),U=WAVERLEY_W31_UNDERSIDE_SKY,f=(v:number)=>v.toFixed(4);
  material.onBeforeCompile=(shader,renderer)=>{
@@ -585,7 +586,9 @@ function w30GableChunk():string{
  *  `upper` m over the band's top where the field reaches it. Faded in from a blade pitch of `near[0]` px to full by `near[1]` px, so a
  *  far gable keeps its plain tone. Day and night alike (a paint, not a light). ASSUMED sizes and tones, read off R-wv1-a (the near
  *  gable's louvred foot under its ribbed field) and R-wv1-a2; no published section. */
-export const WAVERLEY_W31_GABLE_LOUVRE={band:.75,pitch:.25,shade:.5,shadeTone:.42,rail:.1,railTone:.3,upper:.6,minPx:2,near:[3,5] as const} as const;
+// Pass 2 (own r31a capture: the band's foot sat behind the arcade balustrade and the blades read as faint pale lines): a deeper band,
+// darker blades and rails.
+export const WAVERLEY_W31_GABLE_LOUVRE={band:1,pitch:.25,shade:.55,shadeTone:.3,rail:.12,railTone:.25,upper:.45,minPx:2,near:[3,5] as const} as const;
 function w31GableLouvreChunk():string{
  const L=WAVERLEY_W31_GABLE_LOUVRE,G=WAVERLEY_W30_GABLE,R=WAVERLEY_W22_GABLE_RIBS,P=WAVERLEY_ROOF_PROFILE,F=WAVERLEY_GABLE_FACE,c=new THREE.Color(F.plain),f=(v:number)=>v.toFixed(4);
  const foot=R.foot+R.frame,top=foot+L.band;
@@ -972,7 +975,9 @@ function w30GlareChunk():string{
  *  shoulder at the capture's noon, MEASURED from the frozen camera and the capture's sun) down to ~0.05 at the far right, so the
  *  glass silvers toward the lower left and fades across the roof. wv-north-bridge-west sees only the away-facing slopes; the overview
  *  is beyond `far`. ASSUMED gains, read off R-wv1-a; no published reflectance. */
-export const WAVERLEY_W31_GLARE={lobe:[.2,.8] as const,peak:2.2,far:[150,260] as const} as const;
+// Pass 2 (own r31a capture: at lobe .2-.8 / peak 2.2 the near glass x 620-680 y 500-530 rose only 116 -> 124, the slopes' R.L reading
+// about 0.2 under the plan figure above): the lobe from 0 to .6, peak 2.4.
+export const WAVERLEY_W31_GLARE={lobe:[0,.6] as const,peak:2.4,far:[150,260] as const} as const;
 function w31GlareChunk():string{
  const G=WAVERLEY_W31_GLARE,S=WAVERLEY_W25_SUN_FACE,f=(v:number)=>v.toFixed(4);
  return `// waverley-roof-w31-glare-begin
