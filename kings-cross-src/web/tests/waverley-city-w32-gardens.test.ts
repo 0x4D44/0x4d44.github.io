@@ -92,3 +92,14 @@ test('W32 C3: an East crown\'s clump rims stay inside their quads, round, and fr
  assert.ok(sh.fragmentShader.indexOf('leafE = mix( leafE, min(')<sh.fragmentShader.indexOf('leafAlpha = clamp( 0.5 + leafE /'),'before the coverage ramp');
  assert.ok(sh.fragmentShader.includes('W32 C3: the East crowns\' far clumps frayed too'),'frayed further out');
 });
+
+test('W32 C3: the East gardens\' lawns painted over the unmapped strips between them (browser paint, checked on its inputs)',()=>{
+ const E=X(G).EAST_LAWN_CLOSE as typeof G.EAST_LAWN_CLOSE|undefined;assert.ok(E,'EAST_LAWN_CLOSE');
+ assert.deepEqual([...E.box],[...G.GARDEN_PATHS.box],'the drawn paths\' box');
+ // MEASURED (Node) on 8c4c42f5: the strip under the Scott view's near path is 4.2-4.7 m between the two OSM lawns
+ const lawns=G.LANDUSE.areas.grass.filter(rs=>rs[0].some(([x,z])=>x>-262.5&&x<-261.5&&z>13.5&&z<14.5)||rs[0].some(([x,z])=>x>-246.5&&x<-245.5&&z>3.5&&z<4.5));
+ assert.equal(lawns.length,2,'the two lawns either side of the near path');
+ assert.ok(E.gap>=4.7&&E.gap<=6,'closes the strip, not a plaza');
+ // the narrow drawn path (2 x GARDEN_PATHS.half) still lies inside the closed strip
+ assert.ok(2*G.GARDEN_PATHS.half<E.gap);
+});

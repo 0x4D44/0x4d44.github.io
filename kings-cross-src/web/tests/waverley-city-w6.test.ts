@@ -42,7 +42,10 @@ test('W6 C3: a massed crown within CLOSE_CROWN.reach of a viewing place is drawn
 // W13 re-pin (deliberate, still exact): the Calton crest and shoulder trees (Tree.full) and the Calton crag's clumps (CragClump, drawn
  // from the crag, not placeTrees) also wear the lobed crown (both city scorers, 30f13284: bare stalks, a bare lawn band, glossy domes)
  const clumps:CragClump[]=[];caltonCrag(new Batch({colored:true}),scene.terrain,clumps);
- assert.equal(lobed.length+cones.length-gardenCones,trees.filter(t=>!t.garden&&(t.kind==='tree'||close.includes(t)||calton(t)||t.full)).length+clumps.length);
+ // W32 re-pin (deliberate, still exact): the lawn-edge shrubs in flower (SHRUB_BLOOM) moved to their own draw, waverley-bloom-shrubs,
+ // the same lobed crown with blossom in its program, so the lobed count is both draws'
+ const blooms=instances('waverley-bloom-shrubs');
+ assert.equal(lobed.length+blooms.length+cones.length-gardenCones,trees.filter(t=>!t.garden&&(t.kind==='tree'||close.includes(t)||calton(t)||t.full)).length+clumps.length);
  assert.equal(instances('waverley-garden-crowns').length+gardenCones,trees.filter(t=>t.garden).length);
  // none of the coarse crowns stands that close (a crown's centre is over its tree)
  assert.ok(!coarse.some(c=>outlookDist(c.x,c.z)<reach-.5),'a coarse crown at a viewing place');
