@@ -32,7 +32,7 @@ test('W34 C5: the Leith block is its lots, together its mapped plan, each neighb
 
 test('W34 C5: the mid blocks stand under hipped slate or behind a parapet, with a cornice, never above their LiDAR height but for stacks and plant',()=>{
  for(const [id,M] of Object.entries(MID_ROOFS)){const b=block(id),ring=b.outer.filter((_,i)=>!M.drop.includes(i)),top=T.rangeUnder(ring,4).min+waverleyHeight(b).height;
-  if(!M.flat)assert.ok(ringInset(ring,M.inset),`${id}: the hips close on a platform`);assert.ok(ringInset(ring,-M.cornice.out),`${id}: the cornice mitres`);assert.ok(area(ring)>.9*area(b.outer),`${id} keeps its plan`);
+  if(!M.flat)assert.ok(ringInset(ring,M.inset),`${id}: the hips close on a platform`);if(M.cornice)assert.ok(ringInset(ring,-M.cornice.out),`${id}: the cornice mitres`);assert.ok(area(ring)>.9*area(b.outer),`${id} keeps its plan`);
   const city=buildWaverleyCity({buildings:[b]},T);try{const g=mesh(city.group,'tops').geometry,P=g.getAttribute('position'),N=g.getAttribute('normal');let slope=0,hi=-Infinity;
    for(let i=0;i<P.count;i++){hi=Math.max(hi,P.getY(i));if(N.getY(i)<.95)slope++;}
    assert.ok(M.flat?slope>=16&&hi<=top+.5:slope>=ring.length*4&&Math.abs(hi-top)<1e-3,`${id}: ${slope} slope vertices, top ${hi} of ${top}`);

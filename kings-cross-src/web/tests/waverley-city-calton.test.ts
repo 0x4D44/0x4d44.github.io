@@ -63,8 +63,9 @@ test('the Governor’s House is battlemented, with a round tower over its north-
  {let ring=0;for(let i=0;i<P.length;i+=3)if(Math.abs(P[i+1]-22.8)<1e-6&&Math.hypot(P[i]-327,P[i+2]+134.8)<5)ring++;/* re-pinned W20 with the 5 m tower: its merlon tops 22 + 0.8 m (were 20.5 + 0.8) */assert.ok(ring/4>=8,`the round tower's merlons, 0.8 m over its top (${ring/4})`);}
  assert.ok(merlonTops/4>=30,`merlons along the roof edge (${merlonTops/4})`);
  // re-pinned W20 (same tolerance): the towers' dark openings (GOVERNORS_HOUSE.windows, city scorer 1 at 318381d5: "few openings")
- // take their own tone; everything else is the sooted city stone
- assert.ok(b.colors.every(c=>Math.abs(c-.7)<1e-6||Math.abs(c-GOVERNORS_HOUSE.windows.tone)<1e-6),'the sooted city stone, not the pale Calton tone');
+ // take their own tone (re-pinned W35, same tolerance: so do the white sashes and the string courses, both 27fa62cf city baselines,
+ // "smooth drums with two slots"); everything else is the sooted city stone
+ assert.ok(b.colors.every(c=>Math.abs(c-.7)<1e-6||Math.abs(c-GOVERNORS_HOUSE.windows.tone)<1e-6||Math.abs(c-GOVERNORS_HOUSE.windows.sash.tone)<1e-6||Math.abs(c-GOVERNORS_HOUSE.windows.band.tone)<1e-6),'the sooted city stone, not the pale Calton tone');
 });
 
 test('the Scott galleries are arcades: three pointed lancets with mullions between them on each face of every tier',()=>{

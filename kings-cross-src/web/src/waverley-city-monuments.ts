@@ -80,7 +80,10 @@ export const ST_GILES_TONE=.58;
  *  tower rises `towerRise` 3.5 to 5 m (still under the square tower's 5.5); each tower carries `windows`: on every face of the square
  *  tower and at four points round the round one, a dark opening `w` m wide and `h` m tall, its sill `sill` m over the parapet, `proud`
  *  m off the wall, in `tone` (linear, the stone's vertex tone scale). ASSUMED sizes, after R-wv3-d2. */
-export const GOVERNORS_HOUSE={id:'way/239888878',towerRise:5,tone:.7,windows:{w:.9,h:2.1,sill:1.3,proud:.04,tone:.12,round:4},
+export const GOVERNORS_HOUSE={id:'way/239888878',towerRise:5,tone:.7,windows:{w:.9,h:2.1,sill:1.3,proud:.04,tone:.12,round:4,
+ /** W35 C4 (both 27fa62cf city baselines: "smooth drums with two slots"; R-wv3-d2: coursed stone and white sashes): the towers' stone map in
+  *  `course` times its blocks, so the courses read at 210 m, and each opening that looks to `toward` (d2's eye) a white sash round two dark panes; a string course `band.h` m deep, `band.out` m proud and `band.tone` stone at each of `band.at` of its height. ASSUMED. */
+ course:.4,band:{at:[.08,.86],h:.45,out:.15,tone:1.05},sash:{toward:[-.93,.36],cos:.1,tone:1.3,frame:.28,rail:.2}},
  /** wave 4 (scorer: R-wv3-d2 shows a square crenellated tower beside the round one; only the round one read): a square tower `side` m on
   *  plan, centred at `at` inside the outline's south-west corner (the corner left of the round bay from the station roof), `rise` m over
   *  the parapet, battlemented. Position, size and rise ASSUMED, after R-wv3-d2 (it stands a little over the round tower there). */
@@ -406,7 +409,7 @@ export function governorsHouse(b:Batch,house:{outer:Pt[]}|undefined,height:numbe
  merlons(b,house.outer,()=>roof,true);
  const bay=roundBays(house.outer).sort((p,q)=>q.r-p.r)[0];
  // a round battlemented tower of radius r on c, `rise` m over the roof
- const tower=(c:Pt,r:number,rise:number)=>{const top=roof+rise,N=16;frustum(b,c,r,r,roof-.1,top,N);cap(b,circle(c,r,N),()=>top);
+ const tower=(c:Pt,r:number,rise:number)=>{const top=roof+rise,N=16,k0=b.uvs.length;frustum(b,c,r,r,roof-.1,top,N);for(let i=k0;i<b.uvs.length;i++)b.uvs[i]*=G.windows.course;cap(b,circle(c,r,N),()=>top);
   merlons(b,circle(c,r-BATTLEMENT.depth/2,12),()=>top,true,m=>{const dx=m[0]-c[0],dz=m[1]-c[1],l=Math.hypot(dx,dz)||1;return [dx/l,dz/l];});};
  tower([...G.west.at] as Pt,G.west.r,G.west.rise); // W26 C4: round, not square (GOVERNORS_HOUSE.west)
  if(bay)tower(bay.c,bay.r,G.towerRise);
@@ -414,8 +417,12 @@ export function governorsHouse(b:Batch,house:{outer:Pt[]}|undefined,height:numbe
  for(let i=start*3;i<b.colors.length;i+=3)b.colors.splice(i,3,...col);
  // W20 C4: the towers' openings (GOVERNORS_HOUSE.windows), each a dark quad standing just off its wall
  const W=G.windows,dark:[number,number,number]=[W.tone,W.tone,W.tone],ya=roof+W.sill,yb=ya+W.h;
- const opening=(m:Pt,o:Pt)=>{const t:Pt=[-o[1],o[0]],h=W.w/2,p=(s:number,y:number):V3=>[m[0]+o[0]*W.proud+t[0]*s,y,m[1]+o[1]*W.proud+t[1]*s];
-  b.poly([p(-h,ya),p(h,ya),p(h,yb),p(-h,yb)],[[0,0],[W.w,0],[W.w,W.h],[0,W.h]],{facing:[o[0],0,o[1]],color:dark});};
+ let out:number=W.proud;const opening=(m:Pt,o:Pt)=>{const t:Pt=[-o[1],o[0]],h=W.w/2,p=(s:number,y:number):V3=>[m[0]+o[0]*out+t[0]*s,y,m[1]+o[1]*out+t[1]*s];
+  const S=W.sash,quad=(x:number,y0:number,y1:number,c:[number,number,number])=>b.poly([p(-x,y0),p(x,y0),p(x,y1),p(-x,y1)],[[0,0],[2*x,0],[2*x,y1-y0],[0,y1-y0]],{facing:[o[0],0,o[1]],color:c});
+  if(o[0]*S.toward[0]+o[1]*S.toward[1]<S.cos){quad(h,ya,yb,dark);return;}
+  out=W.proud;quad(h+S.frame,ya-S.frame,yb+S.frame,[S.tone,S.tone,S.tone]);const ym=(ya+yb)/2;out=W.proud*3;quad(h,ya,ym-S.rail/2,dark);quad(h,ym+S.rail/2,yb,dark);out=W.proud;};
+ const bands=(c:readonly number[],r:number,rise:number)=>{const B=W.band;for(const f of B.at){const k0=b.positions.length/3;frustum(b,[c[0],c[1]],r+B.out,r+B.out,roof+rise*f,roof+rise*f+B.h,16);for(let i=k0*3;i<b.colors.length;i++)b.colors[i]=B.tone;}};
+ bands(G.west.at,G.west.r,G.west.rise);if(bay)bands(bay.c,bay.r,G.towerRise);
  const round=(c:readonly number[],r:number)=>{for(let k=0;k<W.round;k++){const a=(k+.5)/W.round*Math.PI*2,o:Pt=[Math.cos(a),Math.sin(a)];opening([c[0]+o[0]*r,c[1]+o[1]*r],o);}};
  round(G.west.at,G.west.r);if(bay)round(bay.c,bay.r);
 }

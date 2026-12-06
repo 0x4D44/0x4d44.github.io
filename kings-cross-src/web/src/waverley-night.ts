@@ -3,7 +3,7 @@
 import { parapetNightW34 } from './waverley-bridges-w34.ts';
 import * as THREE from 'three';
 import { surfaceUniforms } from './atmosphere.ts';
-import { rgb, type WallGrid } from './materials.ts';
+import { FACADE_GLASS, rgb, type WallGrid } from './materials.ts';
 import type { NightLayer } from './night.ts';
 import { BALMORAL_BOW_SLATE, BALMORAL_COLOURS, BALMORAL_LEAD_GREY, BALMORAL_LEAD_NIGHT, BALMORAL_LEVELS, BALMORAL_NIGHT_26, BALMORAL_NIGHT_27, BALMORAL_NIGHT_35 } from './waverley-frontage-balmoral.ts';
 import { NB_LAMP_HEADS } from './waverley-bridge-lamps.ts';
@@ -74,6 +74,11 @@ export const WAVERLEY_NEAR_WINDOW = {from:3, to:12, floor:.1} as const;
  *  size, `far` half-width and half-height of the bay (was 0.085, 0.13), and its gain falls by `fall` (was 0.24), so a far ridge reads
  *  as many small lit rooms. Offices and the station's slit frontage are unchanged. ASSUMED shares. */
 export const WAVERLEY_HOME_WINDOWS = {share: [.31, .12], cool: .12, far: [.11, .18], fall: .13} as const;
+/** W35 (both city baselines, 27fa62cf: wv-calton-hill-from-north-bridge night x 60-510, y 0-630, "blank barless quads, cold white beside
+ *  warm"): within `near` m (fading out over it) a lit room fills its sash's glass behind dark glazing bars, three panes across and four up with a
+ *  meeting rail (`bar` of the light lost), some with the blind part drawn, at `gain` of the old pane's light (the pane is larger); and the east
+ *  frontage's rooms are warm but for `cool`. ASSUMED. */
+export const WAVERLEY_SASH_LIGHT = {near: [110, 200], bar: .8, gain: .8, cool: .1} as const;
 export const WAVERLEY_WALL_WINDOWS = {
   cell: WAVERLEY_WALL_TILE,
   profile: {
@@ -95,16 +100,29 @@ vec3 waverleyWindowLight( vec2 uv, vec2 span, vec2 building, float distanceM, fl
   // Rooms in the east frontage switch independently, with only a weak floor bias.
   share = mix(share, 0.38 + 0.14 * floorUse, slitBlock);
   cool = mix(cool, 0.58, slitBlock);
+  // W35 (WAVERLEY_SASH_LIGHT): the east frontage's rooms one warm family, a cool one here and there
+  cool = mix(cool, ${WAVERLEY_SASH_LIGHT.cool.toFixed(2)}, slitBlock);
   vec4 h = vec4( winHash( cell, seed, 1.0 ), 1.0, winHash( cell, seed, 3.0 ), winHash( cell, seed, 4.0 ) );
   float size = winHash( cell, seed, 5.0 );
   vec2 halfSize = mix( vec2( 0.15, 0.27 ), vec2( ${WAVERLEY_HOME_WINDOWS.far.map(v=>v.toFixed(3)).join(', ')} ), farWall ) * mix( 0.75, 1.06, size );
   halfSize *= mix( 1.0, 0.90, office );
   halfSize.y *= mix(1.0, 0.72 + 0.28 * size, slitBlock);
   vec4 rect = vec4( 0.5 - halfSize.x, 0.5 + halfSize.x, 0.56 - halfSize.y, 0.56 + halfSize.y );
+  float sashNear = 1.0 - smoothstep( ${WAVERLEY_SASH_LIGHT.near.map(v=>v.toFixed(1)).join(', ')}, distanceM );
+  vec4 sashGlass = vec4( ${FACADE_GLASS.stone.map(v=>v.toFixed(4)).join(', ')} );
+  rect = mix( rect, sashGlass, sashNear );
+  vec2 sashF = ( f - sashGlass.xz ) / ( sashGlass.yw - sashGlass.xz );
+  vec2 sashW = span / ( sashGlass.yw - sashGlass.xz );
+  vec2 sashQ = fract( sashF * vec2( 3.0, 4.0 ) );
+  vec2 sashD = min( sashQ, 1.0 - sashQ ) / vec2( 3.0, 4.0 );
+  float sashBar = max( 1.0 - smoothstep( 0.016, 0.016 + sashW.x, sashD.x ), 1.0 - smoothstep( 0.009, 0.009 + sashW.y, sashD.y ) );
+  sashBar = max( sashBar, 1.0 - smoothstep( 0.02, 0.02 + sashW.y, abs( sashF.y - 0.5 ) ) );
+  float sashBlind = step( 0.55, size ) * step( 1.0 - 0.6 * h.w, sashF.y );
+  float sash = mix( 1.0, ${WAVERLEY_SASH_LIGHT.gain.toFixed(2)} * ( 1.0 - 0.45 * sashBlind ) * ( 1.0 - ${WAVERLEY_SASH_LIGHT.bar.toFixed(2)} * sashBar ), sashNear );
   float gain = mix( 0.51 - ${WAVERLEY_HOME_WINDOWS.fall.toFixed(2)} * farWall, 0.55 - 0.22 * farWall, office );
   gain *= mix(1.0, 0.56 + 0.36 * h.w, slitBlock);
   float farPixel = smoothstep( 0.28, 0.64, max( span.x, span.y ) );
-  vec3 pane = winLight( h, night, share, 0.0, cool ) * winPane( f, rect, span * 0.5 ) * winRoom( f.y, rect );
+  vec3 pane = winLight( h, night, share, 0.0, cool ) * winPane( f, rect, span * 0.5 ) * winRoom( f.y, rect ) * sash;
   // Carry the average area and occupancy when an entire bay is subpixel.
   float meanShare = mix(mix(homeShare, 0.60, office), 0.45, slitBlock);
   vec3 average = winMean( night, meanShare, 0.0, cool ) * ( 4.0 * halfSize.x * halfSize.y );

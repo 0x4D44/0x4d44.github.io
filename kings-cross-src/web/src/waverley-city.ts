@@ -1321,11 +1321,55 @@ function mutualStack(b:Batch,x:number,z:number,e:Pt,foot:number,top:number,color
  *  under its LiDAR height (the 90th percentile surface, its plant), behind a parapet. Each has a cornice; `stacks` [x, z, turn] and
  *  `plant` [x, z, turn, long, deep, height] stand on the roof, and set back on a flat one `attics`, hipped slate roofs (the same). ASSUMED.
  *  Pass 2 (landing scorer: way/62065007's cornice "greyer than the wall"): the ashlar map is greyer than the walls', so its cornice's `tone`
- *  is the wall over the cornice as MEASURED (own capture f2, linear, about .97,.87,.65 of it). */
-export const MID_ROOFS:Readonly<Record<string,{rise:number;inset:number;drop:readonly number[];flat?:boolean;cornice:{out:number;under:number;over:number;tone:readonly number[]};stacks:readonly (readonly [number,number,number])[];attics?:readonly (readonly number[])[];plant:readonly (readonly number[])[]}>>={
- 'way/84904098':{rise:4.2,inset:4.8,drop:[0,2,3,4,5],cornice:{out:.7,under:.5,over:.4,tone:[1.15,1.15,1.15]},stacks:[[231,-188.5,1.28],[226.5,-176,1.28],[231.5,-160.5,1.28]],plant:[]},
- 'way/1321444013':{rise:3.4,inset:3,drop:[0,3,4,5,6,7,8,9,10,11,13,14,15,16,18,19],cornice:{out:.6,under:.5,over:.4,tone:[1.05,1.05,1.05]},stacks:[[187,-174,1.27]],plant:[[176,-163,-.31,9,5,2.2]]},
- 'way/62065007':{rise:3.4,inset:0,flat:true,drop:[],cornice:{out:.6,under:.6,over:1,tone:[1.07,.96,.72]},stacks:[[191.5,-147,1.17]],attics:[[181,-131,-.41,36,14,3.6],[134,-120,-.29,44,30,3.6]],plant:[[134,-120,-.29,9,6,5.6]]}};
+ *  is the wall over the cornice as MEASURED (own capture f2, linear, about .97,.87,.65 of it). W35: greyed with its walls (SAH.grey; both 27fa62cf baselines, "ochre slabs"). */
+export const MID_ROOFS:Readonly<Record<string,{rise:number;inset:number;drop:readonly number[];flat?:boolean;solid?:boolean;slate?:readonly [number,number];lead?:boolean;cornice?:{out:number;under:number;over:number;tone:readonly number[]};stacks:readonly (readonly [number,number,number])[];attics?:readonly (readonly number[])[];plant:readonly (readonly number[])[]}>>={
+ 'way/84904098':{slate:[1.75,2],lead:true,rise:4.2,inset:4.8,drop:[0,2,3,4,5],cornice:{out:.7,under:.5,over:.4,tone:[1.15,1.15,1.15]},stacks:[[231,-188.5,1.28],[226.5,-176,1.28],[231.5,-160.5,1.28]],plant:[]},
+ 'way/1321444013':{slate:[2.1,2.8],lead:true,rise:3.4,inset:3,drop:[0,3,4,5,6,7,8,9,10,11,13,14,15,16,18,19],cornice:{out:.6,under:.5,over:.4,tone:[1.05,1.05,1.05]},stacks:[[187,-174,1.27]],plant:[[176,-163,-.31,9,5,2.2]]},
+ 'way/62065007':{slate:[1.6,2.4],rise:3.4,inset:0,flat:true,drop:[],cornice:{out:.6,under:.6,over:1,tone:[.9,.87,.8]},stacks:[[191.5,-147,1.17]],attics:[[181,-131,-.41,36,14,3.6],[134,-120,-.29,44,30,3.6]],plant:[[134,-120,-.29,9,6,5.6]]},
+ // W35 C5 (both 27fa62cf city baselines: panorama x 890-1080, y 385-460, "flat-topped boxes"): hipped, MEASURED ids (Node raycast). Register
+ // House (relation/963741) is one hipped pile over its courts (`solid`: no holes drawn) under REGISTER_DOME, its street front on the recessed
+ // line (own capture f1: across the pavilions' corners its eave stood over the eye in wv-balmoral-east-end)
+ 'relation/963741':{solid:true,slate:[1.6,2.2],rise:4,inset:5,drop:Array.from({length:36},(_,i)=>i).filter(i=>![0,8,11,16,19,27].includes(i)),cornice:{out:.6,under:.5,over:.4,tone:[1.15,1.15,1.15]},stacks:[],plant:[]},
+ 'way/289077671':{slate:[1.35,1.7],rise:3.6,inset:4.5,drop:[2,4,5],stacks:[],plant:[]},
+ 'way/313578857':{slate:[1.6,2.2],rise:4,inset:4,drop:[0,1],stacks:[],plant:[]},
+ 'way/289203051':{slate:[1.6,2.2],rise:4,inset:4,drop:[1,2,6],stacks:[],plant:[]}};
+/** W35 C5: Register House's rotunda dome (R-wv3-c2, at its right edge): 50 ft across inside and 80 ft high (SOURCED, HES), so `r` m outside
+ *  over its walls; `drum` m of drum and the crown `top` m over the eave (ASSUMED, a little high so it reads). Lead `tone`. Its two south-front clock turrets stand
+ *  at `turrets` [x, z], `th` m over the eave. Sides and turret sizes ASSUMED. */
+export const REGISTER_DOME={id:'relation/963741',at:[68.5,-207.6] as Pt,r:7.8,n:12,drum:4.8,top:9.4,rings:[1,.87,.5,.02],tone:[.36,.42,.44],turrets:[[100,-197.5],[51.5,-182.6]] as readonly Pt[],side:3,th:5,cap:2.6} as const;
+/** W35 C5: the lead-dressed hips and roof edge (`roll` m wide, ASSUMED broad enough for 3 px at 190 m) and rooflights (`w` by `h` of the
+ *  slope, every `every` m) on a MID_ROOFS `lead` roof's slopes that look to the panorama's eye, `proud` m over the slates. ASSUMED. */
+export const ROOF_LEAD={eye:[365,-301] as Pt,roll:.6,proud:.15,tone:[.5,.54,.58],light:{w:1.3,h:[.36,.68],every:6.5,tone:[.72,.86,1.02]}} as const;
+function roofLead(b:Batch,ring:readonly Pt[],inner:readonly Pt[],eave:number,top:number):void{
+ const L=ROOF_LEAD,r=cleanRing(ring),n=r.length,k=ringSide(r),tone=[...L.tone] as Rgb,uv:[number,number][]=[[0,0],[1,0],[1,1],[0,1]];
+ const faces=r.map((a,i)=>{const c=r[(i+1)%n],l=Math.hypot(c[0]-a[0],c[1]-a[1])||1,o:Pt=[k*(c[1]-a[1])/l,-k*(c[0]-a[0])/l],m:Pt=[(a[0]+c[0])/2,(a[1]+c[1])/2];return {len:l,o,see:o[0]*(L.eye[0]-m[0])+o[1]*(L.eye[1]-m[1])>0};});
+ faces.forEach((f,i)=>{const j=(i+1)%n;if(f.see){
+   const P=(u:number,t:number):[number,number,number]=>{const p=(q:0|1)=>{const e=r[i][q]+(r[j][q]-r[i][q])*u,h=inner[i][q]+(inner[j][q]-inner[i][q])*u;return e+(h-e)*t;};return [p(0)+f.o[0]*L.proud*.6,eave+(top-eave)*t+L.proud*.8,p(1)+f.o[1]*L.proud*.6];};
+   const run=Math.hypot(inner[i][0]-r[i][0],inner[i][1]-r[i][1],top-eave),e=1-L.roll/run;
+   b.poly([P(0,e),P(1,e),P(1,1),P(0,1)],uv,{facing:[f.o[0],1,f.o[1]],color:tone});
+   const c=Math.floor(f.len/L.light.every)-1;for(let q=0;q<c;q++){if(f.len<14)break;const s=f.len*(q+1)/(c+1),run2=Math.abs((inner[i][0]-r[i][0])*f.o[0]+(inner[i][1]-r[i][1])*f.o[1]),Q=(w:number,t:number):[number,number,number]=>[r[i][0]+(r[j][0]-r[i][0])*(s+w)/f.len+f.o[0]*(L.proud*.6-run2*t),eave+(top-eave)*t+L.proud*.8,r[i][1]+(r[j][1]-r[i][1])*(s+w)/f.len+f.o[1]*(L.proud*.6-run2*t)],w=L.light.w/2;
+    b.poly([Q(-w,L.light.h[0]),Q(w,L.light.h[0]),Q(w,L.light.h[1]),Q(-w,L.light.h[1])],uv,{facing:[f.o[0],1,f.o[1]],color:[...L.light.tone] as Rgb});}}
+  if(f.see||faces[(i+n-1)%n].see){const a=r[i],c=inner[i],l=Math.hypot(c[0]-a[0],c[1]-a[1])||1,w:Pt=[-(c[1]-a[1])/l*L.roll/2,(c[0]-a[0])/l*L.roll/2],y=L.proud;
+   b.poly([[a[0]-w[0],eave+y,a[1]-w[1]],[a[0]+w[0],eave+y,a[1]+w[1]],[c[0]+w[0],top+y,c[1]+w[1]],[c[0]-w[0],top+y,c[1]-w[1]]],uv,{facing:[0,1,0],color:tone});}});
+}
+/** REGISTER_DOME's drum, dome and turrets over the eave. */
+function registerDome(b:Batch,eave:number,color:Rgb):void{
+ const D=REGISTER_DOME,lead=[...D.tone] as Rgb,at=(s:number,y:number,i:number):[number,number,number]=>{const a=i/D.n*2*Math.PI;return [D.at[0]+Math.cos(a)*D.r*s,y,D.at[1]+Math.sin(a)*D.r*s];},nm=(i:number,y:number):[number,number,number]=>{const a=i/D.n*2*Math.PI,l=Math.hypot(1,y);return [Math.cos(a)/l,y/l,Math.sin(a)/l];};
+ const uv=(i:number,h:number):[number,number][]=>[[i*4.5,0],[i*4.5+4.5,0],[i*4.5+4.5,h],[i*4.5,h]],y0=eave+D.drum,h=D.top-D.drum,R=D.rings;
+ for(let i=0;i<D.n;i++){b.poly([at(1,eave,i),at(1,eave,i+1),at(1,y0,i+1),at(1,y0,i)],uv(i,D.drum),{normals:[nm(i,0),nm(i+1,0),nm(i+1,0),nm(i,0)],color});
+  for(let k=0;k<3;k++){const ya=y0+h*Math.sqrt(1-R[k]**2),yb=y0+h*Math.sqrt(1-R[k+1]**2),na=k*.8+.1,nb=(k+1)*.8+.1;b.poly([at(R[k],ya,i),at(R[k],ya,i+1),at(R[k+1],yb,i+1),at(R[k+1],yb,i)],uv(i,2),{normals:[nm(i,na),nm(i+1,na),nm(i+1,nb),nm(i,nb)],color:lead});}}
+ const e=D.side/2;for(const [x,z] of D.turrets){const q:Pt[]=[[x-e,z-e],[x+e,z-e],[x+e,z+e],[x-e,z+e]];for(let i=0;i<4;i++){const a=q[i],c=q[(i+1)%4],f:[number,number,number]=[(a[0]+c[0])/2-x,.3,(a[1]+c[1])/2-z];
+  b.poly([[a[0],eave,a[1]],[c[0],eave,c[1]],[c[0],eave+D.th,c[1]],[a[0],eave+D.th,a[1]]],[[0,0],[D.side,0],[D.side,D.th],[0,D.th]],{facing:[f[0],0,f[2]],color});
+  b.poly([[a[0],eave+D.th,a[1]],[c[0],eave+D.th,c[1]],[x,eave+D.th+D.cap,z]],[[0,0],[1,0],[.5,1]],{facing:f,color:lead});}}
+}
+/** W35 C4 (both 27fa62cf city baselines: St Andrew's House, d2 x 365-495, y 328-378, "low, pale, plain blocks"; R-wv3-d2: a dark stepped mass).
+ *  MEASURED, luma over the Governor's House tower's: the photo's attic stage .67 and lit front 1.23, BASE 2.2 and 1.9. Its parts' stone takes
+ *  `tone` (the wings' attic stages `attic`), greyed to `sat`; the Royal High School behind (d2 x 444-492) the same. The wings' attic stages,
+ *  OSM 17 m (3 m a level), stand `height` m with windows (R-wv3-d2: their tops 50 of 1280 px under the round tower's, BASE 66, MEASURED;
+ *  neither stage is in the panorama). Register House, Waverley Gate and the old GPO's honey stone greyed (`grey`, and by `cool`, as the stone map is cream). ASSUMED tones. */
+export const SAH={from:938128677,to:938128693,school:'way/40009469',attics:['way/938128682','way/938128683'],height:21,tone:.6,attic:.5,sat:.5,cool:[.96,1,1.14],roof:[1.1,1.3,1.22],grey:{'way/62065007':.45,'relation/963741':.5} as Readonly<Record<string,number>>} as const;
+export const sahPart=(id:string):boolean=>{const n=Number(id.slice(4));return id.startsWith('way/')&&n>=SAH.from&&n<=SAH.to;};
+const sahAttic=(id:string):boolean=>(SAH.attics as readonly string[]).includes(id);
 const PLANT_TONE:Rgb=[.5,.53,.58];
 /** MID_ROOFS: a cornice (over a flat roof, a parapet with its inner face) round `ring` at `eave`, mitred, on every edge of it: its face, its top and its soffit (own capture f1: without one the sky showed under it, wv-balmoral-east-end). */
 function cornice(batch:Batch,ring:readonly Pt[],eave:number,color:Rgb,C:{out:number;under:number;over:number;tone:readonly number[]},inner:boolean):void{
@@ -1618,7 +1662,9 @@ export const RIGHT_W33={groups:[
  {ids:['way/762653926'],sat:.45,tint:[1,1.03,1.09],stack:[1,1.05,.97],lots:[{bay:2.3,storey:2.9,win:[.82,1,.78],tone:.7},{bay:4.3,storey:4.5,win:[1.35,1,1.15],tone:1.18},{bay:2.9,storey:3.4,win:[1,.82,.85],tone:.82},{bay:3.9,storey:4.2,win:[1.2,.95,1.3],tone:1.04}]},
  {ids:['way/294344731','way/239888879','way/42261851','way/70881211','way/70881208','way/70955020'],sat:1,tint:[1,1,1],lots:[{bay:2.1,storey:2.8,win:[.7,.85,.8],tone:.86},{bay:3.2,storey:3.5,win:[.88,1,1.2],tone:1.16},{bay:2.5,storey:3.1,win:[.95,.75,.85],tone:.9},{bay:3.2,storey:3.4,win:[.8,.95,1.1],tone:1.06}]},
  // W34 C5 (MID_ROOFS): the mid block's fronts in tall Georgian sashes, each face its own bays
- {ids:['way/84904098'],sat:1,tint:[1,1,1],lots:[{bay:2.7,storey:4.2,win:[.8,1,.9],tone:1},{bay:3.6,storey:4.6,win:[.95,1,1.05],tone:1},{bay:3,storey:3.7,win:[.85,.9,.85],tone:1}]}]} as const satisfies {groups:readonly {ids:readonly string[];sat:number;tint:readonly [number,number,number];stack?:readonly [number,number,number];lots:readonly Lot[]}[]};
+ {ids:['way/84904098'],sat:1,tint:[1,1,1],lots:[{bay:2.7,storey:4.2,win:[.8,1,.9],tone:1},{bay:3.6,storey:4.6,win:[.95,1,1.05],tone:1},{bay:3,storey:3.7,win:[.85,.9,.85],tone:1}]},
+ // W35 C5: Register House's long front in broad, tall sashes
+ {ids:['relation/963741'],sat:1,tint:[1,1,1],lots:[{bay:4.4,storey:5.2,win:[.9,1,.9],tone:1}]}]} as const satisfies {groups:readonly {ids:readonly string[];sat:number;tint:readonly [number,number,number];stack?:readonly [number,number,number];lots:readonly Lot[]}[]};
 /** A RIGHT_W33 block's group, or undefined. */
 export const rightGroup=(id:string)=>RIGHT_W33.groups.find(g=>(g.ids as readonly string[]).includes(id));
 /** A RIGHT_W33 face's lot (its key `id` or `id#face`, as facadeRhythm takes it), or undefined. */
@@ -1939,7 +1985,8 @@ export function buildWaverleyCity(city:Pick<WaverleyData,'buildings'>,ground:Pic
  const lotOf=new Map<object,{lot:LeithLot;k:number}>(); // W34 (LEITH_LOTS)
  const blocks=style||!ground.heightAt?city.buildings:city.buildings.flatMap(b=>{
   const L=omitted.has(b.id)?undefined:leithLots(b);if(L){const top=ground.rangeUnder(b.outer,4).min+waverleyHeight(b).height;return L.map((p,k)=>{const q={...b,outer:p.ring};tierOf.set(q,{top:top-(p.lot?.drop??0),first:!k});if(p.lot)lotOf.set(q,{lot:p.lot,k:p.k});return q;});}
-  const M=MID_ROOFS[b.id];if(M)return [{...b,outer:b.outer.filter((_,i)=>!M.drop.includes(i))}]; // W34
+  const M=MID_ROOFS[b.id];if(M)return [{...b,outer:b.outer.filter((_,i)=>!M.drop.includes(i)),holes:M.solid?[]:b.holes}]; // W34
+  if(sahAttic(b.id))return [{...b,height:SAH.height}]; // W35 (SAH)
   const t=omitted.has(b.id)?undefined:oldTownTiers(b,ground.rangeUnder(b.outer,4).min,ground.heightAt!);
   return t?t.map((p,k)=>{const q={...b,outer:p.outer,holes:[]};tierOf.set(q,{top:p.top,first:!k});return q;}):[hubPinnacle(b)];}); // W30 (HUB)
  const heightOf=(b:WaverleyData['buildings'][number]):ReturnType<typeof cityHeight>=>{const t=tierOf.get(b);return t?{height:t.top-ground.rangeUnder(b.outer,4).min,basis:'LiDAR'}:ridgeEave(b.id,waverleyHeight(b));}; // W30 (RIDGE_EAVES)
@@ -1956,7 +2003,7 @@ export function buildWaverleyCity(city:Pick<WaverleyData,'buildings'>,ground:Pic
   const h=!style&&caltonTomb(b)&&b.id!==CALTON_TOMBS.hume?(()=>{const r=ground.rangeUnder(b.outer,1);return {...h0,height:h0.height+r.max-r.min};})():!style&&castleSeated(centre([...b.outer]))?castleSeat(h0,ground.rangeUnder(b.outer,4)):h0; // wave 17 C1 (castleSeat)
   const pavilion=!style&&gardenPavilion(b,h.height),tomb=!style&&caltonTomb(b),ruin=!style&&(roofless(b)||tomb);
   const oldTown=!style&&inOldTown(centre([...b.outer]))&&!pavilion,variety=oldTown?roofVariety(b.id):undefined;
-  const base=ground.rangeUnder(b.outer,caltonTomb(b)?1:4).min,plan=roofPlan({...b,height:h.height,tags:ruin||(!style&&(MODERN_GLASS.flat as readonly string[]).includes(b.id))?{...b.tags,'roof:shape':'flat'}:b.tags},base,variety??(style?undefined:nearDormers(b.id)));
+  const base=ground.rangeUnder(b.outer,caltonTomb(b)?1:4).min,plan=roofPlan({...b,height:h.height,tags:ruin||(!style&&!!MID_ROOFS[b.id])||(!style&&(MODERN_GLASS.flat as readonly string[]).includes(b.id))?{...b.tags,'roof:shape':'flat'}:b.tags},base,variety??(style?undefined:nearDormers(b.id)));
   // W28 C5 (ROOF_STOREY): a flattened block with a roof storey takes a slate slope from every wall head up to a lead platform
   const lot=lotOf.get(b),mid=style?undefined:MID_ROOFS[b.id],storeyIn=!style&&!lot&&plan.shape==='flat'&&(roofStorey(b.id)||mid&&!mid.flat)?ringInset(b.outer,mid?mid.inset:ROOF_STOREY.rise/Math.tan(ROOF_STOREY.pitchDeg*Math.PI/180)):undefined;
   const lr=lot?lotRoof(b.outer,lot.lot,plan.top):undefined;if(lr){plan.shape='planes';plan.at=lr.at;plan.eave=lr.eave;plan.creases=lr.creases;} // W34 (LEITH_LOTS)
@@ -1966,15 +2013,17 @@ export function buildWaverleyCity(city:Pick<WaverleyData,'buildings'>,ground:Pic
   const castle=!style&&inCastle(centre([...b.outer])),tone=castle?CASTLE_TONE.walls:ruin&&!tomb?RUIN.tone:[1,1,1];
   const lift=oldTown?OLD_TOWN_ROOF.tone[0]+(OLD_TOWN_ROOF.tone[1]-OLD_TOWN_ROOF.tone[0])*((mixedHash(b.id)>>>4)%11)/10:1;
   let area=0;{const r=b.outer;for(let i=0;i<r.length;i++){const p=r[i],q=r[(i+1)%r.length];area+=p[0]*q[1]-q[0]*p[1];}area=Math.abs(area)/2;}
-  const plain=style?b.minHeight>0||area<PLAIN_AREA||PLAIN_KINDS.has(b.tags.building??b.tags['building:part']??''):plainBlock(b,h);
+  const plain=style?b.minHeight>0||area<PLAIN_AREA||PLAIN_KINDS.has(b.tags.building??b.tags['building:part']??''):plainBlock(b,h)&&!sahAttic(b.id);
   // W5 C5: the block's own tone (CITY_BANDS), whole (cityToned)
   const hashedBand=cityBandTone(b.id,!style&&cityToned(b)),band0=oldTownBand(b.id,hashedBand,oldTown&&!castle),bs=hashedBand.map(v=>1+(v-1)*CITY_BANDS.slate); // W17: OLD_TOWN_SOOT re-tones the stone, not the slates
   // W11: the wall's stone and band lifted to STONE_FLOOR, or a modern block's pale stone (MODERN_STONE)
   const modern=!!stone&&modernBlock(b),band=stone?flooredBand(stone,band0):band0,sb:readonly number[]=stone?(modern?MODERN_STONE.rgb:b.id===CALTON_ROAD_BLOCK.id?CALTON_ROAD_BLOCK.stone:sliverBlock(b,h)?SLIVER.stone:namedCool(weatheredStone([stone[0]*band[0],stone[1]*band[1],stone[2]*band[2]],b.id),b.id)):[1,1,1];
   const R=CASTLE_RUBBLE.walls,color:Rgb=castle&&stone?[blockColor[0]*R[0],blockColor[1]*R[1],blockColor[2]*R[2]]:stone?[blockColor[0]*sb[0]*tone[0]*lift,blockColor[1]*sb[1]*tone[1]*lift,blockColor[2]*sb[2]*tone[2]*lift]:blockColor;
   {const w32=castle||!stone?undefined:ridgeTone(b.id),g=!w32&&oldTown&&!castle&&!modern&&!plain&&!ruin&&stone&&b.id!==CALTON_ROAD_BLOCK.id,k=g?oldTownGrime(b.id,[sb[0]*lift,sb[1]*lift,sb[2]*lift]):1,hue=!g?[1,1,1]:k===OLD_TOWN_GRIME.cream?OLD_TOWN_GRIME.buff:OLD_TOWN_GRIME.cold;color[0]*=k*hue[0];color[1]*=k*hue[1];color[2]*=k*hue[2];if(w32)for(let c=0;c<3;c++)color[c]*=w32[c];}{const g=style||!stone?undefined:rightGroup(b.id);if(g){const l=lumOf(color),t=color.map((v,c)=>(l+(v-l)*g.sat)*g.tint[c]),k=l/lumOf(t);for(let c=0;c<3;c++)color[c]=t[c]*k;}} // W32 C5 (RIDGE_W32): the ridge comb's own grime and hue // W27: the hue split (OLD_TOWN_GRIME.buff, .cold) // W26 pass 2 (OLD_TOWN_GRIME)
+  if(!style){const sah=sahPart(b.id)||b.id===SAH.school,sat=sah?SAH.sat:SAH.grey[b.id];if(sat!==undefined){const l=lumOf(color),k=sahAttic(b.id)?SAH.attic:sah?SAH.tone:1;for(let c=0;c<3;c++)color[c]=(l+(color[c]-l)*sat)*k*(sah?1:SAH.cool[c]);}} // W35 (SAH)
   if(!style&&hubTower(b))for(let c=0;c<3;c++)color[c]*=HUB.tone; // W30 C1 (HUB)
   const slates:Rgb=castle?[roofColor[0]*CASTLE_TONE.roof[0],roofColor[1]*CASTLE_TONE.roof[1],roofColor[2]*CASTLE_TONE.roof[2]]:[roofColor[0]*bs[0],roofColor[1]*bs[1],roofColor[2]*bs[2]];
+  if(!style&&sahAttic(b.id))for(let c=0;c<3;c++)slates[c]*=SAH.roof[c]; // W35: the attic's green-grey roof
   // One foundation plane, ASSUMED 0.15m rendering sink. Elevated OSM parts keep their real
   // min_height void; terrain never pulls individual wall corners into shards.
   const planes=plan.shape==='planes',outer=planes?withCreases(b.outer,plan.creases):b.outer,holes=planes?b.holes.map(h=>withCreases(h,plan.creases)):b.holes;
@@ -2121,10 +2170,14 @@ export function buildWaverleyCity(city:Pick<WaverleyData,'buildings'>,ground:Pic
    for(let i=0;i<lot.lot.dormers;i++){const a=lr.len*(i+.5)/lot.lot.dormers,x=r[0][0]+lr.t[0]*a-lr.out[0],z=r[0][1]+lr.t[1]*a-lr.out[1];
     storeyDormer(buildings,plainWalls,buildingTops,{x,z,y:plan.at(x,z),n:lr.out},plan.at,color,[slates[0]*lot.lot.slate,slates[1]*lot.lot.slate,slates[2]*lot.lot.slate],{seed:cityBlockHash(b.id)*.61803398875%1,wallWindowData,fabricLot,fabricAge,fabricAttic});}}
   // W34 C5 (MID_ROOFS): the mid blocks' cornices, stacks and plant
-  if(mid&&(storeyIn||mid.flat)){cornice(plainWalls,b.outer,plan.eave,color,mid.cornice,!!mid.flat);
+  if(mid&&(storeyIn||mid.flat)){if(mid.cornice)cornice(plainWalls,b.outer,plan.eave,color,mid.cornice,!!mid.flat);
    for(const [x,z,a] of mid.stacks)mutualStack(plainWalls,x,z,[Math.cos(a),Math.sin(a)],plan.eave,plan.top,color);
    for(const [x,z,a,long,deep,tall] of mid.attics??[]){const u:Pt=[Math.cos(a),Math.sin(a)],q=([[-1,-1],[1,-1],[1,1],[-1,1]] as const).map(([i,j])=>[x+u[0]*i*long/2-u[1]*j*deep/2,z+u[1]*i*long/2+u[0]*j*deep/2] as Pt),c0=buildingTops.colors.length;
     ringRoof(buildingTops,q,ringInset(q,tall)!,plan.eave,plan.eave+tall);for(let i=c0;i<buildingTops.colors.length;i++)buildingTops.colors[i]*=slates[(i-c0)%3];}
+   // W35 C5 (both 27fa62cf city baselines: the mid hips "near-black"; MEASURED lit 38-46, turned from the sun 21-28, against walls of 76): slopes lifted, the more the further they turn from the noon sun (x .4, z .92 ASSUMED)
+   if(mid.slate)for(let i=roofFrom;i<buildingTops.colors.length;i+=3){const N=buildingTops.normals;if(N[i+1]>.95)continue;const q=Math.max(0,Math.min(1,-(N[i]*.4+N[i+2]*.92)/Math.hypot(N[i],N[i+2]))),k=mid.slate[0]+(mid.slate[1]-mid.slate[0])*q;for(let c=0;c<3;c++)buildingTops.colors[i+c]*=k;}
+   if(mid.lead&&storeyIn)roofLead(plainWalls,b.outer,storeyIn,plan.eave,plan.top);
+   if(b.id===REGISTER_DOME.id)registerDome(plainWalls,plan.eave,color);
    for(const [x,z,a,long,deep,tall] of mid.plant)chimney(plainWalls,{x,z,y:plan.top},[Math.cos(a),Math.sin(a)],plan.top-.1,[color[0]*PLANT_TONE[0]*1.4,color[1]*PLANT_TONE[1]*1.5,color[2]*PLANT_TONE[2]*1.9],{along:long,across:deep,above:tall});}
   if(storeyIn&&!mid){const R=ROOF_STOREY,r=cleanRing(b.outer),inw=ringSide(r),sl=Math.tan(R.pitchDeg*Math.PI/180),back=DORMER.height/sl,hw=DORMER.width/2;
    // a rank of stacks along the platform's edge, every `stacks.spacing` m round it, on the edges that look toward the eye
