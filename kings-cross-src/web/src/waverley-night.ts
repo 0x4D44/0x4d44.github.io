@@ -6,6 +6,7 @@ import { rgb, type WallGrid } from './materials.ts';
 import type { NightLayer } from './night.ts';
 import { BALMORAL_BOW_SLATE, BALMORAL_COLOURS, BALMORAL_LEAD_GREY, BALMORAL_LEAD_NIGHT, BALMORAL_LEVELS, BALMORAL_NIGHT_26, BALMORAL_NIGHT_27 } from './waverley-frontage-balmoral.ts';
 import { NB_LAMP_HEADS } from './waverley-bridge-lamps.ts';
+import { STEPS_COLOURS } from './waverley-frontage-steps.ts';
 import { NORTH_BRIDGE, WAVERLEY_BRIDGE_LAMPS, WAVERLEY_BRIDGE_SHADE, WAVERLEY_REAR_COLUMN_NIGHT } from './waverley-frontage-bridges.ts';
 /** Wave 6: the warm patch each Waverley Bridge deck lamp lays on the parapet's outward face at night (ASSUMED). */
 // wave 10 (F4 night, frontage baseline 9ae434f3: from the Mound the deck edge read a flat grey-lavender wash, no lamp pools, y 425-470):
@@ -319,6 +320,23 @@ if (abs(vStationLampNormal.x) > 0.10 && uStationLampSnow < 1.0) {
 }
 // waverley-roof-w29-night-bars-end`;
 }
+/** Wave 32, S1 night (both 8c4c42f5 station baselines: "wv-roof-from-north-bridge's near roof slopes, x 580-1250 y 480-620, an even tan
+ *  grid with no visible source"; MEASURED by ray from the frozen camera: those slopes run from 3 to 26 m inside the roof's south edge, over
+ *  the south wall and Calton Road's side of the station): the glow seen from above graded by distance in from the roof's south edge (the
+ *  footprint's south side is one straight run, MEASURED from waverley-roof userData.roofFootprint, z = `edge[0]` + `edge[1]` x, from
+ *  x -55 to 308), from `lo` of itself at `from` m in to all of it at `to` m in: the glass over the outer wall sees the least of the lit
+ *  platforms below, the glass over the middle of the station the most, so the near slopes darken toward their outer edge. After the
+ *  wave 29 bars, its own block. Night program only. ASSUMED. */
+export const WAVERLEY_W32_ROOF_EDGE = { edge: [58.3, -0.2737] as const, from: 2, to: 20, lo: .5 } as const;
+export function w32RoofEdgeGrade(): string {
+  const E = WAVERLEY_W32_ROOF_EDGE;
+  return `// waverley-roof-w32-edge-begin (wave 32, WAVERLEY_W32_ROOF_EDGE)
+if (abs(vStationLampNormal.x) > 0.10 && uStationLampSnow < 1.0) {
+  float w32In = (${glsl(E.edge[0])}+${glsl(E.edge[1])}*vStationLampWorld.x-vStationLampWorld.z)*${glsl(1/Math.hypot(1,E.edge[1]))};
+  totalEmissiveRadiance *= mix(1.0,mix(${glsl(E.lo)},1.0,smoothstep(${glsl(E.from)},${glsl(E.to)},w32In)),uStationLampLevel);
+}
+// waverley-roof-w32-edge-end`;
+}
 /** Wave 22, S1 night (same scorers: "a flat tan wash"; "make the night roof read as lit from below with gradients"): through the glazing
  *  seen from above, each slope's light graded from `fold[0]` at its furrow to `fold[1]` at its ridge (the pendant rows hang under the
  *  ridges). Night program only. ASSUMED. (A per-cassette variation was tried and withdrawn: the round 28, wave 4-5 and W10 night pins hold
@@ -512,6 +530,27 @@ const ROOF_AIR_RECEIVERS = [
 export const STEPS_POOL = {spread:[.3,.12], floor:.10, peak:1.6, fall:3.2} as const;
 /** Wave 14: after dark the steps wall keeps this share of the scene's light on it, under the ambient cut (ASSUMED; night only). */
 export const STEPS_WALL_FILL = .35;
+/** Wave 32, F5 night (frontage baselines 8c4c42f5: "wv-waverley-steps' left ashlar wall a near-uniform bright cream wash, x 0-720 y 0-500";
+ *  MEASURED on BASE: luma 85-195 there at 22:00 against 124-145 at noon, the near pier brighter than noon): on the wall's stone only (its
+ *  skin, arris, surround and joint vertex colours, STEPS_COLOURS) the canopy lamps' pools (stepsPoolGain's light, and the scene's cut fill)
+ *  are taken to `level`, and fall a further `low` of the way to dark over `fall` m down from the lamps' line, so the stone is lit from the
+ *  lamps at its head and dims down the wall and between the pools, under its noon level everywhere. Night program only. ASSUMED. */
+export const WAVERLEY_W32_STEPS_SKIN = { level: .55, low: .6, fall: 2.5 } as const;
+export function w32StepsSkinGrade(): string {
+  const G = WAVERLEY_W32_STEPS_SKIN, tones = [STEPS_COLOURS.skin, STEPS_COLOURS.skinArris, STEPS_COLOURS.skinSurround, STEPS_COLOURS.skinJoint]
+    .map(h => `step(length(vColor.rgb-vec3(${rgb(h).map(v => v.toFixed(5)).join(',')})),0.002)`).join('+');
+  return `// waverley-w32-steps-skin-begin (WAVERLEY_W32_STEPS_SKIN)
+#ifdef USE_COLOR
+{
+  float w32Skin = min(1.0,${tones})*uStationLampLevel;
+  float w32Grade = ${glsl(G.level)}*(1.0-${glsl(G.low)}*(1.0-exp(-max(0.0,vStepsPool.y-0.3)/${glsl(G.fall)})));
+  totalEmissiveRadiance *= mix(1.0,w32Grade,w32Skin);
+  reflectedLight.directDiffuse *= mix(1.0,w32Grade,w32Skin);
+  reflectedLight.indirectDiffuse *= mix(1.0,w32Grade,w32Skin);
+}
+#endif
+// waverley-w32-steps-skin-end`;
+}
 /** Wave 14: a steps-wall vertex whose pool `along` is `flag` or more takes `floor` of the pools' floor (the lobby's mat, floor and inner
  *  doorway; the flag is a whole number of the pools' 4 m period, so the gaussian is unchanged). ASSUMED; night only. */
 export const STEPS_POOL_DIM = {flag:100, floor:.35} as const;
@@ -682,6 +721,30 @@ float hallOrn = step(0.5,-vStationLampNormal.y)*step(${glsl(floor+H.height-.016)
 totalEmissiveRadiance *= 1.0-${glsl(N.ornament)}*uStationLampLevel*hallOrn;
 `:''}// booking-hall-lamps-end`;
 }
+/** Wave 32, S5 night (station baseline 8c4c42f5 s1, section 3: "wv-booking-hall: the globes look lit but cast no visible pools, and the
+ *  ceiling has an even warm brown wash"): over the entablature (from `from` m over the floor; the walls keep their own pools), every face
+ *  but a globe takes the light of the globes round it, a Gaussian in 3-D `sigma` m wide about each globe (the 16 round the dome
+ *  compartment and the 8 pendants, at their modelled heights): far from every globe its light (the scene's and the station's warm fill)
+ *  falls to `dark`, and near one it gains a warm pool, `gain` over the paint in the halo's warm white (WAVERLEY_HALL_NIGHT.halo.colour),
+ *  so the ceiling reads lit from the globes and darker away from them. Night program only (the patch's night diffuse hook). ASSUMED. */
+export const WAVERLEY_W32_HALL_CEILING = { from: 6.9, sigma: 1.5, dark: .45, gain: .5 } as const;
+export function w32HallCeiling(floor:number):string {
+  const C = WAVERLEY_W32_HALL_CEILING, H = WAVERLEY_HALL, k = glsl(1/(2*C.sigma*C.sigma));
+  const ly = floor+H.height-H.beamDepth-.04-H.lampDrop-H.globeRadius, gy = floor+H.height-H.pendantDrop-.05-H.globeRadius;
+  const near = [...bookingHallLamps().map(p=>[p[0],ly,p[1]] as const),...bookingHallPendants().map(p=>[p[0],gy,p[1]] as const)]
+    .map(([x,y,z])=>{const d=`(vStationLampWorld-vec3(${glsl(x)},${glsl(y)},${glsl(z)}))`;return `exp(-dot(${d},${d})*${k})`;}).join('+');
+  return `// waverley-w32-hall-ceiling-begin (WAVERLEY_W32_HALL_CEILING)
+{
+  float w32High = step(${glsl(floor+C.from)},vStationLampWorld.y)*(1.0-step(0.75,diffuseColor.r))*uStationLampLevel;
+  float w32Near = min(1.0,${near});
+  float w32Fall = mix(1.0,mix(${glsl(C.dark)},1.0,w32Near),w32High);
+  reflectedLight.directDiffuse *= w32Fall;
+  reflectedLight.indirectDiffuse *= w32Fall;
+  totalEmissiveRadiance *= w32Fall;
+  totalEmissiveRadiance += w32High*w32Near*${glsl(C.gain)}*vec3(${WAVERLEY_HALL_NIGHT.halo.colour.map(glsl).join(',')})*diffuseColor.rgb;
+}
+// waverley-w32-hall-ceiling-end`;
+}
 /** The shopfronts' glass (waverley-concourse-units, the one trim colour bluer than green), lit from within, graded up the glass from a
  *  floor at world y `floor`. */
 export function shopfrontNight(floor:number,w14=true):string {
@@ -748,6 +811,13 @@ export const WAVERLEY_W27_NIGHT={fill:[.026,.024,.022] as const,rails:0x474d55,f
  * y 760, where the paving's fill thins by its noise, MEASURED): the strip's fill thins by the same noise (WAVERLEY_W27_NIGHT.fall, the
  * same value noise as guideWearNoise), `strip` .9 of it, so its darker map keeps it under the paving everywhere. */
 export const WAVERLEY_W29_NIGHT={strip:.9,fill:[1.05,.87,.59] as const,moon:WAVERLEY_W29_PLATFORMS.tone.map(k=>1/k) as unknown as readonly [number,number,number]} as const;
+/** Wave 32, S3 night (both 8c4c42f5 station baselines: "the deck between lamp pools is very dark for a working station",
+ *  wv-platform-5-west x 0-600 y 500-800, wv-platform-11-east x 0-460 y 560-800; MEASURED on BASE: luma median 16 and 26): the paving's lamp fill
+ *  (WAVERLEY_W27_NIGHT.fill x WAVERLEY_W29_NIGHT.fill) raised by `lift` of itself, flat (no wear fall-off), so the floor between the pools
+ *  rises evenly and the pools keep their peaks; the guidance strip (WAVERLEY_W29_NIGHT.strip) takes the same lift, so it stays at the paving's
+ *  level. Night program only. ASSUMED. */
+export const WAVERLEY_W32_PAVING_LIFT = { lift: 1.0 } as const;
+export const w32PavingLift = (share: string): string => `totalEmissiveRadiance += uStationLampLevel*diffuseColor.rgb*vec3(${WAVERLEY_W27_NIGHT.fill.map((k,i)=>glsl(k*WAVERLEY_W29_NIGHT.fill[i]!*WAVERLEY_W32_PAVING_LIFT.lift)).join(',')})*${share}; // wave 32 (WAVERLEY_W32_PAVING_LIFT)`;
 /* Pass 4 (w27 platforms p1 cmp score: the open platform away from pools, wv-north-bridge-side x 500-800, y 600-800, 15 -> 25 "plausible,
  * but flat"): `fall`: the fill scaled from fall[0] to full by soft world noise fall[1] m across (the paving's own flagWearNoise), so it
  * gathers and thins across the platform, not one even lift. ASSUMED. */
@@ -788,6 +858,27 @@ export const WAVERLEY_W29_NIGHT={strip:.9,fill:[1.05,.87,.59] as const,moon:WAVE
 // pass 3e own capture br30n: still 73-82 - the moonlit floor filled back what the dimmer moon took, and the band's lamp is most of the
 // rest: the band 0.04 (was 0.08) and the coping's floor at `copingFloor` 0.6
 export const NB_PARAPET_NIGHT = { gain: 0.12, upright: 0.22, coping: [0.85, 1.0] as readonly number[], band: 0.04, floor: 0.07, copingMoon: 0.3, copingFloor: 0.6, pool: [2, 12] as readonly number[], axis: [0.272, 0.962] as readonly number[], across: 0.7, moon: 0.7, colour: [1.0, 0.69, 0.38] } as const;
+/** Wave 32, station night (both 8c4c42f5 station baselines, s1 section 3: "wv-footbridge-p11 x 770-890 y 390-510 and x 675-830 y 380-425:
+ *  the stair's abutment and soffit are brighter and warmer at night than by day, with no lamp to light them"). MEASURED by ray from the
+ *  frozen camera: those pixels are North Bridge's piers and outer-arch rib (waverley-frontage-structure, x 120-140, y 3-10), and BASE
+ *  measured them night (68,54,47) / (92,82,77) against noon (49,46,41) / (42,47,51). The cause is the north-bridge-wash: the deck's street
+ *  lamps (`streetWash`) and the arch floodlights (`archWash`) light every pier face, including those inside the station under its roof,
+ *  where neither lamp can reach. Under the roof (`z`: the roof footprint's north and south edges at the bridge, MEASURED from
+ *  waverley-roof userData.roofFootprint, each a line z = a + b x, feathered `feather` m outside it) and below `top` (m, the faces seen over the
+ *  roof from wv-north-bridge-west, y 11.4-13.4, keep their wash) the wash keeps `keep`, the platform lamps' spill on the piers. Night
+ *  program only. ASSUMED keep. */
+export const WAVERLEY_W32_NB_UNDER_ROOF = { north: [-53.1, -0.3237] as const, south: [57.93, -0.2724] as const, feather: 3, top: [10.0, 11.5] as const, keep: .15 } as const;
+export function w32NorthBridgeUnderRoof(): string {
+  const U = WAVERLEY_W32_NB_UNDER_ROOF;
+  return `// waverley-w32-nb-under-roof-begin (WAVERLEY_W32_NB_UNDER_ROOF)
+  float w32NbNorth = ${glsl(U.north[0])}+${glsl(U.north[1])}*vStationLampWorld.x;
+  float w32NbSouth = ${glsl(U.south[0])}+${glsl(U.south[1])}*vStationLampWorld.x;
+  float w32NbUnder = smoothstep(w32NbNorth-${glsl(U.feather)},w32NbNorth,vStationLampWorld.z)*(1.0-smoothstep(w32NbSouth,w32NbSouth+${glsl(U.feather)},vStationLampWorld.z))
+    *(1.0-smoothstep(${glsl(U.top[0])},${glsl(U.top[1])},vStationLampWorld.y));
+  streetWash *= mix(1.0,${glsl(U.keep)},w32NbUnder);
+  archWash *= mix(1.0,${glsl(U.keep)},w32NbUnder);
+  // waverley-w32-nb-under-roof-end`;
+}
 const NB_PARAPET_NIGHT_GLSL = `
 // north-bridge-parapet-night-begin
 {
@@ -989,7 +1080,8 @@ ${w26RoofNightEven()}
 ${w28RoofNightUneven()}
 }
 // waverley-roof-transmission-end
-${w29RoofNightBars()}`,
+${w29RoofNightBars()}
+${w32RoofEdgeGrade()}`,
     fog: `
 // waverley-roof-fog-begin
 if (abs(vStationLampNormal.x) > 0.10) {
@@ -1041,7 +1133,8 @@ totalEmissiveRadiance *= mix(1.0,${WAVERLEY_W7_IRON_NIGHT.toFixed(2)},uStationLa
   const hallRoom = scene.getObjectByName('waverley-booking-hall');
   const hallFloor = hallRoom?new THREE.Box3().setFromObject(hallRoom).min.y:0;
   // Wave 27 pass 3: the walls' night paint is BASE's (w27HallWallsNight), ahead of the lamps' pools, night program only.
-  {const room=[.12,.08,.045];patch('waverley-booking-hall',room,'1.0',false,lit=>hallRoom?(lit?w27HallWallsNight(room):'')+bookingHallRoomNight(hallFloor,lit):'');}
+  {const room=[.12,.08,.045];patch('waverley-booking-hall',room,'1.0',false,lit=>hallRoom?(lit?w27HallWallsNight(room):'')+bookingHallRoomNight(hallFloor,lit):'',false,undefined,
+    hallRoom?{diffuse:w32HallCeiling(hallFloor)}:undefined);} // wave 32: the ceiling graded from the globes (WAVERLEY_W32_HALL_CEILING), night program only
   patch('waverley-booking-hall-lantern',[.75,.48,.24],'1.0',true);
   // Wave 8 (S4, w8 hall p2 score: the west canopies' undersides dark under their bright tops in the Mound view at night): the faces of
   // that draw that look down or sideways (its soffits and valance backs, not the guidance strip on the floor) glow warm, as lit from the
@@ -1056,6 +1149,7 @@ if (vMapUv.x > ${(1.5/(WAVERLEY_W8_GUIDE.stripes+2)).toFixed(4)}) {
  reflectedLight.indirectDiffuse *= mix(1.0, 0.15, uStationLampLevel);
  reflectedLight.directDiffuse *= mix(1.0, 0.45, uStationLampLevel);
  totalEmissiveRadiance = mix(totalEmissiveRadiance, diffuseColor.rgb*vec3(${WAVERLEY_W27_NIGHT.fill.map((k,i)=>glsl(k*WAVERLEY_W29_NIGHT.fill[i]!*WAVERLEY_W29_NIGHT.strip)).join(',')})*mix(${glsl(WAVERLEY_W27_NIGHT.fall[0])},1.0,smoothstep(0.2,0.8,guideWearNoise(vStationLampWorld.xz/${glsl(WAVERLEY_W27_NIGHT.fall[1])}+5.3))), uStationLampLevel); // its paint glow (the glazing's day light) gone after dark
+ ${w32PavingLift(glsl(WAVERLEY_W29_NIGHT.strip))}
 }
 #endif
 // waverley-w29-strip-night-end`});
@@ -1076,6 +1170,7 @@ reflectedLight.directDiffuse *= ${glsl(STEPS_WALL_FILL)};
 reflectedLight.indirectDiffuse *= ${glsl(STEPS_WALL_FILL)};
 if (vStepsPool.x < ${glsl(-STEPS_TREE_FILL.flag/2)}) { float treeFill = (ceil(-vStepsPool.x/4.0)-${glsl(STEPS_TREE_FILL.flag/4)})/${glsl(STEPS_TREE_FILL.steps)}; reflectedLight.directDiffuse *= treeFill; reflectedLight.indirectDiffuse *= treeFill; totalEmissiveRadiance -= uStationLampLevel*diffuseColor.rgb*vec3(1.0,0.74,0.46)*${glsl(STEPS_POOL.floor)}*(1.0-treeFill); }
 if (vStepsPool.x > ${glsl(STEPS_POOL_DIM.flag-1)}) totalEmissiveRadiance -= uStationLampLevel*diffuseColor.rgb*vec3(1.0,0.74,0.46)*${glsl(STEPS_POOL.floor*(1-STEPS_POOL_DIM.floor))};
+${w32StepsSkinGrade()}
 // steps-wall-fill-end`});
   // The concourse shopfronts (waverley-station-block.ts): only their glass, the one trim colour bluer than green, is lit from within.
   const shops = scene.getObjectByName('waverley-concourse-units');
@@ -1157,7 +1252,8 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb,fogColor,castleVeil);
 // waverley-w27-paving-fill-begin
 totalEmissiveRadiance += uStationLampLevel*diffuseColor.rgb*vec3(${WAVERLEY_W27_NIGHT.fill.map(glsl).join(',')})*vec3(${WAVERLEY_W29_NIGHT.fill.map(glsl).join(',')}) // wave 29: warmer, a step up (WAVERLEY_W29_NIGHT)
   *mix(${glsl(WAVERLEY_W27_NIGHT.fall[0])},1.0,smoothstep(0.2,0.8,flagWearNoise(vStationLampWorld.xz/${glsl(WAVERLEY_W27_NIGHT.fall[1])}+5.3))); // pass 4: falls off across the platform (WAVERLEY_W27_NIGHT.fall)
-// waverley-w27-paving-fill-end`:'',true,undefined,{diffuse:`// waverley-w29-paving-moon-begin (WAVERLEY_W29_NIGHT.moon)
+// waverley-w27-paving-fill-end
+${w32PavingLift('1.0')}`:'',true,undefined,{diffuse:`// waverley-w29-paving-moon-begin (WAVERLEY_W29_NIGHT.moon)
 reflectedLight.directDiffuse *= mix(vec3(1.0), vec3(${WAVERLEY_W29_NIGHT.moon.map(glsl).join(',')}), uStationLampLevel*waverleyW29Tone);
 reflectedLight.indirectDiffuse *= mix(vec3(1.0), vec3(${WAVERLEY_W29_NIGHT.moon.map(glsl).join(',')}), uStationLampLevel*waverleyW29Tone);
 // waverley-w29-paving-moon-end`});
@@ -1518,7 +1614,8 @@ if (vNorthBridgeDeck > 0.0 && uStationLampLevel > 0.0) {
   float streetWash = 0.52*exp(-max(0.0,belowDeck)/4.2)*(0.28+0.72*bridgeSide);
   float archWash = 0.44*exp(-abs(vStationLampWorld.y-${NORTH_BRIDGE.springing.toFixed(1)})/5.2)
     *(0.35+0.65*max(bridgeSide,-bridgeNormal.y));
-  totalEmissiveRadiance += uStationLampLevel*vec3(1.0,0.69,0.38)*diffuseColor.rgb*(streetWash+archWash)*bridgeBay;
+  ${lit ? `${w32NorthBridgeUnderRoof()}
+  ` : ''}totalEmissiveRadiance += uStationLampLevel*vec3(1.0,0.69,0.38)*diffuseColor.rgb*(streetWash+archWash)*bridgeBay;
 }
 // north-bridge-wash-end${lit ? `
 // balmoral-crown-lead-begin
