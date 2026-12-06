@@ -780,7 +780,10 @@ export const STREET_NEAR={near:[50,80],bare:.25,edge:[.015,.05],crisp:.85,cells:
  *  a neutral grey tarmac (own captures: .345,.32,.305 drew (112,102,86), too brown; pass 2, landing scorer on g3: .345,.315,.34 drew a
  *  lilac (112,97,104); the sun's warmth and the sky's blue fill taken out per channel, for about (95,95,92) in sun), still under the
  *  painted paths by W22's margin. ASSUMED. */
-export const GARDEN_PATHS={box:[-330,-60,-80,160] as const,width:2.5,half:1.15,tone:[.292,.302,.316] as const,grain:{cell:.45,amp:.07},wear:{cell:3.5,amp:.1},edge:{width:.5,lift:.12,cell:1.3,break:5},patch:{cell:11,amp:.1}} as const;
+/** W30 C3 (both city baselines, 4a847bfc: the Scott path "flat uniform grey with hard edges and no verge"; R-wv3-b's paths carry a
+ *  dark cut edge where the turf meets the tarmac): the grass within `verge.width` m of a drawn path's edge takes `verge.tone` (linear),
+ *  full in its inner half and eased out over the outer, antialiased over a pixel. ASSUMED width and tone. */
+export const GARDEN_PATHS={box:[-330,-60,-80,160] as const,width:2.5,half:1.15,tone:[.292,.302,.316] as const,grain:{cell:.45,amp:.07},wear:{cell:3.5,amp:.1},edge:{width:.5,lift:.12,cell:1.3,break:5},patch:{cell:11,amp:.1},verge:{width:.4,tone:[.55,.55,.45] as const}} as const;
 /** Whether a mapped path is one the cover's program draws (GARDEN_PATHS). */
 export const gardenPath=(p:{width:number;line:readonly Pt[]}):boolean=>{const [x0,x1,z0,z1]=GARDEN_PATHS.box;return p.width===GARDEN_PATHS.width&&p.line.every(([x,z])=>x>x0&&x<x1&&z>z0&&z<z1);};
 /** The segments ([ax, az, bx, bz]) of the paths GARDEN_PATHS draws. */
@@ -793,12 +796,20 @@ export const gardenPath=(p:{width:number;line:readonly Pt[]}):boolean=>{const [x
  *  Pass 2 (landing scorer, w27 p1: the corner at the Scott view's x 1035-1070, y 740-770 still angular: MEASURED, projected, the joint at
  *  (-136, -26), 110 m out): `reach` 75 to 115 and `steps` 2 to 3 (60 to 84 segments; the loop now runs only inside the segments' own
  *  box, GARDEN_PATHS' program).  */
+/** W30 C3 (both city baselines, 4a847bfc: the Scott path's end "still an angular polygonal stub", x 1033-1072, y 730-770). MEASURED, Node
+ *  raycast from the Scott eye: the stub's tip is the W29 join curve (-121 to -112, -31 to -38), 126-136 m out. The path it joins ends
+ *  1.9 m on, where it bends 22 degrees, so the curve (10 m in, 1.9 m out) closed in a kink, in three chords of 25-30 px: the curve's far
+ *  end now runs on round that bend to `radius` m, and a join turning `turn` degrees takes ceil(turn / `join.per`) chords, `join.steps`
+ *  to `join.fine`. To keep the program's segments under 96, a corner takes one chord per `per` degrees of its turn, 1 to `steps`
+ *  (seven of the twelve corners turn 4-10 degrees). ASSUMED. */
 /** W29 C3 (both city baselines, 47e0174d: the Scott path "a flat grey polygon with a hard kinked end", x 1035-1070, y 730-773). MEASURED,
  *  projected from the Scott eye: the near path from the west ends 2 m short of the north-south path at (-112, -36), 136 m out, so its
  *  square end and the other path's edge drew a stepped corner. A path that ends (`join`) within `snap` m of another drawn path, within
  *  `reach` m of the eye, is cut back `radius` m (at most `share` of its last segment) and joined to the other path in a quadratic curve
  *  through the nearest point on it, ending `radius` m along it in the direction it was heading, so the two meet in one smooth fork. ASSUMED. */
-export const GARDEN_PATH_CURVE={radius:9,share:.45,turn:[3,80] as const,steps:3,eye:[-240,10] as Pt,reach:115,join:{snap:4,reach:145,radius:10,steps:3}} as const;
+export const GARDEN_PATH_CURVE={radius:9,share:.45,turn:[3,80] as const,steps:3,per:12,eye:[-240,10] as Pt,reach:115,join:{snap:4,reach:145,radius:10,steps:3,fine:6,per:8}} as const;
+/** W30 C3: a corner's curve in one chord per `per` degrees of its turn, 1 to `steps` (a 4-degree corner needs no three chords). */
+const cornerSteps=(turn:number)=>Math.max(1,Math.min(GARDEN_PATH_CURVE.steps,Math.ceil(turn/GARDEN_PATH_CURVE.per)));
 export const gardenPathSegments=(L:Landuse=WAVERLEY_LANDUSE):[number,number,number,number][]=>{
  const raw=L.paths.filter(gardenPath).flatMap(p=>p.line.slice(1).map((b,i)=>[p.line[i][0],p.line[i][1],b[0],b[1]] as [number,number,number,number]).filter(([ax,az,bx,bz])=>Math.hypot(bx-ax,bz-az)>.01));
  const C=GARDEN_PATH_CURVE,key=(x:number,z:number)=>`${x.toFixed(2)},${z.toFixed(2)}`,at=new Map<string,[number,0|1][]>();
@@ -811,7 +822,7 @@ export const gardenPathSegments=(L:Landuse=WAVERLEY_LANDUSE):[number,number,numb
   const r=Math.min(C.radius,C.share*la,C.share*lb),pa=[P[0]+ua[0]*r,P[1]+ua[1]*r],pb=[P[0]+ub[0]*r,P[1]+ub[1]*r];
   out[i][e*2]=pa[0];out[i][e*2+1]=pa[1];out[j][f*2]=pb[0];out[j][f*2+1]=pb[1];
   const q=(t:number)=>[(1-t)*(1-t)*pa[0]+2*(1-t)*t*P[0]+t*t*pb[0],(1-t)*(1-t)*pa[1]+2*(1-t)*t*P[1]+t*t*pb[1]];
-  for(let k=0;k<C.steps;k++){const a=q(k/C.steps),b=q((k+1)/C.steps);extra.push([a[0],a[1],b[0],b[1]]);}}
+  const n=cornerSteps(turn);for(let k=0;k<n;k++){const a=q(k/n),b=q((k+1)/n);extra.push([a[0],a[1],b[0],b[1]]);}}
  // W29 C3: a dead end near another path joined to it in a curve (GARDEN_PATH_CURVE.join)
  const J=C.join;
  for(const [k,ends] of at){if(ends.length!==1)continue;const [[i,e]]=ends;const [kx,kz]=k.split(',').map(Number);if(Math.hypot(kx-C.eye[0],kz-C.eye[1])>J.reach)continue;
@@ -821,10 +832,13 @@ export const gardenPathSegments=(L:Landuse=WAVERLEY_LANDUSE):[number,number,numb
   if(!best)continue;
   const P=[kx,kz],A=[raw[i][(1-e)*2],raw[i][(1-e)*2+1]],la=Math.hypot(P[0]-A[0],P[1]-A[1]),ua=[(P[0]-A[0])/la,(P[1]-A[1])/la];
   const sg=ua[0]*best.v[0]+ua[1]*best.v[1]>=0?1:-1,v=[best.v[0]*sg,best.v[1]*sg],r=Math.min(J.radius,C.share*la),rb=Math.min(J.radius,(sg>0?1-best.t:best.t)*best.len);
-  const pa=[P[0]-ua[0]*r,P[1]-ua[1]*r],pb=[best.q[0]+v[0]*rb,best.q[1]+v[1]*rb],c=best.q;
+  // W30 C3: where the other path ends (or bends) short of the radius, the curve's far end runs on along the segment joined there
+  let pb=[best.q[0]+v[0]*rb,best.q[1]+v[1]*rb];
+  if(rb<J.radius-1e-6){const on=(at.get(key(pb[0],pb[1]))??[]).filter(([m])=>m!==best.j);if(on.length===1){const [m,g]=on[0],o=[raw[m][(1-g)*2],raw[m][(1-g)*2+1]],lo=Math.hypot(o[0]-pb[0],o[1]-pb[1]),go=Math.min(J.radius-rb,C.share*lo);pb=[pb[0]+(o[0]-pb[0])/lo*go,pb[1]+(o[1]-pb[1])/lo*go];}}
+  const pa=[P[0]-ua[0]*r,P[1]-ua[1]*r],c=best.q,turn=Math.acos(Math.max(-1,Math.min(1,ua[0]*v[0]+ua[1]*v[1])))*180/Math.PI,n=Math.max(J.steps,Math.min(J.fine,Math.ceil(turn/J.per)));
   out[i][e*2]=pa[0];out[i][e*2+1]=pa[1];
   const q=(t:number)=>[(1-t)*(1-t)*pa[0]+2*(1-t)*t*c[0]+t*t*pb[0],(1-t)*(1-t)*pa[1]+2*(1-t)*t*c[1]+t*t*pb[1]];
-  for(let s=0;s<J.steps;s++){const a=q(s/J.steps),b=q((s+1)/J.steps);extra.push([a[0],a[1],b[0],b[1]]);}}
+  for(let s=0;s<n;s++){const a=q(s/n),b=q((s+1)/n);extra.push([a[0],a[1],b[0],b[1]]);}}
  return [...out,...extra];
 };
 export function groundCrisp<M extends THREE.MeshLambertMaterial>(m:M):M{
@@ -835,7 +849,7 @@ export function groundCrisp<M extends THREE.MeshLambertMaterial>(m:M):M{
   sh.fragmentShader=sh.fragmentShader.replace('#include <common>',`#include <common>\nuniform vec4 uGardenPaths[ ${segs.length} ];`+'\n#define WAVERLEY_CRISP_LAWN\nvarying vec3 vCrispW;\nfloat crispLawn = 0.0;\nfloat crispGreen( vec3 c ) { return ( c.g - 0.5 * ( c.r + c.b ) ) / ( dot( c, vec3( 0.2126, 0.7152, 0.0722 ) ) + 0.02 ); }\nfloat tuftHash( vec2 p ) { p = fract( p * vec2( 0.3183099, 0.3678794 ) + 0.1 ); p *= 17.0; return fract( p.x * p.y * ( p.x + p.y ) ); }\nfloat tuftNoise( vec2 x ) { vec2 i = floor( x ), f = fract( x ); f = f * f * ( 3.0 - 2.0 * f ); return mix( mix( tuftHash( i ), tuftHash( i + vec2( 1, 0 ) ), f.x ), mix( tuftHash( i + vec2( 0, 1 ) ), tuftHash( i + vec2( 1, 1 ) ), f.x ), f.y ); }')
    .replace('#include <map_fragment>',`#include <map_fragment>
  // W22 C3: the East gardens' paths drawn from their mapped lines (GARDEN_PATHS)
- float gpOn = 0.0;
+ float gpOn = 0.0, gpVerge = 0.0;
  vec3 gpTone = vec3( 0.0 );
  {
   float gpD = 1e4;
@@ -849,6 +863,7 @@ export function groundCrisp<M extends THREE.MeshLambertMaterial>(m:M):M{
   }
   float gpW = max( fwidth( gpD ), 1e-3 );
   gpOn = 1.0 - smoothstep( ${f(P.half)} - gpW, ${f(P.half)} + gpW, gpD );
+  gpVerge = ( 1.0 - smoothstep( ${f(P.half+P.verge.width/2)} - gpW, ${f(P.half+P.verge.width)} + gpW, gpD ) ) * ( 1.0 - gpOn ); // W30 C3: the cut edge (GARDEN_PATHS.verge)
   float gpPx = fwidth( vCrispW.x ) + fwidth( vCrispW.z );
   gpTone = vec3( ${P.tone.map(c=>f(Math.pow(c,2.2))).join(', ')} ) * ( 1.0 + ${f(P.edge.lift)} * smoothstep( ${f(P.half)} - ${f(P.edge.width)} * ( 0.3 + 1.2 * tuftNoise( vCrispW.xz / ${f(P.edge.cell)} + 3.3 ) ), ${f(P.half)}, gpD ) * smoothstep( 0.45, 0.8, tuftNoise( vCrispW.xz / ${f(P.edge.break)} + 9.1 ) ) ) * ( 1.0 + ${f(P.patch.amp)} * ( 2.0 * tuftNoise( vCrispW.xz / ${f(P.patch.cell)} + 7.9 ) - 1.0 ) ) * // W27 C3: the worn edge and broad patches (GARDEN_PATHS.edge, .patch)
    ( 1.0 + ${f(P.grain.amp)} * ( 2.0 * tuftNoise( vCrispW.xz / ${f(P.grain.cell)} + 13.1 ) - 1.0 ) * ( 1.0 - smoothstep( 0.03, 0.15, gpPx ) ) ) * ( 1.0 + ${f(P.wear.amp)} * ( 2.0 * tuftNoise( vCrispW.xz / ${f(P.wear.cell)} + 4.7 ) - 1.0 ) * ( 1.0 - smoothstep( 0.4, 1.5, gpPx ) ) );
@@ -923,6 +938,7 @@ export function groundCrisp<M extends THREE.MeshLambertMaterial>(m:M):M{
     float turfPx = fwidth( vCrispW.x ) + fwidth( vCrispW.z ), turfN = 0.5 * tuftNoise( vCrispW.xz / ${f(LAWN_MOWN.turf.cells[0])} + 21.7 ) + 0.5 * tuftNoise( vCrispW.xz / ${f(LAWN_MOWN.turf.cells[1])} + 5.3 );
     diffuseColor.rgb *= 1.0 + ${f(LAWN_MOWN.turf.amp)} * ( 2.0 * turfN - 1.0 ) * ( 1.0 - smoothstep( ${f(LAWN_MOWN.turf.fade[0])}, ${f(LAWN_MOWN.turf.fade[1])}, turfPx ) ) * mownIn; }
   } }
+ diffuseColor.rgb *= mix( vec3( 1.0 ), vec3( ${P.verge.tone.map(f).join(', ')} ), gpVerge ); // W30 C3 (GARDEN_PATHS.verge)
  diffuseColor.rgb = mix( diffuseColor.rgb, gpTone, gpOn ); // W22 C3 (GARDEN_PATHS)
 #endif`).replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
  // W21 C3 pass 2: the rock-foot bank's undergrowth broken into shrub masses and dappled leaves (BANK_UNDERGROWTH.detail)
