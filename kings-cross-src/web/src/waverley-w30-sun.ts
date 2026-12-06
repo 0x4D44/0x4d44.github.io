@@ -95,8 +95,10 @@ export const WAVERLEY_W34_SUN={transom:.72,mullion:.15,width:[.3,2.6] as const,s
  *  its linear albedo (ASSUMED, about 0.55 of the flags'), no flag joints, worn by soft noise `wear` at `size` m and a fine grain `grain`
  *  at `grainSize` m near the eye. MEASURED on R-wv1-b2: asphalt 154,156,159, coper 191,200,206 (0.78), column 197 (0.79), strip 0.93 of
  *  the asphalt; R-wv1-b: shaded asphalt 116, all its asphalt 155 against its edge slabs' 179. The end ramps and far west keep their own
- *  tone (waverleyW29Tone); `guide` the guidance strip's factor with it. Day only (the marked blocks). */
-export const WAVERLEY_W34_DECK={from:.95,tone:[.155,.171,.214] as const,wear:.1,size:2.4,grain:.12,grainSize:.05,guide:.6} as const;
+ *  tone (waverleyW29Tone); `guide` the guidance strip's factor with it, under the roof
+ *  and in the open. `open`: the tone's gain where the sun does not come through the roof, whose light is taken WAVERLEY_W30_SUN.lit times under
+ *  it and not there (capture d1, one tone: the open deck 0.62 of the coper, the roofed 0.82, MEASURED). Day only (the marked blocks). */
+export const WAVERLEY_W34_DECK={from:.95,tone:[.14,.152,.182] as const,open:1.5,wear:.1,size:2.4,grain:.06,grainSize:.05,guide:[.54,.8] as const} as const;
 /** Wave 34 (both: "the coper is a seamless band", wv-platform-signal x 170-380, y 450-800; b and b2 show jointed slabs): the coper in slabs
  *  about `slab` m long (the edge's length in a whole number of them: the geometry's u, waverley-station-structure.ts waverleyCoperSlabs),
  *  each `spread` up or down in tone, with a dark joint `joint` m wide keeping `keep` of the tone. ASSUMED sizes, off R-wv1-b. */
@@ -373,6 +375,17 @@ export const WAVERLEY_W34_DECK_GLSL=`// waverley-w30-asphalt-begin
  float w34Near = 1.0 - smoothstep(0.02, 0.06, length(fwidth(w34P.xz)));
  float w34Grain = flagWearNoise(w34P.xz / ${f(WAVERLEY_W34_DECK.grainSize)}) - 0.5;
  vec3 w34Asphalt = vec3(${WAVERLEY_W34_DECK.tone.map(f).join(', ')}) * (1.0 + ${f(2*WAVERLEY_W34_DECK.wear)} * w34Wear + ${f(2*WAVERLEY_W34_DECK.grain)} * w34Near * w34Grain);
+ // the cover where the sun's ray meets the roof (as waverleyW30SunApply), so the open gain ends on the line the lit shafts do
+ vec3 w34Key = vec3(0.0, 1.0, 0.0);
+#if NUM_DIR_LIGHTS > 0
+ float w34KeyLevel = 0.0;
+ for (int i = 0; i < NUM_DIR_LIGHTS; i++) {
+  float k = dot(directionalLights[i].color, vec3(0.2126, 0.7152, 0.0722));
+  if (k > w34KeyLevel) { w34KeyLevel = k; w34Key = normalize((vec4(directionalLights[i].direction, 0.0) * viewMatrix).xyz); }
+ }
+#endif
+ w34Key.y = max(w34Key.y, 0.08);
+ w34Asphalt *= mix(${f(WAVERLEY_W34_DECK.open)}, 1.0, w30SunCover(w30SunAt(w34P, w34Key, ${f(WAVERLEY_ROOF_PROFILE.gutter)})));
  diffuseColor.rgb = mix(diffuseColor.rgb, w34Asphalt, w34In);
  waverleyW29JointSun *= 1.0 - w34In; // asphalt has no flag joints
 }
@@ -419,7 +432,7 @@ if (vMapUv.x > ${(1.5/(WAVERLEY_W8_GUIDE.stripes+2)).toFixed(4)}) {
  vec3 w30Pg = cameraPosition - vViewPosition * mat3(viewMatrix);
  float w30OpenG = (1.0 - w30SunCover(w30Pg.xz)) * (1.0 - smoothstep(${f(WAVERLEY_W27_ENDS.far.west[0])}, ${f(WAVERLEY_W27_ENDS.far.west[1])}, w30Pg.x));
  diffuseColor.rgb *= mix(vec3(1.0), vec3(${WAVERLEY_W30_PAVING.open.map(f).join(', ')}), w30OpenG);
- diffuseColor.rgb *= mix(1.0, ${f(WAVERLEY_W34_DECK.guide)}, 1.0 - smoothstep(${f(WAVERLEY_W27_ENDS.far.west[0])}, ${f(WAVERLEY_W27_ENDS.far.west[1])}, w30Pg.x)); // wave 34: on the asphalt
+ diffuseColor.rgb *= mix(1.0, mix(${f(WAVERLEY_W34_DECK.guide[0])}, ${f(WAVERLEY_W34_DECK.guide[1])}, w30OpenG), 1.0 - smoothstep(${f(WAVERLEY_W27_ENDS.far.west[0])}, ${f(WAVERLEY_W27_ENDS.far.west[1])}, w30Pg.x)); // wave 34: on the asphalt
 }
 #endif
 // waverley-w30-guide-end

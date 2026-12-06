@@ -829,8 +829,9 @@ export const WAVERLEY_W29_NIGHT={strip:.9,fill:[1.05,.87,.59] as const,moon:WAVE
 // feathered `feather` m inside them.
 export const WAVERLEY_W32_PAVING_LIFT = { lift: 1.0, west: [-74.75, .269] as const, east: [314.67, .2652] as const, feather: 6 } as const;
 /** Wave 34: the shares of the night sky's and moon's light the platform edges and warning strip keep after dark: the paving's
- *  (station-platform-ambient above, 0.15 and 0.45), the moon's cut further for their paler paint. ASSUMED. */
-export const WAVERLEY_W34_EDGE_NIGHT = { sky: .1, moon: .2 } as const;
+ *  (station-platform-ambient above, 0.15 and 0.45), cut further for their paler paint, and
+ *  `fill` of its warm fill (capture d1, all of it: the coper 87,77,67 against the deck's 36, a tan glow with no lamp by). ASSUMED. */
+export const WAVERLEY_W34_EDGE_NIGHT = { sky: .12, moon: .3, fill: .35 } as const;
 export const w32PavingLift = (share: string): string => {
   const L = WAVERLEY_W32_PAVING_LIFT, x = (e: readonly number[]) => `(${glsl(e[0]!)}+${glsl(e[1]!)}*vStationLampWorld.z)`;
   return `totalEmissiveRadiance += uStationLampLevel*diffuseColor.rgb*vec3(${WAVERLEY_W27_NIGHT.fill.map((k,i)=>glsl(k*WAVERLEY_W29_NIGHT.fill[i]!*L.lift)).join(',')})*${share}`
@@ -1028,8 +1029,8 @@ reflectedLight.directDiffuse *= mix(1.0,0.45,uStationLampLevel);
 // waverley-w34-edge-night-begin
 reflectedLight.indirectDiffuse *= mix(1.0, ${glsl(WAVERLEY_W34_EDGE_NIGHT.sky)}, uStationLampLevel);
 reflectedLight.directDiffuse *= mix(1.0, ${glsl(WAVERLEY_W34_EDGE_NIGHT.moon)}, uStationLampLevel);
-totalEmissiveRadiance = mix(totalEmissiveRadiance, diffuseColor.rgb*vec3(${WAVERLEY_W27_NIGHT.fill.map((k,i)=>glsl(k*WAVERLEY_W29_NIGHT.fill[i]!)).join(',')}), uStationLampLevel);
-${w32PavingLift('1.0')}
+totalEmissiveRadiance = mix(totalEmissiveRadiance, diffuseColor.rgb*vec3(${WAVERLEY_W27_NIGHT.fill.map((k,i)=>glsl(k*WAVERLEY_W29_NIGHT.fill[i]!*WAVERLEY_W34_EDGE_NIGHT.fill)).join(',')}), uStationLampLevel);
+${w32PavingLift(glsl(WAVERLEY_W34_EDGE_NIGHT.fill))}
 // waverley-w34-edge-night-end`);
     };
     m.customProgramCacheKey = () => key.call(m) + (hasNight() ? '-w34-edge-night' : '');
