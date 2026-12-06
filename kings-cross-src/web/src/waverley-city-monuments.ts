@@ -699,11 +699,11 @@ export function castleCrag(b:Batch,pts:readonly Pt[],out:readonly Pt[],ground:Pi
  *  Each of the crag's sections (every 3 m or less along its wall) stands its face out or back by up to +-`amp` m (by a hash of its
  *  place), each block below the rim a further +-`blockAmp` m, so the face breaks into upright columns of their own facing, broken at
  *  the ledges; `cleft` of the sections stand `cleftDepth` m back (shared by the whole height): a vertical cleft between columns. The
- *  face cells take `facet` of their own normal (W7's .35 rounded the columns away), and a vertex set back from its neighbours along
- *  the run darkens `ao` a metre (to at most `aoMax`; each cell at its corners' mean, so it keeps one colour): the cleft's own
- *  shade, from the geometry. A scrub clump and a smaller one under
- *  it (`clumpScale` of the crag's) sit on the face rows of `clumps` of the clefts on runs turned north (outward z share under `north`). Only the Castle's crag (CASTLE_CRAG). ASSUMED, after R-wv3-a. */
-export const CRAG_COLUMNS={amp:1.4,blockAmp:.5,cleft:.22,cleftDepth:3,facet:.85,ao:.25,aoMax:.55,clumps:.5,north:-.3,clumpScale:[1,.75] as const} as const;
+ *  face cells take `facet` of their own normal (W7's .35 rounded the columns away), so each column and each cleft's sides take the
+ *  basalt's fill by their own facing (CASTLE_BASALT.wrap: the vertex colours do not reach the basalt). A scrub clump and a smaller one
+ *  under it (`clumpScale` of the crag's) sit on the face rows of `clumps` of the clefts on runs turned north (outward z share under
+ *  `north`). Only the Castle's crag (CASTLE_CRAG). ASSUMED, after R-wv3-a. */
+export const CRAG_COLUMNS={amp:1.4,blockAmp:.5,cleft:.22,cleftDepth:3,facet:.85,clumps:.5,north:-.3,clumpScale:[1,.75] as const} as const;
 const cragColumn=(p:Pt)=>{const K=CRAG_COLUMNS,h=(k:number)=>cragHash(p[0],p[1],k),base=h(90)<K.cleft?-K.cleftDepth*(.75+.25*h(92)):K.amp*(2*h(91)-1);
  return (s:number)=>base+K.blockAmp*(2*h(93+s)-1);};
 /** Wave 16 C1 (both city scorers, 1e96ba5b: "a straight-edged flat black panel", wv-castle-from-princes-st x 553-602, y 383-440, (29,30,26)
@@ -734,7 +734,7 @@ function grid(b:Batch,G:V3[][],o:Pt,C:CragForm,scrub?:ClumpSink):void{
  const N=G.map((s,i)=>s.map((_,k)=>normal(i,k)));
  // W32 (CRAG_COLUMNS): how far each vertex stands back from its two neighbours along the run (m, plan, along the outward o)
  const cols=C===CASTLE_CRAG,back=G.map((s,i)=>s.map((v,k)=>{if(!cols||i===0||i===I-1)return 0;const a=G[i-1][k],c=G[i+1][k];return ((a[0]+c[0])/2-v[0])*o[0]+((a[2]+c[2])/2-v[2])*o[1];}));
- const ol=Math.hypot(o[0],o[1])||1,shade=(i:number,k:number)=>1-Math.min(CRAG_COLUMNS.aoMax,CRAG_COLUMNS.ao*Math.max(0,back[i][k]/ol));
+ const ol=Math.hypot(o[0],o[1])||1;
  // wave 6: the jointed-rock map's u, metres run along the sections' tops (CRAG_JOINTS); its v the section's top height less the metres
  // down its profile, so on a face it is the height and a ledge is not stretched into streaks
  const U=[0];for(let i=1;i<I;i++)U.push(U[i-1]+Math.hypot(G[i][0][0]-G[i-1][0][0],G[i][0][2]-G[i-1][0][2]));
@@ -762,10 +762,8 @@ function grid(b:Batch,G:V3[][],o:Pt,C:CragForm,scrub?:ClumpSink):void{
   const nrm=([a,d]:[number,number]):V3=>{const n=N[a][d],m:V3=[n[0]*(1-fw)+cn[0]*fw+along[0]/al*lean,n[1]*(1-fw)+cn[1]*fw+along[1]/al*lean,n[2]*(1-fw)+cn[2]*fw+along[2]/al*lean],l=Math.hypot(...m)||1;return [m[0]/l,m[1]/l,m[2]/l];};
   // smooth (crisp false): each corner its own colour at its own facing, so the scrub edges blend (the Calton crag seen from above)
   const at0=([a,d]:[number,number]):[number,number,number]=>C.crisp?(a<i?prev:col):colour(strip[Math.max(1,a)],a,d+1,N[a][d][1]);
-  // W32: the cell's cleft shade, its corners' mean, so each cell keeps one colour (W5's crisp cells)
-  const cellShade=q.reduce((t,[a,d])=>t+shade(a,d),0)/4;
   // wave 17 (CRAG_SLAB): the slab under the summit curtain's bend lifted toward the lit crag, eased out to its surroundings
-  const at=(c:[number,number]):[number,number,number]=>{const v=at0(c);if(C!==CASTLE_CRAG)return v;const g=G[c[0]][c[1]],k=(1+CRAG_SLAB.lift*(1-smoothstep(CRAG_SLAB.full,CRAG_SLAB.fade,Math.hypot(g[0]-CRAG_SLAB.at[0],g[2]-CRAG_SLAB.at[1]))))*cellShade;return [v[0]*k,v[1]*k,v[2]*k];};
+  const at=(c:[number,number]):[number,number,number]=>{const v=at0(c);if(C!==CASTLE_CRAG)return v;const g=G[c[0]][c[1]],k=1+CRAG_SLAB.lift*(1-smoothstep(CRAG_SLAB.full,CRAG_SLAB.fade,Math.hypot(g[0]-CRAG_SLAB.at[0],g[2]-CRAG_SLAB.at[1])));return [v[0]*k,v[1]*k,v[2]*k];};
   for(const t of [[0,1,2],[0,2,3]]){const c=t.map(j=>q[j]);b.poly(c.map(([a,d])=>G[a][d]),c.map(([a,d])=>[U[a],V[a][d]] as [number,number]),{normals:c.map(nrm),colors:c.map(at)});}
   // wave 7: a scrub clump on some up-facing cells (and a few steep ones), off the run's two closing ends and the foot rows
   if(scrub&&i>1&&i<I-1&&k-1<K-1-C.footRows&&k-1>=C.clumpFromRow){const m=q.map(([a,d])=>G[a][d]),c:V3=[(m[0][0]+m[1][0]+m[2][0]+m[3][0])/4,(m[0][1]+m[1][1]+m[2][1]+m[3][1])/4,(m[0][2]+m[1][2]+m[2][2]+m[3][2])/4];

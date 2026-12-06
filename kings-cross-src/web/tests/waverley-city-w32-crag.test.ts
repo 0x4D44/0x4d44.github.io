@@ -1,7 +1,7 @@
 // Waverley wave 32, city (C6, C1; owner's ruling 2026-12-02: "lit grey-brown jointed basalt in vertical ledges with scrub in the
-// clefts"): the Castle crag's columns and clefts in geometry, each cleft shaded by its own depth and some holding a scrub clump; the
+// clefts"): the Castle crag's columns and clefts in geometry, lit by their own facing (a tighter fill wrap), some clefts holding scrub; the
 // curtains a darker grey-brown varied run to run; the lower rock darker by night (web/src/waverley-city-monuments.ts CRAG_COLUMNS,
-// CASTLE_WALL_RUN; web/src/waverley-city.ts CASTLE_RUBBLE; web/src/waverley-night.ts CASTLE_NIGHT_ROCK).
+// CASTLE_WALL_RUN; web/src/waverley-city.ts CASTLE_RUBBLE, CASTLE_BASALT.wrap; web/src/waverley-night.ts CASTLE_NIGHT_ROCK).
 import test,{after} from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
@@ -9,7 +9,7 @@ import type {Pt} from '../../core/geo.ts';
 import {Batch} from '../src/materials.ts';
 import {castleCrag,castleWalls,runTone,CASTLE_CRAG,CRAG_COLUMNS,CASTLE_WALL_RUN} from '../src/waverley-city-monuments.ts';
 import type {WallRun} from '../src/waverley-city-monuments.ts';
-import {CASTLE_RUBBLE} from '../src/waverley-city.ts';
+import {CASTLE_RUBBLE,CASTLE_BASALT} from '../src/waverley-city.ts';
 import {CASTLE_NIGHT_ROCK} from '../src/waverley-night.ts';
 import {buildWaverleyScene} from '../src/waverley-scene.ts';
 
@@ -36,13 +36,17 @@ test('W32 C6: the Castle crag\'s face breaks into columns standing out and back,
  assert.ok(clefts>=2,`clefts set well back from both neighbours: ${clefts}`);
 });
 
-test('W32 C6: a cleft is shaded by its own depth (vertex tone), not painted',()=>{
- const cols=build(CASTLE_CRAG),plain=build({...CASTLE_CRAG}),P=cols.positions,A=cols.colors,B=plain.colors;
- // vertices that moved back by more than a metre against the plain face are darker than they were; the rest keep their tone
- let back=0,darker=0;
- for(let i=0;i<P.length;i+=3){if(P[i+2]>=plain.positions[i+2]-1.2||P[i+1]>76)continue;back++;if(luma(A[i],A[i+1],A[i+2])<luma(B[i],B[i+1],B[i+2])*.95)darker++;}
- assert.ok(back>0&&darker/back>=.5,`deep vertices darker: ${darker} of ${back}`);
- assert.ok(CRAG_COLUMNS.aoMax<=.5,'never black');
+test('W32 C6: the columns turn their own ways, and the basalt\'s fill follows each facing (a column or cleft side turned away in shade)',()=>{
+ const yaw=(b:Batch)=>{const a:number[]=[];for(let i=0;i<b.normals.length;i+=3){const n=b.normals.slice(i,i+3),y=b.positions[i+1];if(Math.abs(n[1])<.5&&y<76&&y>60)a.push(Math.atan2(n[0],n[2]));}
+  const m=a.reduce((s,v)=>s+v,0)/a.length;return Math.sqrt(a.reduce((s,v)=>s+(v-m)**2,0)/a.length)*180/Math.PI;};
+ const cols=yaw(build(CASTLE_CRAG)),plain=yaw(build({...CASTLE_CRAG}));
+ assert.ok(cols>=plain+8,`the face normals' spread along the run: ${cols.toFixed(1)} degrees against ${plain.toFixed(1)}`);
+ // the fill's wrap: a face 60 degrees off the fill keeps at most .7 of a square one's (wave 31's 1.2 kept .77)
+ const w=CASTLE_BASALT.wrap,fill=(d:number)=>Math.min(1,Math.max(0,(d+w)/(1+w)));
+ assert.ok(fill(.5)<=.7*fill(1),`wrap ${w}`);
+ const fs=(()=>{const m=scene.group.getObjectByName('waverley-castle-crag') as THREE.Mesh,sh={vertexShader:THREE.ShaderLib.lambert.vertexShader,fragmentShader:THREE.ShaderLib.lambert.fragmentShader,uniforms:{}};
+  (m.material as THREE.Material).onBeforeCompile(sh as never,undefined as never);return sh.fragmentShader;})();
+ assert.ok(fs.includes(`( dot( normal, fillV ) + ${w.toFixed(2)} ) / ${(1+w).toFixed(2)}`),'the crag\'s fill uses it');
 });
 
 test('W32 C6: scrub clumps sit in the clefts, inside the wave\'s triangle allocation',()=>{
