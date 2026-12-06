@@ -872,13 +872,14 @@ function balmoralTower31(P:number):string{
  *    so it reads as a rounded lead-grey cap. The cone's form is pending a ruling and is not touched.
  *  - `corner` (defect, s2 and the w31 p2 score: the corner facets turned between the street and the Mound, east end x 420-440 y 345-420,
  *    a near-white lilac 120,99,83 against the lit bows' 90,69,52): where a face is both a street face and a Mound face (a diagonal
- *    facet), wave 31's Mound grey (`BALMORAL_W31.grey.tint`) taken back off and the stone taken to `dark`, the lit bows' tone. */
+ *    facet), wave 31's Mound grey (`BALMORAL_W31.grey.tint`) taken back off and the stone taken to `dark`, the lit bows' tone.
+ *    Pass 3 (the p2 capture: the facet 106,86,72, luma 91 against the lit bows' about 73): `dark` 0.45 (was 0.62). */
 export const BALMORAL_W32={pink:{tint:[.95,.97,1.3] as const,grey:.15,from:[.04,.12] as const},
  ashlar:{course:.62,block:1.25,k:.16,fade:[3,5] as const},
  soot:{under:[8.2,12.78,16.48,20.08,23.9] as const,dark:.72,reach:1.4},
  mound:{even:.8,split:[19.6,20.4] as const,low:[150,132,111] as const,high:[131,118,106] as const,chroma:1.6,drop:[15.5,20.4] as const,dark:.78,roof:25.0,soot:.9},
  hump:{rise:[26.1,28.5] as const,foot:.95,crown:2.2,turn:.45},
- corner:{dark:.62}} as const;
+ corner:{dark:.45}} as const;
 /** BALMORAL_W32 as GLSL for a Lambert fragment program: `gate` (a GLSL float) limits it to the hotel's stone; `P` the hotel's street
  *  level; `kind` the program ('facade', 'paint' or 'tower'); in the paint's, `paint` the vertex colours (linear) of the hotel's own stone
  *  and the bows' slate. Needs vNormal, vViewPosition and the hemisphere light (the paint's vColor). */
