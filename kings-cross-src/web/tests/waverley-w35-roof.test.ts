@@ -19,12 +19,13 @@ const raw=data.roofs.find(r=>r.id===WAVERLEY_STATION_ROOF_ID)!,roof=waverleyStat
 
 test('W35 S1: near east vents are a slim pale cap, a thin line and metal; the west slopes, far and low views keep the louvre',()=>{
  const m=new THREE.MeshLambertMaterial({vertexColors:true});addStripGrating(m);const code=new Glsl('').snippet(plain(between(compile(m),'waverley-roof-grate'))),R=WAVERLEY_W35_RIDGE,t=WAVERLEY_W25_RIDGE_LOUVRE.louvre[0];
+ const L=WAVERLEY_W25_RIDGE_LOUVRE.louvre,slat=(d:number)=>L[Math.floor((Math.abs(d)-.12)/.06)%2]!/t;
  const run=(d:number,{eye=16.7,dist=30}={})=>{const was=DERIVATIVES.width;DERIVATIVES.width=.002;const vars:Record<string,unknown>={vColor:[t,t,t],vRoofGrateX:102+d,vRoofGrateZ:3.05,diffuseColor:[1,1,1,1],vViewPosition:[0,0,dist],cameraPosition:[0,eye,0]};
-  try{code({vars:vars as never});return (vars.diffuseColor as number[])[0]!;}finally{DERIVATIVES.width=was;}};
+  try{code({vars:vars as never});return (vars.diffuseColor as number[])[0]!/slat(d);}finally{DERIVATIVES.width=was;}};
  assert.ok(Math.abs(run(.16)-R.capTone)<1e-6,'the pale cap');assert.ok(run(.24)<R.sheet,'the line');assert.ok(run(.4)>=R.sheet-1e-6&&run(.4)<R.capTone,'the metal');
  assert.ok(R.cap<.25,'slim');
  const base=run(-.4);assert.ok(base<=WAVERLEY_W25_RIDGE_LOUVRE.rib.edge+1e-6,'the west slope keeps wave 25');
- assert.equal(run(.4,{dist:R.far[1]+1}),base,'far off');assert.equal(run(.4,{eye:2.5}),base,'from below');
+ assert.ok(Math.abs(run(.4,{dist:R.far[1]+1})-base)<1e-9,'far off');assert.ok(Math.abs(run(.4,{eye:2.5})-base)<1e-9,'from below');
 });
 
 test('W35 S1: the whole sunlit slope shines, its bars and cross-bars read, and the night and the hot spot are untouched',()=>{

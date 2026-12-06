@@ -1303,6 +1303,12 @@ if (dot(vColor.rgb,vec3(1.0/3.0)) < ${G.below.toFixed(3)}) {
 }
 // wave 25 pass 3 (WAVERLEY_W25_RIDGE_LOUVRE.rib): the vent's louvre blades across the strip, dark with a lit edge, box-filtered
 if (min(abs(vColor.r-${L.louvre[0].toFixed(3)}),abs(vColor.r-${L.louvre[1].toFixed(3)})) < 0.004) {
+  // wave 35: the slats are drawn 0.12 m wide; this paints wave 6's 0.06 m ones on them, fading to their mean where one is under a pixel
+  float w35Sd = abs(mod(vRoofGrateX-${WAVERLEY_ROOF_PROFILE.phase.toFixed(1)},${WAVERLEY_ROOF_PROFILE.pitch.toFixed(1)})-${(WAVERLEY_ROOF_PROFILE.pitch/2).toFixed(1)});
+  if (w35Sd < ${WAVERLEY_ROOF_BANDS.ridge.toFixed(2)}) {
+    float w35St = mix(${L.louvre[0].toFixed(3)},${L.louvre[1].toFixed(3)},step(0.5,fract((w35Sd-0.12)/0.12)));
+    diffuseColor.rgb *= mix(w35St,${((L.louvre[0]+L.louvre[1])/2).toFixed(3)},smoothstep(0.4,1.0,fwidth(vRoofGrateX)/0.06))/vColor.r;
+  }
   vec3 w35Slat = diffuseColor.rgb;
   float ribU = vRoofGrateZ/${L.rib.every.toFixed(3)};
   float ribW = max(fwidth(ribU),1e-4);
