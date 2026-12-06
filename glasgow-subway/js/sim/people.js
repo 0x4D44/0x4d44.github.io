@@ -20,9 +20,9 @@ export const SKIN_SSS = { wrap: 0.45, col: [0.55, 0.22, 0.14], sheen: 0.22 };   
 export const SKIN_FACE = { cavity: 0.5, flush: [1.06, 0.84, 0.8], shine: 0.38, bump: 0.45, poreRepeat: 40 };   // how the skin shader uses face.js's terms: darkening in the cavities, the flush's tint, the shine's cut in roughness; the pores
 /** the hair shells' cut-offs: layer k keeps the strands whose height (the shell texture's alpha) passes [0] + [1] * k */
 /** the hair's blended second pass (_materialPasses): on, the faintest alpha it keeps, and its strength */
-export const HAIR_FRINGE = { on: true, cut: 0.03, opacity: 1.0, beard: 0.3 };
+export const HAIR_FRINGE = { on: true, cut: 0.03, opacity: 1.0, beard: 0.45, beardCut: 0.72 };
 export const HAIR_SHELL_CUT = [0.42, 0.14];
-export const HAIR_KK = { lobe1: 0.07, exp1: 140, shift1: 0.1, lobe2: 0.11, exp2: 36, shift2: -0.12, edge0: 0.06, edge1: 0.3 };   // the hair's two strand highlights (_hairShader, Kajiya-Kay): a pale narrow one toward the root, a broad one in the hair's own colour toward the tip
+export const HAIR_KK = { lobe1: 0.07, exp1: 140, shift1: 0.1, lobe2: 0.11, exp2: 36, shift2: -0.12, edge0: 0.06, edge1: 0.3, trans: 0.45, amb: 1.6, shellEdge0: 0.25, shellEdge1: 0.6 };   // (shellEdge: the shells fade as they turn edge-on too - at the silhouette they were dark crumbs, face review 5; trans, amb: light through the hair from behind and a lifted ambient, so the under-layers are not black slivers - face review 5) the hair's two strand highlights (_hairShader, Kajiya-Kay): a pale narrow one toward the root, a broad one in the hair's own colour toward the tip
 export const SKIN_COAT = { coat: 0.16, rough: 0.36 };   // skin's second, sharper specular lobe (the oil on it), scaled by face.js's shine: forehead, nose, cheekbones, lips
 export const EYE_WET = 0.9;   // how strongly the eyes mirror their small room (_eyeRoom)
 export const PET_OWNER = 'adult_string_vest';   // the man in the string vest walks a haggis (haggis.js)
@@ -439,17 +439,19 @@ export class AnimCrowd {
     const kk = 'float hkk( vec3 t, vec3 h, float e ) { float th = dot( t, h ); return pow( sqrt( max( 0.0, 1.0 - th * th ) ), e ); }\n';
     const patched = chunk.replace(b, b + '\n{ vec3 hh = normalize( directLight.direction + geometryViewDir ); float wl = saturate( dot( geometryNormal, directLight.direction ) * 0.6 + 0.4 );' +
       ' vec3 t1 = normalize( hairT + geometryNormal * ' + f3(K.shift1) + ' ), t2 = normalize( hairT + geometryNormal * ' + f3(K.shift2) + ' );' +
+      ' reflectedLight.directDiffuse += directLight.color * ' + f3(K.trans) + ' * saturate( 0.3 - dot( geometryNormal, directLight.direction ) ) * BRDF_Lambert( material.diffuseColor );' +
       ' reflectedLight.directSpecular += directLight.color * wl * hairBreak * ( ' + f3(K.lobe1) + ' * hkk( t1, hh, ' + f3(K.exp1) + ' ) + ' + f3(K.lobe2) + ' * hkk( t2, hh, ' + f3(K.exp2) + ' ) * material.diffuseColor * 2.0 ); }');
-    const edge = /^alpha_hair(?!fur)/.test(mt.name || '') ? '#include <alphatest_fragment>' : null;   /* (cards seen edge-on are blades past the ears and at a bob's tips (face review 2): fade a card as it turns side-on; not the beard's or the hair's shells, whose edge-on rim is the fuzz) */
+    const edge = /^alpha_(hair|beard)/.test(mt.name || '') ? '#include <alphatest_fragment>' : null, shell = /^alpha_(hairfur|beard)/.test(mt.name || '');   /* (cards seen edge-on are blades past the ears and at a bob's tips (face review 2): fade a card as it turns side-on; not the beard's or the hair's shells, whose edge-on rim is the fuzz) */
     mt.onBeforeCompile = function (sh, r) {
       if (prev) prev.call(this, sh, r);
-      if (edge) sh.fragmentShader = sh.fragmentShader.replace(edge, '{ float ndv = abs( dot( normalize( vNormal ), normalize( vViewPosition ) ) ); diffuseColor.a *= smoothstep( ' + f3(HAIR_KK.edge0) + ', ' + f3(HAIR_KK.edge1) + ', ndv ); }\n' + edge);
+      if (edge) sh.fragmentShader = sh.fragmentShader.replace(edge, '{ float ndv = abs( dot( normalize( vNormal ), normalize( vViewPosition ) ) ); diffuseColor.a *= smoothstep( ' + f3(shell ? HAIR_KK.shellEdge0 : HAIR_KK.edge0) + ', ' + f3(shell ? HAIR_KK.shellEdge1 : HAIR_KK.edge1) + ', ndv ); }\n' + edge);
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvec3 hairT; float hairBreak;\n' + kk)
         .replace('#include <lights_physical_pars_fragment>', patched)
         .replace('#include <map_fragment>', '#include <map_fragment>\nhairBreak = smoothstep( 0.02, 0.5, dot( diffuseColor.rgb, vec3( 0.3, 0.59, 0.11 ) ) / max( 0.04, dot( diffuse, vec3( 0.3, 0.59, 0.11 ) ) ) );')
+        .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\nreflectedLight.indirectDiffuse *= ' + f3(K.amb) + ';')
         .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n{ vec3 dn = ( viewMatrix * vec4( 0.0, -1.0, 0.0, 0.0 ) ).xyz; hairT = dn - normal * dot( dn, normal ); hairT = length( hairT ) > 1e-3 ? normalize( hairT ) : vec3( 0.0, -1.0, 0.0 ); }');
     };
-    mt.customProgramCacheKey = function () { return (pk ? pk.call(this) : '') + '|hairkk2' + (edge ? 'e' : ''); };
+    mt.customProgramCacheKey = function () { return (pk ? pk.call(this) : '') + '|hairkk3' + (edge ? 'e' : '') + (shell ? 's' : ''); };
     mt.needsUpdate = true;
   }
   /** the pores' bump texture (face.js poreCanvas), made once, tiled finely over the skin's UVs */
@@ -487,6 +489,7 @@ export class AnimCrowd {
       if (HAIR_FRINGE.on) for (const c of this.chars) for (const r of [c.node, c.lodNode]) if (r) {
         const add = []; r.traverse((m) => { const mt = m.isSkinnedMesh && m.material; if (!mt || m.userData.fringe || m.userData.isFringe || !/^alpha_(hair(?!fur)|beard)/.test(mt.name || '')) return; m.userData.fringe = true; add.push(m); });
         for (const m of add) {
+          if (/^alpha_beard/.test(m.material.name || '')) { m.material.alphaTest = HAIR_FRINGE.beardCut; m.material.needsUpdate = true; }   /* (the beard's sparse border cut hard was a scatter of dark crumbs on the cheek - face review 5: cut its solid pass higher, the blended pass below is its soft edge) */
           const f = m.material.clone(); f.transparent = true; f.alphaToCoverage = false; f.depthWrite = false; f.alphaTest = HAIR_FRINGE.cut; f.opacity = /^alpha_beard/.test(f.name || '') ? HAIR_FRINGE.beard : HAIR_FRINGE.opacity;   /* (the beard's six shell layers, each blended in full, piled up into a dark slab) */ this._hairShader(f);
           const s = new this.THREE.SkinnedMesh(m.geometry, f); s.name = m.name + '_fringe'; s.userData.isFringe = true; s.position.copy(m.position); s.quaternion.copy(m.quaternion); s.scale.copy(m.scale);
           s.bind(m.skeleton, m.bindMatrix); s.bindMode = m.bindMode; s.frustumCulled = m.frustumCulled; s.castShadow = false; s.receiveShadow = m.receiveShadow; s.renderOrder = m.renderOrder + 1; m.parent.add(s);
