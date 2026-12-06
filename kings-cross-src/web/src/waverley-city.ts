@@ -2198,8 +2198,9 @@ export const SCOTT_W31={angle:{tone:[.71,.64,.55] as const,sideAt:[[.15,.28],[.9
   *  between `mid` m the albedo `midBody` times. 1 after dark (the floodlit monument unchanged). Pass 1b (the s1 capture: the
   *  shade 2.4 and albedo 1.15 took the base box's median 49 to 63 but its p90 100 to 146, pale sky-lit west faces, while the mid
   *  bands fell to 0.36; the capture's luma runs about linear in the light here): the sky lift on every face, the sun held down, the
-  *  middle eased. ASSUMED factors, measured against R-wv3-b. */
- grade:{stone:[1.7,1.9],low:[13,19],mid:[17,22,44,48],lowSky:1.5,lowSun:.88,midBody:.93}} as const;
+  *  middle eased. Pass 1c (the s2 capture: bands 0.38/0.39/0.43/0.34, the base box median 49 to 57, p90 115): `lowSky` 1.5 to 2,
+  *  `lowSun` 0.88 to 0.8. ASSUMED factors, measured against R-wv3-b. */
+ grade:{stone:[1.7,1.9],low:[13,19],mid:[17,22,44,48],lowSky:2,lowSun:.8,midBody:.93}} as const;
 /** W20 C2 (318381d5 baselines, both city scorers: from wv-scott-monument the buttresses end in plain prisms and thin spikes, the plinth,
  *  x 635-690 y 595-625, a plain dark box; R-wv3-b's buttresses rise off a stepped platform, every pinnacle crocketed and finialled):
  *  (pass 2: the slim shafts' and lesser pinnacles' crockets withdrawn, invisible from the frozen view, the w20 p1 landing scorer) each buttress base (the `baseHeight` m OSM blocks under `baseMax` m2) stands in `steps`, each
