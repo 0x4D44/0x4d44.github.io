@@ -172,8 +172,18 @@ export function drawIndicator(g, w, h, rows) {
     g.fillStyle = '#8a8f96'; g.font = `600 ${Math.round(rh * 0.22)}px "Courier New", monospace`; g.fillText(r.sub, 24, cy + rh * 0.26);
     g.textAlign = 'right'; g.fillStyle = r.eta === 'Due' || r.eta === 'In station' ? '#ffffff' : '#ffb02e';
     g.font = `700 ${Math.round(rh * 0.52)}px "Courier New", monospace`; g.fillText(r.eta, w - 24, cy);
-    if (r.unit != null && r.eta !== '-') {   // which train: dim, right-aligned just left of the time
-      const etaW = g.measureText(r.eta).width; g.fillStyle = '#9aa1a9'; g.font = `600 ${Math.round(rh * 0.30)}px "Courier New", monospace`; g.fillText(`unit ${r.unit}`, w - 24 - etaW - 20, cy);
+    if (r.unit != null && r.eta !== '-') {   // which train: dim, in the gap between the line name and the time, never over either (a one-row board drew it across the name: Hillhead)
+      const etaW = g.measureText(r.eta).width;
+      g.font = `700 ${Math.round(rh * 0.40)}px "Courier New", monospace`; const nameW = g.measureText(r.name).width;
+      g.font = `600 ${Math.round(rh * 0.22)}px "Courier New", monospace`; const subW = g.measureText(r.sub).width;
+      const left = 24 + Math.max(nameW, subW) + 18, right = w - 24 - etaW - 18, txt = `unit ${r.unit}`;
+      let px = rh * 0.30; g.font = `600 ${Math.round(px)}px "Courier New", monospace`; const tw = g.measureText(txt).width;
+      if (tw > right - left) px *= (right - left) / tw;
+      g.fillStyle = '#9aa1a9';
+      if (px >= Math.min(rh * 0.2, 24)) { g.font = `600 ${Math.round(px)}px "Courier New", monospace`; g.fillText(txt, right, cy); }
+      else {   // no room beside the time: small, under it
+        g.font = `600 ${Math.round(Math.min(rh * 0.16, 28))}px "Courier New", monospace`; g.fillText(txt, w - 24, cy + rh * 0.38);
+      }
     }
     if (i < n - 1) { g.fillStyle = '#1b1f24'; g.fillRect(14, y0 + rh - 1, w - 28, 2); }
   });
