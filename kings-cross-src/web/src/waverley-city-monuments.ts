@@ -690,10 +690,10 @@ export function castleCrag(b:Batch,pts:readonly Pt[],out:readonly Pt[],ground:Pi
    prof.push([tb,foot]);}
   return prof.map(([t,y])=>{const q=at(t);return [q[0],y,q[1]] as V3;});};
  // runs of consecutive sections; each closed at both ends by the next point's section pressed down into the ground
- const secs=pts.map((p,i)=>section(p,out[i]));
+ const base=pts.map((p,i)=>section(p,out[i])),secs=C===CALTON_CRAG?base.map(s=>s&&caltonPlumb(s)):base; // W33: CALTON_PLUMB
  // W32 pass 2: the sections without their columns (CRAG_COLUMNS), which decide the fans and where the wave-7 scrub clumps grow, so
  // both stay where BASE had them (the moved face set clumps on new cells, floating as green saucers, own capture c9)
- const plain=C===CASTLE_CRAG?pts.map((p,i)=>section(p,out[i],true)):secs;
+ const plain=C===CASTLE_CRAG?pts.map((p,i)=>section(p,out[i],true)):base;
  const sink=(s:V3[]):V3[]=>s.map(v=>[v[0],ground.heightAt(v[0],v[2])-C.sink,v[2]] as V3);
  const shift=(s:V3[],d:Pt):V3[]=>s.map(v=>[v[0]+d[0],v[1],v[2]+d[1]] as V3);
  // wave 16 (CRAG_FAN): at a sharp bend in the wall the sections fan apart, so sections fill the fan where their faces stand too far apart
@@ -825,6 +825,13 @@ function scrubClump(b:ClumpSink,c:V3,o:V3,C:CragForm,hsh:(s:number)=>number,scal
   tri(hi[k],hi[n],top,t(1,6+k),t(1,6+n),t(1.15,12));tri(lo[n],lo[k],bot,t(.8,n),t(.8,k),t(.5,13));}
 }
 
+/** W33 C4 (both fe31e32c city baselines: stepped diagonal zig-zag seams on the crag's left, d2 x 245-275, y 415-460). MEASURED (the
+ *  sections projected from the d2 eye): the sections at crest x 264-285 m, seen almost end-on, each block standing out past the one
+ *  above. Their blocks drop plumb under the first, all the way to the foot, each section up to `jut` m back as one (upright joints); whole
+ *  to x `full`, eased out to `none`. The rest of the crag is unchanged. ASSUMED. */
+export const CALTON_PLUMB={full:282,none:288,jut:.8} as const;
+const caltonPlumb=(s:V3[]):V3[]=>{const P=CALTON_PLUMB,x=s[0][0],w=Math.max(0,Math.min(1,(P.none-x)/(P.none-P.full))),z=s[3][2]-P.jut*cragHash(x,0,96);
+ return w?s.map((v,k)=>k<4?v:[v[0],v[1],v[2]+(z-v[2])*w]):s;};
 /** The crag under the Governor's House (CALTON_CRAG): its crest line found on the ground, the castle crag's sections south off it. */
 export function caltonCrag(b:Batch,ground:Pick<Terrain,'heightAt'>,scrub?:ClumpSink):void{
  const C=CALTON_CRAG,pts:Pt[]=[];
