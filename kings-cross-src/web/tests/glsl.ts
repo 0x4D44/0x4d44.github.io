@@ -335,6 +335,7 @@ const clamp = (x: number, a: number, b: number): number => Math.min(b, Math.max(
 export const DERIVATIVES = { width: 0.002 };
 
 const BUILTINS: Record<string, (...args: Value[]) => Value> = {
+  atan: (y, x) => Math.atan2(y as number, (x as number) ?? 1),
   fwidth: (x) => componentwise([x as Value], () => DERIVATIVES.width),
   abs: (x) => componentwise([x as Value], Math.abs),
   floor: (x) => componentwise([x as Value], Math.floor),

@@ -951,14 +951,16 @@ ${kind==='paint'?'#endif\n':''}#endif
  *    the facade tile on the street fronts and their bows (`windows`: foot, width, height m, arched) redrawn: glass holding `sky` (linear
  *    radiance) varied by window and by pane (`vary`), `blind` of the windows with a pale blind in the upper sash, pale sashes (`sash`
  *    albedo), a soft shade under the head only, the jambs one dressed stone (`jamb` albedo luma) `reach` m wide. The openings keep their
- *    size. `pane` the same sky, fainter, in the tower's lancets and the attic's panes.
+ *    size. `ground` the share in the street arches; `pane` in the tower's lancets and the
+ *    street fronts' attic panes. Pass 1b (the b1 capture: the arches a bright blue, the stone saturation 0.35, the bow roofs pale brickwork):
+ *    greyer glass and stone, the bow roofs the gables' own tone in plain courses.
  *  - `bow` (F1, both: dark smooth half-domes before the gables; R-wv2-a2 has stone there): the bow roofs' slate drawn as coursed stone
  *    (`stone` albedo, `course` and `block` m, joints to `joint`). The cone's form is pending a ruling and is not touched.
  *  - `lead` (F6, s1: the lead flat blue): the lead's blue taken down (linear). */
-export const BALMORAL_W34={hue:{even:.85,street:[150,131,107] as const,mound:[150,130,102] as const,dark:.84},
+export const BALMORAL_W34={hue:{even:.85,street:[150,136,117] as const,mound:[150,130,102] as const,dark:.78},
  glass:{windows:[[.6,2.4,3.7,1],[5.3,1.5,1.9,0],[9.2,1.5,2.6,0],[13.0,1.45,2.4,0],[16.7,1.4,2.2,0],[20.3,1.35,2.0,1]] as readonly (readonly [number,number,number,number])[],
-  sky:[.12,.158,.21] as const,vary:[.4,1.15] as const,blind:.25,cream:[.2,.18,.145] as const,sash:[.8,.75,.66] as const,jamb:.3,reach:.4,pane:.4},
- bow:{stone:[.42,.325,.215] as const,course:.42,block:.95,joint:.5},lead:[1.06,1.0,.84] as const} as const;
+  sky:[.1,.122,.15] as const,vary:[.3,1.1] as const,ground:.55,blind:.25,cream:[.15,.135,.11] as const,sash:[.8,.75,.66] as const,jamb:.3,reach:.4,pane:.28},
+ bow:{stone:[.2,.168,.124] as const,course:.62,block:1.7,joint:.72},lead:[1.06,1.0,.84] as const} as const;
 /** BALMORAL_W34 as GLSL for a Lambert fragment program after balmoralStone32: `gate` (a GLSL float) limits it to the hotel's stone; `P` the
  *  hotel's street level; `kind` the program; `tile` the facade texture's bay, foot and cornice (m); `paint` the paint's vertex colours
  *  (linear) and the hotel's plan box. Needs vNormal, vViewPosition and the hemisphere light (vMapUv, or the paint's vColor). */
@@ -1013,20 +1015,20 @@ ${kind==='paint'?'':`  vec3 kT = texture2D(map,vMapUv).rgb;
   float kR2 = fract(sin(kId*7.233+5.1)*43758.55);
   float kR3 = fract(sin(kId*3.117+2.3*step(0.0,kU)+4.9*step(kRail,kY))*43758.55);
   float kUp = clamp((kY-kO.x)/kO.z,0.0,1.0);
-  float kBright = mix(${f(G.vary[0])},${f(G.vary[1])},kR1)*(0.8+0.4*kR3)*mix(0.7,1.1,kUp);
+  float kBright = mix(${f(G.vary[0])},${f(G.vary[1])},kR1)*(0.8+0.4*kR3)*mix(0.7,1.1,kUp)*mix(1.0,${f(G.ground)},kGround);
   float kBlind = step(kR2,${f(G.blind)})*step(kRail,kY)*(1.0-kGround);
   float kHead = 1.0-0.55*clamp(0.5-(kTop-0.2-kY)/kPy,0.0,1.0)*(1.0-kO.w);
   vec3 kGlass = mix(${v3(G.sky)}*kBright,${v3(G.cream)}*mix(0.7,1.0,kR1),kBlind);
   diffuseColor.rgb = mix(diffuseColor.rgb,mix(vec3(0.02),${v3(G.sash)},kSash)*kHead,kOpen*kStreet);
   totalEmissiveRadiance += kGlass*(1.0-kSash)*kHead*kOpen*kStreet;`:kind==='tower'?`
   // wave 34 (BALMORAL_W34.glass.pane): sky in the tower's lancets
-  totalEmissiveRadiance += ${v3(G.sky.map(v=>v*G.pane))}*(1.0-smoothstep(0.02,0.06,kT.r))*kDay;`:`
+  totalEmissiveRadiance += ${v3(G.sky.map(v=>v*G.pane))}*(1.0-smoothstep(0.02,0.06,kT.r))*(1.0-0.5*kMound)*kDay;`:`
   // wave 34 (BALMORAL_W34.bow): the bow roofs as coursed stone
   float kBow = ${is(paint!.bowSlate)}*kDay;
   float kCo = (kH-26.1)/${f(B.course)};
   float kRow = floor(kCo);
   float kBl = kW.x/${f(B.block)}+0.5*(kRow-2.0*floor(0.5*kRow));
-  float kJt = max(1.0-smoothstep(0.06,0.18,fract(kCo)),(1.0-smoothstep(0.03,0.09,fract(kBl)))*0.6);
+  float kJt = 1.0-smoothstep(0.08,0.24,fract(kCo));
   float kTn = 1.0+0.16*(2.0*fract(sin(kRow*17.13+floor(kBl)*7.31)*43758.55)-1.0);
   diffuseColor.rgb = mix(diffuseColor.rgb,${v3(B.stone)}*kTn*mix(1.0,${f(B.joint)},kJt),kBow);
   // wave 34 (BALMORAL_W34.lead): the lead greyer
@@ -1035,7 +1037,7 @@ ${kind==='paint'?'':`  vec3 kT = texture2D(map,vMapUv).rgb;
   totalEmissiveRadiance *= mix(vec3(1.0),${v3(W.lead)},kLead);
   // wave 34 (BALMORAL_W34.glass.pane): sky in the hotel's attic panes
   float kIn = step(${f(paint!.box[0]!-4)},kW.x)*step(kW.x,${f(paint!.box[2]!+4)})*step(${f(paint!.box[1]!-4)},kW.z)*step(kW.z,${f(paint!.box[3]!+4)})*step(19.0,kH)*step(kH,45.0);
-  totalEmissiveRadiance += ${v3(G.sky.map(v=>v*G.pane))}*${is(paint!.pane)}*kIn*kDay;`}
+  totalEmissiveRadiance += ${v3(G.sky.map(v=>v*G.pane))}*${is(paint!.pane)}*(1.0-kMound)*kIn*kDay;`}
  }
 #endif
 #endif
