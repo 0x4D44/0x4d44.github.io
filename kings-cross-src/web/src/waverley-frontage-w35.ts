@@ -54,7 +54,7 @@ export function atticW35(b:Batch,roof:readonly Pt[],y1:number,slope:number,bay:n
  *    (R-wv2-b's dome saturation 0.17, MEASURED; whole, 0.36); the south-west dome in the same courses.
  *  - `sky` (both: the Mound windows black): the attic and dormer panes' glass (linear radiance), `sash` their bars' albedo,
  *    `shade` times on the west front, which takes no noon sun. */
-export const BALMORAL_W35_TONE={band:{knee:.5,south:.36,keep:.3},attic:{knee:.7,keep:.25},lead:.95,even:.6,course:.62,joint:.82,sky:[.052,.058,.066] as const,sash:[.5,.46,.38] as const,shade:2.2,tan:[150,130,102] as const} as const;
+export const BALMORAL_W35_TONE={band:{knee:.58,south:.38,keep:.3},attic:{knee:.7,keep:.25},lead:.95,even:.6,course:.62,joint:.82,sky:[.052,.058,.066] as const,sash:[.5,.46,.38] as const,shade:2.2,tan:[150,130,102] as const} as const;
 /** The same as GLSL: `gate` (a GLSL float) the hotel body's stone; `y1` the attic's foot and `P` the street (world y); `west` the west dome's
  *  axis and `dome` its springing over P. */
 export function balmoralStone35(gate:string,o:{P:number;y1:number;edges:readonly AtticEdge[];west:readonly number[];axis:readonly number[];dome:number;lead:readonly number[];pane:readonly number[]}):string{

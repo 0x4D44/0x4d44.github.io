@@ -962,7 +962,7 @@ ${kind==='paint'?'#endif\n':''}#endif
  *  - `lead` (F6, s1: the lead flat blue): the lead's blue taken down (linear). */
 export const BALMORAL_W34={hue:{even:.85,street:[150,136,117] as const,mound:[150,130,102] as const,dark:.78},
  glass:{windows:[[.6,2.4,3.7,1],[5.3,1.5,1.9,0],[9.2,1.5,2.6,0],[13.0,1.45,2.4,0],[16.7,1.4,2.2,0],[20.3,1.35,2.0,1]] as readonly (readonly [number,number,number,number])[],
-  sky:[.1,.122,.15] as const,vary:[.3,1.1] as const,ground:.55,blind:.25,cream:[.15,.135,.11] as const,sash:[.8,.75,.66] as const,jamb:.3,reach:.4,pane:.28,mound:{sky:[.75,.7,.62] as const,sash:[.62,1.6] as const,wall:{knee:.55,south:.42,keep:.35},wide:[1.5,1.17] as const}},
+  sky:[.1,.122,.15] as const,vary:[.3,1.1] as const,ground:.55,blind:.25,cream:[.15,.135,.11] as const,sash:[.8,.75,.66] as const,jamb:.3,reach:.4,pane:.28,mound:{sky:[.75,.7,.62] as const,sash:[.62,1.6] as const,wall:{knee:.75,south:.46,keep:.4},wide:[1.5,1.17] as const}},
  bow:{stone:[.2,.168,.124] as const,course:.62,block:1.7,joint:.72},lead:[1.06,1.0,.84] as const} as const;
 /** BALMORAL_W34 as GLSL for a Lambert fragment program after balmoralStone32: `gate` (a GLSL float) limits it to the hotel's stone; `P` the
  *  hotel's street level; `kind` the program; `tile` the facade texture's bay, foot and cornice (m), and the east front's least x; `paint` the paint's vertex colours
