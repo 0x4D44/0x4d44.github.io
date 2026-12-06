@@ -236,6 +236,17 @@ export function footprintRuns(outer:readonly Pt[],holes:readonly (readonly Pt[])
  for(let i=1;i<cuts.length;i++){const z0=cuts[i-1],z1=cuts[i],mid:Pt=[x,(z0+z1)/2];if(inside(mid,rings[0])&&!rings.slice(1).some(r=>inside(mid,r)))out.push([z0,z1]);}
  return out;
 }
+/** Wave 33: where North Bridge cuts the slope from the furrow at x `furrow` up to the ridge at `ridge` (wv-platform-signal), the verge bar's
+ *  line: the plan z at x, `inset` m (square to it) inside the one cut-out edge that crosses the whole slope; null where there is none. The
+ *  rafters (waverley-station-structure.ts waverleyCutRafters) and the under-glass purlins here end on it. ASSUMED. */
+export const WAVERLEY_W33_VERGE={furrow:144,ridge:138,inset:.09} as const;
+export function waverleyCutVerge(cutouts:readonly (readonly Pt[])[]):((x:number)=>number)|null{
+ const V=WAVERLEY_W33_VERGE;
+ for(const c of cutouts)for(let i=0;i<c.length;i++){const a=c[i],b=c[(i+1)%c.length];if(Math.min(a[0],b[0])>V.ridge-6||Math.max(a[0],b[0])<V.furrow)continue;
+  const k=(b[1]-a[1])/(b[0]-a[0]);if(k<=0)continue; // the bridge's east flank: the roof beyond it lies at lower z
+  return x=>a[1]+k*(x-a[0])-V.inset*Math.hypot(1,k);}
+ return null;
+}
 /** Split triangulated OSM faces at each gutter/ridge; `cutouts` are convex outlines (the bridges over the roof) the roof stops at. Clipping triangles retains
  * concavities and holes exactly; moving only original OSM corners would bridge bays. */
 export function ridgeRoofBatches(outer:readonly Pt[],holes:readonly (readonly Pt[])[],profile:RidgeRoofProfile=WAVERLEY_ROOF_PROFILE,bands:{gutter:number;ridge:number}=WAVERLEY_ROOF_BANDS,cutouts:readonly (readonly Pt[])[]=[],look:RidgeRoofLook=WAVERLEY_ROOF_LOOK):{glass:Batch;ribs:Batch;solid:Batch;rails:Batch}{
@@ -310,6 +321,7 @@ export function ridgeRoofBatches(outer:readonly Pt[],holes:readonly (readonly Pt
  // short of the clad gables over the arcade wall): a purlin end that falls on the ruled gable edge (gableEdgePath; its screens close the
  // roof there, so nothing shows past the glazing) runs on to `U.gableEnd` m short of the outline, into the gable's screen (R-wv1-b2: the
  // steel carried to the wall head). Other edges keep the `edge` clearance.
+ const verge=look===WAVERLEY_STATION_ROOF_LOOK?waverleyCutVerge(cutouts):null;
  const gablePath=gableEdgePath(outer),onGableEdge=(p:Pt):boolean=>gablePath.slice(1).some((q,k)=>segDistance(p,gablePath[k],q)<.05);
  for(let k=Math.ceil((lo-profile.phase)/step);profile.phase+k*step<hi;k++){
   const x=profile.phase+k*step,fold=k%U.perSlope===0,[w,h,gap]=fold?[WAVERLEY_FOLD_RAFTER[0],WAVERLEY_FOLD_RAFTER[1],0]:[U.width,U.depth,U.gap];
@@ -317,6 +329,7 @@ export function ridgeRoofBatches(outer:readonly Pt[],holes:readonly (readonly Pt
   for(const [z0,z1]of fold?footprintRuns(outer,blocked,x):insetRuns(x))if(z1-z0>.8){
    let za=z0+.3,zb=z1-.3;
    for(const [f0,f1]of full)if(f0<=z0+1e-9&&f1>=z1-1e-9){if(onGableEdge([x,f0]))za=f0+U.gableEnd;if(onGableEdge([x,f1]))zb=f1-U.gableEnd;}
+   if(verge&&!fold&&x>WAVERLEY_W33_VERGE.ridge&&x<WAVERLEY_W33_VERGE.furrow)for(const [f0,f1]of full)if(f0<=z0+1e-9&&f1>=z1-1e-9&&Math.abs(f1-verge(x))<1)zb=verge(x); // wave 33: into the verge bar
    ribs.box([x,height(x)-gap-h/2,(za+zb)/2],[w,h,zb-za],{skip:['+y','+z','-z']}); // top under the glass and ends never seen
   }
  }

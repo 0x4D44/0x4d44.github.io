@@ -25,7 +25,7 @@ import {bandAt,crossSection,distanceToEdges,FIGURES,platformFrame,stripChains,wo
 import type {Frame,StripChain,TrackSegment} from './furniture.ts';
 import {WAVERLEY_LEVELS,cleanRing} from './waverley-mesh.ts';
 import type {WaverleyFurniturePlan} from './waverley-furniture.ts';
-import {footprintRuns,gableEdgePath,roofHeight,WAVERLEY_ROOF_PROFILE} from './waverley-roof.ts';
+import {footprintRuns,gableEdgePath,roofHeight,waverleyCutVerge,WAVERLEY_W33_VERGE,WAVERLEY_ROOF_PROFILE} from './waverley-roof.ts';
 
 export const WAVERLEY_STRUCTURE={
  /** Gutter girders under each furrow: top 0.05 m under the ASSUMED 8 m gutter, 1.5 m deep (ASSUMED from R-wv1-b3, where the main girders are deep
@@ -1224,7 +1224,7 @@ function structureBatches(plan:WaverleyStationPlan,detail:boolean):WaverleyStruc
  if(detail){ // wave 33 (WAVERLEY_W33_CUT_RAFTERS): the slope North Bridge cuts, framed
   const cut=waverleyCutRafters(plan),drop=(S.rafterGap+S.rafterDepth/2)/Math.cos(Math.atan2(WAVERLEY_ROOF_PROFILE.rise,WAVERLEY_ROOF_PROFILE.pitch/2)),at=(x:number,z:number):V3=>[x,roofHeight(x)-drop,z];
   for(const [a,b,z]of cut.rafters)bar(ironwork,at(a,z),at(b,z),S.rafterWidth,S.rafterDepth,C.iron,['up'],'rivet');
-  if(cut.verge){const [p,q]=cut.verge;bar(ironwork,at(q[0],q[1]),at(p[0],p[1]),S.rafterWidth,S.rafterDepth,C.iron,['up'],'rivet');}
+  for(let i=0;i+1<cut.verge.length;i++){const p=cut.verge[i],q=cut.verge[i+1];bar(ironwork,at(p[0],p[1]),at(q[0],q[1]),S.rafterWidth,S.rafterDepth,C.iron,['up'],'I',.2,.4);} // u held mid-panel: no rivet groups
  }
  const pairs=new Set(plan.purlins.map(([x0,,z])=>`${Math.round(x0*1000)}:${Math.round(z*1000)}`));
  for(const [x0,x1,z]of plan.purlins){
@@ -1666,23 +1666,19 @@ export const WAVERLEY_W33_FLAT_ANGLE={lit:.35,litTone:1.6,root:.12,rootTone:.55,
 /** Wave 33, S1 (both fe31e32c station baselines: wv-platform-signal x 0-1000 y 50-240, "a flat white slab with a staggered plate edge"): it is
  *  the underside of the slope from the furrow at x 144 up to the ridge at 138, cut by North Bridge. A rafter pair needs its whole bay
  *  under the roof, so this slope had none, and its purlins ended ragged at the cut. With `detail`: a rafter every `step` m from the furrow
- *  up to the ridge or `clear` m short of the cut, and a verge bar `inset` m inside the cut over the purlins' ends. The rafters' section.
- *  ASSUMED (R-wv1-b3's rafters; no photo of this edge). 2 m, not 1.5: at 1.5 the drawn frame rose 324 triangles (MEASURED, r33c). */
-export const WAVERLEY_W33_CUT_RAFTERS={furrow:144,ridge:138,step:2,clear:.3,inset:.2,min:1} as const;
-export function waverleyCutRafters(plan:Pick<WaverleyStationPlan,'purlins'|'cutouts'|'outline'|'holes'>):{rafters:[number,number,number][];verge:[Pt,Pt]|null}{
- const K=WAVERLEY_W33_CUT_RAFTERS,x1=K.furrow-WAVERLEY_STRUCTURE.chordWidth/2,roof={outer:plan.outline,holes:plan.holes},rafters:[number,number,number][]=[];
- const drawn=plan.purlins.filter(q=>Math.abs(q[1]-x1)<1e-3).map(q=>q[2]);if(!drawn.length||!plan.cutouts.length)return {rafters,verge:null};
- const ok=(x:number,z:number,m:number=K.clear)=>underRoof(roof as never,[x,z],m,plan.cutouts as never);
- let verge:[Pt,Pt]|null=null;
- // the verge: the cut's own edge where it crosses this slope, set in from it
- for(const c of plan.cutouts)for(let i=0;i<c.length;i++){const a=c[i],b=c[(i+1)%c.length];if((a[0]-K.ridge)*(b[0]-K.furrow)>0&&(a[0]-K.furrow)*(b[0]-K.ridge)>0)continue;
-  const at=(x:number):Pt=>[x,a[1]+(b[1]-a[1])*(x-a[0])/(b[0]-a[0])],len=Math.hypot(b[0]-a[0],b[1]-a[1]);
-  for(const s of [1,-1]){const n:Pt=[-(b[1]-a[1])/len*s*K.inset,(b[0]-a[0])/len*s*K.inset],q=[K.ridge,x1].map(x=>{const p=at(x-n[0]);return [p[0]+n[0],p[1]+n[1]] as Pt;});
-   if(q.every(p=>ok(p[0],p[1],K.inset*.9)))verge=[q[0],q[1]];}}
- // from the verge's foot along the slope, away from the bridge, until the whole bay's own rafter pairs take over (or the roof ends)
- if(verge)for(let z=Math.floor(verge[1][1]/K.step)*K.step;ok(x1,z)&&!drawn.some(d=>Math.abs(d-z)<.1);z-=K.step){
-  let x=x1;while(x-.05>=K.ridge&&ok(x-.05,z))x-=.05;if(x1-x>=K.min)rafters.push([x1,x,z]);}
- return {rafters,verge};
+ *  up to the ridge or into the verge bar, and that bar along the cut (waverleyCutVerge), over the ridge and `past` m down the far slope, so
+ *  its two lengths meet at the ridge with no loose end. The rafters' section. ASSUMED (R-wv1-b3's rafters; no photo of this edge). 2 m, not 1.5:
+ *  at 1.5 the drawn frame rose 324 triangles (MEASURED, r33c). */
+// Pass 2 (w33 roof p1 score): the bar from 0.2 m inside the cut out to it, the rafters carried into it, its rivet groups (dark smudges) off.
+export const WAVERLEY_W33_CUT_RAFTERS={step:2,past:2,min:.5} as const;
+export function waverleyCutRafters(plan:Pick<WaverleyStationPlan,'purlins'|'cutouts'|'outline'|'holes'>):{rafters:[number,number,number][];verge:Pt[]}{
+ const K=WAVERLEY_W33_CUT_RAFTERS,V=WAVERLEY_W33_VERGE,at=waverleyCutVerge(plan.cutouts),x1=V.furrow-WAVERLEY_STRUCTURE.chordWidth/2,rafters:[number,number,number][]=[];
+ const drawn=plan.purlins.filter(q=>Math.abs(q[1]-x1)<1e-3).map(q=>q[2]);if(!drawn.length||!at)return {rafters,verge:[]};
+ const ok=(x:number,z:number)=>underRoof({outer:plan.outline,holes:plan.holes},[x,z],.3,plan.cutouts),k=at(1)-at(0);
+ // from the verge's foot along the slope, away from the bridge, until the whole bay's own rafter pairs take over or the roof ends
+ for(let z=Math.floor(at(x1)/K.step)*K.step;!drawn.some(d=>Math.abs(d-z)<.1);z-=K.step){
+  const x=Math.max(V.ridge,V.ridge+(z-at(V.ridge))/k);if(x1-x<K.min)continue;if(!ok(x1,z))break;if(x===V.ridge&&!ok(x,z-.5))break;rafters.push([x1,x,z]);}
+ return {rafters,verge:[x1,V.ridge,V.ridge-K.past].map((x):Pt=>[x,at(x)])};
 }
 export function addIronProfile(material:THREE.MeshLambertMaterial):void{
  const before=material.onBeforeCompile,key=material.customProgramCacheKey(),U=WAVERLEY_W8_IRON_UV,V=WAVERLEY_W24_STEEL,W=WAVERLEY_W15_GRIME,K=WAVERLEY_W21_STEEL,A=WAVERLEY_W33_FLAT_ANGLE,f=(x:number)=>x.toFixed(4);
