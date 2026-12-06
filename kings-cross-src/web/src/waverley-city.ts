@@ -1580,10 +1580,11 @@ export const ridgeEave=<H extends {height:number}>(id:string,h:H):H=>{const o=RI
  *  broad, pinnacled tower): MEASURED (Node raycast from the panorama eye) the shaft is the OSM building:parts of the Tolbooth tower round
  *  its spire (way/827337396, 74 m under a 36 m pyramid), every one within `reach` m of `at`, plain ashlar (luma 118 against the spire's
  *  80 and the ridge walls' 75-100). Their stone takes `tone`: R-wv3-c3's tower is near its spire's dark grey, about .65 of the ridge's
- *  walls (MEASURED, tower 80-100 against walls 130-150). The four corner pinnacles (`pinnacles`, OSM 45 m posts under a 3 m pyramid,
+ *  walls (MEASURED, tower 80-100 against walls 130-150). Own capture f1: `tone` .4 left the tower at luma 95 (BASE 120) beside
+ *  ridge walls of 75-100, still a pale shaft through the haze; .22. The four corner pinnacles (`pinnacles`, OSM 45 m posts under a 3 m pyramid,
  *  sub-pixel at the panorama's 900 m) rise to `top` m under a `spire` m pyramid, so they stand clear of the tower's head beside the spire's
  *  foot, as R-wv3-c3 shows them: ASSUMED heights, by eye. No new geometry. */
-export const HUB={at:[-271.6,335.4] as Pt,reach:7.6,tone:.4,pinnacles:['way/1494610813','way/1494610814','way/1494610815','way/1494610816'],top:52,spire:7} as const;
+export const HUB={at:[-271.6,335.4] as Pt,reach:7.6,tone:.22,pinnacles:['way/1494610813','way/1494610814','way/1494610815','way/1494610816'],top:52,spire:7} as const;
 /** Whether a block is one of the Hub tower's parts (HUB). */
 export const hubTower=(b:{outer:readonly Pt[];tags:Record<string,string|undefined>}):boolean=>!!b.tags['building:part']&&(c=>Math.hypot(c[0]-HUB.at[0],c[1]-HUB.at[1])<=HUB.reach)(centre([...b.outer]));
 /** A Hub corner pinnacle raised to HUB.top under its HUB.spire pyramid; any other block as it is. */
