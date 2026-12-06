@@ -1183,7 +1183,10 @@ export const CALTON_BUSH={cell:2.6,r:[.3,.56] as const,small:.6,lump:.16,dark:[.
  *  diagonal bands along the triangles over 29% of the box, each band's bushes, clefts and blocks jumping at its edge; the blocks' hash
  *  also sliced the face every 8 m of depth): on the crag both planes are drawn and blended by the normal's x share of its x and z, from
  *  `blend[0]` to `blend[1]`, and the blocks keyed in the plane alone. Zero triangles. ASSUMED blend. */
-export const CALTON_PROJ={blend:[.35,.65] as const} as const;
+// Pass 2 (own capture c2: in wv-waverley-bridge-mound, which sees the face from the side, most of the crag lay in the .35-.65 band, its
+// two planes' clefts and dark blocks averaged to half their depth, the red-brown jointing washed olive-tan): the band narrowed to .45-.55,
+// still soft across the normal's turn, so a pixel takes one plane's full pattern almost everywhere
+export const CALTON_PROJ={blend:[.45,.55] as const} as const;
 export const CALTON_BLOCKS={cell:[1.5,2.6] as const,amp:.17,warm:.16,dark:.3,joint:1,edged:.5,upright:[1.2,2] as const,minPx:[3,5] as const} as const;
 /** GLSL for CALTON_BUSH: `vec4 caltonBush( vec2 uv, float t, bool zy, float px, out float shade )` (rgb the bushes' colour, a their cover)
  *  and `float caltonCleft( vec2 uv, float t, float px )` (the rock's multiplier). `noise` names a value noise in [0, 1) declared before it;

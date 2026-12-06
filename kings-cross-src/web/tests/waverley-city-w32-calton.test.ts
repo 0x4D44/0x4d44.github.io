@@ -34,7 +34,7 @@ test('W32 C4: the crag\'s program blends its two planes by the normal, with no p
  assert.ok(!/bool cbZy = abs/.test(body),'no hard plane switch');
  assert.match(body,/caltonBush\( vCragBW\.xy, vCragBW\.z, false,/);assert.match(body,/caltonBush\( vCragBW\.zy, vCragBW\.x, true,/);
  assert.match(body,new RegExp(`smoothstep\\( ${CALTON_PROJ.blend[0].toFixed(3)}, ${CALTON_PROJ.blend[1].toFixed(3)}, abs\\( cbN\\.x \\)`));
- assert.ok(CALTON_PROJ.blend[1]-CALTON_PROJ.blend[0]>=.2,'a soft blend');
+ assert.ok(CALTON_PROJ.blend[1]-CALTON_PROJ.blend[0]>=.1&&CALTON_PROJ.blend[1]-CALTON_PROJ.blend[0]<=.1+1e-9,'a soft blend, narrow enough that a pixel takes one plane\'s full pattern (pass 2: .3 washed the mound view\'s jointing)');
  assert.match(body,/vec2 cbUv = vCragBW\.xy; float cbT = 0\.0;/);assert.match(body,/cbUv = vCragBW\.zy;/);assert.match(body,/mix\( cbRockX, cbRockZ, cbW \)/);
  assert.ok(!fragment('waverley-castle-crag').includes('cbBushZ'),'the Castle crag untouched');
 });
