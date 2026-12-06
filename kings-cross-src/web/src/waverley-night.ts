@@ -733,7 +733,10 @@ export const WAVERLEY_W27_NIGHT={fill:[.026,.024,.022] as const,rails:0x474d55,f
 /* Landing pass 2: `strip`, the share of the paving's fill (at its noise's middle) the guidance strip takes after dark, with the paving's night ambient cut. */
 /* Pass 2c (own capture q2b: at .65 with its glow gone the strip read 11-12 against the paving's 23-26 at wv-platform-11-east y 760, a
  * near-black stripe, MEASURED): `strip` 1.15, for about 0.8 of the paving beside it (its darker map keeps it under). */
-export const WAVERLEY_W29_NIGHT={strip:1.15,fill:[1.05,.87,.59] as const,moon:WAVERLEY_W29_PLATFORMS.tone.map(k=>1/k) as unknown as readonly [number,number,number]} as const;
+/* Pass 2d (own capture q2c: at 1.15, even, the strip read 17 against 23-26 in wv-platform-11-east but 23-24 against 18-19 in wv-platform-5-west
+ * y 760, where the paving's fill thins by its noise, MEASURED): the strip's fill thins by the same noise (WAVERLEY_W27_NIGHT.fall, the
+ * same value noise as guideWearNoise), `strip` .9 of it, so its darker map keeps it under the paving everywhere. */
+export const WAVERLEY_W29_NIGHT={strip:.9,fill:[1.05,.87,.59] as const,moon:WAVERLEY_W29_PLATFORMS.tone.map(k=>1/k) as unknown as readonly [number,number,number]} as const;
 /* Pass 4 (w27 platforms p1 cmp score: the open platform away from pools, wv-north-bridge-side x 500-800, y 600-800, 15 -> 25 "plausible,
  * but flat"): `fall`: the fill scaled from fall[0] to full by soft world noise fall[1] m across (the paving's own flagWearNoise), so it
  * gathers and thins across the platform, not one even lift. ASSUMED. */
@@ -987,7 +990,7 @@ totalEmissiveRadiance *= mix(1.0,${WAVERLEY_W7_IRON_NIGHT.toFixed(2)},uStationLa
 if (vMapUv.x > ${(1.5/(WAVERLEY_W8_GUIDE.stripes+2)).toFixed(4)}) {
  reflectedLight.indirectDiffuse *= mix(1.0, 0.15, uStationLampLevel);
  reflectedLight.directDiffuse *= mix(1.0, 0.45, uStationLampLevel);
- totalEmissiveRadiance = mix(totalEmissiveRadiance, diffuseColor.rgb*vec3(${WAVERLEY_W27_NIGHT.fill.map((k,i)=>glsl(k*WAVERLEY_W29_NIGHT.fill[i]!*WAVERLEY_W29_NIGHT.strip)).join(',')}), uStationLampLevel); // its paint glow (the glazing's day light) gone after dark
+ totalEmissiveRadiance = mix(totalEmissiveRadiance, diffuseColor.rgb*vec3(${WAVERLEY_W27_NIGHT.fill.map((k,i)=>glsl(k*WAVERLEY_W29_NIGHT.fill[i]!*WAVERLEY_W29_NIGHT.strip)).join(',')})*mix(${glsl(WAVERLEY_W27_NIGHT.fall[0])},1.0,smoothstep(0.2,0.8,guideWearNoise(vStationLampWorld.xz/${glsl(WAVERLEY_W27_NIGHT.fall[1])}+5.3))), uStationLampLevel); // its paint glow (the glazing's day light) gone after dark
 }
 #endif
 // waverley-w29-strip-night-end`});
