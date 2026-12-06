@@ -16,7 +16,7 @@ import type {Batch,Rgb,V3} from './materials.ts';
 import {rgb} from './materials.ts';
 import {WAVERLEY_LEVELS} from './waverley-mesh.ts';
 import {ccw,crossV,obox,revolve,unit,wallBox} from './waverley-frontage-mesh.ts';
-import {crownGeometry,crownShape,leafBreakup,leafColour,trunkRadius} from './waverley-city-trees.ts';
+import {crownShape,leafColour,leafSprites,LEAF_SPRITES,spriteCrownGeometry,trunkRadius} from './waverley-city-trees.ts';
 import {WAVERLEY_SOUTH_WALL} from './waverley-south-wall.ts';
 import {convexHull} from './waverley-roof.ts';
 import {parapetSkin} from './waverley-bridges-w28.ts';
@@ -617,11 +617,12 @@ export const WAVERLEY_BRIDGE_GARDEN={trees:[[-96,-32,18],[-93.5,-26.5,16],[-99,-
   *  `shrubSpread` of the height wide and down to the ground, in the first garden tree's leaf, in the same instanced draw. ASSUMED sizes. */
  shrubs:[[-103.3,-12.7,5],[-103.9,-14.3,6],[-102.6,-13.6,4.2]] as readonly (readonly [number,number,number])[],shrubSpread:.5,shrubDepth:.5} as const;
 const hash01=(x:number,z:number,k:number)=>{const v=Math.sin(x*12.9898+z*78.233+k*37.719)*43758.5453;return v-Math.floor(v);};
-/** The gardens' trees (WAVERLEY_BRIDGE_GARDEN): lobed crowns in the city's leaf program (one instanced draw), trunks in `paint`. */
+/** The gardens' trees (WAVERLEY_BRIDGE_GARDEN): crowns in the city's leaf program (one instanced draw), trunks in `paint`. W33 C3 (both
+ *  city baselines, fe31e32c: Scott view x 840-1280, y 600-780, hard-edged polygons): the gardens' own leaf-clump crowns, not lobes. */
 export function waverleyBridgeGarden(paint:Batch,ground:(x:number,z:number)=>number){
  const G=WAVERLEY_BRIDGE_GARDEN,trees=G.trees.map(([x,z,height])=>({x,z,y:ground(x,z),height,crown:height*G.spread,depth:height*G.depth}));
  const shrubs=G.shrubs.map(([x,z,height])=>({x,z,y:ground(x,z),height,crown:height*G.shrubSpread,depth:height*G.shrubDepth}));
- const geo=crownGeometry(3),mat=leafBreakup(new THREE.MeshLambertMaterial({color:0xffffff})),mesh=new THREE.InstancedMesh(geo,mat,trees.length+shrubs.length);
+ const geo=spriteCrownGeometry(LEAF_SPRITES.garden),mat=leafSprites(new THREE.MeshLambertMaterial({color:0xffffff})),mesh=new THREE.InstancedMesh(geo,mat,trees.length+shrubs.length);
  const m=new THREE.Matrix4(),col=new THREE.Color(),bark=C(0x4a3f33);
  trees.forEach((t,i)=>{const f=crownShape(hash01(t.x,t.z,1),hash01(t.x,t.z,2),hash01(t.x,t.z,3)*.84,hash01(t.x,t.z,4));// never the tall narrow form
   const q=new THREE.Quaternion().setFromEuler(new THREE.Euler(f.lean.x,hash01(t.x,t.z,5)*6.283,f.lean.z));
@@ -633,7 +634,7 @@ export function waverleyBridgeGarden(paint:Batch,ground:(x:number,z:number)=>num
   m.compose(new THREE.Vector3(t.x,t.y+t.height-t.depth,t.z),q,new THREE.Vector3(t.crown*f.sx,t.depth,t.crown*f.sz));mesh.setMatrixAt(trees.length+k,m);
   const lt=trees[0]!;mesh.setColorAt(trees.length+k,leafColour(hash01(lt.x,lt.z,6),hash01(lt.x,lt.z,7),col,false));});
  mesh.instanceMatrix.needsUpdate=true;if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true;mesh.name='waverley-bridge-garden-crowns';mesh.computeBoundingSphere();
- return {mesh,trees,shrubs,triangles:(trees.length+shrubs.length)*geo.getAttribute('position').count/3};
+ return {mesh,trees,shrubs,triangles:(trees.length+shrubs.length)*geo.index!.count/3};
 }
 
 /** A ruled band of the bridge, with across offsets in metres from the centre or either edge. */

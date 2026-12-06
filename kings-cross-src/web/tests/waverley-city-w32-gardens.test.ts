@@ -85,10 +85,16 @@ test('W32 C3: the Scott view\'s near path flows into its branch; the stretch pas
  const on=(x:number,z:number,a:readonly number[],b:readonly number[])=>{const dx=b[0]-a[0],dz=b[1]-a[1],t=Math.max(0,Math.min(1,((x-a[0])*dx+(z-a[1])*dz)/(dx*dx+dz*dz)));return Math.hypot(x-a[0]-t*dx,z-a[1]-t*dz);};
  const inside=(x:number,z:number)=>Math.min(on(x,z,F,P.corner),on(x,z,P.corner,P.until))<.5&&Math.hypot(x-F[0],z-F[1])>.1;
  // MEASURED on 8c4c42f5 (Node): the near leg to (-144.6, -23.2) and the corner's three curve pieces to (-127.7, -29.5) were drawn
- for(const [ax,az,bx,bz]of segs)assert.ok(!(inside(ax,az)&&inside(bx,bz))&&!inside((ax+bx)/2,(az+bz)/2),`segment (${ax.toFixed(1)}, ${az.toFixed(1)})-(${bx.toFixed(1)}, ${bz.toFixed(1)}) on the trimmed stretch`);
+ // W33 re-pin (deliberate; the stub still named on fe31e32c): the branch now leaves tangent to the near path's line (SCOTT_PATH_BRANCH.via
+ // on it), so its own first piece runs along the trimmed line's start; the branch's pieces are skipped, every other segment checked as before
+ const B=G.SCOTT_PATH_BRANCH,bq=(t:number)=>[0,1].map(k=>(1-t)*(1-t)*B.from[k]+2*(1-t)*t*B.via[k]+t*t*B.to[k]);
+ const branch=(ax:number,az:number,bx:number,bz:number)=>Array.from({length:B.steps},(_,k)=>[bq(k/B.steps),bq((k+1)/B.steps)]).some(([p,q])=>Math.hypot(ax-p[0],az-p[1])<1e-6&&Math.hypot(bx-q[0],bz-q[1])<1e-6);
+ for(const [ax,az,bx,bz]of segs.filter(s=>!branch(...s)))assert.ok(!(inside(ax,az)&&inside(bx,bz))&&!inside((ax+bx)/2,(az+bz)/2),`segment (${ax.toFixed(1)}, ${az.toFixed(1)})-(${bx.toFixed(1)}, ${bz.toFixed(1)}) on the trimmed stretch`);
  const ends=segs.filter(([ax,az,bx,bz])=>Math.hypot(ax-F[0],az-F[1])<1e-6||Math.hypot(bx-F[0],bz-F[1])<1e-6);
  assert.equal(ends.length,2,'the near path and the branch meet at its start');
- assert.ok(segs.some(([ax,az,bx,bz])=>Math.hypot(ax-P.until[0],az-P.until[1])<.1||Math.hypot(bx-P.until[0],bz-P.until[1])<.1),'the far leg still drawn from the crest');
+ // W33 re-pin (deliberate; both city baselines on fe31e32c still name the stub, x 1000-1070, y 730-770, and the far leg's crest crossing
+ // drew a grey hook off its tip): the far leg is no longer drawn from the crest; waverley-city-w33-gardens.test.ts pins its removal
+ assert.ok(!segs.some(([ax,az,bx,bz])=>Math.hypot(ax-P.until[0],az-P.until[1])<.1&&Math.hypot(bx-P.until[0],bz-P.until[1])>.1&&Math.hypot(bx+121.2,bz+32.2)<.1),'the far leg not drawn from the crest (W33)');
 });
 
 test('W32 C3: an East crown\'s clump rims stay inside their quads, round, and fray further out',()=>{

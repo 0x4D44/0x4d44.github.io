@@ -852,7 +852,10 @@ export const GARDEN_PATH_CURVE={radius:9,share:.45,turn:[3,80] as const,steps:3,
  *  branch leaves the near path at `from` (on its mapped line, past the corner's rounding) and curves through `via` into the mapped path
  *  from (-170, 12) to (-134, -4) at `to`, in `steps` pieces, drawn as the gardens' paths are: MEASURED, it runs from x 1040, y 758 to
  *  the frame's foot at x ~1220. The link itself is ASSUMED (not mapped). */
-export const SCOTT_PATH_BRANCH={from:[-190.4,-8.4] as Pt,via:[-168,-12] as Pt,to:[-152,4] as Pt,steps:4} as const;
+/** W33 C3 (both city baselines, fe31e32c: the stub still "angular", x 1000-1070, y 730-770; MEASURED, Node raycast from the Scott eye: the
+ *  near path's band met the branch in a 14 degree kink at `from`, then three more, each a straight-edged facet at that grazing angle):
+ *  `via` on the near path's own line past `from` (tangent there, no kink) and `steps` 4 to 7. ASSUMED. */
+export const SCOTT_PATH_BRANCH={from:[-190.4,-8.4] as Pt,via:[-175.2,-13.3] as Pt,to:[-152,4] as Pt,steps:7} as const;
 /** W32 C3 (both city baselines, 8c4c42f5: the Scott path still "ends in an angular stub", x 1000-1072, y 730-770). MEASURED, Node
  *  raycast from the Scott eye on 8c4c42f5: past the branch (SCOTT_PATH_BRANCH.from) the near path runs 63 m on almost along the line of
  *  sight, dipping twice behind the lawn's crest, and drew a 26 px wedge (x 1036-1062, y 749-765) that ran into the far leg of its
@@ -860,7 +863,10 @@ export const SCOTT_PATH_BRANCH={from:[-190.4,-8.4] as Pt,via:[-168,-12] as Pt,to
  *  the far leg leaves the crest, hidden from the eye), is not drawn, so the near path flows into the branch and out of the frame, and the
  *  far leg reads as a path coming over the crest beyond. Segments lying within `within` m of the mapped line from the branch to `until`
  *  are dropped, and the one the branch leaves cut at it. ASSUMED (the mapped path is SOURCED; this departure is the view's). */
-export const SCOTT_PATH_TRIM={until:[-127.7,-29.5] as Pt,corner:[-136,-26] as Pt,within:.5} as const;
+/** W33 C3 (same box, MEASURED as above: the far leg's crest crossing, x 1035-1070, y 728-751, a thin grey hook off the stub's tip): the
+ *  far leg is not drawn either, up to W29's last curve piece into the north-south path, hidden past the crest (`far`, the drawn line's
+ *  corners, MEASURED on fe31e32c). */
+export const SCOTT_PATH_TRIM={until:[-127.7,-29.5] as Pt,corner:[-136,-26] as Pt,far:[[-121.2,-32.2],[-116.3,-34.6],[-113.3,-36.5]] as Pt[],within:.5} as const;
 export const gardenPathSegments=(L:Landuse=WAVERLEY_LANDUSE):[number,number,number,number][]=>{
  const raw=L.paths.filter(gardenPath).flatMap(p=>p.line.slice(1).map((b,i)=>[p.line[i][0],p.line[i][1],b[0],b[1]] as [number,number,number,number]).filter(([ax,az,bx,bz])=>Math.hypot(bx-ax,bz-az)>.01));
  const C=GARDEN_PATH_CURVE,key=(x:number,z:number)=>`${x.toFixed(2)},${z.toFixed(2)}`,at=new Map<string,[number,0|1][]>();
@@ -892,7 +898,7 @@ export const gardenPathSegments=(L:Landuse=WAVERLEY_LANDUSE):[number,number,numb
   for(let s=0;s<B.steps;s++){const a=q(s/B.steps),b=q((s+1)/B.steps);extra.push([a[0],a[1],b[0],b[1]]);}}
  if(L!==WAVERLEY_LANDUSE)return [...out,...extra];
  // W32 C3: the near path's stretch past the branch, which ran into the hairpin's far leg (SCOTT_PATH_TRIM)
- const T=SCOTT_PATH_TRIM,F=SCOTT_PATH_BRANCH.from,line:[Pt,Pt][]=[[F,T.corner],[T.corner,T.until]],near=(x:number,z:number)=>line.some(([p,q])=>segDist(x,z,p,q)<T.within);
+ const T=SCOTT_PATH_TRIM,F=SCOTT_PATH_BRANCH.from,line:[Pt,Pt][]=[[F,T.corner],[T.corner,T.until],...T.far.map((p,i):[Pt,Pt]=>[i?T.far[i-1]!:T.until,p])],near=(x:number,z:number)=>line.some(([p,q])=>segDist(x,z,p,q)<T.within);
  const kept:[number,number,number,number][]=[];
  for(const s of [...out,...extra.slice(0,extra.length-SCOTT_PATH_BRANCH.steps)]){const a=near(s[0],s[1]),b=near(s[2],s[3]);
   if(a&&b)continue;
