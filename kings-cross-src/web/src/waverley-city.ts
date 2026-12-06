@@ -2108,7 +2108,7 @@ export const SCOTT_W29={sun:1.2,shade:.85,weather:[.62,1.3],cell:1.3,stretch:3.5
  *  `trim`: SCOTT_W26.arris and .coping; not the lit stone, SCOTT_FACES.lit, the tracery and crockets) `lift` times. Pass 1b (the
  *  scott1 capture: body .8, neutral .55 and the lit stone lifted moved the upper median 44 to 42 and its saturation .13 to .10 only,
  *  not legible at native size): body .66, neutral .85, the lift on the arrises and copings only. ASSUMED, measured against R-wv3-b. */
-export const SCOTT_W30={body:.55,neutral:.85,plain:[.55,.8,1.01,1.08],trim:[1.16,1.2,1.4,1.6],lift:1.3,
+export const SCOTT_W30={body:1.1,neutral:.5,plain:[.55,.8,1.01,1.08],trim:[1.16,1.2,1.4,1.6],lift:1.3,
  /** W30 C2 (both scorers, gap 2: the upper stages, x 590-680 y 140-440, clean and slim between the ledges; R-wv3-b a bristling
   *  pinnacle forest): on each piered open stage a pinnacle `side` m square at every corner, set `out` m out on the stage's diagonal
   *  beyond the piers on a corbel, its shaft `shaft` m and spire `spire` m, the tip `under` m below the stage's top: the upper part of
@@ -2122,7 +2122,11 @@ export const SCOTT_W30={body:.55,neutral:.85,plain:[.55,.8,1.01,1.08],trim:[1.16
    *  out past the walk's reach, which pins that the walk stands out from the stage under it): the crocket low on the spire, at 0.08,
    *  under that band.
    */
-  crocketAt:.08,crocket:.34,finial:.4},
+  crocketAt:.08,crocket:.34,finial:.4,
+  /** Pass 3 (the w30 p2 landing scorer: smooth cool-grey cones beside the warm brown older pinnacles): the shaft, spire and corbel
+   *  in vertex colour `tone`, out of SCOTT_W30's plain-stone band (plain[3] 1.08) and under its trim band (trim[0] 1.16), so not
+   *  greyed: the stone's warm brown, about the plain stone's value. */
+  tone:1.09},
  /** Pass 2 (the w30 p1 landing scorer: the shadows crushed, p10 15-16 in the upper box, where R-wv3-b's darker patches sit about
   *  40-50 photo (about 25-30 at the capture's rendering); more pale weathering on the arrises; not darker): by day the plain stone in
   *  shade (its direct light's share under `shadeShare`) takes the sky's light `shadow` times, and the arrises and copings a weathering
@@ -2135,7 +2139,11 @@ export const SCOTT_W30={body:.55,neutral:.85,plain:[.55,.8,1.01,1.08],trim:[1.16
  *  cut-out slab and the openings lost their depth): no floor; instead `fill` of the stone's own albedo in the warm bounce added to
  *  every face outside the core, so the shade rises with its soot pattern and the near-black recesses (SCOTT_GALLERY.tone) stay
  *  dark; `body` 0.66 to 0.62 to hold the median. Pass 2e (the scott2d capture: the upper box p10 14 to 21, p95 98 to 114, but its
- *  median 36 to 46, BASE's): the fill on faces in shade only (as `shadow`), `fill` 0.3, `body` 0.55. */
+ *  median 36 to 46, BASE's): the fill on faces in shade only (as `shadow`), `fill` 0.3, `body` 0.55.
+ *  Pass 3 (the w30 p2 landing scorer, and the lead: the body about 0.29 of its sky where R-wv3-b's is about 0.45, the median of
+ *  x 575-735 y 180-600 about 43 for a wanted 60-65; the shaded south-east buttress, x 695-735 y 440-590, darker than BASE, p10 9 and
+ *  median 26): the darkening eased back past BASE, `body` 0.55 to 1.1 (about 2 in linear light for the median's 43 to 62), the
+ *  greying `neutral` 0.85 to 0.5 (some of the stone's warmth back); the soot pattern, the recesses' tones and the lit arrises kept. */
  shadow:1.3,fill:.3,shadeShare:[.15,.5],weather:[.95,1.35],cell:1.1,stretch:3,fade:[.2,.35]} as const;
 /** W20 C2 (318381d5 baselines, both city scorers: from wv-scott-monument the buttresses end in plain prisms and thin spikes, the plinth,
  *  x 635-690 y 595-625, a plain dark box; R-wv3-b's buttresses rise off a stepped platform, every pinnacle crocketed and finialled):
@@ -2603,9 +2611,9 @@ export function buildWaverleyCityLandmarks(ground:Pick<Terrain,'rangeUnder'|'hei
    // walls; the spire covers its top) and a spire
    {const A=SCOTT_W30.angle,h=A.side/2,ya2=yb-A.under-A.spire-A.shaft;
     for(const [sa,sz]of [[1,1],[1,-1],[-1,1],[-1,-1]]){const o=A.out/Math.SQRT2,c=at2(sa*(R.L+o),sz*(R.W+o)),sq:Pt[]=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([a,b2])=>at2(sa*(R.L+o)+a*h,sz*(R.W+o)+b2*h));
-     stonePyramid(scott,sq,ya2,ya2-A.corbel);
-     for(let i=0;i<4;i++){const p=sq[i],q=sq[(i+1)%4],m:Pt=[(p[0]+q[0])/2,(p[1]+q[1])/2];scott.poly([[p[0],ya2,p[1]],[q[0],ya2,q[1]],[q[0],ya2+A.shaft,q[1]],[p[0],ya2+A.shaft,p[1]]],undefined,{facing:[m[0]-c[0],0,m[1]-c[1]]});}
-     stonePyramid(scott,sq,ya2+A.shaft,ya2+A.shaft+A.spire);
+     const st:V3=[A.tone,A.tone,A.tone];stonePyramid(scott,sq,ya2,ya2-A.corbel,st);
+     for(let i=0;i<4;i++){const p=sq[i],q=sq[(i+1)%4],m:Pt=[(p[0]+q[0])/2,(p[1]+q[1])/2];scott.poly([[p[0],ya2,p[1]],[q[0],ya2,q[1]],[q[0],ya2+A.shaft,q[1]],[p[0],ya2+A.shaft,p[1]]],undefined,{facing:[m[0]-c[0],0,m[1]-c[1]],color:st});}
+     stonePyramid(scott,sq,ya2+A.shaft,ya2+A.shaft+A.spire,st);
      // pass 2: a crocket on the outer arris and a finial knob over the tip, three-sided, in the lit stone
      const lt:V3=[SCOTT_FACES.lit,SCOTT_FACES.lit,SCOTT_FACES.lit],tri=(x:number,z:number,e:number):Pt[]=>[0,1,2].map(i=>{const a=Math.atan2(sz,sa)+i*2*Math.PI/3;return [x+Math.cos(a)*e,z+Math.sin(a)*e] as Pt;});
      const k=at2(sa*(R.L+o+h),sz*(R.W+o+h)),d=Math.hypot(k[0]-c[0],k[1]-c[1])||1,ce=A.crocket/2,yk=ya2+A.shaft+A.spire*A.crocketAt;
