@@ -805,8 +805,8 @@ export function segHead(hw:number,h:number):[number,number][]{
  *  captures' near plane is 0.1 m, so a 24-bit depth step at the Mound eye's 330 m is about 6.5 cm, and the panes stood 2-3 cm before their
  *  faces. On the faces the Mound sees (moundFace) a pane lies flush in a hole in its frame's front (framedPane), so nothing overlaps it
  *  and it keeps to its frame from every eye (pass 1's panes 30 cm off slid out of theirs): the attic window's frame `attic` m proud with
- *  its returns, its bar `bar` m; a dormer's stone front on returns `dormer` m before its box. ASSUMED sizes. */
-export const PANE_W33={attic:.2,bar:.12,dormer:.3} as const;
+ *  its returns (`west` on the west bays, clear of the ledge course 0.26 m proud across them), its bar `bar` m; a dormer's stone front on returns `dormer` m before its box. ASSUMED sizes. */
+export const PANE_W33={attic:.2,west:.4,bar:.12,dormer:.3} as const;
 const moundFace=(n:V3)=>n[0]<-.5||n[2]>.5;
 /** A frame half `w` by `h` about c (its front's plane, facing n) with returns `d` back, round panes flush in it: the opening half `pw` by
  *  `ph`, `py` over c, parted by a bar `bar` m wide (a dormer's 0: no bar, and its head
@@ -822,7 +822,7 @@ function framedPane(b:BalmoralBatches,c:V3,along:V3,n:V3,w:number,h:number,d:num
 }
 function atticWindow(b:BalmoralBatches,m:V3,along:V3,n:V3,o:number,y:number,hw:number,hh:number){
  const q=(x:number,oo:number,yy:number):V3=>[m[0]+along[0]*x+n[0]*oo,yy,m[2]+along[2]*x+n[2]*oo],up:V3=[0,1,0],dress=C(BALMORAL_COLOURS.cornice);
- if(moundFace(n))framedPane(b,q(0,o-.02+PANE_W33.attic,y),along,n,hw+.15,hh+.15,PANE_W33.attic,hw,hh,0,PANE_W33.bar,dress);
+ if(moundFace(n)){const d=n[0]<-.5?PANE_W33.west:PANE_W33.attic;framedPane(b,q(0,o-.02+d,y),along,n,hw+.15,hh+.15,d,hw,hh,0,PANE_W33.bar,dress);}
  else{obox(b.paint,q(0,o,y),along,up,n,[hw+.15,hh+.15,.02],dress);
   obox(b.paint,q(0,o+.03,y),along,up,n,[hw,hh,.02],C(BALMORAL_COLOURS.pane));
   obox(b.paint,q(0,o+.06,y),along,up,n,[.05,hh,.02],dress);}
@@ -1040,7 +1040,7 @@ export const VOLUTE_W32={spiral:.45,eye:.75} as const;
 /** Wave 33 (F1, both frontage baselines fe31e32c: the volutes read as discs, east end x 440-560 y 270-350): on the street fronts the
  *  curl's band `band` of its width, over an octagon `back` of the radius in a sooted `ground` behind it (pass 2's near-black read as
  *  black coils), so a pale spiral stands on shade. ASSUMED. */
-export const VOLUTE_W33={back:1.06,band:.65,proud:.3,ground:0x857561} as const;
+export const VOLUTE_W33={back:1.06,band:.65,proud:.3,ground:0x786a57} as const;
 /** The volutes of a stepped outline (dutchGable's half and ledges, relative heights): [centre across, centre height, radius] each, at
  *  the foot of each scroll, none where a sight-line cap has cut the tier above. */
 function scrollsOf(half:readonly [number,number][],ledges:readonly number[]):[number,number,number][]{
