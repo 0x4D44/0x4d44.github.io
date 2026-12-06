@@ -222,7 +222,7 @@ export const castleSeat=<H extends {height:number}>(h:H,under:{min:number;max:nu
  *  vertex colour's luminance against the curtain's (foot 1, top CASTLE_COURSE.top, each +-CASTLE_FACE.mottle; eased over `day.at`), and
  *  its light scaled from `day.top` under the coping to `day.foot` at the foot, in `day.tint` (linear): a greyer stone darkening down to a
  *  weathered base. The night grade is unchanged. ASSUMED, after R-wv3-a. */
-export const CASTLE_RUBBLE_FACE={course:.9,stone:[1.3,2.6],tone:.13,warm:[1.05,1,.92],weather:.1,patch:[7,5],day:{tint:[.9,1.03,1.1],top:1.2,foot:.62,at:[.68,.86]}} as const;
+export const CASTLE_RUBBLE_FACE={course:.9,stone:[1.3,2.6],tone:.13,warm:[1.05,1,.92],weather:.1,patch:[7,5],day:{tint:[.85,1.04,1.12],top:1.2,foot:.62,at:[.68,.86]}} as const;
 export function castleRubble<M extends THREE.Material>(m:M):M{
  const before=m.onBeforeCompile,key=m.customProgramCacheKey(),[x0,x1,z0,z1]=CASTLE_CRAG.box.map(v=>v.toFixed(1)),e=CASTLE_AIR.edge.toFixed(1),R=CASTLE_RUBBLE_FACE,f=(v:number)=>v.toFixed(3);
  const curtainLum=[0,1,2].map(k=>CASTLE_TONE.walls[k]*CASTLE_RUBBLE.curtain[k]).reduce((s,c,k)=>s+c*[.2126,.7152,.0722][k],0);
@@ -417,7 +417,7 @@ export function cragPlug(b:Batch,ground:Pick<Terrain,'heightAt'>):void{
  *  and kept out of the fill, faded as it falls under 1.5 px and past the far fade, so the far Castle stays one mass. ASSUMED, after
  *  R-wv3-a. And the ramp under the west curtain (castle view x 660-695, y 378-392, city s1: "a dark grey striped facet plate"):
  *  `scrub.topRock` .6 to .85, `ramp.joint` .4 to .8 and `ramp.amp` .22 to .12, so it reads as the rock beside it. */
-export const CASTLE_BASALT={sunFace:1.3,ramp:{cell:2.6,rise:1.6,amp:.12,joint:.8,width:.12},dayTint:[.97,1.04,.93] as const,shadeCool:[.92,.98,1.12] as const,lipBreak:2.5,gully:{cell:16,width:[.07,.14] as [number,number],run:14,at:[.38,.58] as [number,number],tone:.28},tone:[110,107,104] as const,warp:1.2,col:4,colVary:1.4,joint:.14,jointBreak:[.42,.62] as [number,number],jointRun:3.5,cleft:.45,cleftFill:.4,shelf:[4,9] as [number,number],lip:.12,undercut:.4,grade:.05,columnAmp:.1,patch:9,patchAmp:.1,lit:[.55,1.85] as [number,number],litAt:[.4,.65] as [number,number],fill:.9,sunGate:[.5,1.5] as [number,number],fillTint:[.93,.98,1.12] as const,west:.5,crestTone:.6,crestBand:[51,57] as [number,number],crestWest:[-644,-636] as [number,number],westEase:[-.7,.2] as [number,number],topDim:.6,far:[450,800] as [number,number],wrap:1.2,flatten:.4,crest:45,crestFlat:.97,
+export const CASTLE_BASALT={sunFace:1.3,ramp:{cell:2.6,rise:1.6,amp:.12,joint:.8,width:.12},dayTint:[.96,1.05,.92] as const,shadeCool:[.92,.98,1.12] as const,lipBreak:2.5,gully:{cell:16,width:[.07,.14] as [number,number],run:14,at:[.38,.58] as [number,number],tone:.28},tone:[110,107,104] as const,warp:1.2,col:4,colVary:1.4,joint:.14,jointBreak:[.42,.62] as [number,number],jointRun:3.5,cleft:.45,cleftFill:.4,shelf:[4,9] as [number,number],lip:.12,undercut:.4,grade:.05,columnAmp:.1,patch:9,patchAmp:.1,lit:[.55,1.85] as [number,number],litAt:[.4,.65] as [number,number],fill:.9,sunGate:[.5,1.5] as [number,number],fillTint:[.93,.98,1.12] as const,west:.5,crestTone:.6,crestBand:[51,57] as [number,number],crestWest:[-644,-636] as [number,number],westEase:[-.7,.2] as [number,number],topDim:.6,far:[450,800] as [number,number],wrap:1.2,flatten:.4,crest:45,crestFlat:.97,
  shelfTilt:.2,shelfDrop:.4,shelfThick:[.55,1.5] as [number,number],lipFade:12,jointDrop:.4,colSwing:5,recess:.45,recessShare:.34,recessRun:6,jointWander:[.5,1.8] as [number,number],jointLip:.5,lipBand:[1.15,2.6] as [number,number],grain:.1,grainCell:.6,litFlat:[.4,.35,.2] as [number,number,number],fillFoot:.22,fillFall:[52,68] as [number,number],away:{k:.55,ease:[-.95,-.45] as [number,number],cool:[.9,.97,1.1] as const},recessDepth:[.12,.5] as [number,number],recessBand:6.5,recessWander:3,
  scrub:{halo:2.6,cleftCell:[2.5,1.2] as [number,number],cleftAt:[.42,.52] as [number,number],ledgeBias:.8,ledgeMid:.62,ledgeY:[52,56] as [number,number],ledgeCell:2.2,ledgeAt:[.45,.49] as [number,number],edge:-636,wander:4,top:[69,73] as [number,number],topRock:.85,tone:.9,dark:[.018,.032,.011] as const,light:[.05,.07,.026] as const}} as const;
 const castleBasaltTone=()=>CASTLE_BASALT.tone.map(c=>Math.pow(c/255,2.2));
@@ -472,11 +472,11 @@ vec4 castleBasaltCols( float u, float y, float steepK, out float rec ) {
 }
 // W30: a deep cleft every gully.cell m along the strike u, wandering, broken down its height y; 0 off it, 1 in its core
 float castleBasaltGully( float u, float y ) {
- float g = u/${B.gully.cell.toFixed(1)} + 0.7*castleBasaltNoise( vec3( u/23.0, y/17.0, 2.9 ) );
+ float g = u/${B.gully.cell.toFixed(1)} + 0.4*castleBasaltNoise( vec3( u/23.0, y/40.0, 2.9 ) );
  float gi = floor( g + 0.5 ), gd = abs( g - gi );
  float gw = mix( ${B.gully.width[0].toFixed(3)}, ${B.gully.width[1].toFixed(3)}, castleBasaltHash( vec3( gi, 1.7, 9.1 ) ) )*( 0.7 + 0.6*castleBasaltNoise( vec3( gi*1.3, y/5.0, 3.3 ) ) );
  float on = smoothstep( ${B.gully.at[0].toFixed(2)}, ${B.gully.at[1].toFixed(2)}, castleBasaltNoise( vec3( gi*2.1, y/${B.gully.run.toFixed(1)}, 6.4 ) ) );
- return on*smoothstep( 1.0, 2.5, gw/max( fwidth( g ), 1e-4 ) )*( 1.0 - smoothstep( 0.4*gw, gw, gd ) );
+ return on*smoothstep( 1.0, 2.5, gw/max( fwidth( g ), 1e-4 ) )*( 1.0 - smoothstep( 0.7*gw, gw, gd ) );
 }
 vec3 castleBasalt( vec3 w, vec3 n ) {
  vec3 q = w + ${B.warp.toFixed(2)}*vec3( castleBasaltNoise( w/5.0 ) - 0.5, 0.5*( castleBasaltNoise( w/5.0 + 2.3 ) - 0.5 ), castleBasaltNoise( w/5.0 + 7.1 ) - 0.5 );
