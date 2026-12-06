@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import test,{after} from 'node:test';
 import * as THREE from 'three';
 import {rgb} from '../src/materials.ts';
-import {BALMORAL_COLOURS,BALMORAL_LEVELS,GABLE_SCROLL_W27,PANE_PROUD_W33,VOLUTE_W33} from '../src/waverley-frontage-balmoral.ts';
+import {BALMORAL_COLOURS,BALMORAL_LEVELS,GABLE_SCROLL_W27,VOLUTE_W33} from '../src/waverley-frontage-balmoral.ts';
 import {BALMORAL_W32,balmoralStone32} from '../src/waverley-frontage-tone.ts';
 import {buildWaverleyScene} from '../src/waverley-scene.ts';
 import {DERIVATIVES,Glsl,Mat,type Value} from './glsl.ts';
@@ -48,16 +48,13 @@ const structure=()=>{const g=(scene().group.getObjectByName('waverley-frontage-s
  return {p:g.getAttribute('position'),c:g.getAttribute('color'),n:g.getAttribute('normal'),P0:scene().group.getObjectByName('waverley-frontage')!.userData.frontage.P as number};};
 const isC=(c:THREE.BufferAttribute|THREE.InterleavedBufferAttribute,i:number,hex:number)=>{const k=rgb(hex);return Math.abs(c.getX(i)-k[0]!)<1e-3&&Math.abs(c.getY(i)-k[1]!)<1e-3&&Math.abs(c.getZ(i)-k[2]!)<1e-3;};
 
-test('wave 33 F6/F1: every west attic pane stands clear of the stone and dressing just behind it (they z-fought from the Mound)',()=>{
+test('wave 33 F6/F1: every west attic and dormer pane lies flush in its frame, corner on corner (they z-fought from the Mound, then slid out)',()=>{
  const {p,c,n,P0}=structure(),back:number[]=[],panes:number[]=[];
  for(let i=0;i<p.count;i++){if(p.getX(i)>45||p.getZ(i)<-118||n.getX(i)>-.9||Math.abs(n.getY(i))>.01||p.getY(i)<P0+26||p.getY(i)>P0+32.5)continue;
   if(isC(c,i,BALMORAL_COLOURS.pane))panes.push(i);else if(isC(c,i,BALMORAL_COLOURS.stone)||isC(c,i,BALMORAL_COLOURS.cornice))back.push(i);}
  assert.ok(panes.length>=20,`${panes.length}`);
- // a face's corner beside the pane's (0.8 m across, 1.2 m up), measured along the pane's normal; the west dome (z under -118) left out
- for(const i of panes)for(const j of back){const dx=p.getX(i)-p.getX(j),dz=p.getZ(i)-p.getZ(j),nx=n.getX(i),nz=n.getZ(i);
-  if(Math.abs(nx*n.getX(j)+nz*n.getZ(j)-1)>1e-3||Math.abs(dz*nx-dx*nz)>.8||Math.abs(p.getY(i)-p.getY(j))>1.2)continue;
-  const d=dx*nx+dz*nz;assert.ok(!(d>0&&d<.06),`a pane ${d.toFixed(3)} m before its face at ${p.getX(i).toFixed(1)},${(p.getY(i)-P0).toFixed(1)},${p.getZ(i).toFixed(1)}`);}
- assert.ok(PANE_PROUD_W33.proud>=.2);
+ for(const i of panes)assert.ok(back.some(j=>Math.hypot(p.getX(i)-p.getX(j),p.getY(i)-p.getY(j),p.getZ(i)-p.getZ(j))<1e-3),
+  `a pane corner off its frame at ${p.getX(i).toFixed(1)},${(p.getY(i)-P0).toFixed(1)},${p.getZ(i).toFixed(1)}`);
 });
 
 test('wave 33 F1: the street volutes\' pale spiral stands on a sooted octagon',()=>{
@@ -76,9 +73,9 @@ test('wave 33 F1: the attic deck inside the mansard ring is slate, not white',()
  const g=(scene().group.getObjectByName('waverley-frontage-structure') as THREE.Mesh).geometry,p=g.getAttribute('position'),c=g.getAttribute('color'),n=g.getAttribute('normal');
  const P0=scene().group.getObjectByName('waverley-frontage')!.userData.frontage.P as number,y2=P0+BALMORAL_LEVELS.mansard,slate=rgb(BALMORAL_COLOURS.slate);
  let white=0,deck=0;
- for(let i=0;i<p.count;i++){if(Math.abs(p.getY(i)-y2)>1e-3||n.getY(i)<.99)continue;
+ for(let i=0;i<p.count;i++){if(Math.abs(p.getY(i)-y2)>1e-3||n.getY(i)<.5)continue;
   if(c.getX(i)>.99&&c.getY(i)>.99&&c.getZ(i)>.99)white++;
-  if(Math.abs(c.getX(i)-slate[0]!)<1e-3&&Math.abs(c.getZ(i)-slate[2]!)<1e-3)deck++;}
+  if(Math.abs(c.getX(i)-slate[0]!)<1e-3&&Math.abs(c.getZ(i)-slate[2]!)<1e-3&&n.getY(i)<.6)deck++;}// under .6: the night's slate rule keeps the flood off
  assert.equal(white,0,'no white up-facing face at the deck');
  assert.ok(deck>=9,`${deck} slate deck vertices`);
 });
