@@ -11,7 +11,7 @@ import type {Batch,Rgb,V2,V3} from './materials.ts';
 import {rgb} from './materials.ts';
 import {cap} from './waverley-mesh.ts';
 import {ccw,insetRing,obox,prism,revolve,simplifyRing,slab,unit,wallBox} from './waverley-frontage-mesh.ts';
-import {atticDomeAxis,atticW35,BALMORAL_W35_ATTIC} from './waverley-frontage-w35.ts';
+import {atticDomeAxis,atticMansardFoot,atticW35,BALMORAL_W35_ATTIC} from './waverley-frontage-w35.ts';
 
 /** Heights above P (m). ASSUMED unless marked: see the file header for the scaling. */
 export const BALMORAL_LEVELS={
@@ -1254,7 +1254,7 @@ export function balmoralBody(b:BalmoralBatches,input:BalmoralInput,tower:{centre
  // corbelled cope, a row of cans (as wave 6-12's single stacks; ASSUMED sizes)
  // wave 16 (the w16 material p1 LAND score): each stack's paint vertex range, so the night's tower-foot flood can take the stacks round the
  // tower without the gables beside them (waverley-frontage.ts marks them in paintStone.y)
- const stacks:[number,number][]=[],pavilion=atticDomeAxis(roof);// wave 35: the south-west dome's axis (waverley-frontage-w35.ts)
+ const stacks:[number,number][]=[],pavilion=atticDomeAxis(roof),slateFoot=atticMansardFoot(roof,(y2-y1)/L.mansardInset);// wave 35: the south-west dome's axis (waverley-frontage-w35.ts)
  const chimney=(s0:V3,along:V3,n:V3,ch:number,hw:number,cans:readonly number[],from=y2-1,deep=STACK_DEEP)=>{
   const s0n=b.paint.count;
   obox(b.paint,[s0[0],(from+ch)/2,s0[2]],along,[0,1,0],n,[hw,(ch-from)/2,deep],stone);
@@ -1283,7 +1283,8 @@ export function balmoralBody(b:BalmoralBatches,input:BalmoralInput,tower:{centre
   wallBox(b.paint,[a[0]+n[0]*.1,a[1]+n[2]*.1],[c[0]+n[0]*.1,c[1]+n[2]*.1],top-1.6,top-.5,.2,frieze,.2);// the frieze under it
   for(let s=.5;s<=len-.4;s+=L.bay/4)obox(b.paint,[a[0]+along[0]*s+n[0]*.32,top-1.05,a[1]+along[2]*s+n[2]*.32],along,[0,1,0],n,[.14,.55,.23],cornice);
   const ia=inner[i],ic=inner[(i+1)%roof.length];
-  const st=steep[i],old=(t0:number,t1:number)=>{const a0=lerp(a,c,t0),c0=lerp(a,c,t1),i0=lerp(ia,ic,t0),i1=lerp(ia,ic,t1);
+  const st=steep[i],old=(t0:number,t1:number)=>{const a0=lerp(a,c,t0),c0=lerp(a,c,t1),i0=lerp(ia,ic,t0),i1=lerp(ia,ic,t1),w35=slateFoot(i);
+   if(w35){const p=w35.foot[i]!,q=w35.foot[(i+1)%roof.length]!,y=y1+w35.h;b.paint.poly([[p[0],y,p[1]],[q[0],y,q[1]],[i1[0],y2,i1[1]],[i0[0],y2,i0[1]]],undefined,{facing:unit([n[0],.5,n[2]]),color:slate});return;}// wave 35: the Mound's slate from behind its attic wall
    b.paint.poly([[a0[0],y1,a0[1]],[c0[0],y1,c0[1]],[i1[0],y2,i1[1]],[i0[0],y2,i0[1]]],undefined,{facing:unit([n[0],.5,n[2]]),color:slate});};// mansard
   if(st){// wave 21 (BALMORAL_W21.mansard): the steep slope from the wall line over the upper stage's span, the deck to it, upright ends
    const j=(i+1)%roof.length,yM=st.top,k=(yM-y1)/W21.inset,at=(t:number)=>({w:lerp(a,c,t),s:lerp(steepR[i]!,steepR[j]!,t),d:lerp(st.deck[i]!,st.deck[j]!,t),n:lerp(ia,ic,t)});
@@ -1773,5 +1774,5 @@ export function balmoralBody(b:BalmoralBatches,input:BalmoralInput,tower:{centre
  // shaft and its lamps keep their heights)
  neTurretWindows(b,ne,P,ring);
  revolve(b.paint,ne[0],ne[1],NE_TURRET.cap.map(([r,y])=>[r,P+L.cornice+y] as [number,number]),8,lead,Math.PI/8);
- return {features,attic,corners:{west,ne},bayGables,oriels,stacks,splays,towerStacks:[] as {min:[number,number];max:[number,number]}[]};
+ return {features,attic,pavilion,corners:{west,ne},bayGables,oriels,stacks,splays,towerStacks:[] as {min:[number,number];max:[number,number]}[]};
 }

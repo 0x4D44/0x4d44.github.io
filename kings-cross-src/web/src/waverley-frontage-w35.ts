@@ -12,12 +12,16 @@ import {insetRing,revolve} from './waverley-frontage-mesh.ts';
  *    cornice]. The stack within `clear` m of its axis is left off (it would grow out of the dome), and the upper dormers there.
  *  ASSUMED sizes, read off R-wv2-b. */
 export const BALMORAL_W35_ATTIC={colour:0xae9a7e,wall:{inset:.75,h:3.1,cope:.4,proud:.18},window:[.5,.75,1.95] as const,
- dome:{inset:4,clear:5.2,dormer:4.2,sides:16,profile:[[3.2,2.9],[3.4,3.1],[3.4,3.5],[3.15,3.5],[3.05,4.9],[2.55,6.4],[1.6,7.6],[.45,8.3]] as readonly (readonly [number,number])[],
-  finial:[[.5,8.2],[.5,8.8],[0,9.6]] as readonly (readonly [number,number])[]}} as const;
+ dome:{inset:4,clear:5.2,dormer:4.2,sides:16,profile:[[3.2,2.9],[3.4,3.1],[3.4,3.45],[3.2,3.45],[3.05,4.55],[2.6,5.7],[1.75,6.7],[.5,7.25]] as readonly (readonly [number,number])[],
+  finial:[[.4,7.2],[.4,7.6],[0,8.1]] as readonly (readonly [number,number])[]}} as const;
 export interface AtticEdge {a:Pt;along:Pt;n:Pt;len:number;bays:number}
 const faces=(roof:readonly Pt[])=>roof.map((a,i)=>{const c=roof[(i+1)%roof.length]!,len=Math.hypot(c[0]-a[0],c[1]-a[1]),along:Pt=[(c[0]-a[0])/len,(c[1]-a[1])/len];return {i,a,len,along,n:[along[1],-along[0]] as Pt};});
 /** The Mound's two long fronts of the roofline: [west, south]. */
 const moundEdges=(roof:readonly Pt[])=>{const f=faces(roof).filter(e=>e.len>20);return [f.find(e=>e.n[0]<-.8),f.find(e=>e.n[1]>.8)].filter(e=>!!e);};
+/** Where the Mound fronts' mansard starts, behind the attic wall's coping: its foot ring and height over the attic's foot; null elsewhere. */
+export function atticMansardFoot(roof:readonly Pt[],slope:number):((i:number)=>{foot:Pt[];h:number}|null){
+ const own=new Set(moundEdges(roof).map(e=>e.i)),h=BALMORAL_W35_ATTIC.wall.h-.1,foot=insetRing(roof,h/slope);return i=>own.has(i)?{foot,h}:null;
+}
 /** The south-west dome's axis, where the two fronts meet. */
 export function atticDomeAxis(roof:readonly Pt[]):Pt{const west=moundEdges(roof)[0]!;return insetRing(roof,BALMORAL_W35_ATTIC.dome.inset)[west.i]!;}
 /** The attic wall and the dome; `y1` the attic's foot, `slope` the mansard's rise per metre in. */
@@ -43,14 +47,17 @@ export function atticW35(b:Batch,roof:readonly Pt[],y1:number,slope:number,bay:n
 
 /** By day only (compiled into the day paint program alone, after balmoralStone34). ASSUMED values, tuned from captures.
  *  - `band` (F6, both: glaring pale bands, Mound x 20-530 y 220-370): the Mound's painted dressings (courses, heads, dormers) over `knee`
- *    of albedo luma keep `keep` of the excess.
+ *    of albedo luma keep `keep` of the excess; `attic` the same over the cornice. Pass 1b (the a1 capture: one knee of 0.3 turned the gables
+ *    a flat brown, 0.72 of BASE; R-wv2-b's attic is 0.9 of its wall, MEASURED): two milder ones.
  *  - `lead` (s1, s2: the left dome smooth blue-grey lead, R-wv2-b's is stone): the west dome in the Mound's tan at `lead` of its own luma,
- *    in `course` m courses.
- *  - `sky` (both: the Mound windows black): the attic and dormer panes' glass (linear radiance), `sash` their bars' albedo. */
-export const BALMORAL_W35_TONE={band:{knee:.3,keep:.25},lead:.95,course:.62,joint:.82,sky:[.05,.061,.075] as const,sash:[.5,.46,.38] as const,tan:[150,130,102] as const} as const;
+ *    in `course` m courses, `even` of the way
+ *    (R-wv2-b's dome saturation 0.17, MEASURED; whole, 0.36); the south-west dome in the same courses.
+ *  - `sky` (both: the Mound windows black): the attic and dormer panes' glass (linear radiance), `sash` their bars' albedo,
+ *    `shade` times on the west front, which takes no noon sun. */
+export const BALMORAL_W35_TONE={band:{knee:.5,keep:.3},attic:{knee:.7,keep:.25},lead:.95,even:.6,course:.62,joint:.82,sky:[.052,.058,.066] as const,sash:[.5,.46,.38] as const,shade:2.2,tan:[150,130,102] as const} as const;
 /** The same as GLSL: `gate` (a GLSL float) the hotel body's stone; `y1` the attic's foot and `P` the street (world y); `west` the west dome's
  *  axis and `dome` its springing over P. */
-export function balmoralStone35(gate:string,o:{P:number;y1:number;edges:readonly AtticEdge[];west:readonly number[];dome:number;lead:readonly number[];pane:readonly number[]}):string{
+export function balmoralStone35(gate:string,o:{P:number;y1:number;edges:readonly AtticEdge[];west:readonly number[];axis:readonly number[];dome:number;lead:readonly number[];pane:readonly number[]}):string{
  const A=BALMORAL_W35_ATTIC,T=BALMORAL_W35_TONE,f=(v:number)=>v.toFixed(4),v3=(c:readonly number[])=>`vec3(${c.map(v=>v.toFixed(5)).join(',')})`;
  const l=T.tan.map(v=>Math.pow(v/255,2.2)),tan=l.map(v=>v/(.2126*l[0]!+.7152*l[1]!+.0722*l[2]!));
  const is=(c:readonly number[])=>`(1.0-step(0.002,length(vColor.rgb-${v3(c)})))`,[W,S]=o.edges as [AtticEdge,AtticEdge];
@@ -67,17 +74,20 @@ export function balmoralStone35(gate:string,o:{P:number;y1:number;edges:readonly
   float qMound = max(smoothstep(0.45,0.8,-qN.x),smoothstep(0.45,0.8,qN.z))*qDay;
   // the Mound's pale dressings toned toward the wall
   float qL = dot(diffuseColor.rgb,vec3(0.2126,0.7152,0.0722));
-  float qK = (${f(T.band.knee)}+${f(T.band.keep)}*(qL-${f(T.band.knee)}))/max(qL,0.001);
+  float qUp = step(${f(o.y1-.02)},qW.y);
+  float qKn = mix(${f(T.band.knee)},${f(T.attic.knee)},qUp);
+  float qK = (qKn+mix(${f(T.band.keep)},${f(T.attic.keep)},qUp)*(qL-qKn))/max(qL,0.001);
   diffuseColor.rgb *= mix(1.0,min(1.0,qK),qMound*(${gate})*step(${f(o.P+8)},qW.y));
   // the west dome stone
   float qDome = (1.0-step(0.004,length(vColor.rgb-${v3(o.lead)})))*step(length(qW.xz-vec2(${f(o.west[0]!)},${f(o.west[1]!)})),4.0)*step(${f(o.P+o.dome-.05)},qW.y)*qDay;
   float qC = fract(qW.y/${f(T.course)});
   float qJ = ${f(T.lead)}*mix(1.0,${f(T.joint)},1.0-smoothstep(0.1,0.3,qC));
-  diffuseColor.rgb = mix(diffuseColor.rgb,qL*qJ*${v3(tan)},qDome);
-  totalEmissiveRadiance = mix(totalEmissiveRadiance,dot(totalEmissiveRadiance,vec3(0.2126,0.7152,0.0722))*qJ*${v3(tan)},qDome);
+  diffuseColor.rgb = mix(diffuseColor.rgb,qJ*mix(diffuseColor.rgb,qL*${v3(tan)},${f(T.even)}),qDome);
+  diffuseColor.rgb *= mix(1.0,qJ,step(length(qW.xz-vec2(${o.axis.map(f).join(',')})),3.3)*step(${f(o.y1+3.5)},qW.y)*(${gate})*qDay);
+  totalEmissiveRadiance = mix(totalEmissiveRadiance,qJ*mix(totalEmissiveRadiance,dot(totalEmissiveRadiance,vec3(0.2126,0.7152,0.0722))*${v3(tan)},${f(T.even)}),qDome);
   // the attic's windows: arched between the dormers on the attic wall, and the dormers' and gables' panes
   float qWall = ${is(rgb(A.colour))}*qMound;
-  float qPane = ${is(o.pane)}*qMound*step(${f(o.P+19)},qW.y);
+  float qPane = ${is(o.pane)}*qMound*step(${f(o.P+19)},qW.y)*step(qW.y,${f(o.P+38)});
   if (qWall+qPane > 0.0) {
    float qWest = step(0.5,-qN.x);
    vec2 qR = qW.xz-${pick(e=>e.a)};
@@ -102,9 +112,10 @@ export function balmoralStone35(gate:string,o:{P:number;y1:number;edges:readonly
    float qLow = step(qO,0.1)*step(qY,2.6);
    float qDorm = max(qBar,max(clamp(0.5-(0.64-abs(qU))/qPx,0.0,1.0),clamp(0.5-min(qY-0.56,2.34-qY)/qPy,0.0,1.0)))*qLow;
    float qGlass = qWall*qOpen*(1.0-qSash)+qPane*(1.0-qDorm);
+   vec3 qBars = ${v3(T.sash)}*mix(1.0,${f(T.shade)},qWest);
    diffuseColor.rgb *= 1.0+0.25*qWall*qRing;
-   diffuseColor.rgb = mix(diffuseColor.rgb,mix(vec3(0.02),${v3(T.sash)},qSash),qWall*qOpen);
-   diffuseColor.rgb = mix(diffuseColor.rgb,${v3(T.sash)},qPane*qDorm);
+   diffuseColor.rgb = mix(diffuseColor.rgb,mix(vec3(0.02),qBars,qSash),qWall*qOpen);
+   diffuseColor.rgb = mix(diffuseColor.rgb,qBars,qPane*qDorm);
    totalEmissiveRadiance += ${v3(T.sky)}*mix(0.6,1.3,qRand)*qGlass;
   }
  }

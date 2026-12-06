@@ -36,14 +36,16 @@ test('wave 34 F6: mauve, peach and pink-red stone land on one tan, street and Mo
  assert.ok(luma(run('paint',stone,W,30)[0])<luma(stone)*.9,'the Mound weathered');
 });
 
-test('wave 34 F1: every street window holds the sky behind a pale sash, varied window to window; none on the Mound',()=>{
+test('wave 34 F1: every street window holds the sky behind a pale sash, varied window to window, on the Mound too',()=>{
  for(const [y,w,h] of BALMORAL_W34.glass.windows){
   const ry=y+h*.25,du=w*.3/L.bay;
   const lit=Array.from({length:24},(_,i)=>luma(run('facade',[.01,.01,.01],S,ry,i+.5+du)[1]));
   assert.ok(Math.min(...lit)>.02&&Math.max(...lit)/Math.min(...lit)>1.5,`at ${y} m: ${Math.min(...lit).toFixed(3)}-${Math.max(...lit).toFixed(3)}`);
   const [sash,em]=run('facade',[.01,.01,.01],S,ry,.5);assert.ok(luma(sash)>.5&&luma(em)<.005,`the centre bar pale at ${y} m`);
   const wall=run('facade',stone,S,ry,.02);assert.equal(luma(wall[1]),0,'the wall not glazed');
-  assert.equal(luma(run('facade',[.01,.01,.01],W,ry,.5+du)[1]),0,'not on the Mound');
+  // re-pinned (wave 35, deliberately: both frontage baselines 27fa62cf name the Mound windows black; was none on the Mound)
+  const mound=Array.from({length:24},(_,i)=>luma(run('facade',[.01,.01,.01],W,ry,i+.5+du*.5)[1]));
+  assert.ok(Math.min(...mound)>.01&&Math.max(...mound)/Math.min(...mound)>1.5,`on the Mound at ${y} m: ${Math.min(...mound).toFixed(3)}-${Math.max(...mound).toFixed(3)}`);
  }
 });
 
