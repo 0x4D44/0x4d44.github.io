@@ -669,11 +669,15 @@ ${facade?'':'#endif\n'}#endif
  *    4a847bfc at y 230-340: the sunward splays (normal (-0.49,0,0.87)) 135-145 luma-ish against their fronts' 155-166, so the bays
  *    read inverted, and the far splays no darker than the fronts): on the Mound's canted bays the splay facing the sun (`lit` normals,
  *    plan [x, z]) `gain` (linear) and the one turned away (`dark` normals) `shade`, matched within `match` (cosine). */
-export const BALMORAL_W30={bands:{top:24.5,frieze:23.9,balcony:8.2,sills:[12.78,16.48,20.08] as const,px:[5,5,4] as const,m:[[.3,.7],[.3,.7],[.25,.5]] as const,tone:.45},
+// pass 2 (the p1 capture 8e19bc56, measured against BASE: the cornice lip and its 14 px shadow read, but the sill bands, streaks and
+// bays barely moved the east end's wall columns, and the Mound's sunward splays rose only to about their fronts, 156/153, 144/167):
+// the sill bands deeper and darker, the streaks darker and longer, the bays' noise wider, the splay gain 1.75 (was 1.32); the Mound's
+// lift 1.02 (was 1.05; its p90 rose 2 where the scorers ask it down) and the street fronts' 1.12 (was 1.08) for the darker soot.
+export const BALMORAL_W30={bands:{top:24.5,frieze:23.9,balcony:8.2,sills:[12.78,16.48,20.08] as const,px:[5,5,5] as const,m:[[.3,.7],[.3,.7],[.3,.55]] as const,tone:.4},
  cornice:{face:[25.0,26.5] as const,lift:2.6,frieze:[23.3,25.0] as const,shade:.6},
- streak:{from:25.0,cell:2.1,on:.5,width:[.35,.7] as const,len:[5,14] as const,dark:.62,fade:[6,10] as const},
- bays:{wave:7.3,k:.12},upper:{from:[13,24] as const,dark:.84},lift:{street:1.08,mound:1.05},
- splay:{gain:1.32,shade:.5,match:.97}} as const;
+ streak:{from:25.0,cell:2.1,on:.5,width:[.35,.7] as const,len:[8,20] as const,dark:.5,fade:[6,10] as const},
+ bays:{wave:7.3,k:.2},upper:{from:[13,24] as const,dark:.84},lift:{street:1.12,mound:1.02},
+ splay:{gain:1.75,shade:.5,match:.97}} as const;
 /** BALMORAL_W30 as GLSL for a Lambert fragment program after balmoralStone29: `gate` (a GLSL float) limits it to the hotel's stone; `P`
  *  the hotel's street level; `facade` set in the facade's program; otherwise the paint's, `frieze` the frieze's vertex colour (linear);
  *  `splays` the Mound's canted bays' splay normals, plan [x, z]. Needs vNormal, vViewPosition and the hemisphere light. */
