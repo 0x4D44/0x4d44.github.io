@@ -834,9 +834,9 @@ export const STREET_NEAR={near:[50,80],bare:.25,edge:[.015,.05],crisp:.85,cells:
  *  painted paths by W22's margin. ASSUMED. */
 export const GARDEN_PATHS={box:[-330,-60,-80,160] as const,width:2.5,half:1.15,tone:[.292,.302,.316] as const,grain:{cell:.45,amp:.07},wear:{cell:3.5,amp:.1},edge:{width:.5,lift:.12,cell:1.3,break:5},patch:{cell:11,amp:.1}} as const;
 /** W35 C3 (both city baselines, 27fa62cf: the Scott path "a flat kerbless ribbon"; R-wv3-b's paths have a thin pale stone edging): a drawn
- *  path's outer `width` m is a stone edging (`tone`, sRGB), sunk under the turf where a `cell` m noise falls under `sunk`; inside it the
+ *  path's outer `width` m is a stone edging (`tone`, sRGB), unbroken (scorer, p1: gaps in it read as smudges); inside it the
  *  tarmac is worn `gutter` darker over `in` m; none where a pixel spans more than `fade` m. ASSUMED. */
-export const GARDEN_KERB={width:.13,tone:[.4,.385,.35] as const,cell:1.9,sunk:[.24,.36] as const,gutter:.28,in:.4,fade:[.12,.4] as const} as const;
+export const GARDEN_KERB={width:.13,tone:[.4,.385,.35] as const,gutter:.12,in:.4,fade:[.06,.14] as const} as const;
 /** W33 C3 pass 2: the Scott view's near path (`box`, [x0, x1, z0, z1], eased over `soft` m) drawn `half` m either side. ASSUMED. */
 export const SCOTT_PATH_NARROW={box:[-300,-160,-16,30] as const,soft:8,half:.88} as const;
 /** Whether a mapped path is one the cover's program draws (GARDEN_PATHS). */
@@ -951,7 +951,7 @@ export function groundCrisp<M extends THREE.MeshLambertMaterial>(m:M):M{
    ( 1.0 + ${f(P.grain.amp)} * ( 2.0 * tuftNoise( vCrispW.xz / ${f(P.grain.cell)} + 13.1 ) - 1.0 ) * ( 1.0 - smoothstep( 0.03, 0.15, gpPx ) ) ) * ( 1.0 + ${f(P.wear.amp)} * ( 2.0 * tuftNoise( vCrispW.xz / ${f(P.wear.cell)} + 4.7 ) - 1.0 ) * ( 1.0 - smoothstep( 0.4, 1.5, gpPx ) ) );
   // W35 C3: the path's stone edging (GARDEN_KERB)
   { float gpNear = 1.0 - smoothstep( ${f(GARDEN_KERB.fade[0])}, ${f(GARDEN_KERB.fade[1])}, gpW );
-   float gpKerb = smoothstep( ${f(P.half-GARDEN_KERB.width)} - gpW, ${f(P.half-GARDEN_KERB.width)} + gpW, gpD ) * smoothstep( ${f(GARDEN_KERB.sunk[0])}, ${f(GARDEN_KERB.sunk[1])}, tuftNoise( vCrispW.xz / ${f(GARDEN_KERB.cell)} + 6.1 ) );
+   float gpKerb = smoothstep( ${f(P.half-GARDEN_KERB.width)} - gpW, ${f(P.half-GARDEN_KERB.width)} + gpW, gpD );
    gpTone *= 1.0 - ${f(GARDEN_KERB.gutter)} * gpNear * smoothstep( ${f(P.half-GARDEN_KERB.width-GARDEN_KERB.in)}, ${f(P.half-GARDEN_KERB.width)}, gpD );
    gpTone = mix( gpTone, vec3( ${GARDEN_KERB.tone.map(c=>f(Math.pow(c,2.2))).join(', ')} ) * ( 0.85 + 0.3 * tuftNoise( vCrispW.xz / 0.3 ) ), gpKerb * gpNear ); }
  }

@@ -19,7 +19,7 @@ test('W35 C3: the castle side\'s trees take dark, olive and pale species tints, 
 });
 test('W35 C3: a crown\'s leaf cells shade into each other',()=>{
  const fs=compile(Tr.leafSprites(new THREE.MeshLambertMaterial())).fragmentShader;
- assert.ok(!fs.includes('best')&&fs.includes('a.x * a.y * a.z * exp('),'no cell dropped with weight left');
+ assert.ok(!fs.includes('best')&&fs.includes('a.x * a.y * a.z * exp(')&&fs.includes('float all = 1e-30;'),'no cell dropped with weight left');
 });
 test('W35 C3: a conifer is sprays of leaves, no more faces than the cone\'s 36, its fringe ragged',()=>{
  const g=Tr.coniferGeometry();assert.ok(g.index!.count/3<=36&&g.getAttribute('leafCorner'));

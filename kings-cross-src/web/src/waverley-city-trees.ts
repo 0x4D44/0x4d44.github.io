@@ -362,8 +362,8 @@ export const LEAF_TIGHT={ragged:.3,fray:.14,inset:.14} as const;
  *  trunk runs up into its leaves, not over them. `skirt`: a near castle-side tall crown `from` m or more in radius (the castle view's giant, on a bare post, x
  *  184-208, y 486-650) has its lower clumps' centres `drop` further down; the slimmer birch keeps its bole. ASSUMED. W35: each size of
  *  spray `amp` as strong (own captures g3, g4: all at 1 the panorama's right crown, x 1100-1280, y 480-700, speckled at 22.3 rms against BASE's 19.1;
- *  the fine ones alone at .4, 11.6, the coarse ones read as paint dabs). */
-export const LEAF_MASS={bough:{cell:1.9,bump:.7,lit:1.3,dark:.74,top:.4},sprays:[.8,.3,.12,.05],tone:[.66,1.4],tilt:.8,amp:[.5,.65,.8,.65],px:[1.6,3.6],pull:.8,pullMax:2.5,skirt:{drop:.45,from:2.6}} as const;
+ *  the fine ones alone at .4, 11.6, the coarse ones read as paint dabs: the coarse are the soft ones). */
+export const LEAF_MASS={bough:{cell:1.9,bump:.7,lit:1.3,dark:.74,top:.4},sprays:[.8,.27,.09],tone:[.66,1.4],tilt:.8,amp:[.55,.85,.9],px:[2,4],pull:.8,pullMax:2.5,skirt:{drop:.45,from:2.6}} as const;
 /** W34 C3: the rims. The break is a noise of the angle round the clump alone, so the outline is one star-shaped line: no fleck can stand
  *  off it and no pinhole open in it. `teeth` of the radius, `scale` cells, at the leaf's size. ASSUMED. */
 export const LEAF_RIM={grow:1.08,edge:.05,max:.99,teeth:.14,scale:14,detailPx:[6,16]} as const;
@@ -376,7 +376,7 @@ export const LEAF_FAMILY={from:2,pull:.75,hue:[.78,1.14,.25],lum:.13,spread:.38,
  *  dark, olive and bare trees"). By day a castle-side tree takes a species tint (linear, over LEAF_FAMILY's lime), the trees of one `cell`
  *  m square alike so a species stands in a group, each tree's own light `vary` either way. Shares by `upTo`. Tints from R-wv3-a, MEASURED (mean
  *  sRGB): lime 104,127,58; birch 119,135,76; right-hand olive 103,111,63; dark holly 46,67,39; the budding trees 140,147,106. ASSUMED shares. */
-export const LEAF_SPECIES={cell:11,vary:.1,kinds:[{upTo:.28,tint:[.95,.95,1.5]},{upTo:.5,tint:[.66,.78,1.5]},{upTo:.7,tint:[.82,.66,1.35]},{upTo:.9,tint:[.36,.45,.62]},{upTo:1,tint:[1.2,1.02,2.7]}]} as const;
+export const LEAF_SPECIES={cell:11,vary:.1,kinds:[{upTo:.28,tint:[.95,.95,1.5]},{upTo:.5,tint:[.66,.78,1.5]},{upTo:.7,tint:[.82,.66,1.35]},{upTo:.9,tint:[.5,.58,.7]},{upTo:1,tint:[1.2,1.02,2.7]}]} as const;
 /** leafBreakup, for spriteCrownGeometry's clouds: each clump's quad turned to face the eye in world space (and mapped back through the
  *  instance, so every later chunk sees an ordinary vertex), its normal tilted out at its corners, its outline cut to leaf clumps. */
 export function leafSprites<M extends THREE.Material>(m:M,tight=false):M{
@@ -450,14 +450,14 @@ vec4 leafCell( vec3 p, out vec3 id ) { // W34 C3: from the nearest cell's centre
  vec3 t = x - 0.5 - b;
  vec4 sum = vec4( 0.0 );
  vec3 ids = vec3( 0.0 );
- float all = 1e-6;
+ float all = 1e-30; // under every weight: at 1e-6 a place far from its cells faded to no cell, a pale or dark patch cut straight at the lattice
  for ( int k = 0; k < 8; k ++ ) {
   vec3 g = vec3( float( k & 1 ), float( ( k >> 1 ) & 1 ), float( k >> 2 ) );
   vec3 h = leafHash3( b + g );
   vec3 o = t - g - 0.9 * ( h - 0.5 );
   vec3 a = mix( 1.0 - t, t, g );
   float d = dot( o, o );
-  float w = a.x * a.y * a.z * exp( -24.0 * d );
+  float w = a.x * a.y * a.z * exp( -30.0 * d );
   sum += w * vec4( o, d );
   ids += w * h;
   all += w;
