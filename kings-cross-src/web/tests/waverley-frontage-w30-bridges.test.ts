@@ -44,15 +44,15 @@ test('wave 30 F3 night: the North Bridge parapet\'s deck-side faces lit grey-war
   glow.setLevel(1);const code=compile().split('// north-bridge-parapet-night-begin')[1]!.split('// north-bridge-parapet-night-end')[0]!.replaceAll('reflectedLight.directDiffuse','rlDirect').replaceAll('reflectedLight.indirectDiffuse','rlIndirect');glow.setLevel(0);
   // pass 2 (the w30 bridges p1 HOLD score: a flat warm wash): pools at each lantern, moonlight between them
   const moon=[0,.022,.18],head=NB_LAMP_HEADS[2]!,run=(albedo:readonly number[],nbDeck:number,sun=0,at:readonly number[]=[head[0]+7.68,head[2]-2.16])=>{
-   const vars={vNorthBridgeDeck:nbDeck,vBridgeSun:sun,uStationLampLevel:1,vStationLampWorld:[at[0]!,head[1]-8,at[1]!],diffuseColor:[...albedo,1],totalEmissiveRadiance:[0,0,0],rlDirect:[...moon],rlIndirect:[0,0,0]};
+   const vars={vNorthBridgeDeck:nbDeck,vBridgeSun:sun,uStationLampLevel:1,vStationLampWorld:[at[0]!,head[1]-8,at[1]!],vStationLampNormal:[0,1,0],diffuseColor:[...albedo,1],totalEmissiveRadiance:[0,0,0],rlDirect:[...moon],rlIndirect:[0,0,0]};
    new Glsl('').run(code,{vars});
    return [0,1,2].map(k=>(vars.rlDirect as number[])[k]!+(vars.rlIndirect as number[])[k]!+(vars.totalEmissiveRadiance as number[])[k]!);};
   // the east parapet 8 m out from the lantern (the lamps stand alternately ~4 m each side of the centreline, the parapets ~12 m), and
   // half way along to the next lamp on that side (18 m along the bridge, which runs about 0.27,0.96)
   const between=[head[0]+7.68+4.86,head[2]-2.16+17.3];
   const coping=rgb(0xeee8d6),pool=run(coping,-18),off=run(coping,-18,0,between),frame=run(rgb(NORTH_PARAPET.frame),-18,0,between);
-  assert.ok(luma(pool)>3*luma(off),`a pool by the lamp ${pool.map(v=>v.toFixed(3))}, moonlit between ${off.map(v=>v.toFixed(3))}`);
-  assert.ok(pool[0]!>pool[2]!&&luma(pool)<.25,'warm, well under noon');
+  assert.ok(luma(pool)>1.5*luma(off)&&pool[0]!/pool[2]!>off[0]!/off[2]!,`a pool by the lamp ${pool.map(v=>v.toFixed(3))}, moonlit between ${off.map(v=>v.toFixed(3))}`);
+  assert.ok(luma(pool)<.25,'warm, well under noon');
   assert.ok(frame[0]!>.1*frame[2]!&&frame[2]!>2*frame[0]!,`the frame moonlit blue between lamps, not saturated (BASE red 0): ${frame.map(v=>v.toFixed(3))}`);
   assert.ok(luma(run(rgb(0xd6d6cf),-18))<luma(pool),'the panels under the coping');
   assert.deepEqual(run(rgb(NORTH_PARAPET.frame),18),moon,'the arches (positive deck) untouched');
