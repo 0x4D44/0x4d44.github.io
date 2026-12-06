@@ -583,8 +583,11 @@ export const WAVERLEY_BRIDGE_NIGHT={soffit:[.014,.011,.008],balustrade:[.10,.05,
  *  - `rib`: the deck plate between the cross girders ribbed along the bridge every `rib` m (a stringer's lit face `ribTone[1]`, its shadow
  *    side `ribTone[0]`, the plate between at `plate`), faded to `plate` where a pixel covers more than `fade[1]` m.
  *  Day and night alike (a surface's own colour). ASSUMED, R-wv1-d, R-wv1-b. */
-export const WAVERLEY_W30_TRUSS={web:.72,lit:1.32,band:[.14,.32] as readonly number[],row:.03,pitch:.12,rivet:.013,rivetLift:1.35,fade:[.005,.011] as readonly number[],
- rib:.55,ribWidth:.12,ribTone:[.62,1.18] as readonly number[],plate:.78} as const;
+export const WAVERLEY_W30_TRUSS={web:.72,lit:1.42,band:[.14,.32] as readonly number[],row:.03,pitch:.12,rivet:.013,rivetLift:1.35,fade:[.005,.011] as readonly number[],
+ rib:.55,ribWidth:.16,ribTone:[.5,1.6] as readonly number[],plate:.78,
+ /** pass 2 (own p1 capture: the ribs faded out at wv-footbridge-p11's 6-10 m, where a pixel covers ~0.05 m across the deck): the ribs'
+  *  own fade, by metres a pixel across the bridge. */
+ ribFade:[.06,.14] as readonly number[]} as const;
 const glslF=(v:number)=>v.toFixed(3);
 /** The footbridges' ironwork: the roof steel's paint (paintMaterial), the lattice members finished as WAVERLEY_W30_TRUSS. */
 export function footbridgeIronMaterial():THREE.MeshLambertMaterial{
@@ -622,9 +625,9 @@ export function soffitMaterial():THREE.MeshLambertMaterial{
 float w30Px = fwidth( vW30Plate.y );
 if ( vW30Plate.y >= 2.0 ) {
   float w30S = fract( ( vW30Plate.y - 2.0 ) / ${glslF(T.rib)} ) * ${glslF(T.rib)};
-  float w30Lit = smoothstep( 0.0, 0.015, w30S ) * ( 1.0 - smoothstep( ${glslF(T.ribWidth*.5)}, ${glslF(T.ribWidth*.5)} + 0.015, w30S ) );
-  float w30Dark = smoothstep( ${glslF(T.ribWidth*.5)}, ${glslF(T.ribWidth*.5)} + 0.015, w30S ) * ( 1.0 - smoothstep( ${glslF(T.ribWidth)}, ${glslF(T.ribWidth)} + 0.015, w30S ) );
-  float w30Tone = ${glslF(T.plate)} * mix( 1.0, ${glslF(T.ribTone[1]!)} * w30Lit + ${glslF(T.ribTone[0]!)} * w30Dark + ( 1.0 - w30Lit - w30Dark ), 1.0 - smoothstep( ${glslF(T.fade[0]!*2)}, ${glslF(T.fade[1]!*2)}, w30Px ) );
+  float w30Lit = smoothstep( 0.0, 0.03, w30S ) * ( 1.0 - smoothstep( ${glslF(T.ribWidth*.5)}, ${glslF(T.ribWidth*.5+.03)}, w30S ) );
+  float w30Dark = smoothstep( ${glslF(T.ribWidth*.5)}, ${glslF(T.ribWidth*.5+.03)}, w30S ) * ( 1.0 - smoothstep( ${glslF(T.ribWidth)}, ${glslF(T.ribWidth+.03)}, w30S ) );
+  float w30Tone = ${glslF(T.plate)} * mix( 1.0, ${glslF(T.ribTone[1]!)} * w30Lit + ${glslF(T.ribTone[0]!)} * w30Dark + ( 1.0 - w30Lit - w30Dark ), 1.0 - smoothstep( ${glslF(T.ribFade[0]!)}, ${glslF(T.ribFade[1]!)}, w30Px ) );
   diffuseColor.rgb *= w30Tone;
   totalEmissiveRadiance *= w30Tone;
 }`);
