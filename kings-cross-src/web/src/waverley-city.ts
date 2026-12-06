@@ -67,7 +67,10 @@ export const FLOATING_PART_IDS=['way/934778543'] as const;
  *  at x -587 to -580, z 325-332, drawn as a city ashlar block standing proud of the west curtain's foot. R-wv3-a shows bare rock and
  *  wall there; the Castle's own walls (waverley-city-monuments.ts) carry the masonry, so the block is left out. */
 export const CASTLE_FRONT_IDS=['way/1156940131'] as const;
-export const WAVERLEY_CITY_OMIT_IDS=[data.scott.id,...data.scott.parts.map(p=>p.id),...MONUMENT_OMIT_IDS,...TINY_CLIFF_IDS,...FLOATING_PART_IDS,...CASTLE_FRONT_IDS];
+/** W34 pass 2 (landing scorer, w34 fabric p1: "a stray tile between the bushes", panorama x 669-698, y 655-673): the mapped shed at the near
+ *  gable's foot, one storey and hidden but for a patch of its roof, is left out. */
+export const HIDDEN_SHED_IDS=['way/320807241'] as const;
+export const WAVERLEY_CITY_OMIT_IDS=[data.scott.id,...data.scott.parts.map(p=>p.id),...MONUMENT_OMIT_IDS,...TINY_CLIFF_IDS,...FLOATING_PART_IDS,...CASTLE_FRONT_IDS,...HIDDEN_SHED_IDS];
 const ringOf=(p:number[][]):Pt[]=>p.map(q=>[q[0],q[1]]);
 const areaOfRing=(r:readonly Pt[])=>{let a=0;for(let i=0;i<r.length;i++){const p=r[i],q=r[(i+1)%r.length];a+=p[0]*q[1]-q[0]*p[1];}return Math.abs(a)/2;};
 function cityBlockHash(id:string):number{
@@ -1265,8 +1268,12 @@ export function oldTownGablets(id:string,plan:RoofPlan,ring:readonly Pt[],holes:
  *  `lift` of the block's stone, whole (own capture f2: at 1 they sank into the blocks behind). ASSUMED sizes, real scale
  *  (a 5-7 m gable, the stack 1.6 m over its apex: the w19 tower lesson).
  *  W34 (w33 landing scorer: from above, "thin plates on flat roofs", wv-overview): over a flat roof a head has a slated pitched return up to
- *  `reach` m deep behind it, as far as its plan stands on the block. */
-export const RIDGE_HEADS={edges:{'relation/1013995':[16,14,12,9,7,5,4,1],'way/69907227':[3,23],'way/616305960':[2]} as Readonly<Record<string,readonly number[]>>,hw:[2.6,3.6],pitch:[1.05,1.3],knee:[.5,1.3],depth:2.6,reach:9,slate:1.2,lift:1.2,stack:{along:.9,across:2.2,above:1.6,under:.9},pots:{n:2,can:.6,height:.9,tone:[.95,.66,.5]}} as const;
+ *  `reach` m deep behind it, as far as its plan stands on the block, `slate` of the block's slates (pass 2: 1.2 read as loose squares, 84 luma
+ *  on the flat roof's 97, wv-overview x 398-425, y 571-614, MEASURED). */
+export const RIDGE_HEADS={edges:{'relation/1013995':[16,14,12,9,7,5,4,1],'way/69907227':[3,23],'way/616305960':[2]} as Readonly<Record<string,readonly number[]>>,hw:[2.6,3.6],pitch:[1.05,1.3],knee:[.5,1.3],depth:2.6,reach:9,slate:1.65,lift:1.2,stack:{along:.9,across:2.2,above:1.6,under:.9},pots:{n:2,can:.6,height:.9,tone:[.95,.66,.5]}} as const;
+/** W34 pass 2 (landing scorer: a lit window cut to a white triangle by a tree, panorama night x 624-631, y 618-631): that one wall face (its
+ *  index in the block's wall) shows only the stone between two windows, squeezed as FACE_COLS' narrowest, so it has none to light. */
+export const BLIND_FACE={id:'way/320807231',face:23} as const;
 /** A block's RIDGE_HEADS gables on its mapped outline (an edge index of `ring`), or none. */
 export function ridgeHeads(id:string,plan:RoofPlan,ring:readonly Pt[],holes:readonly (readonly Pt[])[]=[]):Gablet[]{
  const H=RIDGE_HEADS,out:Gablet[]=[];let s=0;ring.forEach((a,i)=>{const b=ring[(i+1)%ring.length];s+=a[0]*b[1]-b[0]*a[1];});const sg=s>0?1:-1;
@@ -1312,15 +1319,17 @@ function mutualStack(b:Batch,x:number,z:number,e:Pt,foot:number,top:number,color
  *  panorama's eye): way/84904098 and way/1321444013 take a hipped slate roof to a lead platform (`rise` m over `inset` m; `drop` the
  *  outline points left out, jogs under 2 m and cut corners, so the hips are clean), way/62065007 (`flat`) keeps its flat roof, `rise` m
  *  under its LiDAR height (the 90th percentile surface, its plant), behind a parapet. Each has a cornice; `stacks` [x, z, turn] and
- *  `plant` [x, z, turn, long, deep, height] stand on the roof, and set back on a flat one `attics`, hipped slate roofs (the same). ASSUMED. */
-export const MID_ROOFS:Readonly<Record<string,{rise:number;inset:number;drop:readonly number[];flat?:boolean;cornice:{out:number;under:number;over:number;tone:number};stacks:readonly (readonly [number,number,number])[];attics?:readonly (readonly number[])[];plant:readonly (readonly number[])[]}>>={
- 'way/84904098':{rise:4.2,inset:4.8,drop:[0,2,3,4,5],cornice:{out:.7,under:.5,over:.4,tone:1.15},stacks:[[231,-188.5,1.28],[226.5,-176,1.28],[231.5,-160.5,1.28]],plant:[]},
- 'way/1321444013':{rise:3.4,inset:3,drop:[0,3,4,5,6,7,8,9,10,11,13,14,15,16,18,19],cornice:{out:.6,under:.5,over:.4,tone:1.05},stacks:[[187,-174,1.27]],plant:[[176,-163,-.31,9,5,2.2]]},
- 'way/62065007':{rise:3.4,inset:0,flat:true,drop:[],cornice:{out:.6,under:.6,over:1,tone:1.1},stacks:[[191.5,-147,1.17]],attics:[[181,-131,-.41,36,14,3.6],[134,-120,-.29,44,30,3.6]],plant:[[134,-120,-.29,9,6,5.6]]}};
+ *  `plant` [x, z, turn, long, deep, height] stand on the roof, and set back on a flat one `attics`, hipped slate roofs (the same). ASSUMED.
+ *  Pass 2 (landing scorer: way/62065007's cornice "greyer than the wall"): the ashlar map is greyer than the walls', so its cornice's `tone`
+ *  is the wall over the cornice as MEASURED (own capture f2, linear, about .97,.87,.65 of it). */
+export const MID_ROOFS:Readonly<Record<string,{rise:number;inset:number;drop:readonly number[];flat?:boolean;cornice:{out:number;under:number;over:number;tone:readonly number[]};stacks:readonly (readonly [number,number,number])[];attics?:readonly (readonly number[])[];plant:readonly (readonly number[])[]}>>={
+ 'way/84904098':{rise:4.2,inset:4.8,drop:[0,2,3,4,5],cornice:{out:.7,under:.5,over:.4,tone:[1.15,1.15,1.15]},stacks:[[231,-188.5,1.28],[226.5,-176,1.28],[231.5,-160.5,1.28]],plant:[]},
+ 'way/1321444013':{rise:3.4,inset:3,drop:[0,3,4,5,6,7,8,9,10,11,13,14,15,16,18,19],cornice:{out:.6,under:.5,over:.4,tone:[1.05,1.05,1.05]},stacks:[[187,-174,1.27]],plant:[[176,-163,-.31,9,5,2.2]]},
+ 'way/62065007':{rise:3.4,inset:0,flat:true,drop:[],cornice:{out:.6,under:.6,over:1,tone:[1.07,.96,.72]},stacks:[[191.5,-147,1.17]],attics:[[181,-131,-.41,36,14,3.6],[134,-120,-.29,44,30,3.6]],plant:[[134,-120,-.29,9,6,5.6]]}};
 const PLANT_TONE:Rgb=[.5,.53,.58];
 /** MID_ROOFS: a cornice (over a flat roof, a parapet with its inner face) round `ring` at `eave`, mitred, on every edge of it: its face, its top and its soffit (own capture f1: without one the sky showed under it, wv-balmoral-east-end). */
-function cornice(batch:Batch,ring:readonly Pt[],eave:number,color:Rgb,C:{out:number;under:number;over:number;tone:number},inner:boolean):void{
- const r=cleanRing(ring),o=ringInset(r,-C.out);if(!o)return;const y0=eave-C.under,y1=eave+C.over,col:Rgb=[color[0]*C.tone,color[1]*C.tone,color[2]*C.tone],s=ringSide(r);
+function cornice(batch:Batch,ring:readonly Pt[],eave:number,color:Rgb,C:{out:number;under:number;over:number;tone:readonly number[]},inner:boolean):void{
+ const r=cleanRing(ring),o=ringInset(r,-C.out);if(!o)return;const y0=eave-C.under,y1=eave+C.over,col:Rgb=[color[0]*C.tone[0],color[1]*C.tone[1],color[2]*C.tone[2]],s=ringSide(r);
  for(let i=0;i<r.length;i++){const j=(i+1)%r.length,a=r[i],b=r[j],c=o[j],d=o[i],l=Math.hypot(b[0]-a[0],b[1]-a[1])||1,f:[number,number,number]=[s*(b[1]-a[1])/l,0,-s*(b[0]-a[0])/l],uv=(h:number):[number,number][]=>[[0,0],[l,0],[l,h],[0,h]];
   batch.poly([[d[0],y0,d[1]],[c[0],y0,c[1]],[c[0],y1,c[1]],[d[0],y1,d[1]]],uv(y1-y0),{facing:f,color:col});
   batch.poly([[d[0],y1,d[1]],[c[0],y1,c[1]],[b[0],y1,b[1]],[a[0],y1,a[1]]],uv(C.out),{facing:[0,1,0],color:col});
@@ -2000,6 +2009,7 @@ export function buildWaverleyCity(city:Pick<WaverleyData,'buildings'>,ground:Pic
    // but cannot make one row stone, and seen from below the roof in front hides the row it lifted. Each face keeps its ground anchor
    const anchor=shop?ground+SHOP_BAND.height:ground,g=faceGrid(top-anchor,r.v);
    let c=faceCols(len,r.u); // W15 pass 2 (FACE_COLS): whole bays across the face, stone at its corners
+   if(b.id===BLIND_FACE.id&&face===BLIND_FACE.face){const M=FACADE_RHYTHM.map[0],u=Math.min(r.u,(M-(FACADE_GLASS.stone[1]-FACADE_GLASS.stone[0])*M-2*FACE_COLS.frame)/len);c={u,shift:-len*u/2};} // W34
    if(modern&&modernGlass(b.id)&&plan.shape==='flat'){const G=MODERN_GLASS;for(let q=0;q<4;q++){lots[(k-lotFrom+q)*3]=G.width;lots[(k-lotFrom+q)*3+1]=G.height;lots[(k-lotFrom+q)*3+2]=G.glass;}} // W21 C5 (MODERN_GLASS)
    if(!modern&&!castle&&!(turret&&i>=turretBand)){const [fw,fh,fg]=facadeWindows(level?`${b.id}#2`:modern||!face?b.id:`${b.id}#${face}`,oldTown),narrow=len<FACADE_RHYTHM.map[0]/r.u*FACE_COLS.narrow,fit=rightLot(b.id)?Math.min(1,c.u/r.u):1; // W33: a RIGHT_W33 lot's sash keeps its width where its bay is stretched to fit the face (own capture f3: landscape panes, wv-balmoral-east-end x 98-120, y 600-690)
    

@@ -3,7 +3,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import {buildWaverleyCity,LEITH_LOTS,leithLots,lotRoof,MID_ROOFS,OUTHOUSES,waverleyHeight,ridgeEave,ridgeHeads,RIDGE_HEADS,roofVariety} from '../src/waverley-city.ts';
+import {buildWaverleyCity,LEITH_LOTS,leithLots,lotRoof,MID_ROOFS,OUTHOUSES,waverleyHeight,ridgeEave,ridgeHeads,RIDGE_HEADS,roofVariety,BLIND_FACE} from '../src/waverley-city.ts';
+import {CITY_TEXTURES,FACADE_GLASS} from '../src/materials.ts';
 import {roofPlan,ringInset} from '../src/waverley-city-roofs.ts';
 import {createTerrain} from '../../core/terrain.ts';
 import type {TerrainFile} from '../../core/terrain.ts';
@@ -49,4 +50,10 @@ test('W34 C5: the sheds below the Dugald Stewart Monument stand one storey, not 
 test('W34 C5: a wall-head gable over a flat roof has a pitched return behind it, standing on the block',()=>{
  for(const id of ['relation/1013995','way/69907227']){const b=block(id),plan=roofPlan({...b,height:ridgeEave(id,waverleyHeight(b)).height},T.rangeUnder(b.outer,4).min,roofVariety(id));assert.equal(plan.shape,'flat');
   for(const g of ridgeHeads(id,plan,b.outer,b.holes))assert.ok(g.depth>=6&&g.depth<=RIDGE_HEADS.reach+.5,`${id} depth ${g.depth}`);}
+});
+
+test('W34 C5 pass 2: the one wall face whose lit window a tree cut to a triangle shows no window',()=>{
+ const city=buildWaverleyCity({buildings:[block(BLIND_FACE.id)]},T);try{const g=mesh(city.group,'walls').geometry,P=g.getAttribute('position'),U=g.getAttribute('uv'),k=BLIND_FACE.face*4,W=CITY_TEXTURES.stone.tile[0],G=FACADE_GLASS.stone;
+  assert.ok([0,1,2,3].some(q=>Math.abs(P.getX(k+q)-307.9)<.1&&Math.abs(P.getZ(k+q)+250.5)<.1),'the face the panorama sees');
+  for(let q=0;q<4;q++){const x=U.getX(k+q)/W,f=Math.abs(x-Math.round(x));assert.ok(Math.abs(x)<.5&&f<Math.min(G[0],1-G[1]),`u ${x}`);}}finally{city.dispose();}
 });
