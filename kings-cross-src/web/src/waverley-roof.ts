@@ -581,11 +581,13 @@ function w30GableChunk():string{
 }
 /** Wave 31 roof2 (w31 roof p1 score, section 4: "draw the louvres as separate slats or drop them; the gable fields are still flatter and
  *  whiter than the grey-buff gables in R-wv1-a2"): pass 1's louvre band is withdrawn (it read as soft stripes over the mullions, and a2
- *  shows plain gables at this scale). The outward face takes R-wv1-a2's buff instead: its colour times `buff` (linear, luma 1, so the
- *  gable keeps its tone against the glass: a2's gable-to-glass luma ratio is 1.49, MEASURED at x 545-690 y 680-790 against x 700-1500
+ *  shows plain gables at this scale). The outward face takes R-wv1-a2's buff instead: its colour times `buff` (linear; pass 1-2 at luma 1, so the
+ *  gable kept its tone against the glass: a2's gable-to-glass luma ratio is 1.49, MEASURED at x 545-690 y 680-790 against x 700-1500
  *  y 700-800, and the w30 gable-vs-glass contrast is not reopened). a2's gables read rgb ~211,207,188 (MEASURED there), a warmer white
  *  than the model's ~190,187,181. Day and night alike (a paint). */
-export const WAVERLEY_W31_GABLE_BUFF=[1.03,1,.9] as const;
+// Pass 3 (w31 roof p2 score: "slightly brighter and yellower toward a2's 211,207,188"; r31d read 197,193,183): the tint lifted ~7% in
+// sRGB and the blue held back (linear), so the gables stand brighter than the glass beside them.
+export const WAVERLEY_W31_GABLE_BUFF=[1.19,1.16,.96] as const;
 function w31GableBuffChunk():string{
  const f=(v:number)=>v.toFixed(4);
  return `// waverley-gable-w31-buff-begin
@@ -966,9 +968,14 @@ function w30GlareChunk():string{
 // glass at x 620-680 y 500-530, MEASURED by inverting the pass 1 gain).
 // Pass 2 (own r31c capture: the core never fired, the near glass x 620-680 y 500-530 at 145 luma; inverting the two captures' gains
 // puts R.L there near 0.42, the view's highest on the glass): the core from .3 to .46, its gain 3.
-export const WAVERLEY_W31_GLARE={lobe:[0,.6] as const,peak:1.8,core:[.3,.46] as const,coreGain:3,cap:4.2,far:[150,260] as const} as const;
+// Pass 3 (w31 roof p2 score: "a near-even ~200 lift across x 620-760; make it a radial bloom from one point, core 235-250 in a small
+// patch falling toward ~150 within ~100 px; keep it off the panes next to the gables, gable 196 vs glass 197"): the broad lobe eased to
+// 1.4, the core a narrow band of R.L (about 0.05 of R.L is ~100 px here, MEASURED off the plan grid: R.L's contours ring the sun's mirror
+// point, so the band is a bloom round it), gain 5.5 under a cap of 6, and faded out within `gable` m (plan) of the gable wall's line
+// (WAVERLEY_GABLE_WALL.ends), so the panes beside the gables keep the broad lobe only and the gables stand off them.
+export const WAVERLEY_W31_GLARE={lobe:[0,.6] as const,peak:1.4,core:[.37,.45] as const,coreGain:5.5,cap:6,gable:[4,12] as const,far:[150,260] as const} as const;
 function w31GlareChunk():string{
- const G=WAVERLEY_W31_GLARE,S=WAVERLEY_W25_SUN_FACE,f=(v:number)=>v.toFixed(4);
+ const G=WAVERLEY_W31_GLARE,S=WAVERLEY_W25_SUN_FACE,GW=WAVERLEY_GABLE_WALL.ends,f=(v:number)=>v.toFixed(4);
  return `// waverley-roof-w31-glare-begin
 #if NUM_DIR_LIGHTS > 0 && defined(USE_MAP)
 {
@@ -979,6 +986,12 @@ function w31GlareChunk():string{
   float w31Near = 1.0-smoothstep(${f(G.far[0])},${f(G.far[1])},length(vViewPosition));
   float w31Lobe = smoothstep(${f(G.lobe[0])},${f(G.lobe[1])},dot(w31R,directionalLights[0].direction));
   float w31Core = smoothstep(${f(G.core[0])},${f(G.core[1])},dot(w31R,directionalLights[0].direction));
+  // pass 3: off the panes beside the gables (plan distance to the gable wall's line)
+  vec3 w31World = cameraPosition+transpose(mat3(viewMatrix))*(-vViewPosition);
+  vec2 w31A = vec2(${f(GW[0][0])},${f(GW[0][1])});
+  vec2 w31D = normalize(vec2(${f(GW[1][0]-GW[0][0])},${f(GW[1][1]-GW[0][1])}));
+  vec2 w31Q = w31World.xz-w31A;
+  w31Core *= smoothstep(${f(G.gable[0])},${f(G.gable[1])},abs(w31Q.x*w31D.y-w31Q.y*w31D.x));
   float w31Gate = w31Sun*w31Near*WAVERLEY_SHEEN_DAY;
   float w31K = min(mix(1.0,${f(G.peak)},w31Lobe*w31Lobe*w31Gate)*mix(1.0,${f(G.coreGain)},w31Core*w31Core*w31Gate),${f(G.cap)});
   reflectedLight.directDiffuse *= w31K;

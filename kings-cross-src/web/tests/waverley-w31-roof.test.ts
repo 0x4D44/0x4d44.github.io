@@ -16,11 +16,18 @@ test('W31 S1: the glare is a gain toward the mirrored sun on the sun-facing slop
  assert.ok(!/\+=/.test(block)&&!/directionalLights\[0\]\.color/.test(block),'a gain, no added tone (w30 p1 HOLD)');
  assert.match(block,/reflect\(-w31V,w31N\)/,'on the mirrored view ray');
  assert.match(block,/float w31Gate = w31Sun\*w31Near\*WAVERLEY_SHEEN_DAY;/,'sun-facing, near and by day only');
- assert.ok(G.peak>1.5&&G.peak<=2.5,`peak ${G.peak}: legible, under clipping`);
+ // Re-pinned roof2 pass 3 (deliberately; w31 roof p2 score: the broad lift read near-even, the bloom now carries the glare): the broad
+ // lobe's floor 1.5 -> 1.3, same ceiling.
+ assert.ok(G.peak>1.3&&G.peak<=2.5,`peak ${G.peak}: a gentle gradient under the bloom`);
  // roof2: a narrow near-white core inside the broad lobe, the product capped under clipping
  assert.match(block,/float w31K = min\(/,'capped');
  assert.ok(G.core[0]>G.lobe[0]&&G.core[1]-G.core[0]<(G.lobe[1]-G.lobe[0])/2,'the core is the lobe\'s narrow upper end');
- assert.ok(G.cap<=4.5&&G.cap>G.peak*1.5,`cap ${G.cap}`);
+ // Re-pinned roof2 pass 3 (deliberately; w31 roof p2 score: a radial bloom with a 235-250 core): the cap raised 4.2 -> 6, still bounded.
+ assert.ok(G.cap<=6&&G.cap>G.peak*1.5,`cap ${G.cap}`);
+ // pass 3: the core is a narrow band of R.L (~100 px in S1) and kept off the panes beside the gable wall
+ assert.ok(G.core[1]-G.core[0]<=.1,'a tight bloom');
+ assert.match(block,/w31Core \*= smoothstep\([\d.]+,[\d.]+,abs\(w31Q\.x\*w31D\.y-w31Q\.y\*w31D\.x\)\);/,'faded beside the gables');
+ assert.ok(G.gable[0]>=3&&G.gable[1]>G.gable[0],'off the panes next to the gables');
 });
 
 test('W31 S1: from the frozen wv-roof-from-north-bridge camera the lobe sweeps the near slopes, full at the lower left, off at the far right',()=>{
@@ -35,13 +42,15 @@ test('W31 S1: from the frozen wv-roof-from-north-bridge camera the lobe sweeps t
 
 // Re-pinned wave 31 roof2 (deliberately; w31 roof p1 score, section 4: the louvres read as soft stripes over the mullions, "draw separate
 // slats or drop them"): the louvre band is withdrawn and its test with it; the outward face takes R-wv1-a2's warmer buff at the same luma.
-test('W31 roof2 S1: the gables\' outward face is a2\'s warm buff at its own luma, with no louvre band',()=>{
+test('W31 roof2 S1: the gables\' outward face is a2\'s warm buff, a little brighter, with no louvre band',()=>{
  const m=new THREE.MeshLambertMaterial();addGableFaces(m);const fs=compile(m).fragmentShader,B=WAVERLEY_W31_GABLE_BUFF;
  assert.ok(!fs.includes('waverley-gable-w31-louvre'),'no louvre band');
  assert.ok(fs.indexOf('waverley-gable-w31-buff-begin')>fs.indexOf('waverley-gable-w30-end'),'after wave 30');
  assert.match(between(fs,'waverley-gable-w31-buff'),/mix\( vec3\( 1\.0 \), vec3\( [\d., ]+ \), gableOut \)/,'outward face only');
  const luma=.2126*B[0]+.7152*B[1]+.0722*B[2];
- assert.ok(Math.abs(luma-1)<.005,`luma ${luma.toFixed(3)}: the gable-vs-glass contrast kept`);
+ // Re-pinned roof2 pass 3 (deliberately; w31 roof p2 score: "slightly brighter and yellower toward a2's 211,207,188"): brighter, not
+ // darker, so the gable-vs-glass contrast can only grow (was luma 1 +- .005).
+ assert.ok(luma>=1&&luma<=1.2,`luma ${luma.toFixed(3)}: brighter by at most a fifth, never darker`);
  assert.ok(B[0]>B[2]+.08,'warmer: red over blue, as a2 (211,207,188 MEASURED)');
 });
 
