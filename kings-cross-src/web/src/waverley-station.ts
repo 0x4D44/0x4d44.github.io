@@ -8,7 +8,7 @@ import type {Terrain} from '../../core/terrain.ts';
 import {Batch,material} from './materials.ts';
 import type {WaverleyArea} from '../../core/waverley-data.ts';
 import {setWaverleyBoardTime,stationTexture,WAVERLEY_STATION_TEXTURES,WAVERLEY_W7_GLAZING} from './waverley-station-textures.ts';
-import {addArcadeFarHeads,addArcadeInnerFill,addGableFaces,addRoofSheen,addStripGrating,addUndersideSky,convexHull,gableWallBatches,ridgeRoofBatches,roofFurnitureBatch,WAVERLEY_GLAZING_MILK,WAVERLEY_W29_UNDERSIDE_SKY,WAVERLEY_ROOF_PROFILE,WAVERLEY_ROOF_SHEEN,WAVERLEY_STATION_ROOF_LOOK} from './waverley-roof.ts';
+import {addArcadeAshlar,addArcadeFarHeads,addArcadeInnerFill,addGableFaces,addRoofSheen,addStripGrating,addUndersideSky,convexHull,gableWallBatches,ridgeRoofBatches,roofFurnitureBatch,WAVERLEY_GLAZING_MILK,WAVERLEY_W29_UNDERSIDE_SKY,WAVERLEY_ROOF_PROFILE,WAVERLEY_ROOF_SHEEN,WAVERLEY_STATION_ROOF_LOOK} from './waverley-roof.ts';
 import {w34FrontMaterial,waverleyW34Fronts} from './waverley-w34-fronts.ts';
 import frontage from './data/waverley-frontage.json' with {type:'json'};
 import {WAVERLEY_LEVELS,fillSurface,meshAdder} from './waverley-mesh.ts';
@@ -217,7 +217,7 @@ structure.ironwork.append(fitted.overhead);structure.ironwork.append(fitted.ole)
    roofRails.append(roofFurnitureBatch(stationRoof!.outer,r.holes,WAVERLEY_ROOF_CUTOUTS)); // wave 5: gantries and plant boxes on top (waverley-roof.ts)
    // Wave 7 (lead ruling 2026-11-29 05:52): the masonry wall under the gable edge, its arcade map, its railing with the roof's rails.
    {const g=gableWallBatches(stationRoof!.outer,waverleyRailPieces(data),WAVERLEY_ROOF_CUTOUTS),arcade=stationTexture('arcade');roofRails.append(g.rail);roofRails.append(g.relief); // wave 11: the arcade's mouldings, no new draw
-    if(g.wall.triangles){const m=new THREE.MeshLambertMaterial({color:arcade?0xffffff:0xb9ad93,map:arcade});addArcadeInnerFill(m);addArcadeFarHeads(m);add(platforms,g.wall,own(m),'waverley-gable-wall');}} // wave 12: stone-filled blind arches inside; wave 13: round heads on the far bays outside (waverley-roof.ts)
+    if(g.wall.triangles){const m=new THREE.MeshLambertMaterial({color:arcade?0xffffff:0xb9ad93,map:arcade});addArcadeInnerFill(m);addArcadeFarHeads(m);addArcadeAshlar(m);add(platforms,g.wall,own(m),'waverley-gable-wall');}} // wave 12: stone-filled blind arches inside; wave 13: round heads on the far bays outside (waverley-roof.ts)
   }else if(r.id!==WAVERLEY_STEPS_ROOF_ID){const base=ground.rangeUnder(r.outer,16).mean;fillSurface(roof,r.outer,r.holes,()=>base+r.height);}
  }
  addRoofSheen(cassettes);add(roofGroup,roof,cassettes,'waverley-mapped-roofs');

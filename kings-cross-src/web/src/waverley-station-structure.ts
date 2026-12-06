@@ -25,7 +25,7 @@ import {bandAt,crossSection,distanceToEdges,FIGURES,platformFrame,stripChains,wo
 import type {Frame,StripChain,TrackSegment} from './furniture.ts';
 import {WAVERLEY_LEVELS,cleanRing} from './waverley-mesh.ts';
 import type {WaverleyFurniturePlan} from './waverley-furniture.ts';
-import {footprintRuns,gableEdgePath,roofHeight,waverleyCutVerge,WAVERLEY_W33_VERGE,WAVERLEY_ROOF_PROFILE} from './waverley-roof.ts';
+import {footprintRuns,gableEdgePath,roofHeight,waverleyCutVerge,WAVERLEY_GABLE_WALL,WAVERLEY_W33_VERGE,WAVERLEY_ROOF_PROFILE} from './waverley-roof.ts';
 
 export const WAVERLEY_STRUCTURE={
  /** Gutter girders under each furrow: top 0.05 m under the ASSUMED 8 m gutter, 1.5 m deep (ASSUMED from R-wv1-b3, where the main girders are deep
@@ -1153,6 +1153,18 @@ export function waverleyBenchesClearOfGuide(plan:WaverleyStationPlan):WaverleySt
   const clear=(d:number)=>[-1,1].every(i=>[-S.benchDepth/2-.1,S.benchDepth/2].every(v=>{const [r=0,r2=0]=td([b.x+ux*i*S.benchLength/2+ax*(v+d),b.z+uz*i*S.benchLength/2+az*(v+d)]);return r>=outer((r+r2)/2)+.05;}));
   if(clear(0))return b;for(let d=.05;d<=G.benchStep+1e-9;d+=.05)for(const sg of [1,-1])if(clear(sg*d))return {...b,x:b.x+ax*sg*d,z:b.z+az*sg*d};return b;});
 }
+/** Wave 35, S2 (both 27fa62cf station baselines: "girders end in mid-air, wv-roof-underside x 1150-1235 y 90-130, x 700-780 y 370-388"): a
+ *  gutter girder whose south end is at the gable edge stopped 0.15 m inside the outline, 0.7 m short of the masonry wall's inner face
+ *  (WAVERLEY_GABLE_WALL). It runs on `seat` m past that face, into the wall (the wall is 0.6 m thick, its head over the girder's top), so
+ *  the wall carries it (HES LB30270: "masonry walls"). Only east of `x[0]` and west of `x[1]`, where that wall is drawn (MEASURED:
+ *  x -54 to 121), clear of the bridges. ASSUMED seat. */
+export const WAVERLEY_W35_GIRDER_SEAT={seat:.15,x:[-53,115] as const} as const;
+export function waverleyW35GirderEnd(plan:Pick<WaverleyStationPlan,'outline'>,x:number,z:number):number{
+ const W=WAVERLEY_GABLE_WALL,K=WAVERLEY_W35_GIRDER_SEAT,path=gableEdgePath(plan.outline);
+ if(x<K.x[0]||x>K.x[1]||!path.slice(1).some((q,i)=>segDist([x,z],path[i],q)<.5))return z;
+ const i=path.findIndex((q,k)=>k>0&&Math.min(q[0],path[k-1][0])<=x&&Math.max(q[0],path[k-1][0])>=x),a=path[i-1],b=path[i],cos=Math.abs(b[0]-a[0])/Math.hypot(b[0]-a[0],b[1]-a[1]);
+ return a[1]+(b[1]-a[1])*(x-a[0])/(b[0]-a[0])+(W.out-W.thick/2+K.seat)/cos;
+}
 export function waverleyStructureBatches(plan:WaverleyStationPlan,{detail=false}:{detail?:boolean}={}):WaverleyStructureBatches{
   try{return structureBatches(plan,detail);}finally{shaded=null;}
 }
@@ -1161,7 +1173,7 @@ function structureBatches(plan:WaverleyStationPlan,detail:boolean):WaverleyStruc
  const capitalAt:V3[]=[],cladding=new Batch(),gableCladding=new Batch(),ironwork=new Batch({colored:true,uv:detail});if(detail)shaded=ironwork;
  const secondary=new Batch({colored:true,uv:detail}),fittings=new Batch({colored:true,uv:false}),pedestals=new Batch({colored:true}),edges=new Batch({colored:true,uv:detail}),faces=new Batch(),tactile=new Batch({colored:true}),guide=new Batch({colored:true}),lip=new Batch({colored:true,uv:detail}),ramps=new Batch();
  const deck=WAVERLEY_LEVELS.platform,underGirder=S.platformGirderTop-S.platformGirderDepth;
- {const t=WAVERLEY_W28_GIRDER.transverse,dark:Rgb=[C.iron[0]*t,C.iron[1]*t,C.iron[2]*t];for(const [x,z0,z1]of plan.gutters)latticeGirder(ironwork,[x,z0],[x,z1],S.gutterGirderTop,S.gutterGirderDepth,dark);} // wave 28 (WAVERLEY_W28_GIRDER)
+ {const t=WAVERLEY_W28_GIRDER.transverse,dark:Rgb=[C.iron[0]*t,C.iron[1]*t,C.iron[2]*t];for(const [x,z0,z1]of plan.gutters)latticeGirder(ironwork,[x,z0],[x,detail?waverleyW35GirderEnd(plan,x,z1):z1],S.gutterGirderTop,S.gutterGirderDepth,dark);} // wave 28 (WAVERLEY_W28_GIRDER)
  // wave 20 (WAVERLEY_W20_STEEL.gutter): the valley gutter over each gutter girder, the foot of the fold
  // (in the secondary steel: all white iron, its sides not shaded as the girders' webs; each end drawn back from a bridge's cut-out or
  // the roof's holes until both its corners clear them, as the gutter is wider than the girder whose run ends on that edge)
