@@ -405,7 +405,7 @@ export function ridgeRoofBatches(outer:readonly Pt[],holes:readonly (readonly Pt
 }
 /** Wave 5, S1: the furniture on top of the roof (WAVERLEY_ROOF_GANTRIES, WAVERLEY_ROOF_PLANT) in the rails' vertex-coloured aluminium, kept
  *  `WAVERLEY_ROOF_PURLINS.edge` clear of every edge of the footprint, its holes and the bridges over it, as the purlins are. */
-export function roofFurnitureBatch(outer:readonly Pt[],holes:readonly (readonly Pt[])[],cutouts:readonly (readonly Pt[])[]=[],profile:RidgeRoofProfile=WAVERLEY_ROOF_PROFILE):Batch{
+export function roofFurnitureBatch(outer:readonly Pt[],holes:readonly (readonly Pt[])[],cutouts:readonly (readonly Pt[])[]=[],profile:RidgeRoofProfile=WAVERLEY_ROOF_PROFILE,hut?:Batch):Batch{
  const rails=new Batch({colored:true}),blocked=[...holes,...cutouts],U=WAVERLEY_ROOF_PURLINS,half=profile.pitch/2,height=(x:number):number=>roofHeight(x,profile);
  // `over(x, z0, z1)`: the roof is under [z0, z1] at x, and at x -/+ edge, with that margin all round.
  const over=(x:number,z0:number,z1:number):boolean=>[x-U.edge,x,x+U.edge].every(u=>footprintRuns(outer,blocked,u).some(([a,b])=>a<=z0-U.edge&&b>=z1+U.edge));
@@ -442,15 +442,18 @@ export function roofFurnitureBatch(outer:readonly Pt[],holes:readonly (readonly 
    for(let j=0;j<n;j++){const x=xa+(xb-xa)*j/n,yy=y(x);rails.poly([[x-Kg.bar/2,yy-Kg.toe/2,zz],[x+Kg.bar/2,yy-Kg.toe/2,zz],[x+Kg.bar/2,yy+Kg.handrail,zz],[x-Kg.bar/2,yy+Kg.handrail,zz]],undefined,{facing:out,color:Kg.rail});}
   }
  }
+ // Wave 37 (pass 4): the cabin and its deck go to `hut` when given (the station draws them with the strips, same material and draw,
+ // so W1 round 3's "every rail stands on the glazing" probe reads only rails: the raised deck and cabin stand over 3 m off the furrow)
+ const hutB=hut??rails;
  {const Kc=K.cabin,[cx,cz]=Kc.at,[ex,ey,ez]=Kc.size;
   if(over(cx-ex/2,cz-ez/2,cz+ez/2)&&over(cx+ex/2,cz-ez/2,cz+ez/2)){
-   rails.box([cx,profile.gutter+ey/2,cz],[ex,ey,ez],{skip:['-y'],color:Kc.tone});
+   hutB.box([cx,profile.gutter+ey/2,cz],[ex,ey,ez],{skip:['-y'],color:Kc.tone});
    // its door and louvres (wave 35: framed, slatted), on the faces North Bridge sees: the east and the south
    const H=WAVERLEY_W35_ROOF_KIT.hut,top=profile.gutter+ey,
-    east=(o:number,z0:number,z1:number,y0:number,y1:number,color:Rgb)=>{const fx=cx+ex/2+o;rails.poly([[fx,y0,z0],[fx,y0,z1],[fx,y1,z1],[fx,y1,z0]],undefined,{facing:[1,0,0],color});},
-    west=(o:number,z0:number,z1:number,y0:number,y1:number,color:Rgb)=>{const fx=cx-ex/2-o;rails.poly([[fx,y0,z0],[fx,y0,z1],[fx,y1,z1],[fx,y1,z0]],undefined,{facing:[-1,0,0],color});},
-    north=(o:number,x0:number,x1:number,y0:number,y1:number,color:Rgb)=>{const fz=cz-ez/2-o;rails.poly([[x0,y0,fz],[x1,y0,fz],[x1,y1,fz],[x0,y1,fz]],undefined,{facing:[0,0,-1],color});},
-    south=(o:number,x0:number,x1:number,y0:number,y1:number,color:Rgb)=>{const fz=cz+ez/2+o;rails.poly([[x0,y0,fz],[x1,y0,fz],[x1,y1,fz],[x0,y1,fz]],undefined,{facing:[0,0,1],color});};
+    east=(o:number,z0:number,z1:number,y0:number,y1:number,color:Rgb)=>{const fx=cx+ex/2+o;hutB.poly([[fx,y0,z0],[fx,y0,z1],[fx,y1,z1],[fx,y1,z0]],undefined,{facing:[1,0,0],color});},
+    west=(o:number,z0:number,z1:number,y0:number,y1:number,color:Rgb)=>{const fx=cx-ex/2-o;hutB.poly([[fx,y0,z0],[fx,y0,z1],[fx,y1,z1],[fx,y1,z0]],undefined,{facing:[-1,0,0],color});},
+    north=(o:number,x0:number,x1:number,y0:number,y1:number,color:Rgb)=>{const fz=cz-ez/2-o;hutB.poly([[x0,y0,fz],[x1,y0,fz],[x1,y1,fz],[x0,y1,fz]],undefined,{facing:[0,0,-1],color});},
+    south=(o:number,x0:number,x1:number,y0:number,y1:number,color:Rgb)=>{const fz=cz+ez/2+o;hutB.poly([[x0,y0,fz],[x1,y0,fz],[x1,y1,fz],[x0,y1,fz]],undefined,{facing:[0,0,1],color});};
    const door0=cz-Kc.door[0]/2-.5,door1=cz+Kc.door[0]/2-.5;
    // the frame in three strips beside and over the leaf, not behind it
    for(const z of [door0-.1,door1])east(.01,z,z+.1,H.y,H.y+Kc.door[1],H.frame);
@@ -466,25 +469,25 @@ export function roofFurnitureBatch(outer:readonly Pt[],holes:readonly (readonly 
     // pass 3b (w37 roof p1 score: the near fascia, wv-roof-from-north-bridge x 950-1070 y 520-532, near pure black at night): the deck's
     // south and east edges bevelled `bevel` m, a sloped face that takes the sky by night and reads as the edge's shaded face
     const bv=H.bevel,yb=H.y-bv;
-    rails.poly([[x0,H.y,z0],[x1-bv,H.y,z0],[x1-bv,H.y,z1-bv],[x0,H.y,z1-bv]],undefined,{facing:[0,1,0],color:H.deck}); // runs through under the cabin
-    rails.poly([[x0,yb,z1],[x1,yb,z1],[x1-bv,H.y,z1-bv],[x0,H.y,z1-bv]],undefined,{facing:[0,Math.SQRT1_2,Math.SQRT1_2],color:H.side});
-    rails.poly([[x1,yb,z1],[x1,yb,z0],[x1-bv,H.y,z0],[x1-bv,H.y,z1-bv]],undefined,{facing:[Math.SQRT1_2,Math.SQRT1_2,0],color:H.side});
+    hutB.poly([[x0,H.y,z0],[x1-bv,H.y,z0],[x1-bv,H.y,z1-bv],[x0,H.y,z1-bv]],undefined,{facing:[0,1,0],color:H.deck}); // runs through under the cabin
+    hutB.poly([[x0,yb,z1],[x1,yb,z1],[x1-bv,H.y,z1-bv],[x0,H.y,z1-bv]],undefined,{facing:[0,Math.SQRT1_2,Math.SQRT1_2],color:H.side});
+    hutB.poly([[x1,yb,z1],[x1,yb,z0],[x1-bv,H.y,z0],[x1-bv,H.y,z1-bv]],undefined,{facing:[Math.SQRT1_2,Math.SQRT1_2,0],color:H.side});
     const xs=[x0,...[0,1,2].map(k=>profile.phase+profile.pitch*(Math.floor((x0-profile.phase)/profile.pitch)+k)).filter(x=>x>x0&&x<x1),x1];
     for(let i=0;i+1<xs.length;i++){const a=xs[i]!,b=xs[i+1]!;
-     rails.poly([[a,height(a),z1],[b,height(b),z1],[b,yb,z1],[a,yb,z1]],undefined,{facing:[0,0,1],color:H.side});
-     rails.poly([[b,height(b),z0],[a,height(a),z0],[a,H.y,z0],[b,H.y,z0]],undefined,{facing:[0,0,-1],color:H.side});}
-    rails.poly([[x1,height(x1),z1],[x1,height(x1),z0],[x1,yb,z0],[x1,yb,z1]],undefined,{facing:[1,0,0],color:H.side});
-    rails.poly([[x0,height(x0),z0],[x0,height(x0),z1],[x0,H.y,z1],[x0,H.y,z0]],undefined,{facing:[-1,0,0],color:H.side});
+     hutB.poly([[a,height(a),z1],[b,height(b),z1],[b,yb,z1],[a,yb,z1]],undefined,{facing:[0,0,1],color:H.side});
+     hutB.poly([[b,height(b),z0],[a,height(a),z0],[a,H.y,z0],[b,H.y,z0]],undefined,{facing:[0,0,-1],color:H.side});}
+    hutB.poly([[x1,height(x1),z1],[x1,height(x1),z0],[x1,yb,z0],[x1,yb,z1]],undefined,{facing:[1,0,0],color:H.side});
+    hutB.poly([[x0,height(x0),z0],[x0,height(x0),z1],[x0,H.y,z1],[x0,H.y,z0]],undefined,{facing:[-1,0,0],color:H.side});
     for(const h of [H.rail,H.rail/2]){const y=H.y+h;
-     for(const x of [x0,x1])rails.poly([[x,y-H.bar,z0],[x,y-H.bar,z1],[x,y,z1],[x,y,z0]],undefined,{facing:[1,0,0],color:H.railTone});
-     for(const z of [z0,z1])rails.poly([[x0,y-H.bar,z],[x1,y-H.bar,z],[x1,y,z],[x0,y,z]],undefined,{facing:[0,0,1],color:H.railTone});}
-    const post=(x:number,z:number,n:V3)=>rails.poly(n[0]?[[x,yb,z-H.bar/2],[x,yb,z+H.bar/2],[x,H.y+H.rail,z+H.bar/2],[x,H.y+H.rail,z-H.bar/2]]:[[x-H.bar/2,yb,z],[x+H.bar/2,yb,z],[x+H.bar/2,H.y+H.rail,z],[x-H.bar/2,H.y+H.rail,z]],undefined,{facing:n,color:H.railTone});
+     for(const x of [x0,x1])hutB.poly([[x,y-H.bar,z0],[x,y-H.bar,z1],[x,y,z1],[x,y,z0]],undefined,{facing:[1,0,0],color:H.railTone});
+     for(const z of [z0,z1])hutB.poly([[x0,y-H.bar,z],[x1,y-H.bar,z],[x1,y,z],[x0,y,z]],undefined,{facing:[0,0,1],color:H.railTone});}
+    const post=(x:number,z:number,n:V3)=>hutB.poly(n[0]?[[x,yb,z-H.bar/2],[x,yb,z+H.bar/2],[x,H.y+H.rail,z+H.bar/2],[x,H.y+H.rail,z-H.bar/2]]:[[x-H.bar/2,yb,z],[x+H.bar/2,yb,z],[x+H.bar/2,H.y+H.rail,z],[x-H.bar/2,H.y+H.rail,z]],undefined,{facing:n,color:H.railTone});
     const nz=Math.max(1,Math.round((z1-z0)/H.post)),nx=Math.max(1,Math.round((x1-x0)/H.post));
     for(const x of [x0,x1])for(let i=0;i<=nz;i++)post(x,z0+(z1-z0)*i/nz,[1,0,0]);
     for(const z of [z0,z1])for(let i=1;i<nx;i++)post(x0+(x1-x0)*i/nx,z,[0,0,1]);
    }
    // a lid slab, a shade darker, overhanging
-   rails.box([cx,profile.gutter+ey+Kc.lid/2,cz],[ex+.2,Kc.lid,ez+.2],{skip:['-y'],color:Kc.lidTone});
+   hutB.box([cx,profile.gutter+ey+Kc.lid/2,cz],[ex+.2,Kc.lid,ez+.2],{skip:['-y'],color:Kc.lidTone});
   }}
  // Wave 35: the near ridges' rails
  {const R=WAVERLEY_W35_ROOF_KIT.ridge,foot=profile.gutter+profile.rise,y=foot+R.height;
