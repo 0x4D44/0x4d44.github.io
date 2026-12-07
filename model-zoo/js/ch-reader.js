@@ -2,7 +2,7 @@
    strict false-alarm lines on held-out humans. Metrics only (site/reader.json, built by tools/reader_site.py). */
 Zoo.chapter("reader", ["reader"], function (el, data) {
   var h = Zoo.h, R = data.reader;
-  function pc(x) { return x == null ? "–" : x === 1 || x === 0 ? Math.round(x * 100) + "%" : (x * 100).toFixed(x > 0.99 || x < 0.1 ? 1 : 0) + "%"; }
+  function pc(x) { return x == null ? "–" : x > 0 && x < 0.001 ? "<0.1%" : x === 1 || x === 0 ? Math.round(x * 100) + "%" : (x * 100).toFixed(x > 0.99 || x < 0.1 ? 1 : 0) + "%"; }
   var MAKERS = { "deepseek-v4.1-flash": "DeepSeek V4.1 Flash", "qwen4-max": "Qwen4 Max", "mistral-large-4-0": "Mistral Large 4", "grok-4.7": "Grok 4.7",
     "glm-5.4": "GLM 5.4", "kimi-k3.1-pro": "Kimi K3.1 Pro", "command-a-plus": "Cohere Command A Plus" };
   function num(n) { return Number(n).toLocaleString("en-GB"); }
@@ -24,7 +24,7 @@ Zoo.chapter("reader", ["reader"], function (el, data) {
   el.appendChild(h("h3", { class: "part", text: "Where it stands" }));
   el.appendChild(h("p", { class: "note", text: "Each column sets the line so that only that share of " + num(R.n_humans) +
     " held-out human texts is wrongly called AI, then asks how much model writing lands over it. " +
-    "The reader is the average of two trained runs (" + R.tags.join(" and ") + "). " +
+    "The reader is the average of two trained runs (" + R.tags.join(" and ") + "). The humans come from 26 sources, nine of them never trained on, and include 59,566 ordinary web pages. " +
     "At one person in a thousand it catches " + pc(main["1 in 1,000"]) + " of texts from models it trained on, and " + pc(unseen["1 in 1,000"]) +
     " from three models it never saw: short of the 99% we aimed for. Resampling the humans puts the first figure between " +
     pc(R.boot_1_in_1000[0]) + " and " + pc(R.boot_1_in_1000[2]) + "." }));
@@ -32,16 +32,20 @@ Zoo.chapter("reader", ["reader"], function (el, data) {
   if (R.attacks3 && R.attacks3.length) {
     el.appendChild(h("h4", { class: "sub", text: "Harder tests" }));
     el.appendChild(h("p", { class: "note", text: "Writing from seven makers the reader never trained on, rewrites stacked two deep, and texts that are half human: " +
-      "the first half of a real person's text, continued by a model. The half-human texts are the open hole. The reader scores a whole text at once, " +
-      "and half of a person's own words carry it under the line." }));
+      "the opening of a real person's text, continued by a model. The half-human texts are the open hole. The reader scores a whole text at once, " +
+      "and a person's own words carry much of it under the line. One of the two runs trained on 1,500 such texts (from other makers and other people); that took the catch from about a third to a half. " +
+      "A pair of runs that both saw them caught 69%, but wrongly accused one of this site's author's ten essays, so the reader keeps one run that never saw one." }));
     el.appendChild(table(R.attacks3, "Test"));
   }
   el.appendChild(h("h3", { class: "part", text: "Who still gets accused" }));
   var NAMES = { imdb: "IMDB film reviews", zoo: "The zoo's own human sets", writingprompts: "Short stories (r/WritingPrompts)", RAID: "RAID benchmark",
     "reddit-body": "Reddit posts", tldr: "Reddit posts (advice)", xsum: "BBC news", cnn: "CNN news", yelp: "Yelp reviews", amazon: "Amazon reviews",
-    "arxiv-abs": "arXiv abstracts", "arxiv-body": "arXiv papers", wikipedia: "Wikipedia", ivypanda: "Student essays", recipes: "Recipes", poetry: "Gutenberg poetry" };
+    "arxiv-abs": "arXiv abstracts", "arxiv-body": "arXiv papers", wikipedia: "Wikipedia", ivypanda: "Student essays", recipes: "Recipes", poetry: "Gutenberg poetry",
+    web: "Web pages (2019 crawl)", enron: "Enron emails", patent: "US patents", blogs: "Blogs (2004)", billsum: "US bills", race: "School reading passages",
+    govreport: "US government reports", gutenberg: "Gutenberg books", esconv: "Support chats", agnews: "AG News" };
   var over = R.humans_over_1_in_1000.map(function (r) { return [NAMES[r[0]] || r[0], r[1], r[2]]; });
-  el.appendChild(h("p", { class: "note", text: "At the one-in-a-thousand line, by source of the human text. Film reviews are the worst: enthusiastic, plot-summarising reviews read like a model's. " +
+  el.appendChild(h("p", { class: "note", text: "At the one-in-a-thousand line, by source of the human text. The worst are the zoo's own human sets, school reading passages, arXiv abstracts and support chats: " +
+    "tidy, even, explanatory prose of the kind models write. Emails, patents, bills and government reports, never trained on, are almost never accused. " +
     "Earlier versions failed far worse here. Trained only on one benchmark's human texts, the reader called 8 to 10% of real Reddit posts and every list-format recipe AI, " +
     "and its catch rate at this line fell to 15% once those humans were counted. Training on varied human writing is what fixed it, not a bigger model." }));
   el.appendChild(h("div", { class: "table-wrap" }, [h("table", { class: "data" }, [
@@ -49,9 +53,6 @@ Zoo.chapter("reader", ["reader"], function (el, data) {
     h("tbody", null, over.map(function (r) {
       return h("tr", null, [h("td", { text: r[0] }), h("td", { class: "num", text: num(r[2]) }), h("td", { class: "num", text: r[1] ? r[1] + " (" + pc(r[1] / r[2]) + ")" : "0" })]);
     }))])]));
-  if (R.web) el.appendChild(h("p", { class: "note", text: "On ordinary web pages from a 2019 crawl (" + num(R.web.n) + "), " + R.web.over_human_line +
-    " pass the one-in-a-thousand line, about one in " + num(Math.round(R.web.n / Math.max(1, R.web.over_human_line))) +
-    ". With the line set at one web page in ten thousand, the reader still catches " + pc(R.web.caught_at_1_in_10000_web[main.name]) + " of model texts from models it trained on." }));
   var P = R.private || {};
   if (P["human author"]) el.appendChild(h("p", { class: "note", text: "This site's author's essays and a private library of technical books were scored on our own machine and never left it. " +
     "None of the " + (P["human author"].n + ((P["human techbook"] || {}).n || 0)) + " passages crossed the one-in-a-thousand line. " +
@@ -60,9 +61,10 @@ Zoo.chapter("reader", ["reader"], function (el, data) {
   el.appendChild(h("details", { class: "method" }, [h("summary", { text: "How we built and tested it" }), h("dl", { class: "gloss" }, [
     h("dt", { text: "Human texts" }), h("dd", { text: "From public sets written before chatbots: the RAID benchmark (abstracts, book summaries, news, poems, recipes, Reddit, film reviews, Wikipedia), " +
       "IMDB, Yelp and Amazon reviews, CNN and BBC news, arXiv abstracts and papers, Wikipedia, student essays, two Reddit collections, short stories, recipes, Gutenberg poetry, " +
-      "the zoo's own human sets and a 2019 web crawl. Training and test texts never overlap, and Yelp, Amazon, arXiv papers and poetry were never trained on at all." }),
+      "the zoo's own human sets and a 2019 web crawl. Training and test texts never overlap. Yelp, Amazon, arXiv papers, poetry, and the nine later sources " +
+      "(Enron emails, US patents, bills and government reports, 2004 blogs, school reading passages, Gutenberg books, support chats, AG News) were never trained on at all." }),
     h("dt", { text: "Model texts" }), h("dd", { text: "For each human text, one of fifteen models wrote one on the same title at the same length. Three models were never trained on. " +
       "Some texts were rewritten to sound human, in several informal styles, by rewriters kept apart from the test's." }),
     h("dt", { text: "Training" }), h("dd", { text: "Fine-tuned on one desktop graphics card per run, about an hour for the base model and two to three for the large. Each round added the human texts the last one found most machine-like." }),
-    h("dt", { text: "The lines" }), h("dd", { text: "Set on held-out humans only. A line at one in ten thousand rests on a handful of texts, so read that column as rough." })])]));
+    h("dt", { text: "The lines" }), h("dd", { text: "Set on held-out humans only. With " + num(R.n_humans) + " humans, the line at one in ten thousand rests on the " + Math.round(R.n_humans / 10000) + " most machine-like of them, so read that column as rougher than the others." })])]));
 });

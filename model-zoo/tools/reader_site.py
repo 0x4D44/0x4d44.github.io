@@ -1,7 +1,8 @@
 """site/reader.json for the detector page's reader chapter: metrics only, no texts.
 python reader_site.py RUNS_DIR TAG [TAG...]   (the reader is the average of the tagged runs' scores)
 Reads, from RUNS_DIR: scores-<tag>.jsonl, attack2-<tag>.jsonl, attack3-<tags>.jsonl (optional), pool-<tag>.jsonl,
-h2.jsonl and h3-scores (optional), and ../private-scores.jsonl (aggregates only)."""
+h2.jsonl, h3-<tag>.jsonl (optional), and ../private-scores.jsonl (aggregates only).
+The humans for the lines are the held-out test humans, h3 and the C4 web pool."""
 import json, os, sys, collections, random
 RUNS, TAGS = sys.argv[1], sys.argv[2:]
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "site", "reader.json")
@@ -26,6 +27,13 @@ S = avg({t: jl(os.path.join(RUNS, "scores-%s.jsonl" % t)) for t in TAGS})
 S.update(avg({t: jl(os.path.join(RUNS, "attack2-%s.jsonl" % t)) for t in TAGS}))
 src = {r["id"]: r["src"] for r in jl(os.path.join(RUNS, "h2.jsonl"))}
 humans = [i for i, r in meta.items() if r["y"] == 0 and r["split"] in ("test", "zoo", "h2") and i in S]
+H3 = jl(os.path.join(RUNS, "h3-%s.jsonl" % TAGS[0]))
+S.update(avg({t: jl(os.path.join(RUNS, "h3-%s.jsonl" % t)) for t in TAGS}))
+src.update({r["id"]: r["src"] for r in H3})
+pool = avg({t: jl(os.path.join(RUNS, "pool-%s.jsonl" % t)) for t in TAGS})
+S.update(pool)
+src.update({i: "web" for i in pool})
+humans += [r["id"] for r in H3 if r["id"] in S] + list(pool)
 hv = sorted((S[i] for i in humans), reverse=True)
 line = {name: hv[int(f * len(hv))] for name, f in LINES}
 
@@ -69,10 +77,6 @@ for i in humans:
     s = src.get(i) or ("zoo" if meta[i]["split"] == "zoo" else "RAID")
     by_src[s][1] += 1
     by_src[s][0] += S[i] > line["1 in 1,000"]
-pool = avg({t: jl(os.path.join(RUNS, "pool-%s.jsonl" % t)) for t in TAGS})
-pv = sorted(pool.values(), reverse=True)
-web = {"n": len(pv), "over_human_line": sum(v > line["1 in 1,000"] for v in pv),
-       "caught_at_1_in_10000_web": {g: round(sum(S[i] > pv[int(0.0001 * len(pv))] for i in v if i in S) / max(1, len([i for i in v if i in S])), 4) for g, v in groups[:2]}}
 priv = collections.defaultdict(list)
 for r in jl(os.path.join(RUNS, "..", "private-scores.jsonl")):
     k = ("human " if r["y"] == 0 else "model ") + str(r["kind"] if r["y"] == 0 else (r.get("set") or r["kind"]))
@@ -82,7 +86,6 @@ out = {"tags": TAGS, "n_humans": len(humans), "lines": {k: round(v, 3) for k, v 
        "attacks3": [{"name": k, **rates(v)} for k, v in fam.items()],
        "boot_1_in_1000": [round(bs[5], 4), round(bs[100], 4), round(bs[194], 4)],
        "humans_over_1_in_1000": sorted(([k, v[0], v[1]] for k, v in by_src.items()), key=lambda x: -x[1] / x[2]),
-       "web": web,
        "private": {k: {"n": len(v), **{name: round(sum(x > t for x in v) / len(v), 4) for name, t in line.items()}} for k, v in priv.items()}}
 json.dump(out, open(OUT, "w"), indent=1)
 print(json.dumps(out)[:3000])
