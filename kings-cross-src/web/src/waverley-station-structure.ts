@@ -25,6 +25,7 @@ import {bandAt,crossSection,distanceToEdges,FIGURES,platformFrame,stripChains,wo
 import type {Frame,StripChain,TrackSegment} from './furniture.ts';
 import {WAVERLEY_LEVELS,cleanRing} from './waverley-mesh.ts';
 import type {WaverleyFurniturePlan} from './waverley-furniture.ts';
+import {w36SetBack} from './waverley-w36-kiosks.ts';
 import {footprintRuns,gableEdgePath,roofHeight,waverleyCutVerge,WAVERLEY_GABLE_WALL,WAVERLEY_W33_VERGE,WAVERLEY_ROOF_PROFILE} from './waverley-roof.ts';
 
 export const WAVERLEY_STRUCTURE={
@@ -934,6 +935,9 @@ export interface WaverleyStructureBatches {
  /** Wave 26 (`detail`; empty otherwise, when they are in `fittings`): the turned pedestals (waverleyPedestal), UVs up each face for the
   *  panel-relief map (waverleyPedestalTexture), in their own draw. */
  pedestals:Batch;
+ /** Wave 36 (`detail`; empty otherwise, when they are in `fittings`): the benches' legs, in their own draw after the platform lamps' pool
+  *  decals (waverley-w36-kiosks.ts WAVERLEY_W36_LEGS). */
+ legs:Batch;
  /** Wave 6 (`detail`): each column's necking, where one instance of waverleyCapital stands (the capital is then not in `fittings`). */
  capitalAt:V3[];
  /** Wave 6 (`detail`; empty otherwise, when they are in `ironwork`): the clad gables round the roof's outline and along the bridges'
@@ -1172,7 +1176,7 @@ export function waverleyStructureBatches(plan:WaverleyStationPlan,{detail=false}
 function structureBatches(plan:WaverleyStationPlan,detail:boolean):WaverleyStructureBatches{
  const S=WAVERLEY_STRUCTURE,C=Object.fromEntries(Object.entries(WAVERLEY_PAINT).map(([k,v])=>[k,rgb(v)])) as Record<keyof typeof WAVERLEY_PAINT,Rgb>;
  const capitalAt:V3[]=[],cladding=new Batch(),gableCladding=new Batch(),ironwork=new Batch({colored:true,uv:detail});if(detail)shaded=ironwork;
- const secondary=new Batch({colored:true,uv:detail}),fittings=new Batch({colored:true,uv:false}),pedestals=new Batch({colored:true}),edges=new Batch({colored:true,uv:detail}),faces=new Batch(),tactile=new Batch({colored:true}),guide=new Batch({colored:true}),lip=new Batch({colored:true,uv:detail}),ramps=new Batch();
+ const secondary=new Batch({colored:true,uv:detail}),fittings=new Batch({colored:true,uv:false}),pedestals=new Batch({colored:true}),legs=new Batch({colored:true,uv:false}),edges=new Batch({colored:true,uv:detail}),faces=new Batch(),tactile=new Batch({colored:true}),guide=new Batch({colored:true}),lip=new Batch({colored:true,uv:detail}),ramps=new Batch();
  const deck=WAVERLEY_LEVELS.platform,underGirder=S.platformGirderTop-S.platformGirderDepth;
  {const t=WAVERLEY_W28_GIRDER.transverse,dark:Rgb=[C.iron[0]*t,C.iron[1]*t,C.iron[2]*t];for(const [x,z0,z1]of plan.gutters)latticeGirder(ironwork,[x,z0],[x,detail?waverleyW35GirderEnd(plan,x,z1):z1],S.gutterGirderTop,S.gutterGirderDepth,dark,z1-z0);} // wave 28 (WAVERLEY_W28_GIRDER)
  // wave 20 (WAVERLEY_W20_STEEL.gutter): the valley gutter over each gutter girder, the foot of the fold
@@ -1373,15 +1377,18 @@ function structureBatches(plan:WaverleyStationPlan,detail:boolean):WaverleyStruc
  for(const o of plan.offices){
   // A rendered single-storey office (R-wv1-b): body, a flat roof slab overhanging 0.15 m, a dark window band on both long sides.
   const along=o.rotY+Math.PI/2,H=S.buildingHeight,D=S.buildingDepth;
-  fittings.box([o.x,deck+H/2,o.z],[o.length,H,D],{rotY:along,color:C.render,skip:['-y']});
+  // wave 36 (waverley-w36-kiosks.ts): the long sides set back behind corner posts there, so the body keeps only its ends and top
+  fittings.box([o.x,deck+H/2,o.z],[o.length,H,D],{rotY:along,color:C.render,skip:['-y','+z','-z']});
   fittings.box([o.x,deck+H+.075,o.z],[o.length+.3,.15,D+.3],{rotY:along,color:C.officeRoof});
   // Wave 34 (station baselines dc25aa63 S4, both scorers: "plain boxes"; R-wv1-b's office): a navy fascia under the slab, on each long
   // side one blue frame behind the painted glazing (waverley-w34-fronts.ts; three small windows before) and a blue door at the west end,
   // and on the west end the wall lantern's dark cap. Sizes ASSUMED.
   const W=WAVERLEY_W34_OFFICE,ax=Math.cos(along),az=-Math.sin(along),at=(u:number,v=0):[number,number]=>[o.x+ax*u-az*v,o.z+az*u+ax*v],frame=rgb(W.frame);
   fittings.box([o.x,deck+H-W.fasciaDepth/2,o.z],[o.length+.06,W.fasciaDepth,D+.06],{rotY:along,color:rgb(W.fascia),skip:['+y','-y']});
-  {const [x,z]=at(S.doorBay/2),[y0,y1]=W.glazing;fittings.box([x,deck+(y0+y1)/2,z],[o.length-S.doorBay-.3,y1-y0,D+.06],{rotY:along,color:frame,skip:['+y','-y','+x','-x']});}
-  {const [dw,dh]=S.doorSize,[x,z]=at(-o.length/2+S.doorAt);fittings.box([x,deck+dh/2,z],[dw,dh,D+.06],{rotY:along,color:frame,skip:['+y','-y','+x','-x']});}
+  // wave 36: the frame and the door on the set-back face (`back`, its half-depth), the frame just proud of it round the painted glazing
+  const back=2*w36SetBack(true);
+  {const [x,z]=at(S.doorBay/2),[y0,y1]=W.glazing;fittings.box([x,deck+(y0+y1)/2,z],[o.length-S.doorBay-.3,y1-y0,back+.024],{rotY:along,color:frame,skip:['+y','-y','+x','-x']});}
+  {const [dw,dh]=S.doorSize,[x,z]=at(-o.length/2+S.doorAt);fittings.box([x,deck+dh/2,z],[dw,dh,back+.03],{rotY:along,color:frame,skip:['+y','-y','+x','-x']});}
   {const [w,y,v]=W.cap,[x,z]=at(-o.length/2-w/2,v);fittings.box([x,deck+y,z],[w,.1,w],{rotY:along,color:C.screen,skip:['+x']});}
  }
  for(const s of detail?waverleyBenchesClearOfGuide(plan):plan.benches){
@@ -1402,7 +1409,7 @@ function structureBatches(plan:WaverleyStationPlan,detail:boolean):WaverleyStruc
   }
   for(const k of [-1,1]){
    const u=k*(L/2-.12);
-   for(const v of [-D/2+.05,D/2-.05]){const [x,z]=at(u,v);fittings.box([x,deck+(S.benchSeat-.02)/2,z],[.05,S.benchSeat-.02,.05],{rotY:along,color:frame});}
+   for(const v of [-D/2+.05,D/2-.05]){const [x,z]=at(u,v);(detail?legs:fittings).box([x,deck+(S.benchSeat-.02)/2,z],[.05,S.benchSeat-.02,.05],{rotY:along,color:frame});}
    const [x,z]=at(u,0);fittings.box([x,deck+S.benchSeat-.04,z],[.05,.05,D],{rotY:along,color:frame});
    const [bx,bz]=at(u,-D/2-.03);fittings.box([bx,deck+(S.benchSeat+S.benchBack)/2,bz],[.05,S.benchBack-S.benchSeat+.05,.05],{rotY:along,color:frame});
   }
@@ -1496,7 +1503,7 @@ function structureBatches(plan:WaverleyStationPlan,detail:boolean):WaverleyStruc
   // The gate's diagonal brace, bottom rail to top rail across the leaf.
   {const p=at(g0+.06),q=at(g1-.06),[r0,r1]=F.rails;bar(fittings,[p[0],y0+r0,p[1]],[q[0],y0+r1,q[1]],.05,.05,col);}
  }
- return {ironwork,secondary,fittings,pedestals,edges,faces,tactile,lip,ramps,capitalAt,cladding,gableCladding,guide};
+ return {ironwork,secondary,fittings,pedestals,legs,edges,faces,tactile,lip,ramps,capitalAt,cladding,gableCladding,guide};
 }
 /** Wave 7, S2 item 1 (station baseline 8965d8d0: "the glazing bars render dark"): the roof ironwork's glow (sRGB), up from paintMaterial's
  *  0x2a2c2e, so the members' shaded sides read pale steel against the glass as in R-wv1-b3, neutral grey (pass 4; pass 2 was warm 0x5a5650, which the blind scorer read as cream; a cool glow read slate blue,

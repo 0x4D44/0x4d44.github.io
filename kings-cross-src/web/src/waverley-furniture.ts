@@ -25,6 +25,7 @@ import {roofHeight} from './waverley-roof.ts';
 import {BOARD_ATLAS,boardAtlasUV,boardTexture} from './waverley-station-textures.ts';
 import {WAVERLEY_PAINT,WAVERLEY_STRUCTURE} from './waverley-station-structure.ts';
 import {WAVERLEY_ENCLOSED_SPAN,WAVERLEY_FOOTBRIDGE_DECKS} from './waverley-footbridges.ts';
+import {WAVERLEY_W36_KIOSKS} from './waverley-w36-kiosks.ts';
 import frontageExtra from './data/waverley-frontage-extra.json' with {type:'json'};
 import type {WaverleyPlacement,WaverleyStationPlan} from './waverley-station-structure.ts';
 
@@ -521,16 +522,19 @@ export function waverleyFurnitureBatches(fp:WaverleyFurniturePlan):WaverleyFurni
   // A booth as R-wv1-b's police office: a pale rendered block, a navy fascia band, a roof edge overhanging 0.12 m, blue-framed glazing
   // (three lights split by two mullions) on each long side, and a dark blue door on each end. Sizes ASSUMED.
   const H=F.kioskHeight,D=F.kioskDepth,L=k.length,along=k.rotY+Math.PI/2,ax=Math.cos(along),az=-Math.sin(along);
-  fittings.box([k.x,deck+(H-.35)/2,k.z],[L,H-.35,D],{rotY:along,color:C.kiosk,skip:['-y']});
+  // wave 36 (waverley-w36-kiosks.ts): the long sides are set back behind corner posts there, so the body keeps only its ends and top
+  fittings.box([k.x,deck+(H-.35)/2,k.z],[L,H-.35,D],{rotY:along,color:C.kiosk,skip:['-y','+z','-z']});
   fittings.box([k.x,deck+H-.175,k.z],[L+.04,.35,D+.04],{rotY:along,color:C.fascia,skip:['-y']});
   fittings.box([k.x,deck+H+.04,k.z],[L+.24,.08,D+.24],{rotY:along,color:rgb(WAVERLEY_PAINT.officeRoof)});
   // Wave 12 (station baseline 90b121cd, S4: "bare boxes with blue panes"; R-wv1-b's office has glazed shopfront bays, a fascia and a
   // sign): on each long side a dark stall riser, `bays` lights of plate glass from the riser to the transom between blue mullions, pale
   // transom lights over them, and a generic sign (a white plaque with two navy rules for lettering, no brand) on the fascia. ASSUMED.
   const K=WAVERLEY_W12_KIOSK,gw=L-2*K.pier,side=(c:number,y0:number,y1:number,w:number,d:number,color:Rgb)=>fittings.box([k.x+ax*c,deck+(y0+y1)/2,k.z+az*c],[w,y1-y0,D+d],{rotY:along,color,skip:['+y','-y','+x','-x']});
-  side(0,0,K.stall,gw,.04,rgb(K.stallColor));side(0,K.stall,K.head,gw,.04,C.frame);
-  side(0,K.stall+K.bar,K.transom-K.bar/2,gw-2*K.bar,.06,rgb(K.glassLow));side(0,K.transom+K.bar/2,K.head-K.bar,gw-2*K.bar,.06,rgb(K.glassHigh));
-  for(let i=1;i<K.bays;i++)side(-gw/2+i*gw/K.bays,K.stall,K.head,K.bar,.08,C.frame);
+  // wave 36: the frame, lights and mullions behind the set-back face (inside the body: `inset`), where the painted front covers them
+  const inset=-2*WAVERLEY_W36_KIOSKS.kiosk.recess-.2;
+  side(0,0,K.stall,gw,.04,rgb(K.stallColor));side(0,K.stall,K.head,gw,.04+inset,C.frame);
+  side(0,K.stall+K.bar,K.transom-K.bar/2,gw-2*K.bar,.06+inset,rgb(K.glassLow));side(0,K.transom+K.bar/2,K.head-K.bar,gw-2*K.bar,.06+inset,rgb(K.glassHigh));
+  for(let i=1;i<K.bays;i++)side(-gw/2+i*gw/K.bays,K.stall,K.head,K.bar,.08+inset,C.frame);
   side(0,H-.35/2-K.sign[1]/2,H-.35/2+K.sign[1]/2,K.sign[0],.08,rgb(K.signFace));
   for(const r of [-1,1])side(-K.sign[0]*.12,H-.35/2+r*K.sign[1]*.2-.02,H-.35/2+r*K.sign[1]*.2+.02,K.sign[0]*(r<0?.5:.68),.1,C.fascia);
   fittings.box([k.x,deck+1.05,k.z],[L+.04,2.1,.9],{rotY:along,color:C.door,skip:['+y','-y','+z','-z']});

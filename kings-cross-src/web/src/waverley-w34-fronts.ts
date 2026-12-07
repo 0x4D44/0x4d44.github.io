@@ -10,12 +10,15 @@ import type {V3} from './materials.ts';
 import {WAVERLEY_LEVELS} from './waverley-mesh.ts';
 import {WAVERLEY_FURNITURE,WAVERLEY_W12_KIOSK,WAVERLEY_W32_KIOSK} from './waverley-furniture.ts';
 import {WAVERLEY_STRUCTURE} from './waverley-station-structure.ts';
+import {w36SetBack,WAVERLEY_W36_KIOSKS} from './waverley-w36-kiosks.ts';
 
 /** `cells` are the atlas's rectangles [x, y, w, h] in canvas px. Sizes in m: `door` a kiosk end's [width, head]; `front` an office's glazing
  *  [sill, head]; `end` an office end's [width, head, how far right of the middle it stands as you face it, clear of the column on the
  *  platform's middle line]; `lamp` the lantern's [width, foot, head, how far right]. `glow` is the warm tint the paint shines at, so the
  *  fronts read lit in the shade and after dark, `lantern` the lanterns' glass. */
-export const WAVERLEY_W34_FRONTS={px:[1024,1024],cells:{shop:[0,0,512,440],door:[520,0,230,440],end:[760,0,180,440],lamp:[950,0,64,96],front:[0,450,1024,200]},
+export const WAVERLEY_W34_FRONTS={px:[1024,1024],cells:{shop:[0,0,512,440],door:[520,0,230,440],end:[760,0,180,440],lamp:[950,0,64,96],front:[0,450,1024,200],
+  // wave 36 (waverley-w36-kiosks.ts): two posters in their cases, a cabinet's door face, and the cases' and cabinets' plain edges
+  poster:[0,660,170,364],poster2:[180,660,170,364],cabinet:[360,660,250,352],caseEdge:[620,660,16,16],cabinetEdge:[640,660,16,16]},
  door:[1.1,2.24],front:[.75,2.4],end:[.95,2.6,.62],lamp:[.28,2.05,2.5,1.29],glow:'#7a6a4c',lantern:'#d2b075'} as const;
 type Cell=keyof typeof WAVERLEY_W34_FRONTS.cells;
 /** A cell's (u0, v0, u1, v1), half a pixel in. */
@@ -35,10 +38,10 @@ export function waverleyW34Fronts(kiosks:readonly Box[],offices:readonly Box[]):
   for(const sg of [-1,1]){
    const side:Pt=[-az*sg,ax*sg],end:Pt=[ax*sg,az*sg];
    if(office){
-    face(S.doorBay/2,sg*(D/2+.05),side,o.length-S.doorBay-.4,T.front[0],T.front[1],'front');
+    face(S.doorBay/2,sg*(w36SetBack(true)+WAVERLEY_W36_KIOSKS.front),side,o.length-S.doorBay-.4,T.front[0],T.front[1],'front');// wave 36: on the set-back face
     face(sg*(o.length/2+.04),-sg*T.end[2],end,T.end[0],.02,T.end[1],'end');
    }else{
-    face(0,sg*(D/2+.06),side,o.length-2*K.pier,K.stall+WAVERLEY_W32_KIOSK.ledge[1],K.head,'shop');
+    face(0,sg*(w36SetBack(false)+WAVERLEY_W36_KIOSKS.front),side,o.length-2*K.pier,K.stall+WAVERLEY_W32_KIOSK.ledge[1],K.head,'shop');// wave 36: on the set-back face
     face(sg*(o.length/2+.06),0,end,T.door[0],.02,T.door[1],'door');
    }
   }
@@ -77,16 +80,43 @@ export function w34FrontTextures():{paint:THREE.CanvasTexture;glow:THREE.CanvasT
  cell('end',(w,h)=>{
   R(blue,0,0,w,h);sign('OFFICE',0,0,w,88);R('#cfd6b8',24,108,w-48,180);for(let x=24;x<w-24;x+=14)R('#a9b596',x,108,4,180);R(blue,w/2-5,108,10,180);R(navy,24,316,w-48,100);R('#c9ccd0',w-20,236,8,56);
  });
- // an office's long side: blue-framed lights under transoms, pale green blinds drawn to odd widths (R-wv1-b)
+ // an office's long side: blue-framed lights under transoms (R-wv1-b). Wave 36 (S4, both scorers: "a lit interior with depth"): behind
+ // the glass a lit room, its ceiling receding to a back wall with a fluorescent row, desks and screens against the sill, a door and a
+ // notice board on the back wall; pale green blinds part-drawn in two lights only, so the room shows through the rest.
  cell('front',(w,h)=>{
-  const n=7,p=w/n;
-  for(let i=0;i<n;i++){const x=i*p;R('#3a4c58',x,0,p,h);const bw=p*[1,1,.55,1,.7,1,1][i]!;R('#bac6a4',x,50,bw,h-50);for(let q=x;q<x+bw;q+=12)R('#96a484',q,50,3,h-50);R('#e6e6cf',x,0,p,46);}
+  const n=7,p=w/n,top=56,back=[top+34,h-58] as const;
+  // the room: ceiling (lit, falling back to the wall), back wall, a dark band of desks along the sill
+  const ceil=g.createLinearGradient(0,top,0,back[0]);ceil.addColorStop(0,'#cfcab4');ceil.addColorStop(1,'#f2ecd3');R(ceil,0,top,w,back[0]-top);
+  const wall=g.createLinearGradient(0,back[0],0,back[1]);wall.addColorStop(0,'#d9d1b4');wall.addColorStop(1,'#a69d84');R(wall,0,back[0],w,back[1]-back[0]);
+  for(let x=40;x<w;x+=150){R('#fffbe6',x,top+12,90,7);R('#fffbe6',x+20,top+26,60,5);}
+  R('#7d6a4e',300,back[0]+8,70,back[1]-back[0]-8);R('#8a8f86',620,back[0]+14,120,44);R('#c8bfa2',630,back[0]+20,40,30);R('#b7a27a',684,back[0]+22,46,26);
+  R('#4f4a40',0,back[1],w,h-back[1]);for(let x=30;x<w;x+=118){R('#262a2e',x,back[1]-26,46,30);R('#7fa0b4',x+5,back[1]-22,36,20);}
+  R('#38352f',0,h-20,w,20);
+  for(let i=0;i<n;i++){const x=i*p;R('#e6e6cf',x,0,p,46);const bw=[0,0,1,0,0,.55,0][i]!;if(bw){R('#bac6a4',x,50,p,(h-50)*bw);for(let q=x;q<x+p;q+=12)R('#96a484',q,50,3,(h-50)*bw);}}
+  g.globalAlpha=.14;g.fillStyle='#e8f0f4';for(let i=0;i<n;i++){const x=i*p;g.beginPath();g.moveTo(x+20,50);g.lineTo(x+60,50);g.lineTo(x+20,h);g.lineTo(x-20,h);g.fill();}g.globalAlpha=1;
   R(blue,0,0,w,12);R(blue,0,42,w,14);R(blue,0,h-14,w,14);for(let i=0;i<=n;i++)R(blue,Math.min(w-18,Math.max(0,i*p-9)),0,18,h);
  });
+ // wave 36: a poster case (dark green frame and base, a lit poster of plain blocks, no lettering) and a grey cabinet (two doors, louvres,
+ // a yellow warning plate), and their edges
+ const poster=(k:Cell,a:string,b2:string,c3:string):void=>cell(k,(w,h)=>{
+  R('#22392c',0,0,w,h);const y0=16,y1=h-70;R('#f1ece0',12,y0,w-24,y1-y0);
+  const gr=g.createLinearGradient(0,y0,0,y1);gr.addColorStop(0,a);gr.addColorStop(1,b2);R(gr,16,y0+4,w-32,(y1-y0)*.62);
+  R(c3,16,y0+4+(y1-y0)*.62,w-32,(y1-y0)*.38-8);R('#f1ece0',28,y0+(y1-y0)*.7,w-56,10);R('#f1ece0',28,y0+(y1-y0)*.78,(w-56)*.7,8);
+  g.fillStyle='rgba(255,255,255,.18)';g.beginPath();g.ellipse(w*.55,y0+(y1-y0)*.3,w*.22,(y1-y0)*.14,0,0,Math.PI*2);g.fill();
+  R('#2c4a3a',0,y1+8,w,6);R('#1b2a22',0,h-48,w,48);});
+ poster('poster','#2f6f9a','#8fb8cf','#b3462f');poster('poster2','#c99a2e','#e8d7a0','#2d5a40');
+ cell('cabinet',(w,h)=>{
+  R('#8d9499',0,0,w,h);R('#7b8287',0,0,w,10);R('#6d7378',0,h-16,w,16);R('#5d6469',w/2-2,14,4,h-34);
+  for(const x0 of [14,w/2+10]){g.strokeStyle='#6a7176';g.lineWidth=3;g.strokeRect(x0,18,w/2-24,h-42);for(let y=40;y<96;y+=10)R('#62696e',x0+16,y,w/2-56,4);R('#3f4448',x0+w/2-40,h/2-20,6,40);}
+  R('#d9b52a',w/2+30,h-110,48,34);R('#1d1d1d',w/2+36,h-104,36,4);R('#1d1d1d',w/2+50,h-96,8,14);});
+ cell('caseEdge',(w,h)=>R('#22392c',0,0,w,h));cell('cabinetEdge',(w,h)=>R('#7f868b',0,0,w,h));
  cell('lamp',(w,h)=>{R('#fff3cf',0,0,w,h);R('#1d2022',0,0,w,8);R('#1d2022',0,h-8,w,8);R('#1d2022',0,0,6,h);R('#1d2022',w-6,0,6,h);});
  const e=document.createElement('canvas');[e.width,e.height]=T.px;const ge=e.getContext('2d');if(!ge)return cache;
  ge.drawImage(c,0,0);ge.globalCompositeOperation='multiply';ge.fillStyle=T.glow;ge.fillRect(0,0,e.width,e.height);ge.globalCompositeOperation='source-over';
  {const [x,y,w,h]=T.cells.lamp;ge.fillStyle=T.lantern;ge.fillRect(x+6,y+8,w-12,h-16);}
+ // wave 36: the cabinets and the cases' frames take no glow (only the posters are lit)
+ for(const k of ['cabinet','caseEdge','cabinetEdge'] as const){const [x,y,w,h]=T.cells[k];ge.fillStyle='#000';ge.fillRect(x,y,w,h);}
+ for(const k of ['poster','poster2'] as const){const [x,y,w,h]=T.cells[k];ge.fillStyle='#000';ge.fillRect(x,y,w,16);ge.fillRect(x,y+h-70,w,70);ge.fillRect(x,y,12,h);ge.fillRect(x+w-12,y,12,h);}
  const tex=(k:HTMLCanvasElement):THREE.CanvasTexture=>{const t=new THREE.CanvasTexture(k);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return t;};
  cache={paint:tex(c),glow:tex(e)};return cache;
 }

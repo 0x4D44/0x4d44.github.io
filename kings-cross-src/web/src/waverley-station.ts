@@ -9,7 +9,8 @@ import {Batch,material} from './materials.ts';
 import type {WaverleyArea} from '../../core/waverley-data.ts';
 import {setWaverleyBoardTime,stationTexture,WAVERLEY_STATION_TEXTURES,WAVERLEY_W7_GLAZING} from './waverley-station-textures.ts';
 import {addArcadeAshlar,addArcadeFarHeads,addArcadeInnerFill,addGableFaces,addRoofSheen,addStripGrating,addUndersideSky,convexHull,gableWallBatches,ridgeRoofBatches,roofFurnitureBatch,WAVERLEY_GLAZING_MILK,WAVERLEY_W29_UNDERSIDE_SKY,WAVERLEY_ROOF_PROFILE,WAVERLEY_ROOF_SHEEN,WAVERLEY_STATION_ROOF_LOOK} from './waverley-roof.ts';
-import {w34FrontMaterial,waverleyW34Fronts} from './waverley-w34-fronts.ts';
+import {w34FrontMaterial,w34FrontUV,waverleyW34Fronts} from './waverley-w34-fronts.ts';
+import {waverleyW36BoardBatch,waverleyW36Boards,waverleyW36Depth,WAVERLEY_W36_LEGS} from './waverley-w36-kiosks.ts';
 import frontage from './data/waverley-frontage.json' with {type:'json'};
 import {WAVERLEY_LEVELS,fillSurface,meshAdder} from './waverley-mesh.ts';
 import {addCabRoadGrain,addFlagWear,addGuideWear,addIronProfile,capitalTexture,deckFootprints,guideTexture,paintMaterial,WAVERLEY_W8_GUIDE_MESH,WAVERLEY_W7_IRON_GLOW,waverleyCapital,waverleyFitClear,waverleyOpenPlatformLamps,waverleyRailPieces,waverleyStationPlan,waverleyStructureBatches,waverleyCessGrime,waverleyCessMaterial,waverleyPedestalTexture,WAVERLEY_STRUCTURE,WAVERLEY_W25_PAVING,WAVERLEY_W26_PEDESTAL_MESH} from './waverley-station-structure.ts';
@@ -111,7 +112,8 @@ export function buildWaverleyStation(data:Pick<WaverleyData,'platforms'|'roofs'|
  // The block (three storeys, waverley-station-block.ts) stands above the glazing round the roof's hole, so the hole takes no valance.
  // The fit-out is laid out on the plan without the footbridges, then cleared of them, so its counted choices stay put (waverleyFitClear).
  const fit=waverleyFitClear(waverleyFurniturePlan(waverleyStationPlan(data,stationRoof,WAVERLEY_ROOF_CUTOUTS),waverleyRailPieces(data)),plan,WAVERLEY_FOOTBRIDGE_FOOTPRINTS),fitted=waverleyFurnitureBatches(fit),structure=waverleyStructureBatches({...plan,...(block?{holes:[]}:{}),lamps:[],benches:[...plan.benches,...fit.benches]},{detail:true});
- const westCanopies=waverleyWestCanopies(plan);structure.fittings.append(fitted.fittings);westCanopyBatch(structure.fittings,westCanopies,undefined,structure.guide);// wave 8 S4: the west-end canopies (waverley-furniture.ts)
+ const westCanopies=waverleyWestCanopies(plan);structure.fittings.append(fitted.fittings);structure.fittings.append(waverleyW36Depth(fit.kiosks,plan.offices));// wave 36 S4: set-back fronts (waverley-w36-kiosks.ts)
+westCanopyBatch(structure.fittings,westCanopies,undefined,structure.guide);// wave 8 S4: the west-end canopies (waverley-furniture.ts)
 structure.ironwork.append(fitted.overhead);structure.ironwork.append(fitted.ole);structure.ironwork.append(structure.secondary);
  roofGroup.userData.platformLampHeads=plan.lamps.flatMap(p=>[p.x,WAVERLEY_LEVELS.platform+WAVERLEY_STRUCTURE.lampRim-.02,p.z]);
  if(stationRoof)roofGroup.userData.roofFootprint={outer:stationRoof.outer,holes:stationRoof.holes??[]}; // wave 13: the night glow held to the roof's ends (waverley-night.ts WAVERLEY_ROOF_BAY_HOLD)
@@ -166,7 +168,11 @@ structure.ironwork.append(fitted.overhead);structure.ironwork.append(fitted.ole)
  // Wave 3: the screens' departures and the signs' platform numbers (waverley-furniture.ts boards), one draw.
  add(platforms,fitted.boards,own(boardMaterial()),'waverley-departure-boards');
  // Wave 34 S4: the kiosks' and offices' painted fronts (waverley-w34-fronts.ts), one draw.
- add(platforms,waverleyW34Fronts(fit.kiosks,plan.offices),own(w34FrontMaterial()),'waverley-platform-fronts');
+ // Wave 36 S4: with them, the poster cases and cabinets on the near decks (waverley-w36-kiosks.ts), the same draw.
+ {const fronts=waverleyW34Fronts(fit.kiosks,plan.offices);waverleyW36BoardBatch(waverleyW36Boards(plan,fit,[...plan.benches,...fit.benches],WAVERLEY_FOOTBRIDGE_FOOTPRINTS),w34FrontUV,fronts);
+  add(platforms,fronts,own(w34FrontMaterial()),'waverley-platform-fronts');}
+ // Wave 36 S4 night: the benches' legs in their own draw after the lamps' pool decals (WAVERLEY_W36_LEGS), so no pool lies over their feet.
+ {const m=own(paintMaterial(material('whiteSteel')));m.transparent=true;add(platforms,structure.legs,m,WAVERLEY_W36_LEGS.name);const legs=platforms.getObjectByName(WAVERLEY_W36_LEGS.name);if(legs)legs.renderOrder=WAVERLEY_W36_LEGS.renderOrder;}
  // wave 30 S4: the departures follow the scene's time (clocks.ts calls the hook each frame; waverley-station-textures.ts setWaverleyBoardTime)
  {const boards=platforms.getObjectByName('waverley-departure-boards');if(boards)boards.userData.sceneTime=setWaverleyBoardTime;}
  // The south retaining wall (waverley-south-wall.ts), on the scene's walled ground; a ground without heights (a test stub) has none.
