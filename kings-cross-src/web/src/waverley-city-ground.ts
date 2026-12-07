@@ -13,6 +13,7 @@
 // sycamores of R-wv3-a. No tree stands in a building or on the railway; a crown is narrowed to clear the nearest wall.
 import {w38Verge} from './waverley-w38-calton.ts';
 import {w40CrownGrow,w40OffPanorama,WAVERLEY_W40_CROWNS} from './waverley-calton-w40.ts';
+import {w43CrownTone,w43CrownAspect,WAVERLEY_W43_CROWNS} from './waverley-hillside-w43.ts'; // W43 C4
 import {onSalisburyFace} from './waverley-salisbury.ts';
 import {hillGrass} from './waverley-hill-grass.ts'; // W34 C6/C3
 import {forecourtGlsl} from './waverley-forecourt-w40.ts'; // W40 F6
@@ -1466,7 +1467,8 @@ q.setFromAxisAngle(up,r*6.283);
      // focused set: W14's broad flat belt crowns fell to 2 of 65 when those deepened too; they keep the castle-side foot)
      if((broadleafOnly(t)||t.canopy)&&t.kind!=='scrub'&&!t.birch&&f.form!=='tall'&&f.form!=='conifer'&&!t.tone){const L=t.canopy&&f.form!=='broad'?crownLow(cy,hy,t.y,t.height,CROWN_LOW.park,CROWN_LOW.parkBottom):crownLow(cy,hy,t.y,t.height);cy=L.c;hy=L.h;}
      const w40=!t.tone&&inBox(t,CALTON_HILL_TONE.box)?w40CrownGrow(hash(t.x,t.z,WAVERLEY_W40_CROWNS.seed),Math.max(caltonHillWeight(t.x,t.z),w40OffPanorama(t.x,t.z))):1; // W40 C4: the hill's crowns in mixed sizes (WAVERLEY_W40_CROWNS)
-     m.compose(new THREE.Vector3(t.x,cy-hy*Math.max(0,1-w40),t.z),q,new THREE.Vector3(t.crown*f.sx*(f.form==='conifer'?-1:1)*w40,hy*w40,t.crown*f.sz*w40));} // W40 pass 2: a shrunk crown keeps its foot // W12: a conifer mirrored (CONE) // a deeper crown grows upward, clear of the ground
+     const w43=!t.tone&&f.form!=='conifer'&&inBox(t,CALTON_HILL_TONE.box)?w43CrownAspect(hash(t.x,t.z,WAVERLEY_W43_CROWNS.seed[0]),Math.max(caltonHillWeight(t.x,t.z),w40OffPanorama(t.x,t.z))):[1,1]; // W43 C4: broad-and-low or narrow (WAVERLEY_W43_CROWNS), the foot kept; never a conifer (focused set: narrowed, five cones fell under the W12 3:1 floor, waverley-city-w12.test.ts:59)
+     m.compose(new THREE.Vector3(t.x,cy-hy*Math.max(0,1-w40*w43[1]),t.z),q,new THREE.Vector3(t.crown*f.sx*(f.form==='conifer'?-1:1)*w40*w43[0],hy*w40*w43[1],t.crown*f.sz*w40*w43[0]));} // W40 pass 2: a shrunk crown keeps its foot // W12: a conifer mirrored (CONE) // a deeper crown grows upward, clear of the ground
     else m.compose(new THREE.Vector3(t.x,bare?t.y+ch:t.y+t.height-ch,t.z),q,new THREE.Vector3(t.crown,ch,t.crown));crowns.setMatrixAt(i,m);
     // ASSUMED leaf greens (R-wv3-a: fresh lime-greens in sun, darker conifers and holly between)
     if(wv&&form==='conifer'){const [a,b,c]=SPECIES.conifer.leaf,k=.88+hash(t.x,t.z,46)*.24;col.setRGB(a*k,b*k,c*k,THREE.SRGBColorSpace);}
@@ -1474,7 +1476,7 @@ q.setFromAxisAngle(up,r*6.283);
     // W21 C3: the birch at the top of the lift and the full yellow lean, a fresh birch green against the crag (BIRCH_SPECIMEN)
     else if(wv){const b=!!t.birch; // W19: the birch a fresh light green (the lime palette entry, lifted high, toward yellow)
      const g=t.group,gs=(k:number)=>g?(g.seed*k)%1:0; // W27 C3: a belt crown takes its specimen group's leaf colour, shaded toward the group's edge (BELT_SPECIMEN)
-     leafColour(b?.1:g?g.seed:hash(t.x,t.z,45),b?.6:g?gs(7.31):hash(t.x,t.z,46),col,t.kind==='tree'&&onLawn(t));if(broadleafOnly(t)&&t.kind!=='scrub')castleCanopyTone(col,b?1:g?gs(3.7):hash(t.x,t.z,81),b?1:g?BELT_SPECIMEN.hue[0]+gs(11.3)*(BELT_SPECIMEN.hue[1]-BELT_SPECIMEN.hue[0]):hash(t.x,t.z,82),form==='tall');if(g)col.multiplyScalar(g.shade);}else col.setRGB(.24+r*.1,.36+r*.12,.14+r*.05,THREE.SRGBColorSpace);if(t.kind!=='tree')col.multiplyScalar(.85);if(t.kind!=='tree'&&options.woodland?.tone)options.woodland.tone(t,col);if(wv&&!t.tone&&t.kind!=='scrub'&&inBox(t,CALTON_HILL_TONE.box))caltonHillTone(col,hash(t.x,t.z,CALTON_HILL_TONE.seed[0]),hash(t.x,t.z,CALTON_HILL_TONE.seed[1]),!!t.hanging,caltonHillWeight(t.x,t.z)); /* W36 C4 */crowns.setColorAt(i,col);});
+     leafColour(b?.1:g?g.seed:hash(t.x,t.z,45),b?.6:g?gs(7.31):hash(t.x,t.z,46),col,t.kind==='tree'&&onLawn(t));if(broadleafOnly(t)&&t.kind!=='scrub')castleCanopyTone(col,b?1:g?gs(3.7):hash(t.x,t.z,81),b?1:g?BELT_SPECIMEN.hue[0]+gs(11.3)*(BELT_SPECIMEN.hue[1]-BELT_SPECIMEN.hue[0]):hash(t.x,t.z,82),form==='tall');if(g)col.multiplyScalar(g.shade);}else col.setRGB(.24+r*.1,.36+r*.12,.14+r*.05,THREE.SRGBColorSpace);if(t.kind!=='tree')col.multiplyScalar(.85);if(t.kind!=='tree'&&options.woodland?.tone)options.woodland.tone(t,col);if(wv&&!t.tone&&t.kind!=='scrub'&&inBox(t,CALTON_HILL_TONE.box))caltonHillTone(col,hash(t.x,t.z,CALTON_HILL_TONE.seed[0]),hash(t.x,t.z,CALTON_HILL_TONE.seed[1]),!!t.hanging,caltonHillWeight(t.x,t.z)); /* W36 C4 */if(wv&&!t.tone&&t.kind!=='scrub'&&inBox(t,CALTON_HILL_TONE.box))w43CrownTone(col,hash(t.x,t.z,WAVERLEY_W43_CROWNS.seed[1]),Math.max(caltonHillWeight(t.x,t.z),w40OffPanorama(t.x,t.z))); /* W43 C4 */crowns.setColorAt(i,col);});
    crowns.instanceMatrix.needsUpdate=true;if(crowns.instanceColor)crowns.instanceColor.needsUpdate=true;crowns.name=name;crowns.computeBoundingSphere();
    group.add(crowns);stats.triangles+=list.length*(geo.index?geo.index.count:geo.getAttribute('position').count)/3;stats.drawCalls++;
   };

@@ -6,7 +6,8 @@
 // Calton Hill (HILL_GRASS.box): rough tussocks, worn earth and half-buried stones. The East gardens' mown lawn (LAWN_BLADES): short even
 // blades, the tone's mean held. All sizes and tones ASSUMED (no photo shows the slope under grass).
 import type * as THREE from 'three';
-import {WAVERLEY_W42_TURF,w42TurfGlsl} from './waverley-hills-w42.ts';
+import {WAVERLEY_W42_TURF,WAVERLEY_W42_FAR,w42TurfGlsl} from './waverley-hills-w42.ts';
+import {w43TurfGlsl} from './waverley-hillside-w43.ts'; // W43 C6
 
 /** W35 C6 (both city baselines, 27fa62cf: the panorama's clumps, x 0-1000, y 580-800, "oversized", "cushion-like"): the turf's height and its
  *  tufts' cells about half W34's (tall .27, depth .36, reach 3.6; cells .22 and .075 m). */
@@ -37,12 +38,12 @@ export function hillGrass<M extends THREE.Material>(m:M):M{
 // W37 C6: a value noise on a sine hash, no near period (HILL_GRASS.clump)
 float hgHash( vec2 p ) { return fract( sin( dot( p, vec2( 127.1, 311.7 ) ) ) * 43758.5453 ); }
 float hgNoise( vec2 x ) { vec2 i = floor( x ), f = fract( x ); i = mod( i, 289.0 ); f = f * f * ( 3.0 - 2.0 * f ); return mix( mix( hgHash( i ), hgHash( i + vec2( 1, 0 ) ), f.x ), mix( hgHash( i + vec2( 0, 1 ) ), hgHash( i + vec2( 1, 1 ) ), f.x ), f.y ); }
-// hill-grass: x the turf's height (m), y a stone's, z 1 on turf and 0 on worn earth
+${w43TurfGlsl(WAVERLEY_W42_FAR.look)}// hill-grass: x the turf's height (m), y a stone's, z 1 on turf and 0 on worn earth
 vec3 hillTurf( vec2 q ) {
  vec2 a = vec2( q.x * 0.8 - q.y * 0.6, q.x * 0.6 + q.y * 0.8 );
  float worn = smoothstep( ${f(H.worn[0])}, ${f(H.worn[1])}, 0.65 * tuftNoise( q / 2.6 + 3.0 ) + 0.35 * tuftNoise( a / 0.9 ) );
  float g = 0.5 * hgNoise( a / 0.08 ) + 0.5 * hgNoise( q / 0.03 );
- float turf = worn * ( 0.02 + ${f(H.tall)} * smoothstep( 0.2, 0.75, g ) * ( ${f(H.clump.base)} + ${f(H.clump.amp)} * hgNoise( q / ${f(H.clump.cell)} + 7.0 ) ) ) + ( 1.0 - worn ) * 0.022 * tuftNoise( a / 0.07 );
+ float turf = worn * ( 0.02 + ${f(H.tall)} * smoothstep( 0.2, 0.75, g ) * ( ${f(H.clump.base)} + ${f(H.clump.amp)} * hgNoise( q / ${f(H.clump.cell)} + 7.0 ) ) ) * ( 1.0 - w43Worn( q ) ) + ( 1.0 - worn ) * 0.022 * tuftNoise( a / 0.07 );
  vec2 i = floor( q / ${f(H.stone.cell)} );
  float stone = 0.0;
  if ( tuftHash( i + vec2( 11.0, 2.0 ) ) < ${f(H.stone.share)} ) {
@@ -89,6 +90,7 @@ ${w42TurfGlsl()}float lawnBlade( vec2 q ) { return 0.5 * tuftNoise( q / 0.11 ) +
   float lean = ( max( t.x, t.y ) - max( t2.x, t2.y ) ) / 0.05;
   float tip = smoothstep( 0.0, 0.11, ${f(H.depth)} - hi * hgCos );
   vec3 turf = mix( w42TurfGreen( q, ${v3(H.grass)} ), ${v3(H.dry)}, tuftNoise( q / 0.5 + 4.0 ) * ( 0.35 + 0.65 * tip ) ) * ( 0.3 + 1.0 * tip ) * ( 0.72 + 0.56 * tuftNoise( q / 0.03 ) ) * mix( 1.0, 0.6 + 0.8 * tuftNoise( q / 0.011 ), 1.0 - smoothstep( 6.0, 11.0, hgDist ) ); // blades, while one spans a pixel
+  turf = w43Turf( q, turf, w43Path( q ), w43Verge( q ) ); // W43 C6: shade zones and the trodden path (WAVERLEY_W43_TURF)
   vec3 earth = ${v3(H.earth)} * ( 0.6 + 0.8 * tuftNoise( q / 0.06 ) ) * ( 0.85 + 0.3 * tuftNoise( q / 0.4 ) );
   vec3 hg = mix( earth, turf, t.z );
   if ( t.y > t.x ) hg = ${v3(H.rock)} * ( 0.65 + 0.7 * tuftNoise( q / 0.08 ) ) * clamp( 0.75 + 0.28 * lean, 0.35, 1.5 );

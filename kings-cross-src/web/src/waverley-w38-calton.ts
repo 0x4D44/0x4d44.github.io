@@ -6,6 +6,7 @@
 //     leaf sprays (waverley-city-trees.ts LEAF_MASS) are calmer (WAVERLEY_W38_LEAF_CALM).
 // The fill is in the night programs only (the day programs' bytes are main's). Shader only: no triangles, no draws.
 import * as THREE from 'three';
+import {W43_PATH_NIGHT_DEFINE} from './waverley-hillside-w43.ts';
 
 const f=(x:number)=>x.toFixed(4);
 
@@ -47,7 +48,7 @@ export function w38CaltonNight(scene:THREE.Object3D,level:{value:number},hasNigh
    before.call(m,shader,renderer);
    if(!hasNight())return;
    shader.uniforms.uW38CaltonLevel=level;
-   shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nuniform float uW38CaltonLevel;')
+   shader.fragmentShader=shader.fragmentShader.replace('#include <common>',`#include <common>\nuniform float uW38CaltonLevel;${part==='turf'?W43_PATH_NIGHT_DEFINE:''}`) // W43 C6: the path's earth dimmed after dark (waverley-hillside-w43.ts)
     .replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>${w38CaltonNightGlsl(part)}`);
   };
   m.customProgramCacheKey=()=>key.call(m)+(hasNight()?'-w38-calton-night':'');
