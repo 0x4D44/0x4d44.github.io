@@ -1,4 +1,5 @@
 import type * as THREE from 'three';
+import {WAVERLEY_W40_GORSE} from './waverley-calton-w40.ts';
 // W26 C4 (both city scorers, f3184577: the hill at the right of wv-calton-hill-d2, x 1150-1280, y 290-360, "a streaked brown and green
 // slope with stretched horizontal texture and blue-grey speckle blobs, no dark cliff band"; R-wv3-d2: the dark crag band under the
 // gorse). MEASURED, Node raycast from the d2 eye: that hill is the Salisbury Crags' north-west face, 1.04-1.12 km out, at x 1050-1165,
@@ -49,12 +50,12 @@ const f=(v:number)=>v.toFixed(3);
  *  the scrub over 0.42-0.62 of the patch noise, so most of the hill is an orange-brown blend (luma p10 71, median 137; the photo's 63, 120,
  *  bright gorse clumps between dark scrub). The patch edge is narrowed to `seat.edge` (its middle .53, W34's .52: the share a shade lower). ASSUMED. */
 export const HILL_COVER={across:[-.26,.966] as const,deep:.3,seat:{x:[1600,1700,2150,2250] as const,z:[-160,-60,620,720] as const,y:[14,22] as const,cells:[75,24,10,5.5] as const,
- gold:[.47,.2,.012] as const,edge:[.49,.57] as const,scrub:[.065,.075,.024] as const,grass:[.15,.17,.05] as const,rock:[.07,.06,.047] as const,share:.95},
+ gold:[.47,.2,.012] as const,edge:[.49,.57] as const,scrub:WAVERLEY_W40_GORSE.scrub,grass:WAVERLEY_W40_GORSE.grass,rock:[.07,.06,.047] as const,share:.95},
  crags:{west:[190,150] as const,y:[18,28] as const,scree:[.1,.092,.074] as const,grass:[.1,.128,.042] as const,scrub:[.05,.063,.026] as const,gorse:[.2,.125,.02] as const,crack:[.55,1.75] as const,share:.95}} as const;
 /** GLSL: `float salisburyBand( vec3 w, vec3 n )`, the band's weight at world point w with world normal n; and `float salisburyJoint( vec3 w )`
  *  and SALISBURY_TONE. Needs a `float salisburyNoise( vec3 )` value noise in [0, 1) declared before it (each program has its own). */
 export function salisburyGlsl(noise:string):string{
- const C=SALISBURY_CREST,B=SALISBURY_BAND,H=HILL_COVER,A=H.seat,G=H.crags,v3=(c:readonly number[])=>`vec3( ${c.map(v=>v.toFixed(4)).join(', ')} )`;
+ const C=SALISBURY_CREST,B=SALISBURY_BAND,H=HILL_COVER,A=H.seat,G=H.crags,Gw=WAVERLEY_W40_GORSE,v3=(c:readonly number[])=>`vec3( ${c.map(v=>v.toFixed(4)).join(', ')} )`;
  const ramp=(v:string,r:readonly number[])=>`smoothstep( ${f(r[0])}, ${f(r[1])}, ${v} ) * ( 1.0 - smoothstep( ${f(r[2])}, ${f(r[3])}, ${v} ) )`;
  let crest=` float sy = ${f(C.y[0])};\n`;for(let i=0;i<C.y.length-1;i++)crest+=` sy += ${f(C.y[i+1]-C.y[i])} * clamp( ( w.z - ${f(C.z0+i*C.step)} ) / ${f(C.step)}, 0.0, 1.0 );\n`;
  return `const vec3 SALISBURY_TONE = vec3( ${B.tone.map(f).join(', ')} );
@@ -78,9 +79,9 @@ vec3 seatCover( vec3 c, vec3 w ) {
  float on = ${ramp('w.x',A.x)} * ${ramp('w.z',A.z)} * smoothstep( ${f(A.y[0])}, ${f(A.y[1])}, w.y );
  if ( on <= 0.0 ) return c;
  vec3 p = hillFace( w );
- float m = 0.45 * ${noise}( p / ${f(A.cells[1])} + 5.0 ) + 0.33 * ${noise}( p / ${f(A.cells[2])} + 1.7 ) + 0.22 * ${noise}( p / ${f(A.cells[3])} + 8.3 );
- float gold = smoothstep( ${f(A.edge[0])}, ${f(A.edge[1])}, m + 0.55 * ( ${noise}( p / ${f(A.cells[0])} + 2.1 ) - 0.5 ) ); // W37 C6: crisp patches (HILL_COVER.seat.edge)
- vec3 k = mix( ${v3(A.scrub)}, ${v3(A.grass)}, smoothstep( 0.35, 0.65, ${noise}( p / 13.0 + 3.3 ) ) );
+ float m = ${f(Gw.mix[0])} * ${noise}( p / ${f(A.cells[1])} + 5.0 ) + ${f(Gw.mix[1])} * ${noise}( p / ${f(A.cells[2])} + 1.7 ) + ${f(Gw.mix[2])} * ${noise}( p / ${f(A.cells[3])} + 8.3 ); // W40 pass 2: the finer cells weigh more (WAVERLEY_W40_GORSE.mix)
+ float gold = smoothstep( ${f(A.edge[0])}, ${f(A.edge[1])}, m + ${f(Gw.broad)} * ( ${noise}( p / ${f(A.cells[0])} + 2.1 ) - 0.5 ) ); // W37 C6: crisp patches (HILL_COVER.seat.edge); W40 pass 2: the broad term .55 to WAVERLEY_W40_GORSE.broad
+ vec3 k = mix( ${v3(A.scrub)}, ${v3(A.grass)}, smoothstep( ${f(WAVERLEY_W40_GORSE.grassAt[0])}, ${f(WAVERLEY_W40_GORSE.grassAt[1])}, ${noise}( p / 13.0 + 3.3 ) ) ); // W40 C4: dark scrub between the gold, grass rarer (WAVERLEY_W40_GORSE)
  k = mix( k, ${v3(A.gold)} * mix( 0.7, 1.25, ${noise}( p / 4.0 + 6.1 ) ), gold );
  k = mix( k, ${v3(A.rock)}, 0.6 * smoothstep( 0.56, 0.72, 0.6 * ${noise}( vec3( p.x / 22.0, p.y / 12.0, p.z / 22.0 ) + 9.4 ) + 0.4 * ${noise}( p / 6.0 + 2.7 ) ) );
  return mix( c, k, on * ${f(A.share)} );

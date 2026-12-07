@@ -11,6 +11,7 @@ import type {Rgb,MaterialName} from './materials.ts';
 import {centre,cleanRing,fillSurface,meshAdder,walls} from './waverley-mesh.ts';
 import {WAVERLEY_W39_WALLS_GLSL} from './waverley-w39-fabric.ts';
 import {w40Roofs,w40Stone} from './waverley-fabric-w40.ts';
+import {w40ModernStone,WAVERLEY_W40_MODERN} from './waverley-calton-w40.ts';
 import {cityHeight,tinyBlock,LIDAR_HEIGHTS} from './waverley-city-heights.ts';
 import {roofPlan,roofSurface,roofPeak,withCreases,chimney,CHIMNEY,dormer,rectangleOf,crowSteps,ROOF_ASSUMED,gablet,DORMER,ringInset,ringRoof} from './waverley-city-roofs.ts';
 import type {RoofVariety,RoofPlan,Gablet} from './waverley-city-roofs.ts';
@@ -1119,7 +1120,7 @@ export const modernBlock=(b:{id:string;outer?:readonly Pt[];tags:Record<string,s
  *  Street office block not in `ids`. It joins `ids`, and the blocks in `flat` (no OSM roof:shape; ASSUMED, a 2000s hotel is flat-roofed
  *  as the offices beside it) take a flat roof, so their faces take the ribbons. The ribbons' glass `glass` 1.3 to 1.45 and `height` 1.05
  *  to 1.06 (under the storey's limit above, 1.066), so the bands read as glass at d2's 300 m. ASSUMED. */
-export const MODERN_GLASS={ids:['way/986884030','way/295363471','way/702218800','way/702218801','way/239888882','way/239888886','relation/3235287','way/402060030','way/239888889'],flat:['way/402060030'],width:2.05,height:1.06,glass:1.45} as const;
+export const MODERN_GLASS={ids:['way/986884030','way/295363471','way/702218800','way/702218801','way/239888882','way/239888886','relation/3235287','way/402060030','way/239888889'],flat:['way/402060030'],width:2.05,height:1.06,glass:WAVERLEY_W40_MODERN.glass} as const; // W40 C4: 1.45 to a dark glass (WAVERLEY_W40_MODERN)
 const modernGlass=(id:string):boolean=>(MODERN_GLASS.ids as readonly string[]).includes(id)||(MODERN_STONE.ids as readonly string[]).includes(id);
 /** Whether a block takes a CITY_BANDS tone: windowed fabric only (not plain: elevated, small or a PLAIN_KINDS kind), not an OSM
  *  building:part, not in the Castle's box. */
@@ -2171,7 +2172,7 @@ export function buildWaverleyCity(city:Pick<WaverleyData,'buildings'>,ground:Pic
   // W5 C5: the block's own tone (CITY_BANDS), whole (cityToned)
   const hashedBand=cityBandTone(b.id,!style&&cityToned(b)),band0=oldTownBand(b.id,hashedBand,oldTown&&!castle),bs=hashedBand.map(v=>1+(v-1)*CITY_BANDS.slate); // W17: OLD_TOWN_SOOT re-tones the stone, not the slates
   // W11: the wall's stone and band lifted to STONE_FLOOR, or a modern block's pale stone (MODERN_STONE)
-  const modern=!!stone&&modernBlock(b),band=stone?flooredBand(stone,band0):band0,sb:readonly number[]=stone?(modern?MODERN_STONE.rgb:b.id===CALTON_ROAD_BLOCK.id?CALTON_ROAD_BLOCK.stone:sliverBlock(b,h)?SLIVER.stone:namedCool(weatheredStone([stone[0]*band[0],stone[1]*band[1],stone[2]*band[2]],b.id),b.id)):[1,1,1];
+  const modern=!!stone&&modernBlock(b),band=stone?flooredBand(stone,band0):band0,sb:readonly number[]=stone?(modern?w40ModernStone(MODERN_STONE.rgb,mixedHash(b.id),b.id) /* W40 C4 (WAVERLEY_W40_MODERN) */:b.id===CALTON_ROAD_BLOCK.id?CALTON_ROAD_BLOCK.stone:sliverBlock(b,h)?SLIVER.stone:namedCool(weatheredStone([stone[0]*band[0],stone[1]*band[1],stone[2]*band[2]],b.id),b.id)):[1,1,1];
   const R=CASTLE_RUBBLE.walls,color:Rgb=castle&&stone?[blockColor[0]*R[0],blockColor[1]*R[1],blockColor[2]*R[2]]:stone?[blockColor[0]*sb[0]*tone[0]*lift,blockColor[1]*sb[1]*tone[1]*lift,blockColor[2]*sb[2]*tone[2]*lift]:blockColor;
   {const w32=castle||!stone?undefined:ridgeTone(b.id),g=!w32&&oldTown&&!castle&&!modern&&!plain&&!ruin&&stone&&b.id!==CALTON_ROAD_BLOCK.id,k=g?oldTownGrime(b.id,[sb[0]*lift,sb[1]*lift,sb[2]*lift]):1,hue=!g?[1,1,1]:k===OLD_TOWN_GRIME.cream?OLD_TOWN_GRIME.buff:OLD_TOWN_GRIME.cold;color[0]*=k*hue[0];color[1]*=k*hue[1];color[2]*=k*hue[2];if(w32)for(let c=0;c<3;c++)color[c]*=w32[c];}{const g=style||!stone?undefined:rightGroup(b.id);if(g){const l=lumOf(color),t=color.map((v,c)=>(l+(v-l)*g.sat)*g.tint[c]),k=l/lumOf(t);for(let c=0;c<3;c++)color[c]=t[c]*k;}} // W32 C5 (RIDGE_W32): the ridge comb's own grime and hue // W27: the hue split (OLD_TOWN_GRIME.buff, .cold) // W26 pass 2 (OLD_TOWN_GRIME)
   if(!style){const sah=sahPart(b.id)||b.id===SAH.school,sat=sah?SAH.sat:SAH.grey[b.id];if(sat!==undefined){const l=lumOf(color),k=sahAttic(b.id)?SAH.attic:sah?SAH.tone:1;for(let c=0;c<3;c++)color[c]=(l+(color[c]-l)*sat)*k*(sah?1:SAH.cool[c]);}} // W35 (SAH)

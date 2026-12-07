@@ -56,6 +56,7 @@ import { bookingHallFrame, bookingHallLamps, bookingHallNightDomeTexture, bookin
 import { WAVERLEY_ROOF_PROFILE, WAVERLEY_ROOF_TONES, WAVERLEY_STATION_SOLID, WAVERLEY_W25_RIDGE_LOUVRE, WAVERLEY_W29_UNDERSIDE_SKY, w38PierNight, w38RoofNightGlass } from './waverley-roof.ts';
 import { waverleyW30CutDay, waverleyW35NightDeck } from './waverley-w30-sun.ts';
 import { w38CaltonNight } from './waverley-w38-calton.ts';
+import { w40GlassNight } from './waverley-calton-w40.ts';
 
 /** The share of the roof underside's daylight glow left at full night (waverley-underside-night). ASSUMED: dark glass, a trace of sky. */
 export const WAVERLEY_UNDERSIDE_NIGHT_GLOW = .1;
@@ -1143,6 +1144,7 @@ reflectedLight.directDiffuse *= mix(1.0,0.45,uStationLampLevel);
     undo.push(()=>{m.onBeforeCompile=before;m.customProgramCacheKey=key;m.needsUpdate=true;});}}
   // Wave 38 (waverley-w38-calton.ts WAVERLEY_W38_CALTON_NIGHT): Calton Hill's near crowns and turf a little moon and sky light after dark. Their own program after dark only.
   w38CaltonNight(scene, level, hasNight, nightPrograms, undo);
+  w40GlassNight(scene, hasNight, nightPrograms, undo); // Wave 40 C4 (waverley-calton-w40.ts): the dark ribbon glass keeps its BASE lit panes after dark
   // Wave 38 S4 (waverley-w34-fronts.ts w38FrontsNight): the kiosks' and offices' glass lit from inside after dark; own program after dark only.
   { const m = (scene.getObjectByName('waverley-platform-fronts') as THREE.Mesh | undefined)?.material as THREE.MeshLambertMaterial | undefined;
     const off = m?.isMeshLambertMaterial ? w38FrontsNight(m, level, hasNight) : undefined; if (m && off) { nightPrograms.push(m); undo.push(off); } }

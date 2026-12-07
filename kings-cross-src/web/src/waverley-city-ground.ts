@@ -12,6 +12,7 @@
 // ASSUMED (no OSM height on these nodes): 8 to 14 m, crowns about 0.6 of the height across, as the mature limes, elms and
 // sycamores of R-wv3-a. No tree stands in a building or on the railway; a crown is narrowed to clear the nearest wall.
 import {w38Verge} from './waverley-w38-calton.ts';
+import {w40CrownGrow,w40OffPanorama,WAVERLEY_W40_CROWNS} from './waverley-calton-w40.ts';
 import {onSalisburyFace} from './waverley-salisbury.ts';
 import {hillGrass} from './waverley-hill-grass.ts'; // W34 C6/C3
 import * as THREE from 'three';
@@ -1462,7 +1463,8 @@ q.setFromAxisAngle(up,r*6.283);
      // W32 C3: a castle-side broadleaf crown hangs low, its top held (CROWN_LOW); a park tree's to the shrub bank, unless broad (pass 2,
      // focused set: W14's broad flat belt crowns fell to 2 of 65 when those deepened too; they keep the castle-side foot)
      if((broadleafOnly(t)||t.canopy)&&t.kind!=='scrub'&&!t.birch&&f.form!=='tall'&&f.form!=='conifer'&&!t.tone){const L=t.canopy&&f.form!=='broad'?crownLow(cy,hy,t.y,t.height,CROWN_LOW.park,CROWN_LOW.parkBottom):crownLow(cy,hy,t.y,t.height);cy=L.c;hy=L.h;}
-     m.compose(new THREE.Vector3(t.x,cy,t.z),q,new THREE.Vector3(t.crown*f.sx*(f.form==='conifer'?-1:1),hy,t.crown*f.sz));} // W12: a conifer mirrored (CONE) // a deeper crown grows upward, clear of the ground
+     const w40=!t.tone&&inBox(t,CALTON_HILL_TONE.box)?w40CrownGrow(hash(t.x,t.z,WAVERLEY_W40_CROWNS.seed),Math.max(caltonHillWeight(t.x,t.z),w40OffPanorama(t.x,t.z))):1; // W40 C4: the hill's crowns in mixed sizes (WAVERLEY_W40_CROWNS)
+     m.compose(new THREE.Vector3(t.x,cy-hy*Math.max(0,1-w40),t.z),q,new THREE.Vector3(t.crown*f.sx*(f.form==='conifer'?-1:1)*w40,hy*w40,t.crown*f.sz*w40));} // W40 pass 2: a shrunk crown keeps its foot // W12: a conifer mirrored (CONE) // a deeper crown grows upward, clear of the ground
     else m.compose(new THREE.Vector3(t.x,bare?t.y+ch:t.y+t.height-ch,t.z),q,new THREE.Vector3(t.crown,ch,t.crown));crowns.setMatrixAt(i,m);
     // ASSUMED leaf greens (R-wv3-a: fresh lime-greens in sun, darker conifers and holly between)
     if(wv&&form==='conifer'){const [a,b,c]=SPECIES.conifer.leaf,k=.88+hash(t.x,t.z,46)*.24;col.setRGB(a*k,b*k,c*k,THREE.SRGBColorSpace);}

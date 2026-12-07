@@ -4,6 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import {buildWaverleyScene} from '../src/waverley-scene.ts';
+import {WAVERLEY_W40_MODERN} from '../src/waverley-calton-w40.ts';
 import {buildWaverleyCity,cityBlockColours,waverleySandstone,cityBandTone,cityToned,flooredBand,modernBlock,STONE_FLOOR,MODERN_STONE,WAVERLEY_CITY_OMIT_IDS} from '../src/waverley-city.ts';
 import {placeTrees,Footprints,caltonClump,CALTON_CLUMPS} from '../src/waverley-city-ground.ts';
 import {NATIONAL_FORM,CALTON_CRAG,clumpField,caltonCrag} from '../src/waverley-city-monuments.ts';
@@ -57,7 +58,9 @@ test('W11 C4/C5: no wall\'s stone and band fall under STONE_FLOOR (soot on soot 
   try{const c=(city.group.getObjectByName('waverley-building-walls') as THREE.Mesh).geometry.getAttribute('color'),k=cityBlockColours(b.id).color;
    const ratio=[0,1,2].map(q=>c.getComponent(0,q)/k[q]);
    if(want==='floor')assert.ok(Math.abs(lum(ratio)-STONE_FLOOR.floor)<1e-4,`soot on soot lifted to the floor (${lum(ratio).toFixed(3)})`);
-   else ratio.forEach((v,q)=>assert.ok(Math.abs(v-MODERN_STONE.rgb[q])<1e-6,'an office in pale modern stone'));
+   // W40 C4 re-pin (deliberate, same tolerance): a modern block's facing is MODERN_STONE.rgb times one of WAVERLEY_W40_MODERN.tones (the
+   // d2 offices in varied facings, both b3b73706 city baselines: "uniform beige grids"), where it was MODERN_STONE.rgb itself
+   else assert.ok(WAVERLEY_W40_MODERN.tones.some(t=>ratio.every((v,q)=>Math.abs(v-MODERN_STONE.rgb[q]*t[q])<1e-6)),'an office in pale modern stone');
   }finally{city.dispose();}}
  // the d2 right-hand blocks (x 650-790, y 395-428) and the panorama's dark office (x 680-740, y 480-520) are modern
  for(const id of ['way/702218800','way/986884030','way/1562554297','way/1321444013'])assert.ok(modernBlock(data.buildings.find(b=>b.id===id)!),id);
