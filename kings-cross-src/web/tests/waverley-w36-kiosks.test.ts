@@ -84,6 +84,9 @@ test('W36 S4: poster cases and cabinets stand on the decks clear of benches, kio
  }
  // 10 triangles each, on the atlas's own cells
  const into=new Batch();waverleyW36BoardBatch(boards,w34FrontUV,into);assert.equal(into.triangles,10*boards.length);
+ // pass 3 (w36 kiosks p1 cmp score: the frames rendered black, RGB ~(0,2,1)): a dark grey-green paint, not near-black, that keeps the glow
+ const luma=(h:string)=>{const n=parseInt(h.slice(1),16);return .2126*(n>>16)+.7152*(n>>8&255)+.0722*(n&255);};
+ for(const h of Object.values(T.paint))assert.ok(luma(h)>=55&&luma(h)<=100,`${h}: luma ${luma(h).toFixed(0)}`);
  const cells=Object.values(WAVERLEY_W34_FRONTS.cells);for(const [i,a]of cells.entries())for(const b of cells.slice(i+1))assert.ok(a[0]+a[2]<=b[0]||b[0]+b[2]<=a[0]||a[1]+a[3]<=b[1]||b[1]+b[3]<=a[1],'atlas cells apart');
  for(const c of cells)assert.ok(c[0]+c[2]<=WAVERLEY_W34_FRONTS.px[0]&&c[1]+c[3]<=WAVERLEY_W34_FRONTS.px[1]);
 });

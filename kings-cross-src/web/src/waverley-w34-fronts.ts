@@ -56,7 +56,7 @@ export function w34FrontTextures():{paint:THREE.CanvasTexture;glow:THREE.CanvasT
  if(cache!==undefined)return cache;cache=null;
  if(typeof document==='undefined')return cache;
  const T=WAVERLEY_W34_FRONTS,c=document.createElement('canvas');[c.width,c.height]=T.px;const g=c.getContext('2d');if(!g)return cache;
- const blue='#2f5796',navy='#1d355f',white='#f4f2ea',R=(f:string|CanvasGradient,x:number,y:number,w:number,h:number):void=>{g.fillStyle=f;g.fillRect(x,y,w,h);};
+ const T36=WAVERLEY_W36_KIOSKS.paint,blue='#2f5796',navy='#1d355f',white='#f4f2ea',R=(f:string|CanvasGradient,x:number,y:number,w:number,h:number):void=>{g.fillStyle=f;g.fillRect(x,y,w,h);};
  const sign=(text:string,x:number,y:number,w:number,h:number):void=>{R(navy,x,y,w,h);g.strokeStyle=white;g.lineWidth=4;g.strokeRect(x+5,y+5,w-10,h-10);g.fillStyle=white;g.textAlign='center';g.textBaseline='middle';
   g.font=`bold ${Math.round(h*.56)}px sans-serif`;g.fillText(text,x+w/2,y+h/2+2,w-26);};
  const cell=(k:Cell,paint:(w:number,h:number)=>void):void=>{const [x,y,w,h]=T.cells[k];g.save();g.translate(x,y);g.beginPath();g.rect(0,0,w,h);g.clip();paint(w,h);g.restore();};
@@ -99,24 +99,23 @@ export function w34FrontTextures():{paint:THREE.CanvasTexture;glow:THREE.CanvasT
  // wave 36: a poster case (dark green frame and base, a lit poster of plain blocks, no lettering) and a grey cabinet (two doors, louvres,
  // a yellow warning plate), and their edges
  const poster=(k:Cell,a:string,b2:string,c3:string):void=>cell(k,(w,h)=>{
-  R('#22392c',0,0,w,h);const y0=16,y1=h-70;R('#f1ece0',12,y0,w-24,y1-y0);
+  R(T36.frame,0,0,w,h);const y0=16,y1=h-70;R('#f1ece0',12,y0,w-24,y1-y0);
   const gr=g.createLinearGradient(0,y0,0,y1);gr.addColorStop(0,a);gr.addColorStop(1,b2);R(gr,16,y0+4,w-32,(y1-y0)*.62);
   R(c3,16,y0+4+(y1-y0)*.62,w-32,(y1-y0)*.38-8);R('#f1ece0',28,y0+(y1-y0)*.7,w-56,10);R('#f1ece0',28,y0+(y1-y0)*.78,(w-56)*.7,8);
   g.fillStyle='rgba(255,255,255,.18)';g.beginPath();g.ellipse(w*.55,y0+(y1-y0)*.3,w*.22,(y1-y0)*.14,0,0,Math.PI*2);g.fill();
-  R('#2c4a3a',0,y1+8,w,6);R('#1b2a22',0,h-48,w,48);});
+  R('#56625c',0,y1+8,w,6);R(T36.base,0,h-48,w,48);});
  poster('poster','#2f6f9a','#8fb8cf','#b3462f');poster('poster2','#c99a2e','#e8d7a0','#2d5a40');
  cell('cabinet',(w,h)=>{
   R('#8d9499',0,0,w,h);R('#7b8287',0,0,w,10);R('#6d7378',0,h-16,w,16);R('#5d6469',w/2-2,14,4,h-34);
   for(const x0 of [14,w/2+10]){g.strokeStyle='#6a7176';g.lineWidth=3;g.strokeRect(x0,18,w/2-24,h-42);for(let y=40;y<96;y+=10)R('#62696e',x0+16,y,w/2-56,4);R('#3f4448',x0+w/2-40,h/2-20,6,40);}
   R('#d9b52a',w/2+30,h-110,48,34);R('#1d1d1d',w/2+36,h-104,36,4);R('#1d1d1d',w/2+50,h-96,8,14);});
- cell('caseEdge',(w,h)=>R('#22392c',0,0,w,h));cell('cabinetEdge',(w,h)=>R('#7f868b',0,0,w,h));
+ cell('caseEdge',(w,h)=>R(T36.frame,0,0,w,h));cell('cabinetEdge',(w,h)=>R('#7f868b',0,0,w,h));
  cell('lamp',(w,h)=>{R('#fff3cf',0,0,w,h);R('#1d2022',0,0,w,8);R('#1d2022',0,h-8,w,8);R('#1d2022',0,0,6,h);R('#1d2022',w-6,0,6,h);});
  const e=document.createElement('canvas');[e.width,e.height]=T.px;const ge=e.getContext('2d');if(!ge)return cache;
  ge.drawImage(c,0,0);ge.globalCompositeOperation='multiply';ge.fillStyle=T.glow;ge.fillRect(0,0,e.width,e.height);ge.globalCompositeOperation='source-over';
  {const [x,y,w,h]=T.cells.lamp;ge.fillStyle=T.lantern;ge.fillRect(x+6,y+8,w-12,h-16);}
- // wave 36: the cabinets and the cases' frames take no glow (only the posters are lit)
- for(const k of ['cabinet','caseEdge','cabinetEdge'] as const){const [x,y,w,h]=T.cells[k];ge.fillStyle='#000';ge.fillRect(x,y,w,h);}
- for(const k of ['poster','poster2'] as const){const [x,y,w,h]=T.cells[k];ge.fillStyle='#000';ge.fillRect(x,y,w,16);ge.fillRect(x,y+h-70,w,70);ge.fillRect(x,y,12,h);ge.fillRect(x+w-12,y,12,h);}
+ // wave 36: the cases and cabinets keep the fronts' glow like the kiosks, so a face turned from the light stays a shaded dark grey, not
+ // black (w36 kiosks p1 cmp score: the frames read RGB ~(0,2,1), wv-footbridge-p11 x 652-659, y 455-540)
  const tex=(k:HTMLCanvasElement):THREE.CanvasTexture=>{const t=new THREE.CanvasTexture(k);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return t;};
  cache={paint:tex(c),glow:tex(e)};return cache;
 }
