@@ -9,6 +9,7 @@ import {WAVERLEY_FOOTBRIDGE_FOOTPRINTS,WAVERLEY_ROOF_CUTOUTS,WAVERLEY_STATION_RO
 import {addFlagWear,addIronProfile,latticeGirder,waverleyStationPlan,waverleyStructureBatches,WAVERLEY_PAINT,WAVERLEY_W11_WEB_RIVETS,WAVERLEY_STRUCTURE,WAVERLEY_W18_ROOF,WAVERLEY_W20_SLAB_WEAR,WAVERLEY_W20_STEEL,WAVERLEY_W21_STEEL} from '../src/waverley-station-structure.ts';
 import {roofHeight} from '../src/waverley-roof.ts';
 import {Batch} from '../src/materials.ts';
+import {w43GutterTruss} from '../src/waverley-lattice-w43.ts';
 
 const data=unpackWaverleyScene(dataFile as never),roof=waverleyStationRoof(data.roofs.find(r=>r.id===WAVERLEY_STATION_ROOF_ID));
 const plan=waverleyStationPlan(data,roof,WAVERLEY_ROOF_CUTOUTS,WAVERLEY_FOOTBRIDGE_FOOTPRINTS);
@@ -30,8 +31,11 @@ test('W20 S2: the Waverley gutter girders\' lattice flats and the Warren webs ar
  assert.equal(WAVERLEY_W18_ROOF.warrenWeb,T.warrenWeb,'the Warren webs follow');
  const {ironwork}=waverleyStructureBatches(plan,{detail:true}),[x]=[...plan.gutters].sort((a,b)=>Math.abs(b[2]-b[1])-Math.abs(a[2]-a[1]))[0]!;// the longest
  const w=flatWidths(ironwork,q=>Math.abs(q[0]!-x)<.2&&q[1]!>S.gutterGirderTop-S.gutterGirderDepth-.01);
- assert.ok(w.length>=10&&w.every(v=>Math.abs(v-T.flat)<1e-4||Math.abs(v-S.latticeWidth*.9)<1e-4),`${w.length} flats on the longest gutter girder, ${[...new Set(w.map(v=>v.toFixed(3)))]}`);
- assert.ok(w.some(v=>Math.abs(v-T.flat)<1e-4),'broad');
+ // Re-pinned wave 43 (deliberately; station baselines 38ed197f S2, both: one lattice in every bay): a main truss's web flats are
+ // WAVERLEY_W43_LATTICE.web x the broad flat (waverley-lattice-w43.ts), so the longest girder's flats are T.flat times its factor; same tolerance.
+ const web=T.flat*w43GutterTruss(x,1,1).web;
+ assert.ok(w.length>=10&&w.every(v=>Math.abs(v-web)<1e-4||Math.abs(v-S.latticeWidth*.9)<1e-4),`${w.length} flats on the longest gutter girder, ${[...new Set(w.map(v=>v.toFixed(3)))]}`);
+ assert.ok(w.some(v=>Math.abs(v-web)<1e-4),'broad');
  // a plain lattice (no detail ironwork being built) keeps the old depth
  const plain=new Batch({colored:true,uv:false});latticeGirder(plain,[0,0],[10,0],S.gutterGirderTop,S.gutterGirderDepth,[1,1,1]);
  const pw=flatWidths(plain,q=>q[1]!<S.gutterGirderTop-S.chordDepth+.05&&q[1]!>S.gutterGirderTop-S.gutterGirderDepth+S.chordDepth-.05);

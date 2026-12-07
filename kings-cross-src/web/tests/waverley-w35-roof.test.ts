@@ -63,7 +63,9 @@ test('W35 S2: every gutter girder at the gable wall runs into the wall, and no f
  // Re-pinned wave 41 (deliberately, MEASURED 57668 -> 44012; station baselines 9aad319c s1 and s2, S2: "one small X-and-gusset band
  // repeats in every bay"): the gutter girders are open trusses of long panels with one diagonal each (waverley-underside-w41.ts), less
  // steel in this draw; the girders' run-on into the wall still adds none.
- assert.equal(waverleyStructureBatches(plan,{detail:true}).ironwork.triangles,44012,'no more steel than wave 41\'s open trusses (MEASURED)');
+ // Re-pinned wave 43 (deliberately, MEASURED 44012 -> 42428; station baselines 38ed197f s1 and s2, S2: one lattice in every bay): the
+ // trusses' panels longer (waverley-lattice-w43.ts, WAVERLEY_W41_TRUSS.panel 1.3/1.8/2.3), fewer members in this draw; same assertion.
+ assert.equal(waverleyStructureBatches(plan,{detail:true}).ironwork.triangles,42428,'no more steel than wave 41\'s open trusses (MEASURED)');
  let corbels=0;for(let i=1;i<relief.length;i+=3)if(Math.abs(relief[i]!-WAVERLEY_W35_CORBEL.profile[0][1])<1e-9)corbels++;
  assert.equal(corbels%4,0);assert.ok(corbels>=8*4,`corbels under the girders: ${corbels}`);
  assert.equal(n,14,'every girder along the wall, x -48 to 108');

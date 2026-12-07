@@ -26,7 +26,8 @@ import type {Frame,StripChain,TrackSegment} from './furniture.ts';
 import {WAVERLEY_LEVELS,cleanRing} from './waverley-mesh.ts';
 import type {WaverleyFurniturePlan} from './waverley-furniture.ts';
 import {w36SetBack} from './waverley-w36-kiosks.ts';
-import {w41GussetHalf,w41GussetRivets,w41GutterTruss,WAVERLEY_W41_GUSSET} from './waverley-underside-w41.ts';
+import {w41GussetHalf,w41GussetRivets,WAVERLEY_W41_GUSSET} from './waverley-underside-w41.ts';
+import {w43GutterTone,w43GutterTruss} from './waverley-lattice-w43.ts';
 import {w41FootOffset,WAVERLEY_W41_RAMPS} from './waverley-platforms-w41.ts';
 import {WAVERLEY_W43_BALLAST,WAVERLEY_W43_TILT} from './waverley-ramps-w43.ts'; // wave 43: the ramps' one tilt gate (1:24 ramps); the west ballast's tints
 import {WAVERLEY_W42_TOES} from './waverley-toes-w42.ts';
@@ -410,7 +411,7 @@ function bar(batch:Batch,a:V3,b:V3,w:number,h:number,color:Rgb,skip:readonly ('u
  }
 }
 /** A Warren lattice girder from a to b (plan), its top at `top`: two chords and diagonals at 45 degrees. */
-export function latticeGirder(batch:Batch,a:Pt,b:Pt,top:number,depth:number,color:Rgb,panelled?:number,truss?:(clear:number)=>{n:number;diag:(i:number)=>0|1}):void{
+export function latticeGirder(batch:Batch,a:Pt,b:Pt,top:number,depth:number,color:Rgb,panelled?:number,truss?:(clear:number)=>{n:number;diag:(i:number)=>0|1;web?:number}):void{
  const S=WAVERLEY_STRUCTURE,len=Math.hypot(b[0]-a[0],b[1]-a[1]);if(len<.5)return;
  const yt=top-S.chordDepth/2,yb=top-depth+S.chordDepth/2,p=(s:number,y:number):V3=>[a[0]+(b[0]-a[0])*s,y,a[1]+(b[1]-a[1])*s];
  // Square panels, each crossed by both diagonals, a vertical at every panel point (the doubled lattice of R-wv1-b3). The verticals sit
@@ -422,7 +423,7 @@ export function latticeGirder(batch:Batch,a:Pt,b:Pt,top:number,depth:number,colo
  // The flats are thin plates: their two broad faces only (their 0.08 m edges are left out, which halves the lattice's triangles).
  // Wave 13 roof B (WAVERLEY_W11_WEB_RIVETS): a flat's u counts whole metres end to end (its length rounded, at least 1), so its rivet groups
  // fall on its two ends, the gussets.
- const flatU=Math.max(1,Math.round(Math.hypot(len/n,yi-yo))),flat=batch===shaded?WAVERLEY_W20_STEEL.flat:S.latticeDepth;// wave 20: broader flats in the Waverley detail
+ const flatU=Math.max(1,Math.round(Math.hypot(len/n,yi-yo))),flat=(batch===shaded?WAVERLEY_W20_STEEL.flat:S.latticeDepth)*(T?.web??1);// wave 20: broader flats in the Waverley detail
  const [lo,hi]=T?[yb,yt]:[yo,yi]; // wave 41 pass 2: a truss's diagonals run node to node (the chords' centre lines), into the plates
  for(let i=0;i<n;i++){const s0=i/n,s1=(i+1)/n,d=T?.diag(i);if(d!==1)bar(batch,p(s0,lo),p(s1,hi),S.latticeWidth,flat,color,['up','down'],'flat',flatU);if(d!==0)bar(batch,p(s0,hi),p(s1,lo),S.latticeWidth*.8,flat,color,['up','down'],'flat',flatU);}
  // (The second set is narrower, so where the two cross no faces share a plane.)
@@ -1273,7 +1274,7 @@ function structureBatches(plan:WaverleyStationPlan,detail:boolean):WaverleyStruc
  const capitalAt:V3[]=[],cladding=new Batch(),gableCladding=new Batch(),ironwork=new Batch({colored:true,uv:detail});if(detail)shaded=ironwork;
  const secondary=new Batch({colored:true,uv:detail}),fittings=new Batch({colored:true,uv:false}),pedestals=new Batch({colored:true}),legs=new Batch({colored:true,uv:false}),edges=new Batch({colored:true,uv:detail}),faces=new Batch(),tactile=new Batch({colored:true}),guide=new Batch({colored:true}),lip=new Batch({colored:true,uv:detail}),ramps=new Batch();
  const deck=WAVERLEY_LEVELS.platform,underGirder=S.platformGirderTop-S.platformGirderDepth;
- {const t=WAVERLEY_W28_GIRDER.transverse,dark:Rgb=[C.iron[0]*t,C.iron[1]*t,C.iron[2]*t];for(const [x,z0,z1]of plan.gutters)latticeGirder(ironwork,[x,z0],[x,detail?waverleyW35GirderEnd(plan,x,z1):z1],S.gutterGirderTop,S.gutterGirderDepth,dark,z1-z0,detail?clear=>w41GutterTruss(x,z1-z0,clear):undefined);} // wave 28 (WAVERLEY_W28_GIRDER); wave 41: open trusses, varied per bay
+ {const t=WAVERLEY_W28_GIRDER.transverse,dark:Rgb=[C.iron[0]*t,C.iron[1]*t,C.iron[2]*t];for(const [x,z0,z1]of plan.gutters)latticeGirder(ironwork,[x,z0],[x,detail?waverleyW35GirderEnd(plan,x,z1):z1],S.gutterGirderTop,S.gutterGirderDepth,detail?dark.map(c=>c*w43GutterTone(x)) as Rgb:dark,z1-z0,detail?clear=>w43GutterTruss(x,z1-z0,clear):undefined);} // wave 43: a main truss every third furrow (waverley-lattice-w43.ts) // wave 28 (WAVERLEY_W28_GIRDER); wave 41: open trusses, varied per bay
  // wave 20 (WAVERLEY_W20_STEEL.gutter): the valley gutter over each gutter girder, the foot of the fold
  // (in the secondary steel: all white iron, its sides not shaded as the girders' webs; each end drawn back from a bridge's cut-out or
  // the roof's holes until both its corners clear them, as the gutter is wider than the girder whose run ends on that edge)

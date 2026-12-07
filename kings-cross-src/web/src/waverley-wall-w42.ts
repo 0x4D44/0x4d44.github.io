@@ -27,12 +27,33 @@ import {WAVERLEY_GABLE_FACE} from './waverley-station-textures.ts';
 export const WAVERLEY_W42_WALL={
  pitch:1.5,across:1.5556,half:.42,chamfer:.05,shaft:.24,spring:5.9,capital:.2,flare:.05,
  ring:{band:.13,groove:.035,fillet:.05},string:[6.7,.3] as const,plinth:[1.9,2.15] as const,base:.25,
- course:.15,block:.16,vary:.1,tone:.08,joint:.013,bed:.007,recess:.78,shaftTone:1.16,top:7.58,
- stone:[.49,.43,.315] as const,tan:[1.1,.97,.78] as const,plinthTone:.76,
- tanShare:.25,jointShade:.07,mottle:.12,
- warm:[1.03,.995,.94] as const,cool:[.98,1.01,1.09] as const,gapTone:.84,plinthCourse:.48,plinthBlock:2.6,
- stain:{under:.7,deep:.18,streak:2.4,streakDeep:.12,cap:.45,foot:[2.15,3.2] as const,footDeep:.12},
+ course:.15,block:.26,vary:.04,tone:.06,jitter:.03,joint:.013,bed:.007,recess:.78,shaftTone:1.16,top:7.58,
+ stone:[.6,.57,.49] as const,tan:[1.1,.97,.78] as const,plinthTone:.76,
+ tanShare:.25,jointShade:.07,mottle:.07,
+ warm:[1.04,1.0,.92] as const,cool:[.99,1.0,1.04] as const,gapTone:.84,plinthCourse:.48,plinthBlock:2.6,
+ ochre:{tint:[1.13,.98,.66] as const,patch:[1.04,1.0,.91] as const,share:.22,deep:.3,width:.17,len:[3.3,1.5] as const,below:.9},
+ stain:{under:.9,deep:.1,streak:2.4,streakDeep:.12,cap:.6,foot:[2.15,3.2] as const,footDeep:.12},
 } as const;
+// Wave 43 (waverley-lattice-w43.ts item 2; station baselines 38ed197f s1 and s2, both: "the ashlar reads as a blotchy grey/buff
+// checkerboard", "flat blocks, no weathering against b2's mottled stone", wv-roof-underside x 1000-1280 y 200-520): each course takes ONE
+// tone (+-`tone` .05) and one warm-to-cool tint, each block only +-`jitter` on it, so the courses read as runs, not a checker; blocks
+// .16-.26 -> .26-.30 m, about 2:1 to the .15 m course (R-wv1-b2's oblong ashlar); the broad mottle .12 -> .07; the stone paler and
+// greyer cream, `stone` .49,.43,.315 -> .575,.54,.47 (MEASURED: R-wv1-b2's wall x 1250-1550 y 550-780 is hue 37, saturation .06, 0.93 of
+// the platform deck's luma; BASE's wall x 1050-1250 y 250-500 hue 37, saturation .16, 0.68 of the deck: the luma lifted ~1.2x and the
+// saturation halved; pass 2, own p1 capture: the face rendered hue 33, pinker than the photo's 37, so the stone .575,.54,.47 ->
+// .6,.57,.49, MEASURED p1 day p50 108 against BASE 93.5); the stain under the string course `deep` .18 -> .15 over `under` .7 -> .9 m (its noise leaves ~.09-.15) and under
+// the capitals `cap` .45 -> .6 m. Night: the spill held full up the whole plinth (`rise[0]` .5 -> 1.9 m, WAVERLEY_W42_WALL_NIGHT) for
+// a plinth near wave 42 pass 2's ~55 luma (BASE 40, MEASURED night x 1150-1270 y 560-600; p1 49, so `gain` .35 -> .38).
+// Wave 43 pass 3 (w43 lattice p1 score: LAND; "the stain cannot be seen at camera scale, wv-roof-underside x 600-1280 y 150-260; b2's
+// staining is yellow-ochre streaks running down from the cornice and the pilaster heads"; "the wall leans grey-taupe in shade, b2 is cream
+// with ochre patches"): `ochre` streaks over each shaft from the string course down `len` m (+ up to len[1] by a hash per shaft),
+// `width` m wide with a ragged edge, darker by `deep` and tinted `tint`; the even band `deep` .15 -> .1; `share` of the blocks
+// tinted `patch`; the course tints warm 1.03,.995,.94 -> 1.04,1,.92 and cool .98,1.01,1.09 -> .99,1,1.04 (less blue in the shade).
+// Pass 3c (w43 p2 score: LAND; "the streaks are faint; b2's ochre runs are stronger and longer, past the capitals toward the plinth",
+// wv-roof-underside x 880-1280 y 150-420; "the paler wall lost a little block texture, x 880-1280 y 150-300"): `deep` .2 -> .3, the
+// tint 1.09,.98,.72 -> 1.13,.98,.66, `len` 2.2+1.4 -> 3.3+1.5 m (the longest to the plinth's band), each run's strength .55-1 by a
+// hash per shaft, `width` .15 -> .17; the course tone +-.05 -> +-.06 and the block jitter +-.022 -> +-.03. ASSUMED, read off R-wv1-b2.
+// ASSUMED, read off R-wv1-b2.
 // Pass 3 (w42 wall p2 score: LAND, S2 9.0; for above 9, wv-roof-underside x 960-1280 y 140-460): "joints read as near-black hairlines of
 // equal weight, a tiled grid; in b2 joints are faint, blocks told apart mostly by tone": the joints `jointShade` .3 -> .07 under the
 // stone, the bed joints `bed` m (thinner than the perpends' `joint`); "stone too clean": each block +-`tone` .04 -> .08 and split warm
@@ -89,8 +110,11 @@ export function w42WallGlsl():string{
   float w42B = w42U/w42Len+w35Hash( vec2( w42Row, 11.0 ) );
   vec2 w42Id = vec2( floor( w42B ), w42Row );
   float w42See = 1.0-smoothstep( 0.3, 0.6, max( w42Fy/w42Cs, w42Fu/w42Len ) );
-  float w42T = 1.0+${f(A.tone*2)}*( w35Hash( w42Id+vec2( 3.0, 1.0 ) )-0.5 )*w42See;
-  vec3 w42Tint = mix( vec3( 1.0 ), mix( ${v3(A.warm)}, ${v3(A.cool)}, smoothstep( 0.35, 0.65, w35Hash( w42Id+vec2( 19.0, 7.0 ) ) ) ), w42See );
+  // wave 43: each course one tone and one tint (warm to cool), each block only a small jitter on it
+  float w42T = 1.0+( ${f(A.tone*2)}*( w35Hash( vec2( w42Row, 3.0 ) )-0.5 )+${f(A.jitter*2)}*( w35Hash( w42Id+vec2( 3.0, 1.0 ) )-0.5 ) )*w42See;
+  vec3 w42Tint = mix( vec3( 1.0 ), mix( ${v3(A.warm)}, ${v3(A.cool)}, w35Hash( vec2( w42Row, 7.0 ) ) ), w42See );
+  // wave 43 pass 3: about a fifth of the blocks a touch warmer (R-wv1-b2's ochre patches)
+  w42Tint *= mix( vec3( 1.0 ), ${v3(A.ochre.patch)}, step( ${f(1-A.ochre.share)}, w35Hash( w42Id+vec2( 5.0, 23.0 ) ) )*w42See );
   float w42Jy = min( fract( w42Y/w42Cs ), 1.0-fract( w42Y/w42Cs ) )*w42Cs;
   float w42Jx = min( fract( w42B ), 1.0-fract( w42B ) )*w42Len;
   float w42J = max( clamp( ( ${f(A.bed/2)}+0.5*w42Fy-w42Jy )/w42Fy, 0.0, min( 1.0, ${f(A.bed)}/w42Fy ) ), clamp( ( ${f(A.joint/2)}+0.5*w42Fu-w42Jx )/w42Fu, 0.0, min( 1.0, ${f(A.joint)}/w42Fu ) ) );
@@ -150,6 +174,16 @@ export function w42WallGlsl():string{
   w42T *= 1.0-0.4*( 1.0-w42Up )*( 1.0-smoothstep( 0.0, 0.12, ${f(A.plinth[0])}-w42Y ) );
   w42T *= mix( ${f(A.plinthTone)}, 1.0, w42Up );
   w42Tint = mix( w42Tint, vec3( 1.0 ), max( max( w42Band, w42Fillet ), max( w42Str, max( w42Cap, w42Base ) ) ) );
+  // wave 43 pass 3: ochre streaks running down from the string course over each shaft, through its capital and on below it, each its
+  // own length (R-wv1-b2: yellow-ochre runs from the cornice and the pilaster heads, not an even band)
+  float w43Sx = abs( w42D-${f(o+A.shaft/2)} )+${f(A.ochre.width/3)}*( w35Noise( vec2( w42U*2.0, w42Y*0.6 ) )-0.5 );
+  float w43Col = 1.0-smoothstep( ${f(A.ochre.width*.4)}, ${f(A.ochre.width)}, w43Sx );
+  float w43Down = ${f(A.string[0])}-w42Y;
+  float w43Len = ${f(A.ochre.len[0])}+${f(A.ochre.len[1])}*w35Hash( vec2( floor( w42World.x/${f(A.pitch)} ), step( 0.0, w42X ) ) );
+  float w43Run = w43Col*step( 0.0, w43Down )*( 1.0-smoothstep( ${f(A.ochre.len[0]*.3)}, w43Len, w43Down ) )*( 1.0-w42Str )*step( ${f(A.plinth[1])}, w42Y );
+  float w43Str = 0.55+0.45*w35Hash( vec2( floor( w42World.x/${f(A.pitch)} ), 3.0+step( 0.0, w42X ) ) );
+  w42T *= 1.0-${f(A.ochre.deep)}*w43Run*w43Str;
+  w42Tint = mix( w42Tint, ${v3(A.ochre.tint)}, 0.85*w43Run*w43Str );
   diffuseColor.rgb = ${v3(A.stone)}*w42Tint*w42T;
   }
 }
@@ -173,7 +207,7 @@ export function addWallW42(material:THREE.MeshLambertMaterial):void{
  *  about 5 m up: the wall above them gets their edge only); `gain` of the lamps' colour on the stone at a full pool, plus `fill` (the
  *  lamps' bounce under the shed); the moon and sky light on the face greyed `grey` of the way to its luminance and kept `keep`.
  *  ASSUMED, set from captures against BASE's flat navy night wall. The station face only (the outer face and coping untouched). */
-export const WAVERLEY_W42_WALL_NIGHT={taps:[5.5,6.5,18] as const,along:1,weight:[.45,.45,.2] as const,rise:[.5,7.5,.12] as const,gain:.35,fill:.005,grey:.65,keep:.6} as const;
+export const WAVERLEY_W42_WALL_NIGHT={taps:[5.5,6.5,18] as const,along:1,weight:[.45,.45,.2] as const,rise:[1.9,7.5,.12] as const,gain:.38,fill:.005,grey:.65,keep:.6} as const;
 // Pass 3 (w42 wall p1 score: "the night spill too even, 28 at the head to 39 at the foot; steepen toward ~2:1 foot to cornice and tie the
 // pools to the lamp positions"): the fall starts at the foot and ends at the cornice at .12 (was 3 m to 9 m, to .3); the taps nearer
 // (2.5, 5, 8 m, the nearest floor weighted most) and only 1 m either side (was 2.5), so each lamp's pool shows on the wall above it;

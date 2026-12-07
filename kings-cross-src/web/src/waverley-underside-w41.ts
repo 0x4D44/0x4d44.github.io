@@ -13,7 +13,9 @@ import {WAVERLEY_ROOF_PROFILE} from './waverley-roof.ts';
 /** `panel`: a gutter girder's panel length as a multiple of its clear depth (WAVERLEY_STRUCTURE.gutterGirderDepth - chordDepth, the old
  *  square panel), one of these per furrow (ASSUMED, R-wv1-b3's long panels). `pratt`: the share of furrows whose diagonals slope down
  *  toward the girder's middle; the rest are Warren (alternating), starting up or down by the hash. */
-export const WAVERLEY_W41_TRUSS={panel:[1.25,1.5,1.75] as const,pratt:.4} as const;
+// Wave 43 (waverley-lattice-w43.ts; the 38ed197f baselines, both: the same small lattice in every bay): the panels longer and further
+// apart in length, 1.25/1.5/1.75 -> 1.3/1.8/2.3, so the trusses read open and the bays plainly differ; ASSUMED, read off R-wv1-b3.
+export const WAVERLEY_W41_TRUSS={panel:[1.3,1.8,2.3] as const,pratt:.4} as const;
 
 /** The hash of a furrow (its gutter line's x, m), in [0, 1). */
 export function w41FurrowHash(x:number,salt=0):number{
