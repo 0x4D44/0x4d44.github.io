@@ -15,6 +15,7 @@ import {w38Verge} from './waverley-w38-calton.ts';
 import {onSalisburyFace} from './waverley-salisbury.ts';
 import {hillGrass} from './waverley-hill-grass.ts'; // W34 C6/C3
 import * as THREE from 'three';
+import {WAVERLEY_W39_BANK_BACK,w39LawnShade} from './waverley-w39-gardens.ts';
 import {leafColour,crownShape,trunkRadius,spriteCrownGeometry,leafSprites,LEAF_SPRITES,barkColour,barkNight,SPECIES,BARK_PALETTE,coniferGeometry,CONIFER,castleCanopyTone,crownLow,CROWN_LOW,leafBloom,LEAF_BLOOM} from './waverley-city-trees.ts';
 import type {Pt} from '../../core/geo.ts';
 import {buildTerrainMesh} from '../../core/terrain.ts';
@@ -541,6 +542,7 @@ export function placeTrees(ground:Pick<Terrain,'heightAt'>,footprints:Footprints
  // W27 C3: the park tree before the west gardens' far end (EDGE_SPECIMEN)
  // W37 C3: the East bank's fill (EAST_BANK_FILL), seated as a mapped tree is
  if(LANDUSE===WAVERLEY_LANDUSE)for(const E of EAST_BANK_FILL)take(E.at[0],E.at[1],'tree',TREE_SIZE.tree,CROWN_SPREAD.tree,E.height);
+ if(LANDUSE===WAVERLEY_LANDUSE)for(const E of WAVERLEY_W39_BANK_BACK)take(E.at[0],E.at[1],'tree',TREE_SIZE.tree,CROWN_SPREAD.tree,E.height); // W39 C3: the bank's back row (waverley-w39-gardens.ts)
  if(LANDUSE===WAVERLEY_LANDUSE)for(const E of EDGE_SPECIMEN){const [ex,ez]=E.at;out.push({x:ex,z:ez,y:ground.heightAt(ex,ez),height:E.height,crown:E.crown,kind:'wood',garden:true});}
  // woods and scrub: a jittered lattice with gaps (a quarter of the cells left open), so a bank reads as clumps, not a grid of dots
  const fill=(rings:Ring[][],step:number,gaps:number,put:(x:number,z:number)=>void)=>{for(const rs of rings){const [o,...holes]=rs;let ax=Infinity,bx=-Infinity,az=Infinity,bz=-Infinity;for(const [x,z]of o){ax=Math.min(ax,x);bx=Math.max(bx,x);az=Math.min(az,z);bz=Math.max(bz,z);}
@@ -1399,7 +1401,8 @@ export function buildWaverleyCityGround(ground:Terrain,footprints:Footprints,LAN
  const trees=placeTrees(ground,footprints,LANDUSE,options.fillStep,options.woodland),drawn=options.crowns?.length?[...trees,...options.crowns]:trees;
  const map=paintGround(ground,slopeAt,LANDUSE,options.rockTones,options.waterPaint,options.gardens,options.canvasWidth,options.open,trees);
  const cover=new THREE.MeshLambertMaterial({map,color:map?0xffffff:GROUND_COLOURS.paving});
- if(LANDUSE===WAVERLEY_LANDUSE)w38Verge(hillGrass(groundCrisp(cover))); // W38: the Regent Road bank's green paint takes the burial lawn's grain (WAVERLEY_W38_VERGE) // W8 C3: crisp path edges and mown stripes near the eye
+ if(LANDUSE===WAVERLEY_LANDUSE)w39LawnShade(w38Verge(hillGrass(groundCrisp(cover))),drawn); // W39 C3: the trees' shade on the East gardens (waverley-w39-gardens.ts)
+  // W38: the Regent Road bank's green paint takes the burial lawn's grain (WAVERLEY_W38_VERGE) // W8 C3: crisp path edges and mown stripes near the eye
  // Urban carriageways down to 5.5 m are traffic-cleared. Worn park paths keep
  // a readable compacted line; the narrow lanes keep their default retention.
  const snowMask=snowLanduseMask({...LANDUSE,water:LANDUSE.areas.water,
