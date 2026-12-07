@@ -5,9 +5,9 @@ import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import {readFileSync} from 'node:fs';
 import {unpackWaverleyScene} from '../../core/waverley-data.ts';
-import {gableWallBatches,roofHeight,WAVERLEY_W35_CORBEL,WAVERLEY_W38_PIER} from '../src/waverley-roof.ts';
+import {gableWallBatches,roofHeight,w38PierNight,WAVERLEY_W11_ARCADE_RELIEF,WAVERLEY_W35_CORBEL,WAVERLEY_W38_PIER} from '../src/waverley-roof.ts';
 import {WAVERLEY_FOOTBRIDGE_FOOTPRINTS,WAVERLEY_ROOF_CUTOUTS,WAVERLEY_STATION_ROOF_ID,waverleyStationRoof} from '../src/waverley-station.ts';
-import {waverleyRailPieces,waverleyStationPlan,waverleyW35GirderEnd,waverleyW38Shoe,WAVERLEY_STRUCTURE,WAVERLEY_W29_CUT_SCREEN,WAVERLEY_W38_CUT_VALANCE} from '../src/waverley-station-structure.ts';
+import {waverleyRailPieces,waverleyStationPlan,waverleyW35GirderEnd,waverleyW38Shoe,WAVERLEY_STRUCTURE,WAVERLEY_W8_IRON_UV,WAVERLEY_W29_CUT_SCREEN,WAVERLEY_W38_CUT_VALANCE} from '../src/waverley-station-structure.ts';
 import {buildWaverleyScene} from '../src/waverley-scene.ts';
 import {rgb} from '../src/materials.ts';
 
@@ -20,17 +20,18 @@ const camera=(pos:[number,number,number],target:[number,number,number],fov:numbe
 /** The first mesh a ray from `cam` through (x, y) of 1280 x 800 meets, and its vertex colour there. */
 const hitAt=(cam:THREE.Camera,x:number,y:number)=>{const rc=new THREE.Raycaster();rc.setFromCamera(new THREE.Vector2(x/640-1,1-y/400),cam);
  const h=rc.intersectObject(scene().group,true).find(h=>(h.object as THREE.Mesh).isMesh)!;const col=(h.object as THREE.Mesh).geometry.getAttribute('color');
- return {name:h.object.name,color:col&&h.face?[col.getX(h.face.a),col.getY(h.face.a),col.getZ(h.face.a)]:null,point:h.point};};
+ return {name:h.object.name,color:col&&h.face?[col.getX(h.face.a),col.getY(h.face.a),col.getZ(h.face.a)]:null,point:h.point,uv:h.uv};};
 const near=(c:number[]|null,w:readonly number[])=>!!c&&c.every((v,i)=>Math.abs(v-w[i]!)<1e-3);
 
 test('W38 S2 item 1: from wv-platform-signal, under the glass edge east of North Bridge\'s cut, the eye meets the valance, not the glass',()=>{
- const cam=camera([119,2.515,5],[141.29,3.5,4.47],45),paint=rgb(WAVERLEY_W38_CUT_VALANCE.paint),V=WAVERLEY_W38_CUT_VALANCE;
+ const cam=camera([119,2.515,5],[141.29,3.5,4.47],45),paint=rgb(0xd8e3f4),V=WAVERLEY_W38_CUT_VALANCE;
  // points on the cut edge itself (W33's verge line is 0.09 m inside it), half the valance's depth under the glass, on the slope x 139-143
  const edge=WAVERLEY_ROOF_CUTOUTS.flatMap(c=>c.map((a,i)=>[a,c[(i+1)%c.length]!] as const)).find(([a,b])=>Math.min(a[0],b[0])<139&&Math.max(a[0],b[0])>143&&(b[1]-a[1])/(b[0]-a[0])>0)!;
  assert.ok(edge,'the bridge\'s east flank');
  let n=0;for(const x of [139.2,140,141,142,142.8]){const [a,b]=edge,z=a[1]+(b[1]-a[1])*(x-a[0])/(b[0]-a[0]),y=Math.max(WAVERLEY_W29_CUT_SCREEN.top,roofHeight(x)-V.depth)/2+roofHeight(x)/2;
   const s=new THREE.Vector3(x-.05,y,z).project(cam),px=(s.x+1)*640,py=(1-s.y)*400;if(px<0||px>1280||py<0||py>800)continue;n++;
-  const h=hitAt(cam,px,py);assert.equal(h.name,'waverley-roof-ironwork',`(${px.toFixed(0)}, ${py.toFixed(0)}) meets ${h.name}`);assert.ok(near(h.color,paint),`(${px.toFixed(0)}, ${py.toFixed(0)}) the valance's paint, ${h.color}`);}
+  const h=hitAt(cam,px,py);assert.equal(h.name,'waverley-roof-ironwork',`(${px.toFixed(0)}, ${py.toFixed(0)}) meets ${h.name}`);assert.ok(near(h.color,paint),`(${px.toFixed(0)}, ${py.toFixed(0)}) the valance's paint (the white iron, pass 2), ${h.color}`);
+  assert.ok(h.uv&&Math.floor(h.uv.y)===WAVERLEY_W8_IRON_UV.web,`a plate girder's web UV (pass 2: riveted, flanged), ${h.uv?.toArray()}`);}
  assert.ok(n>=4,`${n} points in frame`);
  assert.ok(V.depth>=.8&&V.depth<=1.2&&V.post>=3,'a deep plate, sparse struts');
 });
@@ -51,4 +52,14 @@ test('W38 S2 item 3: in wv-platform-11-east the bearing over the capital is the 
  for(const [x,y]of [[1140,240],[1150,245],[1140,250]]){const h=hitAt(cam,x,y);
   assert.equal(h.name,'waverley-columns-and-furniture',`(${x}, ${y}) ${h.name}`);assert.ok(near(h.color,shoe)&&!near(h.color,iron),`(${x}, ${y}) ${h.color}`);}
  assert.ok(Math.max(...shoe)<.6,'darker than the white iron');
+});
+
+test('W38 pass 2: the corbels and piers carry their own stone, a hair off the relief\'s, which only the night program dims to the wall\'s tone',()=>{
+ const g=gableWallBatches(roof.outer,waverleyRailPieces(data),WAVERLEY_ROOF_CUTOUTS),P=WAVERLEY_W38_PIER,R=WAVERLEY_W11_ARCADE_RELIEF.stone;
+ const near=(c:ArrayLike<number>,i:number,w:readonly number[])=>w.every((v,k)=>Math.abs(c[i+k]!-v)<1e-6);
+ for(let i=0;i<g.corbels.colors.length;i+=3)assert.ok(near(g.corbels.colors,i,P.stone),'every corbel and pier vertex');
+ for(let i=0;i<g.relief.colors.length;i+=3)assert.ok(!near(g.relief.colors,i,P.stone),'no relief vertex');
+ assert.ok(P.stone.every((v,k)=>Math.abs(v-R[k]!)<.006&&Math.abs(v-R[k]!)>.002),'no visible change by day, yet apart by more than the match');
+ const chunk=w38PierNight();assert.ok(chunk.includes('uW22ValleyLevel')&&chunk.includes(P.stone[0].toFixed(4))&&chunk.includes(P.night.toFixed(4)),'scaled after dark only');
+ assert.ok(P.night>.05&&P.night<.3);
 });

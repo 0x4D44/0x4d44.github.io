@@ -680,11 +680,14 @@ export const WAVERLEY_W17_GIRDER_LINES={refs:['10'] as readonly string[]} as con
 export const WAVERLEY_W25_BEARING={half:.65,out:.04,drop:.03,rise:.3,end:.02,soffit:3.2} as const;
 /** Wave 38, S2 item 3 (both 37a7706a station baselines: "a pale block above the capital", wv-platform-11-east x 1125-1155, y 230-250):
  *  MEASURED by casting that view's rays, it is W25's bearing, its side seen square-on: white iron 147 luma against the plate girder's
- *  web at 69 round it. The bearing is the girder's own shoe, so its sides and end plates take the girder's paint lifted `tone` (as the
- *  stiffeners, WAVERLEY_W16_PLATE_GIRDER.stiffTone, which catch the light the web is shaded from); its soffit, the face seen from under
+ *  web at 69 round it. The bearing is the girder's own shoe, so its sides and end plates take the girder's tone as seen; its soffit, the face seen from under
  *  it between capital and girder (W25, W26), keeps the lifted white iron. No triangles. ASSUMED. */
-export const WAVERLEY_W38_SHOE={tone:1.25} as const;
-export function waverleyW38Shoe():Rgb{const c=rgb(WAVERLEY_W16_PLATE_GIRDER.color),t=WAVERLEY_W38_SHOE.tone;return [Math.min(1,c[0]*t),Math.min(1,c[1]*t),Math.min(1,c[2]*t)];}
+// Pass 2 (w38 underside p1 score: "the re-painted bearing blocks read slate-blue", wv-platform-11-east x 1122-1155 y 228-248): the
+// fittings' draw does not take the ironwork's desaturating glow, so the girder's blue-grey paint x 1.25 rendered 73,83,93 against the
+// girder's web beside it at 69,69,66 (MEASURED, own u2 capture). `paint` is that web as seen, divided by the fittings' MEASURED render
+// ratio there (~0.635 of the sRGB paint): a neutral warm grey.
+export const WAVERLEY_W38_SHOE={paint:0x6d6d68} as const;
+export function waverleyW38Shoe():Rgb{return rgb(WAVERLEY_W38_SHOE.paint);}
 /** Wave 26, S2 item 2 (station baselines f3184577 s1 and s2, both: "the bearing on the capital, wv-roof-underside x 562-605, y 140-153, is
  *  a plain tan-grey box; b3 shows white ironwork seated on the capital"; MEASURED on BASE there 108,98,82: a downward face takes only the
  *  platform's warm bounce, a third as much blue as red). The soffit's paint is wave 25's `soffit` lift times `white` per channel (linear),
@@ -1116,11 +1119,15 @@ function roofScreen(b:Batch,a:Pt,c:Pt,bottom:number,piece:number,color:Rgb,skip:
  *  fold's end in one frame near each furrow and the valance runs on under the glass up to each ridge (R-wv1-b2: the roof's end over the
  *  tracks is a deep plate, not a glass edge). Edge-on to W29's strip, never over it: each piece is cut where the valance's foot meets
  *  the strip's top and at every fold, so its foot and its head are straight in each piece. One face, toward the cut-out (the face the
- *  platforms under the bridge see; from inside the roof the edge stays as W33 framed it). Paint `paint` (the fascia grey). Runs are
+ *  platforms under the bridge see; from inside the roof the edge stays as W33 framed it). Runs are
  *  found in `step` m along the edge, by the cut screens' own test. Between the strip and the valance's foot, a strut `width` m wide every
  *  `post` m where that gap is `gap` m or more, so strip, struts and valance read as the fold's end frame. ASSUMED sizes, R-wv1-b2 (no photo shows this edge). */
-export const WAVERLEY_W38_CUT_VALANCE={depth:1,step:.5,paint:0xa9afb4,post:8,gap:.7,width:.14} as const;
-function cutValance(b:Batch,c:readonly Pt[],skip:(p:Pt)=>boolean,bottom:number,{depth,step,post,gap,width}:{depth:number;step:number;post:number;gap:number;width:number},color:Rgb):void{
+// Pass 2 (w38 underside p1 score: "a blank flat slab" with tone steps, x ~140 and ~265, wv-platform-signal day y 52-157; the gutter
+// members beside it are riveted): the white iron, UV'd as a plate girder's web (WAVERLEY_W8_IRON_UV.web, u in `panel` m panels as
+// WAVERLEY_W16_PLATE_GIRDER.stiffener), so the iron profile gives it flanges, a shaded web, rivet groups and grimed joints at each panel
+// point; the struts as flanges (arrises). Shading only, no triangles. Was the fascia grey 0xa9afb4.
+export const WAVERLEY_W38_CUT_VALANCE={depth:1,step:.5,post:8,gap:.7,width:.14,panel:1.6} as const;
+function cutValance(b:Batch,c:readonly Pt[],skip:(p:Pt)=>boolean,bottom:number,{depth,step,post,gap,width,panel}:{depth:number;step:number;post:number;gap:number;width:number;panel:number},color:Rgb):void{
  const P=WAVERLEY_ROOF_PROFILE,half=P.pitch/2,cx=c.reduce((s,p)=>s+p[0],0)/c.length,cz=c.reduce((s,p)=>s+p[1],0)/c.length;
  // the x where the roof stands at each height that bounds a piece: a fold, the strip's top, the valance's foot on the strip
  const at=(h:number)=>Math.max(0,Math.min(half,half*(h-P.gutter)/P.rise));
@@ -1134,10 +1141,13 @@ function cutValance(b:Batch,c:readonly Pt[],skip:(p:Pt)=>boolean,bottom:number,{
    ts.sort((u,v)=>u-v);
    for(let q=0;q+1<ts.length;q++){const A=p(ts[q]!),B=p(ts[q+1]!),ya=roofHeight(A[0]),yb=roofHeight(B[0]);if(Math.max(ya,yb)<=bottom+1e-6)continue;
     const fa=Math.max(bottom,ya-depth),fb=Math.max(bottom,yb-depth),quad:V3[]=[[A[0],fa,A[1]],[B[0],fb,B[1]],[B[0],yb,B[1]],[A[0],ya,A[1]]];
-    b.poly(quad.filter((v,k)=>k===0||k===1||v[1]-quad[3-k]![1]>1e-6),undefined,{facing,color});}
+    // pass 2: a web's UV (WAVERLEY_W8_IRON_UV.web: u in panels, the fraction up the plate), so it is shaded and riveted as the girders'
+    const U=WAVERLEY_W8_IRON_UV,ua=ts[q]!*len/panel,ub=ts[q+1]!*len/panel,uv:[number,number][]=[[ua,U.web],[ub,U.web],[ub,U.web+U.span],[ua,U.web+U.span]],keep=[0,1,2,3].filter(k=>k<2||quad[k]![1]-quad[3-k]![1]>1e-6);
+    b.poly(keep.map(k=>quad[k]!),b.textured?keep.map(k=>uv[k]!):undefined,{facing,color});}
    // the end frame's struts: from the strip's top up to the valance's foot, every `post` m along the run where that gap is `gap` m or more
    const r0=t0*len,r1=t1*len;for(let r=Math.ceil(r0/post)*post;r<=r1;r+=post){const t=r/len,q=p(t),y=roofHeight(q[0])-depth;if(y-bottom<gap)continue;
-    const hw=width/2/len,A=p(t-hw),B=p(t+hw);b.poly([[A[0],bottom,A[1]],[B[0],bottom,B[1]],[B[0],y,B[1]],[A[0],y,A[1]]],undefined,{facing,color});}}}
+    const hw=width/2/len,A=p(t-hw),B=p(t+hw),U=WAVERLEY_W8_IRON_UV,h=y-bottom;
+    b.poly([[A[0],bottom,A[1]],[B[0],bottom,B[1]],[B[0],y,B[1]],[A[0],y,A[1]]],b.textured?[[0,U.flange],[0,U.flange+U.span],[h,U.flange+U.span],[h,U.flange]]:undefined,{facing,color});}}}
 }
 /** Wave 5, S3: a ramp off each platform end edge where the running lines go on past it (WAVERLEY_STRUCTURE rampGrade..rampMin): the end
  *  edge [a, b] and the ramp's foot [b2, a2], rampGrade times the deck's height over the ground out from the edge, each foot corner drawn in
@@ -1282,7 +1292,7 @@ function structureBatches(plan:WaverleyStationPlan,detail:boolean):WaverleyStruc
  const outsideRoof=(q:Pt):boolean=>!inRing(q,o)||plan.holes.some(h=>inRing(q,h));
  // Wave 29 (WAVERLEY_W29_CUT_SCREEN): with `detail` the cut-out screens stop at a fascia strip; the folds' ends at a bridge stay open.
  for(const c of plan.cutouts)for(let i=0;i<c.length;i++)roofScreen(clad,c[i],c[(i+1)%c.length],S.fasciaBottom,S.valancePiece,C.fascia,q=>outsideRoof(q)||edgeDistance(q,o)<.05,detail?WAVERLEY_W29_CUT_SCREEN.top:Infinity);
- if(detail){const V=WAVERLEY_W38_CUT_VALANCE;for(const c of plan.cutouts)cutValance(ironwork,c,q=>outsideRoof(q)||edgeDistance(q,o)<.05,WAVERLEY_W29_CUT_SCREEN.top,V,rgb(V.paint));} // wave 38 (WAVERLEY_W38_CUT_VALANCE)
+ if(detail){const V=WAVERLEY_W38_CUT_VALANCE;for(const c of plan.cutouts)cutValance(ironwork,c,q=>outsideRoof(q)||edgeDistance(q,o)<.05,WAVERLEY_W29_CUT_SCREEN.top,V,C.iron);} // wave 38 (WAVERLEY_W38_CUT_VALANCE)
  // Rafters: a bar up each slope, its top rafterGap under the glazing (measured square to the slope; the drop is the same vertically,
  // divided by the slope's cosine). The top face is left out: it is hidden under the cassettes.
  if(detail){ // wave 33 (WAVERLEY_W33_CUT_RAFTERS): the slope North Bridge cuts, framed

@@ -1549,7 +1549,18 @@ export const WAVERLEY_W35_CORBEL={half:.3,profile:[[0,5.75],[.22,5.9],[.4,6.15],
  *  girder's whole depth runs into masonry (R-wv1-b2: the wall's pilasters rise to its head under the roof). One more front face and one
  *  more corner each side: 4 triangles a corbel. Where the wall is hung over the tracks (its foot at WAVERLEY_GABLE_WALL.hungFoot, x 72-108)
  *  W35 drew no corbel and those four girders' ends showed bare: a plain pier as proud, from the wall's foot up (8 triangles). ASSUMED. */
-export const WAVERLEY_W38_PIER={top:7.95} as const;
+// Pass 2 (w38 underside p1 score: "at night the new piers read paler and cooler than the wall", wv-roof-underside night x 793-815
+// y 347-405: MEASURED 35,43,57 against the wall's 10-12,13-15,20-22 round them, own u2 capture): the corbels and piers take `stone`, the
+// relief's stone a hair darker (no visible change by day) so the strips' night program can find them (w38PierNight), and after dark their
+// diffuse is scaled by `night` (linear; the wall's ratio, ~(11/35)^2.2). Night program only: the day program is unchanged. ASSUMED tone.
+export const WAVERLEY_W38_PIER={top:7.95,stone:[.766,.636,.436] as const,night:.1} as const;
+/** The strips' night chunk (waverley-night.ts, after W37's): the corbels and piers (WAVERLEY_W38_PIER.stone) dimmed to the wall's tone. */
+export function w38PierNight():string{const P=WAVERLEY_W38_PIER,f=(x:number)=>x.toFixed(4);
+ return `// waverley-roof-w38-pier-night-begin
+#ifdef USE_COLOR
+diffuseColor.rgb *= mix(1.0,${f(P.night)},uW22ValleyLevel*step(abs(vColor.r-${f(P.stone[0])}),0.001)*step(abs(vColor.g-${f(P.stone[1])}),0.001)*step(abs(vColor.b-${f(P.stone[2])}),0.001));
+#endif
+// waverley-roof-w38-pier-night-end`;}
 /** `glsl` after addArcadeInnerFill's block, which this file writes (not three's text, so it is matched out here and not in the hook). */
 const afterArcadeFill=(text:string,glsl:string):string=>text.replace('// waverley-arcade-inner-end',()=>`// waverley-arcade-inner-end\n${glsl}`);
 /** Pass 2 (the 67005c50 score): the bays are set out along world x, `bay` m a bay (four to the girders' 12 m pitch; `across` m along the
@@ -1690,9 +1701,9 @@ export function gableWallBatches(outer:readonly Pt[],tracks:readonly (readonly [
    // Wave 38 (WAVERLEY_W38_PIER): carried up as a pier; on a hung run (its foot at W.hungFoot, over the tracks) a plain pier from that foot.
    {const C=WAVERLEY_W35_CORBEL,P=WAVERLEY_ROOF_PROFILE,xa=at(s0,inner)[0],xb=at(s1,inner)[0];
     for(let k=Math.ceil((Math.min(xa,xb)+C.half-P.phase)/P.pitch);P.phase+k*P.pitch<Math.max(xa,xb)-C.half;k++){
-     const s=s0+(s1-s0)*(P.phase+k*P.pitch-xa)/(xb-xa),q=(ds:number,o:number,y:number):V3=>{const p=at(s+ds,inner-o);return [p[0],y,p[1]];},h=C.half,nose=C.profile[C.profile.length-1]![0],pf:readonly (readonly [number,number])[]=f===0?[...C.profile,[nose,WAVERLEY_W38_PIER.top]]:[[0,f],[nose,f],[nose,WAVERLEY_W38_PIER.top]],last=pf[pf.length-1]!;
-     for(let j=1;j<pf.length;j++){const [o0,ya]=pf[j-1]!,[o1,yb]=pf[j]!,k=yb-ya,m=o0-o1;corbels.poly([q(-h,o0,ya),q(h,o0,ya),q(h,o1,yb),q(-h,o1,yb)],undefined,{facing:[-nrm[0]*k,m,-nrm[1]*k],color:R.stone});}
-     for(const e of [-h,h])corbels.poly([...pf.map(([o,y])=>q(e,o,y)),q(e,0,last[1])],undefined,{facing:[d[0]*Math.sign(e),0,d[1]*Math.sign(e)],color:R.stone});
+     const s=s0+(s1-s0)*(P.phase+k*P.pitch-xa)/(xb-xa),q=(ds:number,o:number,y:number):V3=>{const p=at(s+ds,inner-o);return [p[0],y,p[1]];},h=C.half,nose=C.profile[C.profile.length-1]![0],pf:readonly (readonly [number,number])[]=f===0?[...C.profile,[nose,WAVERLEY_W38_PIER.top]]:[[0,f],[nose,f],[nose,WAVERLEY_W38_PIER.top]],last=pf[pf.length-1]!,stone:Rgb=[...WAVERLEY_W38_PIER.stone];
+     for(let j=1;j<pf.length;j++){const [o0,ya]=pf[j-1]!,[o1,yb]=pf[j]!,k=yb-ya,m=o0-o1;corbels.poly([q(-h,o0,ya),q(h,o0,ya),q(h,o1,yb),q(-h,o1,yb)],undefined,{facing:[-nrm[0]*k,m,-nrm[1]*k],color:stone});}
+     for(const e of [-h,h])corbels.poly([...pf.map(([o,y])=>q(e,o,y)),q(e,0,last[1])],undefined,{facing:[d[0]*Math.sign(e),0,d[1]*Math.sign(e)],color:stone});
     }}
    // The underside of a carried piece, so it is not open from below.
    if(f>0){const c=[at(s0,inner),at(s1,inner),at(s1,outerO),at(s0,outerO)];wall.poly(c.map(p=>[p[0],f,p[1]] as V3),c.map(p=>[p[0],p[1]] as [number,number]),{facing:[0,-1,0]});}
