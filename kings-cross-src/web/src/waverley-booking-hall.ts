@@ -672,10 +672,11 @@ export function bookingHallBatches(base:number,roof:number):BookingHallBatches{
   const rc=Rd+H.cofferRing,yc=Y+H.cofferStep;
   face(interior,[Q(sq(a),a,Y),Q(sq(b),b,Y),Q(rc,b,Y),Q(rc,a,Y)],down,C.ceiling);
   // The riser at half the ring's segments (a 2 cm chord error on a 0.25 m face; pass 3b: the station's 340,000 share, by 28).
-  // Wave 36 (station baselines a0968d69, both scorers: "bright slivers on the ring edge", x 283-305 and 975-998, y 175-300, the riser
-  // in the frame's pale oak MEASURED 86,63,40 between the ceiling's 19-28 and the coffer's 44): in the ceiling's dark, so the step reads
-  // as a shadowed edge, not a lit line. ASSUMED.
-  if(k%2===0){const b2=(k+2)/NR*Math.PI*2;face(interior,[Q(rc,a,Y),Q(rc,b2,Y),Q(rc,b2,yc),Q(rc,a,yc)],toAxis((a+b2)/2),C.entablature);}
+  // Wave 36 pass 2 (w36 hall p1 cmp score: "one-pixel bright slivers on the ring's inner edge", x 975-1000 and 284-305, y 200-350): the
+  // riser drawn on every one of the ring's 64 chords (was one quad to two, 2 cm inside the ceiling's edge at its middle, a crack the
+  // well's pale wall showed through), in the frame's lit oak as before (pass 1's ceiling-dark riser blacked out the lit band round the
+  // drum's base, x 450-800 y 480-504, held). +64 triangles. ASSUMED.
+  face(interior,[Q(rc,a,Y),Q(rc,b,Y),Q(rc,b,yc),Q(rc,a,yc)],toAxis((a+b)/2),C.frame);
   face(interior,[Q(rc,a,yc),Q(rc,b,yc),Q(Rd,b,yc),Q(Rd,a,yc)],down,C.coffer);
   // The flat moulded surround: two pale moulding rings on the coffer, just under it.
   for(const r0 of [Rd+.08,rc-.16])face(interior,[Q(r0+.08,a,yc-.01),Q(r0+.08,b,yc-.01),Q(r0,b,yc-.01),Q(r0,a,yc-.01)],down,C.frame);

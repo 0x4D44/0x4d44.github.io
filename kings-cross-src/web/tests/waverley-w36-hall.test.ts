@@ -46,12 +46,14 @@ test('W36 S5: from the hall camera the drum\'s near rim is closed: no glass seen
  assert.equal(n,52);
 });
 
-test('W36 S5: the coffered ring\'s step is in the ceiling\'s dark, not the frame\'s pale oak',()=>{
+test('W36 S5: the coffered ring\'s riser runs on every chord of the ring\'s edge, so no crack opens under it, in the frame\'s lit oak',()=>{
  const {interior}=bookingHallBatches(0,WAVERLEY_BLOCK_HEIGHT),H=WAVERLEY_HALL,F=bookingHallFrame(),rc=H.drumRadius+H.cofferRing,frame=rgb(WAVERLEY_HALL_PAINT.frame);
- let step=0,pale=0;
- for(let v=0;v<interior.count;v++){const x=interior.positions[3*v]!,y=interior.positions[3*v+1]!,z=interior.positions[3*v+2]!,r=Math.hypot(x-F.centre[0],z-F.centre[1]);
-  if(Math.abs(r-rc)<.03&&Math.abs(y-(H.height+H.cofferStep))<.001&&Math.abs(interior.normals[3*v+1]!)<.1){step++;if([0,1,2].every(i=>Math.abs(interior.colors[3*v+i]!-frame[i]!)<1e-6))pale++;}}
- assert.ok(step>=64,`${step} step vertices`);assert.equal(pale,0);
+ const N=H.ringSegments,angles=new Set<number>();let step=0,pale=0;
+ for(let v=0;v<interior.count;v++){const x=interior.positions[3*v]!,y=interior.positions[3*v+1]!,z=interior.positions[3*v+2]!,dx=x-F.centre[0],dz=z-F.centre[1];
+  if(Math.abs(Math.hypot(dx,dz)-rc)<.01&&Math.abs(y-(H.height+H.cofferStep))<.001&&Math.abs(interior.normals[3*v+1]!)<.1){step++;
+   const d=[dx*F.u[0]+dz*F.u[1],dx*F.n[0]+dz*F.n[1]];angles.add(((Math.round(Math.atan2(d[1]!,d[0]!)/(2*Math.PI)*N)%N)+N)%N);
+   if([0,1,2].every(i=>Math.abs(interior.colors[3*v+i]!-frame[i]!)<1e-6))pale++;}}
+ assert.equal(angles.size,N,`the riser's top meets ${angles.size} of the ring's ${N} vertices`);assert.ok(step>=2*N&&pale===step,`${step} riser vertices, ${pale} in the frame's oak`);
 });
 
 test('W36 S5: the dim window\'s panes take several tones, none over its paint, no two neighbours alike',()=>{
