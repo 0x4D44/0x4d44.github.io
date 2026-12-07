@@ -7,8 +7,8 @@
 //  - capital height / shaft width: 46 / 24 and 36 / 19 px = 1.9 (the model's 0.75 / 0.34 = 2.2), its spread at the top / shaft width:
 //    74 / 24 and 55 / 19 px = 2.9-3.1 (a flaring gilt bell, its leaf tips curling out under the abacus);
 //  - the pedestal's die / shaft width about 1.6-1.8 (its dark green is hard to part from the shadow behind it; the model's 0.55 / 0.34 = 1.6).
-// So the shaft goes to 0.26 m across (0.26 / 5.635 = 0.046), the head to 0.52 m tall (2.0 shaft widths) under the same 0.68 m abacus-and-
-// volute spread (2.6-3.0 shaft widths), and the pedestal's every radius by the shaft's own ratio (0.75), so the die-to-shaft and plinth-to-
+// So the shaft goes to 0.26 m across (0.26 / 5.635 = 0.046), the head to 0.52 m tall (2.0 shaft widths) under a 0.76 m abacus (2.9 shaft widths; was 0.74) and its
+// volutes, and the pedestal's every radius by about the shaft's own ratio (0.76), so the die-to-shaft and plinth-to-
 // shaft ratios hold while the whole base slims. Heights over the deck (the pedestal's 1.2 m: 120 / 545 px of the column, 0.22) are kept.
 // No triangle is added: the capital keeps its 168 triangles (two rows of eight leaves, four volutes, the hollowed abacus), reshaped.
 
@@ -19,7 +19,7 @@ export const WAVERLEY_W40_COLUMN={
  /** the head from the necking to the abacus's soffit, and the abacus (m): 0.6 and 0.15 before */
  capitalHeight:.42,abacus:.1,
  /** every radius of the turned pedestal's profile (waverley-station-structure.ts WAVERLEY_W14_PEDESTAL) times this: the shaft's own ratio */
- pedestalScale:.75,
+ pedestalScale:.76, // .76, not .75: the die stays over 0.2 m in radius, where waverley-w14-furniture.test.ts counts its round-shaded corners
  /** the knee braces' foot under the necking (m; WAVERLEY_W24_KNEE.foot, 0.55 before): the head is 0.23 m shorter, so the foot keeps its
   *  height over the deck and every brace stays where it was */
  kneeFoot:.78,

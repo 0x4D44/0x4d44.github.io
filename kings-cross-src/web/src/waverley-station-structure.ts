@@ -784,7 +784,7 @@ function frustum(b:Batch,x:number,z:number,r0:number,r1:number,y0:number,y1:numb
  *  base shades as a turned casting with lit and shadowed mouldings, not as eight flat facets. Sizes ASSUMED, read off R-wv1-b against the
  *  0.915 m platform; the widest point stays the old plinth's (pedestalRadius + plinthOut), so every clearance holds. */
 export const WAVERLEY_W14_PEDESTAL={
- // wave 40 (waverley-columns-w40.ts; s2 b3b73706: "the green bases bulky octagons"): every radius times pedestalScale (0.75), the shaft's own
+ // wave 40 (waverley-columns-w40.ts; s2 b3b73706: "the green bases bulky octagons"): every radius times pedestalScale (0.76), about the shaft's own
  // ratio, so the die and plinth keep their measure against the slimmer shaft; heights kept. Was [.41,.41,.355,.29,.27,.325,.265,.4,.4].
  profile:([[0,.41,'p'],[.16,.41,'g'],[.27,.355,'p'],[.36,.29,'p'],[.82,.27,'g'],[.9,.325,'p'],[.95,.265,'p'],[1.16,.4,'g'],[1.2,.4,'p']] as const).map(([y,r,k])=>[y,r*WAVERLEY_W40_COLUMN.pedestalScale,k] as const) as readonly (readonly [number,number,'p'|'g'])[],
  /** a gilt roundel (a hexagon `boss` m across the flats, `proud` m off the die) on every second face of the die, `at` m over the deck */

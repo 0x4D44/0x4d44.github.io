@@ -31,8 +31,9 @@ test('W40 S2: the drawn shaft is the slim one, and the knee braces keep their pl
  const data=unpackWaverleyScene(dataFile as never),roof=waverleyStationRoof(data.roofs.find(r=>r.id===WAVERLEY_STATION_ROOF_ID));
  const plan=waverleyStationPlan(data,roof,WAVERLEY_ROOF_CUTOUTS,WAVERLEY_FOOTBRIDGE_FOOTPRINTS),c=plan.columns.find(c=>!c.ghost)!;
  const {fittings}=waverleyStructureBatches({...plan,signs:[],screens:[],benches:[],railings:[],offices:[],ramps:[],columns:[c]},{detail:true});
- let widest=0;const y1=WAVERLEY_LEVELS.platform+S.pedestalHeight+.5;
- for(let i=0;i<fittings.positions.length;i+=3){const r=Math.hypot(fittings.positions[i]!-c.x,fittings.positions[i+2]!-c.z);if(fittings.positions[i+1]!>y1&&r<1)widest=Math.max(widest,r);}
+ // between the pedestal and the necking (above it, at the girder, other fittings hang)
+ let widest=0;const y1=WAVERLEY_LEVELS.platform+S.pedestalHeight+.5,y2=S.platformGirderTop-S.platformGirderDepth-S.abacus-S.capitalHeight;
+ for(let i=0;i<fittings.positions.length;i+=3){const r=Math.hypot(fittings.positions[i]!-c.x,fittings.positions[i+2]!-c.z);if(fittings.positions[i+1]!>y1&&fittings.positions[i+1]!<=y2+1e-9&&r<1)widest=Math.max(widest,r);}
  assert.ok(Math.abs(widest-WAVERLEY_W40_COLUMN.shaftRadius)<1e-6,`shaft drawn ${widest.toFixed(3)} m out`);
  // MEASURED on b3b73706: every brace's foot 1.30 m under the platform girder's underside (0.15 abacus + 0.6 capital + 0.55)
  const under=S.platformGirderTop-S.platformGirderDepth;
