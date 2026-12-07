@@ -31,11 +31,19 @@ test('W37 C3: the flowering shrubs\' clumps grown into one mass in their own dra
  assert.ok(L.soft>.12&&L.cell>1,'larger, softer heads');
 });
 
-test('W37 C3: a near tall castle-side crown hangs its skirt down the bole, its clumps parted',()=>{
- const A=Tr.LEAF_MASS,K=Tr.CANOPY_CLUMPS;assert.ok(A.skirt.drop>=.9&&A.skirt.drop<=1.2,'LEAF_MASS.skirt.drop');
- assert.ok(K.tall.spread>1.22&&K.tall.size<.78,'CANOPY_CLUMPS.tall parted further than af54d1be');
+test('W37 C3: a near tall castle-side crown hangs its skirt down the bole, one coherent crown',()=>{
+ const A=Tr.LEAF_MASS,K=Tr.CANOPY_CLUMPS;assert.ok(A.skirt.drop>.45&&A.skirt.drop<=.8,'LEAF_MASS.skirt.drop: lower than af54d1be, no lobe to the shrubs (pass 3)');
+ assert.ok(K.tall.spread<=1.25&&K.tall.size>=.75,'CANOPY_CLUMPS.tall not parted into lobes (pass 3: 1.42 / .7 read as a hooded figure)');
  const vs=program(mesh('waverley-garden-crowns').material as THREE.Material).vertexShader;
  assert.ok(vs.includes(`* ${A.skirt.drop.toFixed(3)} * min( 0.0, leafC.y - leafO.y ); // W34 C3: LEAF_MASS.skirt`));
+});
+
+test('W37 C3: sparse white trusses on the bank\'s upper face, by day, in the bloom draw only',()=>{
+ const T=X(Tr).LEAF_TRUSS as {cut:number;soft:number;peak:number;tone:readonly number[];up:readonly number[]}|undefined;assert.ok(T,'LEAF_TRUSS');
+ assert.ok(T.cut>=.7&&T.peak<1&&T.tone.every(v=>v>.9)&&T.up[0]>-.3,'sparse, near white, high on the shrub');
+ const fs=program(mesh('waverley-bloom-shrubs').material as THREE.Material).fragmentShader;
+ assert.ok(fs.includes('W37 C3: sparse white trusses')&&fs.includes('* bloomDay;'),'by day');
+ assert.ok(!program(mesh('waverley-tree-crowns').material as THREE.Material).fragmentShader.includes('trussK'));
 });
 
 test('W37 C3: the birch\'s leaves come down past its trunk\'s top',()=>{

@@ -343,8 +343,8 @@ export function crownLow(c:number,h:number,y0:number,height:number,foot:number=C
 /** W28 C3 (both city baselines, b415d3d0: the castle-side crowns "flat cut-outs", the lit/shaded halves "only faintly"): `lit` 1.2 to
  *  1.3 and `shade` .78 to .66, so a canopy's sun side and its shaded side read at native size. ASSUMED. */
 export const CROWN_HALVES={lit:1.3,shade:.66,tint:[1.06,1.08,.72] as const,at:[-.35,.45] as const} as const;
-// W37 C3 (the same scorers: the tall tree a solid cone): a near tall crown's clumps `tall.spread` 1.22 to 1.42 and `tall.size` .78 to .7 (own capture t1: at 1.32 / .74 the crown still one closed column), so sky shows between its leaf masses (still no wider than the placed crown, the W19 test). ASSUMED
-export const CANOPY_CLUMPS={spread:1,size:1,tall:{spread:1.42,size:.7},self:.62,under:[.66,-.3,.35],leaf:{world:[.35,.14],shade:[.74,1.12],detailPx:[8,22]},fray:{amp:.26,scale:7},gain:1.3,nearGain:1.15,ragged:.4,bump:.2,near:{within:90,spread:1.5,size:.6}} as const;
+// W37 C3 pass 3 (landing scorer, c5d090c9: parted at 1.42 / .7 the tall crown read as a lumpy hooded figure, its middle smeared): `tall.spread` and `tall.size` back at 1.22 / .78, one coherent narrow crown
+export const CANOPY_CLUMPS={spread:1,size:1,tall:{spread:1.22,size:.78},self:.62,under:[.66,-.3,.35],leaf:{world:[.35,.14],shade:[.74,1.12],detailPx:[8,22]},fray:{amp:.26,scale:7},gain:1.3,nearGain:1.15,ragged:.4,bump:.2,near:{within:90,spread:1.5,size:.6}} as const;
 /** W20 C3 (both city scorers, 318381d5: the crowns in wv-castle-from-princes-st and wv-scott-monument flat cut-outs with jagged pixel
  *  fringes): a clump's rim is no longer a hard discard but a coverage ramp `px` pixels wide across the old cut, which the material's
  *  alphaToCoverage turns into the frame's MSAA samples: an antialiased, soft leaf edge with no blending or sorting. ASSUMED. */
@@ -365,7 +365,7 @@ export const LEAF_TIGHT={ragged:.3,fray:.14,inset:.14} as const;
  *  spray `amp` as strong (own captures g3, g4: all at 1 the panorama's right crown, x 1100-1280, y 480-700, speckled at 22.3 rms against BASE's 19.1;
  *  the fine ones alone at .4, 11.6, the coarse ones read as paint dabs: the coarse are the soft ones); the
  *  finest only from `finePx`. Own capture g6: with no seam lost to the lattice, `bough.dark` .74 netted the castle belt's crowns like a turtle's shell: .9. */
-export const LEAF_MASS={bough:{cell:1.9,bump:.7,lit:1.2,dark:.9,top:.4},sprays:[.8,.27,.09],tone:[.66,1.4],tilt:.8,amp:[.55,.85,.9],px:[1.3,3.2],finePx:[2,4],pull:.8,pullMax:2.5,skirt:{drop:1,from:2.6}} as const; // W37 C3 (both city baselines, af54d1be: the tall tree, castle view x 123-300, y 257-650, "a solid cone on a bare pole", its leaves stopping 42% of the way up; R-wv3-a's tall tree is leafy to about a fifth): `skirt.drop` .45 to 1, its lower clumps hung down the bole and parted. ASSUMED
+export const LEAF_MASS={bough:{cell:1.9,bump:.7,lit:1.2,dark:.9,top:.4},sprays:[.8,.27,.09],tone:[.66,1.4],tilt:.8,amp:[.55,.85,.9],px:[1.3,3.2],finePx:[2,4],pull:.8,pullMax:2.5,skirt:{drop:.7,from:2.6}} as const; // W37 C3 pass 3 (landing scorer, c5d090c9: at drop 1 a lobe hung below the trunk junction to the shrubs, castle view x 300-330, y 480-615): .7. W37 C3 (both city baselines, af54d1be: the tall tree, castle view x 123-300, y 257-650, "a solid cone on a bare pole", its leaves stopping 42% of the way up; R-wv3-a's tall tree is leafy to about a fifth): `skirt.drop` .45 to 1, its lower clumps hung down the bole and parted. ASSUMED
 /** W34 C3: the rims. The break is a noise of the angle round the clump alone, so the outline is one star-shaped line: no fleck can stand
  *  off it and no pinhole open in it. `teeth` of the radius, `scale` cells, at the leaf's size. ASSUMED. */
 export const LEAF_RIM={grow:1.08,edge:.05,max:.99,teeth:.14,scale:14,detailPx:[6,16]} as const;
@@ -574,6 +574,10 @@ ${A.sprays.map((c,i)=>`   leafKs = smoothstep( ${f((c<.2?A.finePx:A.px)[0])}, ${
  *  .12 to .3), drifts of trusses rather than single flecks; own capture t1: the heads still hard cream-and-pink flecks, so they
  *  stand `peak` .8 to .65 over the leaves and the pink is a warm cream (.95,.84,.86 to .95,.88,.84). ASSUMED. */
 export const LEAF_BLOOM={grow:1.45,cell:1.3,cut:.6,soft:.3,area:.2,tone:[.96,.9,.82] as const,pink:[.95,.88,.84] as const,gain:1,peak:.65,dense:[.6,1] as const,lift:2.8,tint:[1.08,1.04,.8] as const} as const;
+/** W37 C3 pass 3 (landing scorer, c5d090c9: the softened bank lost R-wv3-a's white flowering): over the cream heads, sparse white
+ *  trusses where a second noise (`cell` m) passes `cut` (eased over `soft`: about a tenth of the shrub), only on its upper face (the
+ *  crown's unit height `up`), `peak` over the leaves. ASSUMED. */
+export const LEAF_TRUSS={cell:.9,cut:.74,soft:.08,up:[-.1,.25] as const,peak:.85,tone:[.97,.96,.92] as const} as const;
 export const LEAF_BLOOM_KEY='waverley-leaf-bloom';
 export function leafBloom<M extends THREE.Material>(m:M):M{
  const before=m.onBeforeCompile,key=m.customProgramCacheKey(),B=LEAF_BLOOM,f=(v:number)=>v.toFixed(3);
@@ -585,7 +589,10 @@ export function leafBloom<M extends THREE.Material>(m:M):M{
   float bloomN = leafNoise( vLeafW / ${f(B.cell)} + 2.3 );
   float bloomK = ${f(B.peak)} * smoothstep( ${f(B.cut)}, ${f(B.cut+B.soft)}, bloomN ) * mix( ${f(B.dense[0])}, ${f(B.dense[1])}, vLeafSeed ) * bloomDay;
   vec3 bloomTone = mix( vec3( ${B.tone.map(f).join(', ')} ), vec3( ${B.pink.map(f).join(', ')} ), step( 0.5, fract( vLeafSeed * 7.0 ) ) );
-  diffuseColor.rgb = mix( diffuseColor.rgb, ${f(B.gain)} * pow( bloomTone, vec3( 2.2 ) ), bloomK ); }`);};
+  diffuseColor.rgb = mix( diffuseColor.rgb, ${f(B.gain)} * pow( bloomTone, vec3( 2.2 ) ), bloomK );
+  // W37 C3: sparse white trusses on the bank's upper face (LEAF_TRUSS)
+  float trussK = ${f(LEAF_TRUSS.peak)} * smoothstep( ${f(LEAF_TRUSS.cut)}, ${f(LEAF_TRUSS.cut+LEAF_TRUSS.soft)}, leafNoise( vLeafW / ${f(LEAF_TRUSS.cell)} + 8.1 ) ) * smoothstep( ${f(LEAF_TRUSS.up[0])}, ${f(LEAF_TRUSS.up[1])}, vLeafUp ) * bloomDay;
+  diffuseColor.rgb = mix( diffuseColor.rgb, pow( vec3( ${LEAF_TRUSS.tone.map(f).join(', ')} ), vec3( 2.2 ) ), trussK ); }`);};
  m.customProgramCacheKey=()=>`${key}+${LEAF_BLOOM_KEY}`;
  return m;
 }
