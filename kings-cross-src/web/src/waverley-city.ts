@@ -13,6 +13,7 @@ import {WAVERLEY_W39_WALLS_GLSL} from './waverley-w39-fabric.ts';
 import {w40Roofs,w40Stone} from './waverley-fabric-w40.ts';
 import {w41Roofs,w41RoofKey,waverleyW41PitchGlsl} from './waverley-fabric-w41.ts';
 import {w42Roofs,w42Stone} from './waverley-oldtown-w42.ts';
+import {waverleyW43SlabGlsl} from './waverley-fabric-w43.ts';
 import {w40ModernStone,WAVERLEY_W40_MODERN} from './waverley-calton-w40.ts';
 import {cityHeight,tinyBlock,LIDAR_HEIGHTS} from './waverley-city-heights.ts';
 import {roofPlan,roofSurface,roofPeak,withCreases,chimney,CHIMNEY,dormer,rectangleOf,crowSteps,ROOF_ASSUMED,gablet,DORMER,ringInset,ringRoof} from './waverley-city-roofs.ts';
@@ -2040,7 +2041,7 @@ export function facadeWindowMaterial<M extends THREE.Material>(m:M):M{
  m.defines={...m.defines,FABRIC_LOT:''};
  m.onBeforeCompile=(sh,r)=>{before.call(m,sh,r);
   sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute vec3 fabricLot;\nvarying vec3 vFabricLot;\nattribute vec3 fabricAge;\nvarying vec3 vFabricAge;\nattribute float fabricAttic;\nvarying float vFabricAttic;').replace('#include <begin_vertex>','#include <begin_vertex>\n vFabricLot = fabricLot;\n vFabricAge = fabricAge;\n vFabricAttic = fabricAttic;');
-  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vFabricLot;\nvarying vec3 vFabricAge;\nvarying float vFabricAttic;').replace('#include <map_fragment>',`${waverleyW41PitchGlsl(CITY_TEXTURES.stone.tile[1])/* W41 C5 (waverley-fabric-w41.ts) */}${FACADE_WINDOWS_GLSL}${WINDOW_GROUPS_GLSL}#include <map_fragment>${FACADE_GLASS_TONE_GLSL}${FACADE_AGE_GLSL}${ATTIC_GLSL}${WAVERLEY_W39_WALLS_GLSL}`) // W39 C5 (waverley-w39-fabric.ts)
+  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vFabricLot;\nvarying vec3 vFabricAge;\nvarying float vFabricAttic;').replace('#include <map_fragment>',`${waverleyW41PitchGlsl(CITY_TEXTURES.stone.tile[1])/* W41 C5 (waverley-fabric-w41.ts) */}${FACADE_WINDOWS_GLSL}${WINDOW_GROUPS_GLSL}#include <map_fragment>${FACADE_GLASS_TONE_GLSL}${FACADE_AGE_GLSL}${ATTIC_GLSL}${WAVERLEY_W39_WALLS_GLSL}${waverleyW43SlabGlsl(FACADE_GLASS.stone,FACADE_AGE.panes)}`) // W39 C5 (waverley-w39-fabric.ts); W43 C5 (waverley-fabric-w43.ts)
    .replace('#include <lights_fragment_begin>','#ifdef FABRIC_LOT\n totalEmissiveRadiance *= 1.0 - fabAtticSlate; // W29 (ATTIC): no lit window in the slate band\n#endif\n#include <lights_fragment_begin>');};
  m.customProgramCacheKey=()=>`${key}+waverley-facade-windows`;
  return m;
