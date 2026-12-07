@@ -59,7 +59,12 @@ test('W38 pass 2: the corbels and piers carry their own stone, a hair off the re
  const near=(c:ArrayLike<number>,i:number,w:readonly number[])=>w.every((v,k)=>Math.abs(c[i+k]!-v)<1e-6);
  for(let i=0;i<g.corbels.colors.length;i+=3)assert.ok(near(g.corbels.colors,i,P.stone),'every corbel and pier vertex');
  for(let i=0;i<g.relief.colors.length;i+=3)assert.ok(!near(g.relief.colors,i,P.stone),'no relief vertex');
- assert.ok(P.stone.every((v,k)=>Math.abs(v-R[k]!)<.006&&Math.abs(v-R[k]!)>.002),'no visible change by day, yet apart by more than the match');
+ // The day reference is the tone the corbels carried before (the relief stone up to wave 38 roofglass). That pass greyed
+ // WAVERLEY_W11_ARCADE_RELIEF.stone, but the relief sits only on the wall's outer face; the corbels and piers stand on the
+ // station face, against the wall itself, which it left as it was. So they keep this tone, and stay clear of the new relief stone.
+ const was=[.77,.64,.44] as const;
+ assert.ok(P.stone.every((v,k)=>Math.abs(v-was[k]!)<.006&&Math.abs(v-was[k]!)>.002),'no visible change by day, yet apart by more than the match');
+ assert.ok(P.stone.some((v,k)=>Math.abs(v-R[k]!)>.02),'not mistaken for the outer face\'s relief');
  const chunk=w38PierNight();assert.ok(chunk.includes('uW22ValleyLevel')&&chunk.includes(P.stone[0].toFixed(4))&&chunk.includes(P.night.toFixed(4)),'scaled after dark only');
  assert.ok(P.night>.05&&P.night<.6,"dimmed, the u4 capture: 12,16,23 against the wall's 10-12,13-15,20-22");
 });
