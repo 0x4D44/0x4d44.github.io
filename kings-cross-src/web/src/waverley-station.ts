@@ -21,6 +21,7 @@ import {BOOKING_HALL_EYE_GAIN,bookingHallBatches,bookingHallFriezeTexture,bookin
 import {addWaverleyFootbridges,waverleyCaseSpill,waverleyBridgeDeck,WAVERLEY_ENCLOSED_SPAN,WAVERLEY_FOOTBRIDGE,WAVERLEY_FOOTBRIDGE_DECKS,WAVERLEY_FOOTBRIDGE_SHAFTS,WAVERLEY_FOOTBRIDGE_STAIR} from './waverley-footbridges.ts';
 import {southWallBatches} from './waverley-south-wall.ts';
 import {waverleyCabRoad} from './waverley-station-structure.ts';
+import {addW37Coper,addW37Deck} from './waverley-w37-platforms.ts';
 import {addCoperSlabs,addRoofSun,waverleyW30Casters,waverleyW30Sun,waverleyW30Watch,WAVERLEY_W30_SUN} from './waverley-w30-sun.ts';
 
 /** The mapped Waverley station roof (OSM relation/240040): drawn as the ridge-and-furrow shed, and flattened under by waverley-scene.ts. */
@@ -129,7 +130,8 @@ structure.ironwork.append(fitted.overhead);structure.ironwork.append(fitted.ole)
  if(courseMap){courseMap.repeat.y=-1/WAVERLEY_STATION_TEXTURES.coursing.tile[1];courseMap.offset.y=WAVERLEY_LEVELS.platform/WAVERLEY_STATION_TEXTURES.coursing.tile[1];faceStone.map=courseMap;faceStone.color.setHex(0xffffff);}else faceStone.color.multiply(new THREE.Color(0x7a6e60));
  // Paving: 0.6 m flags (waverley-station-textures.ts `flags`) where there is a document; the KX slab texture otherwise.
  const flagMap=stationTexture('flags'),paving=own(material('concourseFloor').clone() as THREE.MeshLambertMaterial);if(flagMap){paving.map=flagMap;paving.color.setHex(0xffffff);}paving.color.multiply(new THREE.Color().setRGB(...WAVERLEY_W25_PAVING.tint));// wave 25: cooler, darker (waverley-station-structure.ts)
- addFlagWear(paving,plan.frames.flatMap(f=>f.edges.filter(e=>e.kind==='track'&&e.length>1e-6).map(e=>[e.a,e.b] as const)));// wave 11 S3: wear and staining; wave 21: grime behind the coper (waverley-station-structure.ts)
+ addFlagWear(paving,plan.frames.flatMap(f=>f.edges.filter(e=>e.kind==='track'&&e.length>1e-6).map(e=>[e.a,e.b] as const)));addW37Deck(paving);// wave 37 S3: grit near the eye, the end ramps' dark asphalt (waverley-w37-platforms.ts)
+ // wave 11 S3: wear and staining; wave 21: grime behind the coper (waverley-station-structure.ts)
  // The concourse units (waverley-station-block.ts).
  const units=concourseUnitBatches(data.buildings.filter(b=>WAVERLEY_CONCOURSE_UNIT_IDS.includes(b.id)),u=>ground.rangeUnder(u.outer,4).min);
  const openPoolMap=lightOpenPlatformPaving(paving,openPlatformLamps);// wave 23: the cluster pools are baked after the footbridges, which add the lift cases' spill (below)
@@ -147,7 +149,7 @@ structure.ironwork.append(fitted.overhead);structure.ironwork.append(fitted.ole)
  add(platforms,platformTops,paving,'waverley-platform-surfaces');add(platforms,structure.faces,faceStone,'waverley-platform-faces');
  structure.edges.append(structure.lip);
  add(platforms,waverleyCessGrime(plan,waverleyRailPieces(data)),own(waverleyCessMaterial()),'waverley-platform-cess');// wave 24 p2: the brake-dusted cess, a multiply over the trackbed (waverley-station-structure.ts)
- {const m=own(paintMaterial(material('platformEdgeStrip')));addCoperSlabs(m);add(platforms,structure.edges,roofSun(m,false,WAVERLEY_W30_SUN.coper),'waverley-platform-edges');} // wave 34: the coper in jointed slabs
+ {const m=own(paintMaterial(material('platformEdgeStrip')));addCoperSlabs(m);addW37Coper(m);add(platforms,structure.edges,roofSun(m,false,WAVERLEY_W30_SUN.coper),'waverley-platform-edges');} // wave 34: the coper in jointed slabs; wave 37: weathered (waverley-w37-platforms.ts)
  add(platforms,structure.tactile,blister,'waverley-platform-tactile');
  // Wave 8, S3: b2's ribbed guidance strip, its own map (waverley-station-structure.ts guideTexture), the edges' paint glow.
  // Wave 8: b2's ribbed guidance strip on its own map (waverley-station-structure.ts guideTexture), with the west canopies' undersides

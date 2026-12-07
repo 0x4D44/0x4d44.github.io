@@ -993,7 +993,8 @@ export function waverleyGuideChain(chain:Pick<StripChain,'outer'|'inner'>):Pick<
 /** Wave 34: the coper's slabs, about this long (m; ASSUMED off R-wv1-b): the UVs that count them along one edge `l` m long, for a quad a-b-b'-a'
  *  (`v` 1 the coper, 2 its nosing's top; waverley-w30-sun.ts addCoperSlabs). A whole number to an edge, so a joint falls at every corner. */
 export const WAVERLEY_COPER_SLAB=.9;
-const coperSlabs=(l:number,v:number):V2[]=>{const n=Math.max(1,Math.round(l/WAVERLEY_COPER_SLAB));return [[0,v],[n,v],[n,v],[0,v]];};
+// Wave 37: on the coper (v 1) v runs 0.75 at the track edge (the quad's a-b side) to 1.25 at its back, for its arris (waverley-w37-platforms.ts).
+const coperSlabs=(l:number,v:number):V2[]=>{const n=Math.max(1,Math.round(l/WAVERLEY_COPER_SLAB)),k=v===1?.25:0;return [[0,v-k],[n,v-k],[n,v+k],[0,v+k]];};
 function edgeStrip(b:Batch,tactile:Batch,chain:StripChain,detail=false,guideRoom?:(p:Pt)=>number,open?:(p:Pt)=>boolean,obstacles?:readonly Pt[],strip?:Batch):void{
  const y=WAVERLEY_LEVELS.platform+WAVERLEY_STRUCTURE.stripLift,w=FIGURES.stripWidth;
  const at=(k:number,u:number):V3=>{const o=chain.outer[k],i=chain.inner[k],f=Math.min(1,u/w);return [o[0]+(i[0]-o[0])*f,y,o[1]+(i[1]-o[1])*f];};
@@ -1477,7 +1478,9 @@ function structureBatches(plan:WaverleyStationPlan,detail:boolean):WaverleyStruc
   const len=Math.hypot(b[0]-a[0],b[1]-a[1]),u:Pt=[(b[0]-a[0])/len,(b[1]-a[1])/len],[coper,warning]=WAVERLEY_EDGE_BANDS;
   for(const [p,q,sgn]of [[a,a2,1],[b,b2,-1]] as [Pt,Pt,number][]){
    const at=(o:Pt,y:number,s:number):V3=>[o[0]+u[0]*s*sgn,y+lift,o[1]+u[1]*s*sgn];
-   if(len>=coper.to*2+.2)edges.poly(sgn>0?[at(p,deck,coper.to),at(p,deck,coper.from),at(q,g,coper.from),at(q,g,coper.to)]:[at(p,deck,coper.from),at(p,deck,coper.to),at(q,g,coper.to),at(q,g,coper.from)],undefined,{facing:[0,1,0],color:rgb(WAVERLEY_W24_PLATFORM.coper)});
+   // wave 37 (waverley-w37-platforms.ts): the flank's coper in wave 34's slabs, weathered as the deck's (v .75 at the flank's edge, 1.25 in)
+   {const n=Math.max(1,Math.round(Math.hypot(q[0]-p[0],q[1]-p[1])/WAVERLEY_COPER_SLAB));
+    if(len>=coper.to*2+.2)edges.poly(sgn>0?[at(p,deck,coper.to),at(p,deck,coper.from),at(q,g,coper.from),at(q,g,coper.to)]:[at(p,deck,coper.from),at(p,deck,coper.to),at(q,g,coper.to),at(q,g,coper.from)],sgn>0?[[0,1.25],[0,.75],[n,.75],[n,1.25]]:[[0,.75],[0,1.25],[n,1.25],[n,.75]],{facing:[0,1,0],color:rgb(WAVERLEY_W24_PLATFORM.coper)});}
    if(len>=warning.to*2+.2){
     const L=Math.hypot(q[0]-p[0],q[1]-p[1]),wd=warning.to-warning.from,pts=sgn>0?[at(p,deck,warning.to),at(p,deck,warning.from),at(q,g,warning.from),at(q,g,warning.to)]:[at(p,deck,warning.from),at(p,deck,warning.to),at(q,g,warning.to),at(q,g,warning.from)];
     tactile.poly(pts,sgn>0?[[0,wd],[0,0],[L,0],[L,wd]]:[[0,0],[0,wd],[L,wd],[L,0]],{facing:[0,1,0],...(openSky([(p[0]+q[0])/2,(p[1]+q[1])/2])?{color:rgb(WAVERLEY_W8_OPEN_TACTILE)}:{})});
