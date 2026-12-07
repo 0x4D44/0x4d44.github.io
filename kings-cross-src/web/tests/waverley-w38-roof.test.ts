@@ -76,6 +76,7 @@ test('W38 S1 night: every pane glows from the hall below, brightest under its ri
   const r=run(ridge,pane,0),g=run(gutter,pane,0);
   assert.ok(r>2.5*g&&r>N.glow[1]*.8&&g>N.glow[0]*.8,`ridge ${r.toFixed(4)}, gutter ${g.toFixed(4)}`);
   assert.equal(run(ridge,pane,0,{raw:0}),0,'no floor over glass with no lamp below');
+  assert.equal(run(ridge,pane,0,{eye:[ridge+10,2,pane]}),0,'none seen from just over the glass (a bridge deck)');
   assert.ok(run(ridge,bar,0)<r*.6&&run(ridge,bar,0)>r*.35,'a bar darker than its pane, not black');
   // a lamp pool (bright emission in, wave 29's pane share) keeps its light, graded gently
   // a lamp pool (BASE's emission in, wave 29's split on it) keeps its mean over a bar period (the share drawn: 0.05 m capped at 2 px), the pane and bar shares changed
