@@ -1,0 +1,66 @@
+// Waverley wave 39, city (C6, C1; both 0cbce0ad city baselines: the Castle crag "bare mid-grey jointed ledges with NO scrub or grass
+// in the clefts", castle view x 480-1175, y 385-505; owner's ruling 2026-12-02: "lit grey-brown jointed basalt in vertical ledges with
+// scrub in the clefts, up to the wall foot"). Wave 38 took the relief map's painted turf off the rock; the green comes back here as a
+// weight carried by the rock's own vertices (`castleVeg`, from the mesh's real slope and height), so grass sits on the ledges and
+// slopes the geometry turns up and climbs from the foot where the gardens' trees meet the rock, its edge cut ragged by the relief's
+// blocks and clefts (no map turf, no noise blotch), lit like the rock it sits on.
+import * as THREE from 'three';
+import {CRAG_RELIEF} from './waverley-w35-crag.ts';
+import {CASTLE_CRAG} from './waverley-city-monuments.ts';
+
+/** MEASURED (in memory, R-wv3-a, the rock between the wall foot and the trees): lit ledge grass about (140,155,85) sRGB, hue 73 deg,
+ *  luma about 1.05x the rock beside it (147 against 137-143); green covers about .12-.16 of the rock by a strict green test (more as
+ *  olive moss). ASSUMED forms. `up` the smoothed vertex normal's rise over which a ledge or slope takes grass; `foot` world y over which
+ *  the green thins from the tree line up the face; `clump` the size (m) and weight of the patches' along-face break-up; `at` the
+ *  weight where the grass starts and its edge's width; `detail` how far the relief's own openness (clefts dark, block faces open) cuts
+ *  that edge; `grass` the lit turf (sRGB, about 1.1x the basalt tone's luma), `scrub` the shaded green deep in a cleft (sRGB), which a cleft takes at `cleftK` less weight than a ledge. */
+export const CASTLE_VEG={box:CASTLE_CRAG.box,up:[.55,.88] as [number,number],upK:.6,foot:[31,43] as [number,number],footK:.42,
+ crest:[57,64] as [number,number],crestK:.2,clump:[13,9] as [number,number],clumpK:.9,at:.5,edge:.05,detail:.42,
+ grass:[100,108,60] as const,scrub:[58,74,36] as const,cleftK:.45,cleft:[.28,.62] as [number,number],lit:[.7,1.35] as [number,number]} as const;
+
+const ease=(a:number,b:number,v:number)=>{const t=Math.min(1,Math.max(0,(v-a)/(b-a)));return t*t*(3-2*t);};
+const hash=(i:number,j:number,k:number)=>{let h=Math.imul(i,374761393)+Math.imul(j,668265263)+Math.imul(k,2147483647)|0;h=Math.imul(h^h>>>13,1274126177);return ((h^h>>>16)>>>0)/4294967296;};
+const noise3=(x:number,y:number,z:number)=>{const i=Math.floor(x),j=Math.floor(y),k=Math.floor(z),f=(t:number)=>t*t*(3-2*t),u=f(x-i),v=f(y-j),w=f(z-k);
+ const l=(a:number,b:number,t:number)=>a+(b-a)*t,c=(di:number,dj:number,dk:number)=>hash(i+di,j+dj,k+dk);
+ return l(l(l(c(0,0,0),c(1,0,0),u),l(c(0,1,0),c(1,1,0),u),v),l(l(c(0,0,1),c(1,0,1),u),l(c(0,1,1),c(1,1,1),u),v),w);};
+
+/** The green weight at a rock vertex: its smoothed normal `ny` (the rise), world point. 0 outside the Castle's box. */
+export function castleVegAt(x:number,y:number,z:number,ny:number):number{
+ const V=CASTLE_VEG,[x0,x1,z0,z1]=V.box;if(x<x0||x>x1||z<z0||z>z1)return 0;
+ const up=ease(V.up[0],V.up[1],ny),foot=1-ease(V.foot[0],V.foot[1],y),crest=ease(V.crest[0],V.crest[1],y)*ease(.15,.45,ny);
+ const clump=noise3(x/V.clump[0],y/V.clump[1],z/V.clump[0]+3.7)-.5;
+ return Math.min(1,Math.max(0,V.upK*up+V.footK*foot+V.crestK*crest+V.clumpK*clump+.12));
+}
+/** Sets `castleVeg` on a rock mesh's geometry: each vertex's weight from the area-weighted normal of every face that shares its
+ *  position (the mesh's faces are flat, so a corner's own normal would cut the green along the facet edges). */
+export function castleVegWeights(g:THREE.BufferGeometry):void{
+ const P=g.getAttribute('position'),idx=g.getIndex(),n=P.count,key=(i:number)=>`${Math.round(P.getX(i)*20)},${Math.round(P.getY(i)*20)},${Math.round(P.getZ(i)*20)}`;
+ const sum=new Map<string,[number,number,number]>(),a=new THREE.Vector3(),b=new THREE.Vector3(),c=new THREE.Vector3();
+ const tri=idx?idx.count:n,at=(k:number)=>idx?idx.getX(k):k;
+ for(let t=0;t<tri;t+=3){const i=at(t),j=at(t+1),k=at(t+2);a.fromBufferAttribute(P,i);b.fromBufferAttribute(P,j);c.fromBufferAttribute(P,k);
+  const cr=b.sub(a).cross(c.sub(a));for(const v of [i,j,k]){const s=sum.get(key(v))??[0,0,0];s[0]+=cr.x;s[1]+=cr.y;s[2]+=cr.z;sum.set(key(v),s);}}
+ const w=new Float32Array(n);
+ for(let i=0;i<n;i++){const s=sum.get(key(i))??[0,1,0],l=Math.hypot(...s)||1;w[i]=castleVegAt(P.getX(i),P.getY(i),P.getZ(i),Math.abs(s[1])/l);}
+ g.setAttribute('castleVeg',new THREE.Float32BufferAttribute(w,1));
+}
+const lin=(c:readonly number[])=>c.map(v=>Math.pow(v/255,2.2).toFixed(4)).join(', ');
+/** The vertex lines: the weight passed on. */
+export const castleVegVertex='attribute float castleVeg;\nvarying float vCastleVeg;';
+export const castleVegVertexSet='vCastleVeg = castleVeg;';
+/** The fragment helper: the rock colour `rock` at world point `w` turned to grass by the weight `k` (0 leaves the rock as it was).
+ *  The edge is the weight against the relief's openness (G: clefts low), so it follows the blocks and clefts; the grass takes the
+ *  relief's light (R), and deep in a cleft it is the darker scrub. Reads only the relief's R and G (wave 38: no map turf). */
+export function castleVegGlsl():string{
+ const V=CASTLE_VEG,f=(v:number)=>v.toFixed(3);
+ return `varying float vCastleVeg;
+vec3 castleVeg( vec3 rock, vec3 w, vec3 n, float k ) {
+ if ( k <= 0.0 ) return rock;
+ float v = ( w.y - ${f(CRAG_RELIEF.y0)} ) / ${f(CRAG_RELIEF.size[1])};
+ vec2 r = mix( texture2D( cragReliefMap, vec2( w.x / ${f(CRAG_RELIEF.size[0])}, v ) ).rg, texture2D( cragReliefMap, vec2( w.z / ${f(CRAG_RELIEF.size[0])} + 0.37, v ) ).rg, smoothstep( 0.85, 0.97, abs( n.x ) ) );
+ float m = smoothstep( ${f(V.at-V.edge)}, ${f(V.at+V.edge)}, k + ${f(V.detail)} * ( r.y - 0.5 ) );
+ // the clefts' scrub: a deep cleft (low openness) takes the green at a lower weight than a ledge does
+ m = max( m, smoothstep( ${f(V.at-V.edge)}, ${f(V.at+V.edge)}, k + ${f(V.cleftK)} * ( 1.0 - smoothstep( ${f(V.cleft[0]-.08)}, ${f(V.cleft[0]+.14)}, r.y ) ) ) );
+ vec3 green = mix( vec3( ${lin(V.scrub)} ), vec3( ${lin(V.grass)} ), smoothstep( ${f(V.cleft[0])}, ${f(V.cleft[1])}, r.y ) ) * mix( ${f(V.lit[0])}, ${f(V.lit[1])}, r.x );
+ return mix( rock, green, m );
+}`;
+}

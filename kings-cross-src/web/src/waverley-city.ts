@@ -21,6 +21,7 @@ import {buildBurialGround,burialGrassMaterial} from './waverley-city-burial.ts';
 import {salisburyCover} from './waverley-salisbury.ts';
 import {CRAG_JOINTS,caltonCragBreakup,caltonCrag,sahWalls,nelsonMonument,nationalColumns,castleWalls,castleBattery,CASTLE_BATTERY,obelisk,stGilesCrown,governorsHouse,stoneShell,stonePyramid,crocketedPinnacle,scottArches,scottFaces,scottStatue,SCOTT_FACES,SCOTT_GABLES,MONUMENT_OMIT_IDS,GOVERNORS_HOUSE,CASTLE_CRAG,CALTON_CRAG,NATIONAL_FORM,cragJointTexture,cragMapScale,CALTON_BUSH,caltonBushGlsl} from './waverley-city-monuments.ts';
 import {CRAG_RELIEF,cragReliefGlsl,cragReliefNormal,cragReliefTexture} from './waverley-w35-crag.ts';
+import {castleVegGlsl,castleVegVertex,castleVegVertexSet,castleVegWeights} from './waverley-w39-castle.ts';
 import type {CragClump,WallRun} from './waverley-city-monuments.ts';
 import {runTone} from './waverley-city-monuments.ts';
 import {unpackWaverleyScene} from '../../core/waverley-data.ts';
@@ -595,9 +596,9 @@ const castleBasaltFill=(weight:string,world:string)=>`#if NUM_DIR_LIGHTS > 0
 export function castleCragBasalt<M extends THREE.Material>(m:M):M{
  const before=m.onBeforeCompile,key=m.customProgramCacheKey(),rock=cragJointTexture(),B=CASTLE_BASALT;
  m.onBeforeCompile=(sh,r)=>{before.call(m,sh,r);sh.uniforms.castleBasaltMap={value:rock};sh.uniforms.cragReliefMap={value:cragReliefTexture()};
-  sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vCastleBasaltW;\nvarying vec3 vCastleBasaltN;')
-   .replace('#include <project_vertex>','#include <project_vertex>\nvCastleBasaltW = (modelMatrix * vec4(transformed,1.0)).xyz;\nvCastleBasaltN = normalize(mat3(modelMatrix)*objectNormal);');
-  sh.fragmentShader=sh.fragmentShader.replace('#include <common>',`#include <common>\nvarying vec3 vCastleBasaltW;\nvarying vec3 vCastleBasaltN;\n${castleBasaltGlsl('castleBasaltMap')}\n${cragReliefGlsl(castleBasaltTone(),B.far)}`)
+  sh.vertexShader=sh.vertexShader.replace('#include <common>',`#include <common>\nvarying vec3 vCastleBasaltW;\nvarying vec3 vCastleBasaltN;\n${castleVegVertex}`)
+   .replace('#include <project_vertex>',`#include <project_vertex>\nvCastleBasaltW = (modelMatrix * vec4(transformed,1.0)).xyz;\nvCastleBasaltN = normalize(mat3(modelMatrix)*objectNormal);\n${castleVegVertexSet}`);
+  sh.fragmentShader=sh.fragmentShader.replace('#include <common>',`#include <common>\nvarying vec3 vCastleBasaltW;\nvarying vec3 vCastleBasaltN;\n${castleBasaltGlsl('castleBasaltMap')}\n${cragReliefGlsl(castleBasaltTone(),B.far)}\n${castleVegGlsl()}`)
    .replace('#include <color_fragment>',`#include <color_fragment>
 cragReliefK = cragReliefNear( vCastleBasaltW ); // W35 C6: the baked relief near (waverley-w35-crag.ts); the basalt below far off
 if ( cragReliefK < 1.0 )
@@ -606,7 +607,8 @@ if ( cragReliefK < 1.0 )
  diffuseColor.rgb = castleBasalt(vCastleBasaltW, n);
  diffuseColor.rgb *= mix( 1.0, ${B.treadRock.toFixed(2)}, smoothstep( 0.5, 0.7, n.y )*( 1.0 - smoothstep( ${B.treadTop[0].toFixed(1)}, ${B.treadTop[1].toFixed(1)}, vCastleBasaltW.y ) ) ); }
 // castle-basalt-end
-if ( cragReliefK > 0.0 ) { diffuseColor.rgb = mix( diffuseColor.rgb, cragRelief( vCastleBasaltW, normalize( vCastleBasaltN ) ), cragReliefK ); castleBasaltLit = mix( castleBasaltLit, ${CRAG_RELIEF.lit.toFixed(2)}, cragReliefK ); }`)
+if ( cragReliefK > 0.0 ) { diffuseColor.rgb = mix( diffuseColor.rgb, cragRelief( vCastleBasaltW, normalize( vCastleBasaltN ) ), cragReliefK ); castleBasaltLit = mix( castleBasaltLit, ${CRAG_RELIEF.lit.toFixed(2)}, cragReliefK ); }
+diffuseColor.rgb = castleVeg( diffuseColor.rgb, vCastleBasaltW, normalize( vCastleBasaltN ), vCastleVeg * cragReliefK ); // W39 C6: grass and scrub on the rock (waverley-w39-castle.ts)`)
    .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
 // castle-basalt-normal-begin
 { vec3 nw = ( vec4( normal, 0.0 ) * viewMatrix ).xyz;
@@ -624,9 +626,9 @@ export function castleRockFace<M extends THREE.Material>(m:M):M{
  const before=m.onBeforeCompile,key=m.customProgramCacheKey(),[x0,x1,z0,z1]=CASTLE_CRAG.box.map(v=>v.toFixed(1)),F=CASTLE_ROCK_FACE,B=CASTLE_BASALT;
  const rock=cragJointTexture();
  m.onBeforeCompile=(sh,r)=>{before.call(m,sh,r);sh.uniforms.castleRockMap={value:rock};sh.uniforms.cragReliefMap={value:cragReliefTexture()};
-  sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vCastleRockW;\nvarying vec3 vCastleRockN;')
-   .replace('#include <project_vertex>','#include <project_vertex>\nvCastleRockW = (modelMatrix * vec4(transformed,1.0)).xyz;\nvCastleRockN = normalize(mat3(modelMatrix)*objectNormal);');
-  sh.fragmentShader=sh.fragmentShader.replace('#include <common>',`#include <common>\nvarying vec3 vCastleRockW;\nvarying vec3 vCastleRockN;\nfloat castleRockSteep = 0.0;\n${castleBasaltGlsl('castleRockMap')}\n${cragReliefGlsl(castleBasaltTone(),B.far)}`)
+  sh.vertexShader=sh.vertexShader.replace('#include <common>',`#include <common>\nvarying vec3 vCastleRockW;\nvarying vec3 vCastleRockN;\n${castleVegVertex}`)
+   .replace('#include <project_vertex>',`#include <project_vertex>\nvCastleRockW = (modelMatrix * vec4(transformed,1.0)).xyz;\nvCastleRockN = normalize(mat3(modelMatrix)*objectNormal);\n${castleVegVertexSet}`);
+  sh.fragmentShader=sh.fragmentShader.replace('#include <common>',`#include <common>\nvarying vec3 vCastleRockW;\nvarying vec3 vCastleRockN;\nfloat castleRockSteep = 0.0;\n${castleBasaltGlsl('castleRockMap')}\n${cragReliefGlsl(castleBasaltTone(),B.far)}\n${castleVegGlsl()}`)
    .replace('#include <map_fragment>',`#include <map_fragment>
 // castle-rock-face-begin
 { vec3 n = normalize(vCastleRockN);
@@ -644,6 +646,7 @@ export function castleRockFace<M extends THREE.Material>(m:M):M{
   if ( cragReliefK < 1.0 )
   diffuseColor.rgb = mix(diffuseColor.rgb, castleBasalt(vCastleRockW, n), steep);
   diffuseColor.rgb = mix( diffuseColor.rgb, mix( cover, rockNear, steep ), cragReliefK ); castleBasaltLit = mix( castleBasaltLit, ${CRAG_RELIEF.lit.toFixed(2)}, cragReliefK );
+  diffuseColor.rgb = castleVeg( diffuseColor.rgb, vCastleRockW, n, vCastleVeg * cragReliefK * steep ); // W39 C6: grass and scrub on the rock (waverley-w39-castle.ts)
  }
  castleRockSteep = steep; }
 // castle-rock-face-end`)
@@ -3281,7 +3284,7 @@ gablets(ring,sb+t.top);pinnacles(below,y,ring,k<SCOTT_TIERS.length-1);if(k<SCOTT
  // wave 6: over a jointed-rock map (CRAG_JOINTS), stored as a share of its brightest texel and scaled back by the colour
  const rockMap=cragJointTexture(),rock=castleAir(new THREE.MeshLambertMaterial({vertexColors:true,map:rockMap}));rock.color.setScalar(cragMapScale);
  // W23 C1: the Castle's crag in its own basalt material (CASTLE_BASALT); the Calton crag keeps the shared one
- const basalt=castleCragBasalt(castleAir(new THREE.MeshLambertMaterial({vertexColors:true,map:rockMap})));add(group,crag,basalt,'waverley-castle-crag');
+ const basalt=castleCragBasalt(castleAir(new THREE.MeshLambertMaterial({vertexColors:true,map:rockMap})));add(group,crag,basalt,'waverley-castle-crag');{const m=group.getObjectByName('waverley-castle-crag') as THREE.Mesh|undefined;if(m)castleVegWeights(m.geometry);} // W39 C6
  // W13 C4: the Calton crag's clumps leave the domes for the trees' leaf-clump crowns (CragClump, cragCrowns)
  const caltonClumps:CragClump[]=[];{const calton=new Batch({colored:true});caltonCrag(calton,ground,caltonClumps);add(group,calton,caltonCragBreakup(rock),'waverley-calton-crag');} // W26 C4: CALTON_CRAG_BREAKUP
  const bush=castleAir(new THREE.MeshLambertMaterial({vertexColors:true}));if(cragScrub.count)add(group,cragScrub,bush,'waverley-crag-scrub');
@@ -3295,7 +3298,7 @@ gablets(ring,sb+t.top);pinnacles(below,y,ring,k<SCOTT_TIERS.length-1);if(k<SCOTT
   cover=buildWaverleyCityGround(ground as Terrain,new Footprints([...scene().buildings,...scene().roofs].map(b=>ringOf(b.outer))),LANDUSE,{...steps?{cut:[steps]}:{},crowns:cragCrowns(caltonClumps)});
   group.add(cover.group);stats.triangles+=cover.stats.triangles;stats.drawCalls+=cover.stats.drawCalls;
   // the Castle Rock's grass and paving under the same clearer air (CASTLE_AIR)
-  const covered=cover.group.getObjectByName('waverley-ground-cover') as THREE.Mesh|undefined;if(covered)salisburyCover(caltonRockFace(castleRockFace(castleAir(covered.material as THREE.Material)))); // W26 C4: SALISBURY_BAND
+  const covered=cover.group.getObjectByName('waverley-ground-cover') as THREE.Mesh|undefined;if(covered){castleVegWeights(covered.geometry);}if(covered)salisburyCover(caltonRockFace(castleRockFace(castleAir(covered.material as THREE.Material)))); // W26 C4: SALISBURY_BAND
  }
  let disposed=false;
  return {group,stats,omitBuildingIds:[...WAVERLEY_CITY_OMIT_IDS],dispose(){if(disposed)return;disposed=true;cover?.dispose();group.removeFromParent();for(const g of geometries)g.dispose();stone.dispose();pale.dispose();rock.dispose();basalt.dispose();bush.dispose();group.clear();}};
