@@ -66,5 +66,6 @@ test('W37 pass 3: the panorama turf has no stones and covers the bare paint near
  assert.ok(HILL_GRASS.near.all[0]>=12&&HILL_GRASS.near.all[1]<=HILL_GRASS.fade[0]);
  const fs=fragment('waverley-ground-cover');
  assert.ok(fs.includes(`1.0 - smoothstep( ${HILL_GRASS.near.all[0].toFixed(3)}, ${HILL_GRASS.near.all[1].toFixed(3)}, length( vCrispW.xz - vec2( 365.000, -301.000 ) ) ) )`));
+ assert.ok(fs.includes('diffuseColor.rgb = mix( diffuseColor.rgb, flatTurf, hgNear * ( 1.0 - hgOn ) );'),'past the crest, the turf\'s tone');
  const M=G.PRINCES_ROAD.median;assert.ok(fs.includes(`mod( stV, ${M.sett.toFixed(4)} )`)&&M.joint>0&&M.joint<.5);
 });

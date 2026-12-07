@@ -22,7 +22,8 @@ export const HILL_GRASS={box:[200,720,-560,-140] as const,edge:30,depth:.2,reach
 /** W37 pass 3 (landing scorer, w37 p1, wv-calton-hill-panorama): (1) a grey-violet blob in the turf, x 450-478, y 765-792: MEASURED, Node
  *  raycast, a half-buried stone 5.6 m from the eye (361.4, -296.4), exposed by the shorter turf; the stones go (`stone.share` .3 to 0).
  *  (2) a brown strip, x 0-230, y 590-640: MEASURED, the cover map's bare paint 9-12 m out (360-363, -290 to -292.5), which the turf's green
- *  gate left as map: within `near.all` m of the panorama's eye (`near.at`, its frozen camera) the turf covers any paint. ASSUMED. */
+ *  gate left as map: within `near.all` m of the panorama's eye (`near.at`, its frozen camera) the turf covers any paint, and where the
+ *  ground lies past the bank's crest, too oblique for the relief (own capture g4), it takes the turf's tone. ASSUMED. */
 export const LAWN_BLADES={x:[-340,-320] as const,depth:.07,reach:.9,fade:[16,42] as const,tone:[.74,1.16] as const} as const;
 
 const f=(v:number)=>v.toFixed(3),v3=(c:readonly number[])=>`vec3( ${c.map(v=>v.toFixed(4)).join(', ')} )`;
@@ -62,7 +63,12 @@ float lawnBlade( vec2 q ) { return 0.5 * tuftNoise( q / 0.11 ) + 0.5 * tuftNoise
  float hgCos = - dot( hgD, hgN ) / max( hgN.y, 0.2 );
  float hgSee = smoothstep( ${f(H.cos[0])}, ${f(H.cos[1])}, hgCos );
  float hgOn = smoothstep( ${f(x0-H.edge)}, ${f(x0)}, vCrispW.x ) * ( 1.0 - smoothstep( ${f(x1)}, ${f(x1+H.edge)}, vCrispW.x ) ) * smoothstep( ${f(z0-H.edge)}, ${f(z0)}, vCrispW.z ) * ( 1.0 - smoothstep( ${f(z1)}, ${f(z1+H.edge)}, vCrispW.z ) );
- hgOn *= hgSee * ( 1.0 - smoothstep( ${f(H.fade[0])}, ${f(H.fade[1])}, hgDist ) ) * max( smoothstep( ${f(H.green[0])}, ${f(H.green[1])}, crispGreen( diffuseColor.rgb ) ), 1.0 - smoothstep( ${f(H.near.all[0])}, ${f(H.near.all[1])}, length( vCrispW.xz - vec2( ${f(H.near.at[0])}, ${f(H.near.at[1])} ) ) ) ); // W37 pass 3: HILL_GRASS.near
+ float hgNear = hgOn * ( 1.0 - smoothstep( ${f(H.near.all[0])}, ${f(H.near.all[1])}, length( vCrispW.xz - vec2( ${f(H.near.at[0])}, ${f(H.near.at[1])} ) ) ) ) * ( 1.0 - smoothstep( ${f(H.green[0])}, ${f(H.green[1])}, crispGreen( diffuseColor.rgb ) ) ); // W37 pass 3: HILL_GRASS.near
+ hgOn *= hgSee * ( 1.0 - smoothstep( ${f(H.fade[0])}, ${f(H.fade[1])}, hgDist ) ) * max( smoothstep( ${f(H.green[0])}, ${f(H.green[1])}, crispGreen( diffuseColor.rgb ) ), hgNear );
+ // W37 pass 3: bare paint near the eye on ground too oblique for the relief (past the bank's crest) takes the turf's own tone
+ { vec2 qn = vCrispW.xz - vec2( 360.0, -295.0 );
+  vec3 flatTurf = mix( ${v3(H.grass)}, ${v3(H.dry)}, 0.6 * tuftNoise( qn / 0.5 + 4.0 ) ) * ( 0.85 + 0.3 * tuftNoise( qn / 0.12 ) );
+  diffuseColor.rgb = mix( diffuseColor.rgb, flatTurf, hgNear * ( 1.0 - hgOn ) ); }
  if ( hgOn > 0.0 ) {
   vec2 q0 = vCrispW.xz - vec2( 360.0, -295.0 );
   float far = min( ${f(H.depth)} / max( hgCos, 0.02 ), ${f(H.reach)} );
