@@ -57,5 +57,7 @@ test('W10 S5: the ceiling round the dome is ornamented in every quarter, just un
   assert.ok(Math.abs(p[1]!-(H.height-.012))<1e-9,'just under the ceiling');
   assert.ok(r>H.drumRadius+H.cofferRing&&Math.max(Math.abs(s),Math.abs(t))<H.centralBay/2-H.beamWidth/2-.05,`at ${s.toFixed(2)},${t.toFixed(2)} on the field`);
   if(r>5.3)quarters.add(`${Math.sign(s)},${Math.sign(t)}`);}
- assert.equal(quarters.size,4,'a patera in each corner');assert.ok(orn.length>=1000,`${orn.length} ornament vertices`);
+ // Re-pinned wave 38 (deliberate; station baselines 37a7706a s1/s2 S5: the corner paterae "do not appear in c", so WAVERLEY_W38_HALL leaves them out):
+ // the ring, chain and square fillets alone are 672 vertices a copy (was 1,320 with the paterae); the floor scaled with them, same form.
+ assert.equal(quarters.size,4,'ornament in each corner');assert.ok(orn.length>=600,`${orn.length} ornament vertices`);
 });

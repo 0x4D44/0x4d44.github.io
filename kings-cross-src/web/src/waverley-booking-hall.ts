@@ -10,6 +10,7 @@ import type {Pt} from '../../core/geo.ts';
 import {Batch,rgb} from './materials.ts';
 import type {Rgb,V3} from './materials.ts';
 import {w36PaneTone} from './waverley-w36-hall.ts';
+import {WAVERLEY_W38_HALL} from './waverley-w38-hall.ts';
 
 export const WAVERLEY_BOOKING_HALL_ID='way/1251687158';
 export const WAVERLEY_HALL={
@@ -586,6 +587,10 @@ export function bookingHallBatches(base:number,roof:number):BookingHallBatches{
    for(let i=0;i<count;i++){
     const c=m+(i-(count-1)/2)*bw/count;
     rect(c-ww/2-.12,c+ww/2+.12,wy-.12,wy+wh+.12,.02,C.winFrame);
+    // Wave 38 (WAVERLEY_W38_HALL): a lit architrave round the frame, and a projecting head over it, its soffit in shade.
+    {const ar=WAVERLEY_W38_HALL.architrave,[hh,hd,ho]=WAVERLEY_W38_HALL.hood,x0=c-ww/2-.12-ar-ho,x1=c+ww/2+.12+ar+ho,yh=wy+wh+.12+ar;
+     rect(c-ww/2-.12-ar,c+ww/2+.12+ar,wy-.12-ar,yh,.015,K.panel);
+     face(interior,[W(x0,0,yh),W(x0,hd,yh),W(x1,hd,yh),W(x1,0,yh)],down,K.dado);rect(x0,x1,yh,yh+hh,hd,K.panel);}
     face(glass,[W(c-ww/2,.04,wy),W(c+ww/2,.04,wy),W(c+ww/2,.04,wy+wh),W(c-ww/2,.04,wy+wh)],inn,undefined,[[BOOKING_HALL_WINDOW_UV[0],0],[BOOKING_HALL_WINDOW_UV[1],0],[BOOKING_HALL_WINDOW_UV[1],1],[BOOKING_HALL_WINDOW_UV[0],1]]);
    }
    // The ground floor's openings to the shops and the ticket area (HES: "altered"): one to a bay, a fascia over each.
@@ -594,7 +599,12 @@ export function bookingHallBatches(base:number,roof:number):BookingHallBatches{
    // between the pilasters, the window frames and the openings, a light moulding round a mid-tone field (ASSUMED sizes and shades).
    const e0=Math.max(G[k],H.pilasterWidth/2)+H.pilasterWidth/2+.12,e1=Math.min(G[k+1],w.len-H.pilasterWidth/2)-H.pilasterWidth/2-.12;
    // Wave 8 (S5 item 4: "flat wall panels ... no moulded frames"): a dark sunk groove inside the moulding, then the field (panelGroove).
-   const panel=(x0:number,x1:number,y0:number,y1:number):void=>{if(x1-x0<.4)return;const m=H.panelMould,q=m+H.panelGroove;rect(x0,x1,y0,y1,.03,K.panel);rect(x0+m,x1-m,y0+m,y1-m,.04,C.flute);rect(x0+q,x1-q,y0+q,y1-q,.045,K.wallPanel);};
+   // Wave 38 (WAVERLEY_W38_HALL): the moulding four mitred strips, its foot in the pilaster's darker paint, so it reads raised by tone.
+   const panel=(x0:number,x1:number,y0:number,y1:number):void=>{if(x1-x0<.4)return;const m=H.panelMould,q=m+H.panelGroove;
+    const strip=(pts:[number,number][],color:Rgb):void=>face(interior,pts.map(([a,y])=>W(a,.03,y)),inn,color);
+    strip([[x0,y1],[x1,y1],[x1-m,y1-m],[x0+m,y1-m]],K.panel);strip([[x0,y0],[x1,y0],[x1-m,y0+m],[x0+m,y0+m]],K.pilaster);
+    strip([[x0,y0],[x0+m,y0+m],[x0+m,y1-m],[x0,y1]],K.panel);strip([[x1,y0],[x1,y1],[x1-m,y1-m],[x1-m,y0+m]],K.panel);
+    rect(x0+m,x1-m,y0+m,y1-m,.04,C.flute);rect(x0+q,x1-q,y0+q,y1-q,.045,K.wallPanel);};
    const fr=Array.from({length:count},(_,i)=>m+(i-(count-1)/2)*bw/count),wf=ww/2+.12+.12,[pl0,pl1]=H.panelLow;
    for(let i=0;i<=count;i++)panel(i===0?e0:fr[i-1]!+wf,i===count?e1:fr[i]!-wf,wy,wy+wh);
    panel(e0,m-ow/2-.32,pl0,pl1);panel(m+ow/2+.32,e1,pl0,pl1);
@@ -661,6 +671,8 @@ export function bookingHallBatches(base:number,roof:number):BookingHallBatches{
   const [q0,q1]=O.square;
   for(const [sx,sz]of [[1,1],[-1,1],[1,-1],[-1,-1]]){
    orn([pl(sx*q0,sz*q0),pl(sx*q1,sz*q1),pl(0,sz*q1),pl(0,sz*q0)]);orn([pl(sx*q0,sz*q0),pl(sx*q1,sz*q1),pl(sx*q1,0),pl(sx*q0,0)]);
+   // Wave 38 (WAVERLEY_W38_HALL.paterae): the corner paterae left out.
+   if(!WAVERLEY_W38_HALL.paterae)continue;
    const cx=sx*O.patera[0],cz=sz*O.patera[0],R=O.patera[1],ring=(r0:number,r1:number):void=>{for(let j=0;j<16;j++){const a=j/16*Math.PI*2,b=(j+1)/16*Math.PI*2;orn([pl(cx+r0*Math.cos(a),cz+r0*Math.sin(a)),pl(cx+r0*Math.cos(b),cz+r0*Math.sin(b)),pl(cx+r1*Math.cos(b),cz+r1*Math.sin(b)),pl(cx+r1*Math.cos(a),cz+r1*Math.sin(a))]);}};
    ring(R,R+.05);
    for(let j=0;j<8;j++){const a=j/8*Math.PI*2,u:Pt=[Math.cos(a),Math.sin(a)],v:Pt=[-u[1],u[0]],p=(d:number,e:number):V3=>pl(cx+u[0]*d+v[0]*e,cz+u[1]*d+v[1]*e);orn([p(.14,0),p(.5*R,.13*R),p(.92*R,0),p(.5*R,-.13*R)]);}
@@ -862,7 +874,7 @@ export function bookingHallBatches(base:number,roof:number):BookingHallBatches{
 // Null in Node, where the material keeps its colour.
 /** The atlas's glass shades, as CSS colours (ASSUMED from R-wv1-c, against a white daylight emissive in waverley-station.ts). */
 export const WAVERLEY_HALL_GLASS={
- domeRim:'#b9cad3',domeEye:'#f1f6f7',laylight:['#f6ec88','#cdbd70'],scroll:'#1f1912',window:['#403f3c','#3c3b38'],sash:'#4a3929',
+ domeRim:'#b9cad3',domeEye:'#f1f6f7',laylight:['#f6ec88','#cdbd70'],scroll:'#1f1912',window:WAVERLEY_W38_HALL.glass,sash:'#4a3929',
  /** Wave 14 pass 2: the dim window's sash and glazing bars darker and heavier (block p1 cmp score, "blocks S5" 3); the guard keeps `sash`. */
  windowSash:'#20160e',
  /** The window cell's guard columns (wave 14): main's window, ['#a9b4b9','#8794a0'] glass and 6 px bars, kept at the cell's two edges
@@ -873,7 +885,8 @@ export const WAVERLEY_HALL_GLASS={
   *  bars 10 px, were 6.) Wave 15 (station baseline 55ec11cb s2, S5 2: "by day the lower windows are bright blue-grey panes; in wv1-c
   *  they read dim behind dark frames"): `window` dimmed from ['#565e63','#4e575e'] and the dim window's bars 18 px (were 14). The night
   *  glow takes the pane's colour, so it dims by the same ~9%. Pass 2 (w15 block p1 cmp score, S5 4: "still blue-grey; cut about another
-  *  25% and warm it"): ['#403f3c','#3c3b38'], was ['#4d555b','#495259']. ASSUMED. */
+  *  25% and warm it"): ['#403f3c','#3c3b38'], was ['#4d555b','#495259']. ASSUMED.
+  *  Wave 38 (WAVERLEY_W38_HALL.glass): warm amber-brown, lighter at the head, as R-wv1-c's lower windows (was ['#403f3c','#3c3b38']). */
  eye:['#ffffff','#f7fafb'],drum:'#ffffff',
  /** Wave 6 (station baseline f3cf4cb2: the lace read as heavy black filigree over white, and the eye's dark rings made it darker than
   *  the dome, where R-wv1-c has light glass with fine pale tracery and the lantern brightest): the ironwork painted a pale warm grey,

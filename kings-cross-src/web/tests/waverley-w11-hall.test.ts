@@ -65,7 +65,9 @@ test('W11 S5: the laylights are pale warm amber glass (R-wv1-c, about 249,244,20
 
 test('W11 S5: the ceiling ornament is in relief, a lit edge and a shadow under every piece, and its paint at least 30% quieter against the ceiling',()=>{
  const P=WAVERLEY_HALL_PAINT,orn=verts(P.stencil).length;
- assert.ok(orn>=1000,`${orn} ornament vertices`);
+ // Re-pinned wave 38 (deliberate; station baselines 37a7706a s1/s2 S5: the corner paterae "do not appear in c", so WAVERLEY_W38_HALL leaves them out):
+ // the ring, chain and square fillets alone are 672 vertices a copy (was 1,320 with the paterae); the floor scaled with them, same form.
+ assert.ok(orn>=600,`${orn} ornament vertices`);
  assert.equal(verts(P.stencilLight).length,orn,'a lit copy of every piece');assert.equal(verts(P.stencilShade).length,orn,'a shadow copy of every piece');
  const lin=(hex:number)=>{const c=rgb(hex);return .2126*c[0]!+.7152*c[1]!+.0722*c[2]!;};
  const was=lin(0xa8854f)-lin(P.ceiling),now=lin(P.stencil)-lin(P.ceiling);

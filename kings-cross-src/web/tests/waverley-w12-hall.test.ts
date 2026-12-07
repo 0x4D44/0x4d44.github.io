@@ -69,5 +69,7 @@ test('W12 S5 night: the ceiling ornament loses 30% of its night light, in the ni
   const hit=down&&y>=H.height-.016&&y<H.height-.003;
   if(isOrn){ornTotal++;assert.ok(hit,`ornament vertex at ${y.toFixed(4)} outside the band`);}else assert.ok(!hit,`a non-ornament vertex in the band at ${y.toFixed(4)}`);
   if(hit)inBand++;}
- assert.ok(ornTotal>=3000&&inBand===ornTotal,`${inBand} of ${ornTotal}`);
+ // Re-pinned wave 38 (deliberate; station baselines 37a7706a s1/s2 S5: the corner paterae "do not appear in c", so WAVERLEY_W38_HALL leaves them out):
+ // the ring, chain and square fillets alone are 672 vertices a copy (was 1,320 with the paterae); the floor scaled with them, same form.
+ assert.ok(ornTotal>=1800&&inBand===ornTotal,`${inBand} of ${ornTotal}`);
 });
