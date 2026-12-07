@@ -23,10 +23,13 @@ import {CASTLE_CRAG} from './waverley-city-monuments.ts';
  *  the edge jittered by place (`jitter`, two noises) so it leaves the facets' edges, and the turf only where the face's normal rises over
  *  `flat` (about 35 deg of level, jittered); the cleft scrub's width wandering and gathered in small clumps (`clumpAt`). Pass 2b (own
  *  capture c5: dark green facets on the sloping crest, a camouflage speckle): the scrub's weight capped at `scrubCap`, so it needs a
- *  real cleft; the fine jitter .14 to .07 and the dead grass's fine noise .3 to .15; the scrub a little lighter. */
+ *  real cleft; the fine jitter .14 to .07 and the dead grass's fine noise .3 to .15; the scrub a little lighter. Pass 3 (w39 p2 landing
+ *  scorer: a pale cream sheet beside the wall pinnacle, x 760-785, y 402-420, peak (198,196,151); hard polygon edges and turf on boulder
+ *  faces seen from below, x 560-700, y 380-405): the turf dimmed on up-facing ground as the rock is (CRAG_RELIEF.tread, `treadK` of it)
+ *  and capped at `cap` of the basalt tone's luma; only on a true facet rising over `facet` (screen derivatives); the edge `soft` wide. */
 export const CASTLE_VEG={box:CASTLE_CRAG.box,up:[.62,.92] as [number,number],upK:.55,foot:[31,43] as [number,number],footK:.42,
  crest:[57,64] as [number,number],crestK:0,clump:[13,9] as [number,number],clumpK:.9,at:.5,edge:.05,detail:.42,
- grass:[106,114,82] as const,dead:[112,104,86] as const,deadK:.6,scrub:[64,76,46] as const,cleftK:.6,jitter:[.3,.07] as [number,number],scrubCap:.32,flat:[.74,.88] as [number,number],clumpAt:[.72,.8] as [number,number],cleft:[.28,.62] as [number,number],lit:[.62,1.1] as [number,number]} as const;
+ grass:[106,114,82] as const,dead:[112,104,86] as const,deadK:.6,scrub:[64,76,46] as const,cleftK:.6,jitter:[.3,.07] as [number,number],scrubCap:.32,soft:.1,facet:[.35,.6] as [number,number],treadK:.6,cap:1.13,flat:[.74,.88] as [number,number],clumpAt:[.72,.8] as [number,number],cleft:[.28,.62] as [number,number],lit:[.62,1.1] as [number,number]} as const;
 
 const ease=(a:number,b:number,v:number)=>{const t=Math.min(1,Math.max(0,(v-a)/(b-a)));return t*t*(3-2*t);};
 const hash=(i:number,j:number,k:number)=>{let h=Math.imul(i,374761393)+Math.imul(j,668265263)+Math.imul(k,2147483647)|0;h=Math.imul(h^h>>>13,1274126177);return ((h^h>>>16)>>>0)/4294967296;};
@@ -53,6 +56,8 @@ export function castleVegWeights(g:THREE.BufferGeometry):void{
  for(let i=0;i<n;i++){const s=sum.get(key(i))??[0,1,0],l=Math.hypot(...s)||1;w[i]=castleVegAt(P.getX(i),P.getY(i),P.getZ(i),Math.abs(s[1])/l);}
  g.setAttribute('castleVeg',new THREE.Float32BufferAttribute(w,1));
 }
+/** The Castle basalt's tone (waverley-city.ts CASTLE_BASALT.tone, sRGB 92,92,86) as linear luma: the turf's cap is `cap` of it. */
+const BASALT_LUMA=[92,92,86].map(v=>Math.pow(v/255,2.2)).reduce((a,v,i)=>a+v*[.2126,.7152,.0722][i]!,0);
 const lin=(c:readonly number[])=>c.map(v=>Math.pow(v/255,2.2).toFixed(4)).join(', ');
 /** The vertex lines: the weight passed on. */
 export const castleVegVertex='attribute float castleVeg;\nvarying float vCastleVeg;';
@@ -71,7 +76,11 @@ vec3 castleVeg( vec3 rock, vec3 w, vec3 n, float k ) {
  // 35 deg of level (flat, the threshold itself jittered), so no turf climbs a cliff
  float jit = ${f(V.jitter[0])} * ( castleBasaltNoise( w / 2.4 + 1.7 ) - 0.5 ) + ${f(V.jitter[1])} * ( castleBasaltNoise( w / 0.7 + 4.3 ) - 0.5 );
  float vegFlat = smoothstep( ${f(V.flat[0])}, ${f(V.flat[1])}, n.y + 0.5 * jit );
- float m = vegFlat * smoothstep( ${f(V.at-V.edge)}, ${f(V.at+V.edge)}, k + ${f(V.detail)} * ( r.y - 0.5 ) + jit );
+ // pass 3: and only on a face whose true facet (screen derivatives) turns up, so no turf on a boulder face seen from below; the
+ // edge softer (soft m wide) under the same noise
+ vec3 vegNf = normalize( cross( dFdx( w ), dFdy( w ) ) );
+ vegFlat *= smoothstep( ${f(V.facet[0])}, ${f(V.facet[1])}, abs( vegNf.y ) + 0.5 * jit );
+ float m = vegFlat * smoothstep( ${f(V.at-V.soft)}, ${f(V.at+V.soft)}, k + ${f(V.detail)} * ( r.y - 0.5 ) + jit );
  // the clefts' scrub: a deep cleft (low openness) takes the green at a lower weight than a ledge does; its width wanders along the
  // cleft (a 1.8 m noise) and it gathers in small clumps (a 1.1 m noise over clumpAt) where the cleft is shaded
  float wide = castleBasaltNoise( w / 1.8 + 6.1 ) - 0.5;
@@ -83,7 +92,12 @@ vec3 castleVeg( vec3 rock, vec3 w, vec3 n, float k ) {
  float dead = smoothstep( 0.35, 0.75, 0.85 * castleBasaltNoise( w / 3.0 + 8.2 ) + 0.15 * castleBasaltNoise( w / 0.9 + 0.6 ) );
  vec3 turf = mix( vec3( ${lin(V.grass)} ), vec3( ${lin(V.dead)} ), ${f(V.deadK)} * dead ) * ( 0.88 + 0.24 * castleBasaltNoise( w / 0.5 + 3.3 ) );
  vec3 scrub = vec3( ${lin(V.scrub)} ) * ( 0.75 + 0.5 * castleBasaltNoise( w / 0.8 + 9.1 ) );
+ // pass 3: the turf dims on up-facing ground as the rock does (CRAG_RELIEF.tread, at treadK) and never rises past the lit rock's
+ // level (cap, a share of the basalt tone's luma at its lit end), so no patch reads as a lit sheet
+ turf *= mix( 1.0, ${f(CRAG_RELIEF.tread)}, ${f(V.treadK)} * smoothstep( 0.4, 0.7, n.y ) );
  vec3 green = ( sm > m ? scrub : turf ) * mix( ${f(V.lit[0])}, ${f(V.lit[1])}, r.x );
+ float vegL = dot( green, vec3( 0.2126, 0.7152, 0.0722 ) );
+ green *= min( 1.0, ${(V.cap*BASALT_LUMA).toFixed(4)} / max( vegL, 1e-4 ) );
  m = max( m, sm );
  return mix( rock, green, m );
 }`;

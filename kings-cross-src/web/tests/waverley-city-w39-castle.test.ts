@@ -36,6 +36,10 @@ test('W39 C6: the crag\'s vertices carry green on part of the rock, not all of i
  const rock=luma([92,92,86]);assert.ok(luma([...G])>=1.1*rock&&luma([...G])<=1.3*rock,'grass luma about 1.2x the rock\'s');
  assert.ok(sat(CASTLE_VEG.dead)<sat(G)&&hue(CASTLE_VEG.dead)<55,'dead grass brown-grey');
  // no turf on a face steeper than about 35 deg from level (the scorer: patches climbing near-vertical faces)
+ // pass 3 (the w39 p2 landing scorer: a pale cream sheet, peak (198,196,151), and turf on boulder faces seen from below): the turf capped
+ // near the basalt's own tone and kept to a true facet that rises (screen derivatives)
+ assert.ok(CASTLE_VEG.cap>0&&CASTLE_VEG.cap<=1.2,`cap ${CASTLE_VEG.cap}`);assert.ok(CASTLE_VEG.facet[0]>=.3,`facet ${CASTLE_VEG.facet}`);
+ for(const name of ['waverley-castle-crag','waverley-ground-cover'])assert.match(compile(scene.group,name).fragmentShader,/vegFlat \*= smoothstep\([^;]*abs\( vegNf\.y \)/,name);
  assert.ok(CASTLE_VEG.flat[0]>=Math.cos(45*Math.PI/180)&&CASTLE_VEG.flat[1]>=Math.cos(30*Math.PI/180)-.01,`flat ${CASTLE_VEG.flat}`);
 });
 
@@ -43,7 +47,7 @@ test('W39 C6: the far hills\' fields broken at two sizes and a wider tone spread
  const sh=compile(scene.group,'waverley-backdrop-ground');
  assert.ok(sh.fragmentShader.includes(BACKDROP_BREAKUP.farFine.toFixed(3)),'the finer field size in the program');
  // by day the haze thinner over the darker fields and woods, never by night (gated on airNight)
- assert.match(sh.fragmentShader,/airAmount \*= mix\( 1\.0, bkFarVeil, clamp\( \( airNight/,'the uneven veil');
+ assert.match(sh.fragmentShader,/airAmount = min\( 1\.0, airAmount \* mix\( 1\.0, bkFarVeil, clamp\( \( airNight/,'the uneven veil');
  assert.ok(BACKDROP_BREAKUP.veil[0]<1&&BACKDROP_BREAKUP.veil[0]>=.6,`veil ${BACKDROP_BREAKUP.veil}`);
  // 0cbce0ad: .84-1.1 (a smooth slab under the haze)
  assert.ok(BACKDROP_BREAKUP.farTone[1]-BACKDROP_BREAKUP.farTone[0]>=.4,`spread ${BACKDROP_BREAKUP.farTone}`);
