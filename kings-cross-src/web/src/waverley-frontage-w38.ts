@@ -64,8 +64,8 @@ ${kind==='paint'?'#ifdef USE_COLOR':'#ifdef USE_MAP'}
  *  - `stack` (s2: the stacks dim silhouettes, x 395-520 y 230-275, luma 39): the unlit stack shafts (balmoral-night-26's selection) a warm
  *    graded flood from their foot, `gain` of their albedo falling over `reach` m; at the foot about the gables' level, under it above. */
 export const BALMORAL_NIGHT_38={
- stage:{from:[40.7,41.0] as const,to:[50.0,50.6] as const,knee:.18,slope:.45,foot:.8,top:.58,span:9,k:1.12},
- shaft:{from:[25.4,26.4] as const,foot:1.08,top:.84,span:12,tint:[1.05,.98,.88] as const},
+ stage:{from:[40.7,41.0] as const,to:[50.0,50.6] as const,knee:.14,slope:.35,foot:.74,top:.52,span:9,k:1.12},
+ shaft:{from:[25.4,26.4] as const,foot:1.0,top:.8,span:12,tint:[1.05,.9,.76] as const},
  slate:{fill:[.0055,.0068,.0095] as const,up:.6},
  stack:{gain:.11,reach:2.6,tone:[1.0,.72,.45] as const}} as const;
 
@@ -79,7 +79,7 @@ export function balmoralNight38(kind:'tower'|'paint',o:{height:string;zone:strin
  const paint=kind==='paint'&&o.colours?`
  if (trimZone > 0.0) {
   // the mansard's slate a cool sky sheen, more where it faces up, so it stands off the sky
-  float mSlate = ${is(o.colours.slate)}*step(${f(o.cornice??25.5)},trimHeight)*(1.0-mTower)*uStationLampLevel;
+  float mSlate = ${is(o.colours.slate)}*step(${f(o.cornice??25.5)},trimHeight)*uStationLampLevel;
   float mUp = mix(${f(1-N.slate.up)},1.0,clamp(normalize(vStationLampNormal).y*2.0,0.0,1.0));
   totalEmissiveRadiance += ${v3(N.slate.fill)}*mUp*mSlate;
   // the unlit stack shafts (balmoral-night-26's selection) a warm flood from their foot
@@ -99,8 +99,8 @@ export function balmoralNight38(kind:'tower'|'paint',o:{height:string;zone:strin
  vec3 mS = mO*((min(mL,${f(S.knee)})+max(mL-${f(S.knee)},0.0)*${f(S.slope)})/mL)*mix(${f(S.foot)},${f(S.top)},clamp((mH-${f(S.from[1])})/${f(S.span)},0.0,1.0));
  float mSL = dot(mS,vec3(0.2126,0.7152,0.0722));
  mS = max(vec3(mSL)+(mS-vec3(mSL))*${f(S.k)},vec3(0.0));
- // the shaft: a flood graded up from its foot, warmer, toward the body
- float mShaft = smoothstep(${f(T.from[0])},${f(T.from[1])},mH)*(1.0-smoothstep(${f(S.from[0])},${f(S.from[1])},mH))*mZ;
+ // the shaft (the tower's own walls; not the paint's trim beside it): a flood graded up from its foot, warmer, toward the body
+ float mShaft = ${kind==='tower'?`smoothstep(${f(T.from[0])},${f(T.from[1])},mH)*(1.0-smoothstep(${f(S.from[0])},${f(S.from[1])},mH))*mZ`:'0.0'};
  vec3 mT = mO*${v3(T.tint)}*(mL/max(dot(mO*${v3(T.tint)},vec3(0.2126,0.7152,0.0722)),0.00001))*mix(${f(T.foot)},${f(T.top)},clamp((mH-${f(T.from[1])})/${f(T.span)},0.0,1.0));
  totalEmissiveRadiance += mix(mix(mO,mS,mStage),mT,mShaft)-mO;${paint}
 }
@@ -113,7 +113,7 @@ export function balmoralNight38(kind:'tower'|'paint',o:{height:string;zone:strin
  *  warmer or cooler (`cool` its share of light turned cool, `coolTint`). MEASURED 37a7706a night, east end x 355-670 y 668-715 (both
  *  s1/s2: "flat, even cream panels with no interior"): luma median 108, p90 194. GLSL multiplier `qInt` (vec3) on the glass's light. Needs
  *  qU, qY, qR, qPu, qPy (shop37). */
-export const BALMORAL_SHOP_38={ceiling:[2.05,2.45] as const,ceilingGain:1.3,floor:[.62,1.15] as const,floorGain:1.15,wall:.62,stand:.18,wide:[.32,.55] as const,tall:[1.3,1.95] as const,cool:.35,coolTint:[.82,.95,1.25] as const,dim:1.0} as const;
+export const BALMORAL_SHOP_38={ceiling:[2.05,2.45] as const,ceilingGain:1.0,floor:[1.4,1.9] as const,floorGain:.9,wall:.36,stand:.12,wide:[.32,.55] as const,tall:[1.5,2.2] as const,cool:.35,coolTint:[.82,.95,1.25] as const,dim:1.0} as const;
 export function shopInterior38():string{
  const S=BALMORAL_SHOP_38;
  const stand=(i:number)=>`
