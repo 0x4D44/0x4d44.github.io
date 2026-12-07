@@ -100,6 +100,9 @@ export function w34FrontTextures():FrontMaps|null{
   cell('door',(w,h)=>{const s=26,[p1,g1,r1]=WAVERLEY_W38_KIOSK.leaf,y=(m:number)=>(r1-m)*h/r1,gt=y(g1),gb=y(p1)-30;
    if(!lit){R('#3f7356',0,0,w,h);R('#4f8466',0,0,4,h);R('#2c5a3f',w-4,0,4,h);}
    light(lit,s,gt,w-2*s,gb-gt,'shop');
+   // pass 2b (own p2 capture: the door's lit glass mean 183 against the side lights' 124, wv-roof-underside x 52-85, y 505-540): the
+   // night glass a shade dimmer, as the side lights read (the end face takes more of the lamps' fill)
+   if(lit){g.globalAlpha=.3;R('#000',s,gt,w-2*s,gb-gt);g.globalAlpha=1;}
    if(!lit){g.globalAlpha=.35;R('#000',s,gt,w-2*s,5);R('#000',s,gt,5,gb-gt);g.globalAlpha=1;
     const pt=gb+30,pb=h-26;R('#335f47',s,pt,w-2*s,pb-pt-6);R('#5a8d70',s,pt,w-2*s,3);R('#5a8d70',s,pt,3,pb-pt-6);R('#24493a',s+12,pt+12,w-2*s-24,pb-pt-30);R('#46795b',s+16,pt+16,w-2*s-32,pb-pt-38);
     R('#4a4f53',0,h-26,w,26);R('#6b7175',0,h-26,w,3);
