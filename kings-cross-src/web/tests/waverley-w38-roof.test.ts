@@ -66,20 +66,23 @@ test('W38 S1 night: the glass glows most where the eye looks down through it and
   glow.setLevel(1);const fs=compile(mat).fragmentShader;
   assert.ok(fs.indexOf('waverley-roof-w38-night-begin')>fs.indexOf('waverley-roof-w32-edge-end'),'after wave 32');
   const code=new Glsl('').snippet(plain(between(fs,'waverley-roof-w38-night')));
-  const run=(eye:number[],raw=.5,level=1)=>{const vars:Record<string,unknown>={vStationLampNormal:[.37,.93,0],vStationLampWorld:[0,0,0],cameraPosition:eye,uStationLampLevel:level,uStationLampSnow:0,w38RawLight:raw,totalEmissiveRadiance:[1,1,1]};
+  const run=(eye:number[],raw=.5,level=1)=>{const vars:Record<string,unknown>={vStationLampNormal:[.37,.93,0],vStationLampWorld:[0,0,0],cameraPosition:eye,uStationLampLevel:level,uStationLampSnow:0,w38RawLight:raw,totalEmissiveRadiance:[1,1,1],diffuseColor:[.5,.5,.5,1]};
    code({vars:vars as never});return vars.totalEmissiveRadiance as number[];};
   const square=run([.37*20,.93*20,0]),glance=run([0,.5,20]); // along the ridge, just over the glass
   assert.ok(luma(square)>2.5*luma(glance),`square on ${luma(square).toFixed(3)} against a glance ${luma(glance).toFixed(3)}`);
   // the reflection is the sky's cool tone: subtract the transmitted share at zero glow
-  const vars:Record<string,unknown>={vStationLampNormal:[.37,.93,0],vStationLampWorld:[0,0,0],cameraPosition:[0,.5,20],uStationLampLevel:1,uStationLampSnow:0,w38RawLight:.5,totalEmissiveRadiance:[0,0,0]};
+  const vars:Record<string,unknown>={vStationLampNormal:[.37,.93,0],vStationLampWorld:[0,0,0],cameraPosition:[0,.5,20],uStationLampLevel:1,uStationLampSnow:0,w38RawLight:.5,totalEmissiveRadiance:[0,0,0],diffuseColor:[.5,.5,.5,1]};
   code({vars:vars as never});const sky=vars.totalEmissiveRadiance as number[];assert.ok(sky[2]!>sky[0]!&&sky[2]!>0,'a cool reflection at a glance');
   assert.deepEqual(run([10,8,0],.5,0),[1,1,1],'level 0');
   // pass 4: each slope darker at its furrow than at its ridge (WAVERLEY_ROOF_PROFILE: the ridge at phase + pitch/2)
-  {const P=WAVERLEY_ROOF_PROFILE,at=(x:number)=>{const vars:Record<string,unknown>={vStationLampNormal:[.37,.93,0],vStationLampWorld:[x,0,0],cameraPosition:[x+10,8,0],uStationLampLevel:1,uStationLampSnow:0,totalEmissiveRadiance:[1,1,1]};code({vars:vars as never});return luma(vars.totalEmissiveRadiance as number[]);};
-   const ridge=P.phase+P.pitch/2+5*P.pitch;assert.ok(at(ridge)>2.5*at(ridge+P.pitch/2),`ridge ${at(ridge).toFixed(3)} against furrow ${at(ridge+P.pitch/2).toFixed(3)}`);}
+  {const P=WAVERLEY_ROOF_PROFILE,at=(x:number)=>{const vars:Record<string,unknown>={vStationLampNormal:[.37,.93,0],vStationLampWorld:[x,0,0],cameraPosition:[x+10,8,0],uStationLampLevel:1,uStationLampSnow:0,totalEmissiveRadiance:[1,1,1],diffuseColor:[.5,.5,.5,1]};code({vars:vars as never});return luma(vars.totalEmissiveRadiance as number[]);};
+   const ridge=P.phase+P.pitch/2+5*P.pitch;assert.ok(at(ridge)>2.5*at(ridge+P.pitch/2),`ridge ${at(ridge).toFixed(3)} against furrow ${at(ridge+P.pitch/2).toFixed(3)}`);
+   // pass 4b: the glass's lit diffuse graded with it, at night only
+   const dif=(x:number,level=1)=>{const vars:Record<string,unknown>={vStationLampNormal:[.37,.93,0],vStationLampWorld:[x,0,0],cameraPosition:[x+10,8,0],uStationLampLevel:level,uStationLampSnow:0,totalEmissiveRadiance:[1,1,1],diffuseColor:[.5,.5,.5,1]};code({vars:vars as never});return (vars.diffuseColor as number[])[0]!;};
+   assert.ok(dif(ridge)>2.5*dif(ridge+P.pitch/2),'the diffuse graded');assert.equal(dif(ridge+P.pitch/2,0),.5,'by day untouched');}
   // pass 3: the pane glows and the bar is its silhouette; wave 29's split (pane .35, bar lift 2.4) is what came in, so multiply it back
   {const B=night.WAVERLEY_W29_ROOF_NIGHT_BARS,was=DERIVATIVES.width;DERIVATIVES.width=.02; // near: a 0.3 m period over 15 px
-   const at=(z:number)=>{const vars:Record<string,unknown>={vStationLampNormal:[.37,.93,0],vStationLampWorld:[0,0,z],cameraPosition:[10,8,0],uStationLampLevel:1,uStationLampSnow:0,w38RawLight:.5,totalEmissiveRadiance:[1,1,1]};
+   const at=(z:number)=>{const vars:Record<string,unknown>={vStationLampNormal:[.37,.93,0],vStationLampWorld:[0,0,z],cameraPosition:[10,8,0],uStationLampLevel:1,uStationLampSnow:0,w38RawLight:.5,totalEmissiveRadiance:[1,1,1],diffuseColor:[.5,.5,.5,1]};
     try{code({vars:vars as never});}finally{}return luma(vars.totalEmissiveRadiance as number[]);};
    try{const bar=at(.01)*(B.pane+B.lift),pane=at(.15)*B.pane;assert.ok(bar<pane*.5,`a dark bar ${bar.toFixed(3)} on a lit pane ${pane.toFixed(3)}`);}finally{DERIVATIVES.width=was;}}
  }finally{glow.dispose();}

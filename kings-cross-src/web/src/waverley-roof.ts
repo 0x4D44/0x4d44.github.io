@@ -1250,6 +1250,8 @@ export const WAVERLEY_W38_NIGHT_GLASS={see:[.3,.65] as const,lo:.3,f0:.04,sky:[.
 // Pass 4 (own p3b capture: with the ribs gone the near slopes read as one even tan sheet, x 580-1250 y 545-610 p10-p90 43-57): each
 // slope graded from `fold[0]` of its glow at the furrow to `fold[1]` at the ridge (smoothstep), over wave 22's gentler fold, so the
 // light from the pendant rows under the ridges falls away down every slope to dark glass at the gutters.
+// Pass 4b (own p4 capture: the near slopes still p50 = p75 = 51, x 580-1250 y 545-610: their tone there is the glass's lit diffuse, not
+// the glow): the fold and the view grade on the diffuse colour too (not the bar split), night only.
 export function w38RoofNightGlass(bars:{period:number;width:number;maxPx:number;near:readonly [number,number];pane:number;lift:number}):string{
  const N=WAVERLEY_W38_NIGHT_GLASS,B=bars,f=(v:number)=>v.toFixed(4);
  return `// waverley-roof-w38-night-begin (wave 38, WAVERLEY_W38_NIGHT_GLASS)
@@ -1267,6 +1269,7 @@ if (abs(vStationLampNormal.x) > 0.10 && uStationLampSnow < 1.0) {
   float w38Fres = ${f(N.f0)}+${f(1-N.f0)}*pow(1.0-w38Cos,5.0);
   float w38See = mix(${f(N.lo)},1.0,smoothstep(${f(N.see[0])},${f(N.see[1])},w38Cos))*(1.0-w38Fres);
   totalEmissiveRadiance *= mix(1.0,w38Split*w38Fold*w38See,uStationLampLevel);
+  diffuseColor.rgb *= mix(1.0,w38Fold*w38See,uStationLampLevel); // pass 4b: the glass's own lit tone graded with its glow
   totalEmissiveRadiance += uStationLampLevel*(1.0-uStationLampSnow)*w38Fres*vec3(${N.sky.map(f).join(',')});
 }
 // waverley-roof-w38-night-end`;
