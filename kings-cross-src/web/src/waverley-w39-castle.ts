@@ -43,10 +43,14 @@ import {CASTLE_CRAG} from './waverley-city-monuments.ts';
  *  view x 700-1000, y 385-480; lime specks on the shaded slope in wv-roof-from-north-bridge x 215-255, y 300-315): the scrub placed by
  *  cleft again (the shaded-face clumps back to wave 39's `clumpAt` .72-.8 under `clumpOpen` .4-.6), its edge `scrubEdge` wide (the
  *  turf's `edge` .05 before), a darker browner olive in shade (`scrub` (72,74,50)), the lit top only where the relief's own light
- *  turns up (no clump noise), and each patch darker toward its cleft (`under` at the joint's core), so a shaded face keeps it dark. */
+ *  turns up (no clump noise), and each patch darker toward its cleft (`under` at the joint's core), so a shaded face keeps it dark.
+ *  Landing pass 3 (w40 castle p2 scorer: pale lime-khaki rims and flecks on the cleft lips, castle view x 820-1020, y 405-480, 268
+ *  bright yellow-green px against BASE's 48, e.g. (161,172,112) beside rock at G 70: the lit tops, scrubLit's own hue and saturation,
+ *  on the sunlit lips): `scrubLit` a grey olive (100,106,80), saturation .25, and the scrub never over `rockK` of the rock's own luma
+ *  at that point, so it reads darker than the rock it grows on (R-wv3-a) and its soft edge fades into the rock with no light rim. */
 export const CASTLE_VEG={box:CASTLE_CRAG.box,up:[.62,.92] as [number,number],upK:.55,foot:[31,43] as [number,number],footK:.42,
  crest:[57,64] as [number,number],crestK:0,clump:[13,9] as [number,number],clumpK:.9,at:.5,edge:.05,detail:.42,
- grass:[106,114,82] as const,dead:[112,104,86] as const,deadK:.6,scrub:[72,74,50] as const,scrubEdge:.16,under:.72,scrubLit:[112,124,80] as const,scrubLight:[.92,1.1] as [number,number],leaf:.18,scrubMax:1.8,clumpOpen:[.4,.6] as [number,number],cleftK:.8,jitter:[.3,.07] as [number,number],scrubCap:.32,soft:.1,facet:[.35,.6] as [number,number],treadK:.6,cap:1.13,flat:[.74,.88] as [number,number],clumpAt:[.72,.8] as [number,number],cleft:[.36,.62] as [number,number],lit:[.62,1.1] as [number,number]} as const;
+ grass:[106,114,82] as const,dead:[112,104,86] as const,deadK:.6,scrub:[72,74,50] as const,scrubEdge:.16,under:.72,scrubLit:[100,106,80] as const,rockK:.85,scrubLight:[.92,1.1] as [number,number],leaf:.18,scrubMax:1.8,clumpOpen:[.4,.6] as [number,number],cleftK:.8,jitter:[.3,.07] as [number,number],scrubCap:.32,soft:.1,facet:[.35,.6] as [number,number],treadK:.6,cap:1.13,flat:[.74,.88] as [number,number],clumpAt:[.72,.8] as [number,number],cleft:[.36,.62] as [number,number],lit:[.62,1.1] as [number,number]} as const;
 
 const ease=(a:number,b:number,v:number)=>{const t=Math.min(1,Math.max(0,(v-a)/(b-a)));return t*t*(3-2*t);};
 const hash=(i:number,j:number,k:number)=>{let h=Math.imul(i,374761393)+Math.imul(j,668265263)+Math.imul(k,2147483647)|0;h=Math.imul(h^h>>>13,1274126177);return ((h^h>>>16)>>>0)/4294967296;};
@@ -117,7 +121,7 @@ vec3 castleVeg( vec3 rock, vec3 w, vec3 n, float k ) {
  bool vegScrub = sm > m;
  vec3 green = vegScrub ? scrub : turf * mix( ${f(V.lit[0])}, ${f(V.lit[1])}, r.x );
  float vegL = dot( green, vec3( 0.2126, 0.7152, 0.0722 ) );
- green *= min( 1.0, ( vegScrub ? ${(V.scrubMax*BASALT_LUMA).toFixed(4)} : ${(V.cap*BASALT_LUMA).toFixed(4)} ) / max( vegL, 1e-4 ) );
+ green *= min( 1.0, ( vegScrub ? min( ${(V.scrubMax*BASALT_LUMA).toFixed(4)}, ${f(V.rockK)} * dot( rock, vec3( 0.2126, 0.7152, 0.0722 ) ) ) : ${(V.cap*BASALT_LUMA).toFixed(4)} ) / max( vegL, 1e-4 ) );
  m = max( m, sm );
  return mix( rock, green, m );
 }`;

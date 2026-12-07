@@ -28,7 +28,7 @@ test('W40 C6: no far field veiled past the haze\'s own amount, the fine field no
  assert.ok(compile(scene.group,'waverley-backdrop-ground').includes(`${(1-B.fineK).toFixed(3)} * cragNoise( vec3( vCragW.x, 0.0, vCragW.z ) / ${B.farPatch.toFixed(3)} )`),'the field weights in the program');
 });
 
-test('W40 C6: the crag\'s cleft scrub wider, its sunlit tops R-wv3-a\'s green over the rock',()=>{
+test('W40 C6: the crag\'s cleft scrub wider, a grey olive under the rock\'s own luma',()=>{
  const V=CASTLE_VEG;
  // b3b73706: cleft .28, cleftK .6, clumps over .72; the scrub (64,76,46) under the turf's light, half the rock's luma on screen
  assert.ok(V.cleft[0]>=.34&&V.cleftK>=.8,'wider in the clefts');
@@ -36,10 +36,13 @@ test('W40 C6: the crag\'s cleft scrub wider, its sunlit tops R-wv3-a\'s green ov
  assert.ok(V.clumpAt[0]>=.72&&V.scrubEdge>=3*V.edge,'by cleft, soft-edged');
  // MEASURED in memory, R-wv3-a: the crag's green hue 77, saturation .43, 1.13-1.4x the rock's luma
  // (pass 2, MEASURED on the own capture c1: an albedo at saturation .44 rendered at .58, so the albedo sits under the photo's .43)
- assert.ok(Math.abs(hue(V.scrubLit)-77)<=3&&sat(V.scrubLit)>=.3&&sat(V.scrubLit)<=.43,`lit scrub ${V.scrubLit}`);
+ // landing pass 3 (the p2 scorer: lime-khaki rims, (161,172,112), brighter than the rock): a grey olive, never over the rock's own luma
+ assert.ok(Math.abs(hue(V.scrubLit)-74)<=6&&sat(V.scrubLit)<=.26,`lit scrub ${V.scrubLit}`);
+ assert.ok(V.rockK<1,'the scrub under the rock\'s luma');
+ for(const name of ['waverley-castle-crag','waverley-ground-cover'])assert.match(compile(scene.group,name),/vegScrub \? min\( [\d.]+, [\d.]+ \* dot\( rock, /,name);
  // landing pass 2: the shade a darker browner olive (hue under the lit top's), the patch darker toward its cleft
  assert.ok(hue(V.scrub)<hue(V.scrubLit)&&luma(V.scrub)<luma(V.scrubLit)&&V.under<1,`shade ${V.scrub}`);
- assert.ok(luma(V.scrubLit)>=1.15*luma([92,92,86])&&luma(V.scrubLit)<=1.35*luma([92,92,86]),'lit tops over the rock');
+ assert.ok(luma(V.scrubLit)>luma(V.scrub),'lit tops over the shade');
  assert.ok(V.scrubLight[0]>V.lit[0],'the scrub not darkened with the cleft as the turf is');
  for(const name of ['waverley-castle-crag','waverley-ground-cover'])assert.match(compile(scene.group,name),/vec3 scrub = mix\( vec3\([^)]*\), vec3\([^)]*\), scrubTop \)/,name);
 });
@@ -55,9 +58,10 @@ test('W40 C6 night: the crag\'s flood in pools from its lamps; the curtain and t
   // b3b73706's wash: the block without the lamps (its 56 m and 31 m sine pools across the face read as even at the castle view)
   const a=crag.indexOf('// castle-rock-lamps'),bare=crag.slice(0,a)+crag.slice(crag.indexOf('}',a)+1);
   const L=CASTLE_ROCK_LAMPS,lampX=L.at-.35*355,S=L.spacing;
-  for(const y of [42,52]){const on=run(lampX,y)/run(lampX,y,bare),off=run(lampX+S/2,y)/run(lampX+S/2,y,bare);
+  for(const y of [40,44]){const on=run(lampX,y)/run(lampX,y,bare),off=run(lampX+S/2,y)/run(lampX+S/2,y,bare);
    assert.ok(on>=1.5&&off<=.15&&on>=10*off,`at ${y} m: x${on.toFixed(2)} on a lamp, x${off.toFixed(2)} between two`);}
-  // the cone narrow at the foot, wider up the face
+  // the cone narrow at the foot, wider up the face, the gaps closed under the wall (landing pass 3)
+  assert.ok(run(lampX+S/2,62)/run(lampX+S/2,62,bare)>=.8*run(lampX,62)/run(lampX,62,bare),'no gap under the wall');
   const share=(y:number)=>run(lampX+3*S/8,y)/run(lampX+3*S/8,y,bare);assert.ok(share(62)>=1.5*share(38),`3/8 of a spacing out: ${share(38).toFixed(2)} at 38 m, ${share(62).toFixed(2)} at 62 m`);
   assert.ok(run(-640,52)>.1,'the rock under the walls lit (the round-7 sample at x -640)');
   // pass 3: a green albedo on the rock takes less of the flood (the lit scrub read lime-yellow under the amber), the foot's lawn not
