@@ -19,16 +19,28 @@
 // street lamp at x 970 glowed in one): a lamp every 23 m (46; a cone now centred behind that street lamp, 150 px from its neighbours),
 // each cone brightest low (`high[0]`) and dimmer up the face (`high[1]`), its half-width `width[0]` of the spacing at the foot to
 // `width[1]` by `up[1]` m, so the gaps close under the wall; the crest band's own clamp goes (the cones are dim there already).
-export const CASTLE_ROCK_LAMPS={spacing:23,at:-515.75,width:[.2,.6] as [number,number],edge:.07,up:[38,60] as [number,number],low:.1,high:[1.9,1.15] as [number,number],green:.7,greenY:[33,38] as [number,number]} as const;
+// Carry-over (w40 p3 landing scorer: the cones repeat like arches at an even 23 m): each lamp moved off its 23 m mark by up to `jitter`
+// of the spacing and its cone's gain varied over `gain`, both by a hash of the lamp's index (ASSUMED), so the pools are irregular; the
+// lamps under the round-7 sample (x -640) and behind the x 970 street lamp keep their cones within the jitter.
+export const CASTLE_ROCK_LAMPS={jitter:.2,gain:[.8,1.25] as [number,number],spacing:23,at:-515.75,width:[.2,.6] as [number,number],edge:.07,up:[38,60] as [number,number],low:.1,high:[1.9,1.15] as [number,number],green:.7,greenY:[33,38] as [number,number]} as const;
 /** The GLSL line for the castle wash (waverley-night.ts, CASTLE_NIGHT_ROCK branch): scales `castleFall` by the lamps' pools. */
 export function castleRockLamps():string{
  const L=CASTLE_ROCK_LAMPS,f=(v:number)=>v.toFixed(3);
  return `
   // castle-rock-lamps (W40 C6, waverley-castle-w40.ts CASTLE_ROCK_LAMPS): the rock's flood in pools from its lamps, spreading up the face
   { float rlUp = smoothstep( ${f(L.up[0])}, ${f(L.up[1])}, vStationLampWorld.y );
-   float rlD = abs( fract( ( vStationLampWorld.x + 0.35*vStationLampWorld.z - ${f(L.at)} )/${f(L.spacing)} + 0.5 ) - 0.5 );
+   float rlS = ( vStationLampWorld.x + 0.35*vStationLampWorld.z - ${f(L.at)} )/${f(L.spacing)};
+   float rlI = floor( rlS + 0.5 );
    float rlW = mix( ${f(L.width[0])}, ${f(L.width[1])}, rlUp );
-   float rlLamp = 1.0 - smoothstep( rlW - ${f(L.edge)}, rlW + ${f(L.edge)}, rlD );
+   float rlLamp = 0.0;
+   float rlK = 0.0;
+   float rlH = 0.0;
+   rlK = rlI - 1.0; rlH = fract( sin( rlK*12.9898 + 3.1 )*43758.5453 );
+   rlLamp = max( rlLamp, mix( ${f(L.gain[0])}, ${f(L.gain[1])}, fract( rlH*7.13 ) )*( 1.0 - smoothstep( rlW - ${f(L.edge)}, rlW + ${f(L.edge)}, abs( rlS - rlK - ${f(2*L.jitter)}*( rlH - 0.5 ) ) ) ) );
+   rlK = rlI + 0.0; rlH = fract( sin( rlK*12.9898 + 3.1 )*43758.5453 );
+   rlLamp = max( rlLamp, mix( ${f(L.gain[0])}, ${f(L.gain[1])}, fract( rlH*7.13 ) )*( 1.0 - smoothstep( rlW - ${f(L.edge)}, rlW + ${f(L.edge)}, abs( rlS - rlK - ${f(2*L.jitter)}*( rlH - 0.5 ) ) ) ) );
+   rlK = rlI + 1.0; rlH = fract( sin( rlK*12.9898 + 3.1 )*43758.5453 );
+   rlLamp = max( rlLamp, mix( ${f(L.gain[0])}, ${f(L.gain[1])}, fract( rlH*7.13 ) )*( 1.0 - smoothstep( rlW - ${f(L.edge)}, rlW + ${f(L.edge)}, abs( rlS - rlK - ${f(2*L.jitter)}*( rlH - 0.5 ) ) ) ) );
    castleFall *= mix( ${f(L.low)}, mix( ${f(L.high[0])}, ${f(L.high[1])}, rlUp ), rlLamp );
    float rlGreen = smoothstep( 0.08, 0.2, ( diffuseColor.g - max( diffuseColor.r, diffuseColor.b ) )/max( diffuseColor.g, 1e-3 ) )*smoothstep( ${f(L.greenY[0])}, ${f(L.greenY[1])}, vStationLampWorld.y );
    castleFall *= mix( 1.0, ${f(L.green)}, rlGreen ); }`;
