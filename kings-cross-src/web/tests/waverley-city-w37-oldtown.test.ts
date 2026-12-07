@@ -18,7 +18,7 @@ test('W37 C5: by day the walls and ashlar turn from buff toward grey-brown at th
   assert.ok(h>=15&&h<=40,`${c}: hue ${h.toFixed(0)}`);
   assert.ok(Math.max(...o)-Math.min(...o)<(Math.max(...c)-Math.min(...c))*.8,`${c}: chroma cut`);
   assert.ok(Math.abs(.299*o[0]+.587*o[1]+.114*o[2]-(.299*c[0]+.587*c[1]+.114*c[2]))<.5,`${c}: luma kept`);}
- assert.ok(FABRIC_SOOT.hue<0&&FABRIC_SOOT.hue>=-30&&FABRIC_SOOT.chroma>=.5&&FABRIC_SOOT.chroma<1,'a grade, not a repaint');
+ assert.ok(FABRIC_SOOT.hue<0&&FABRIC_SOOT.hue>=-30&&FABRIC_SOOT.chroma>=.35&&FABRIC_SOOT.chroma<1,'a grade, not a repaint');
  const s=buildWaverleyScene({lighting:false});try{
   for(const name of ['walls','ashlar']){const f=program(mesh(s.parts.buildings,name).material as THREE.Material).fragmentShader;
    assert.ok(f.includes(fabricSootGlsl()+'#include <specularmap_fragment>')||f.includes(fabricSootGlsl()),name);

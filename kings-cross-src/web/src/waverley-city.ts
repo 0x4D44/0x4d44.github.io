@@ -844,7 +844,9 @@ export function slateFar<M extends THREE.Material>(m:M):M{
  *  15-35 deg too yellow and about half again too saturated. By day, the city's walls and ashlar turn their colour `hue` deg about the grey
  *  axis and keep `chroma` of its saturation, at the same luma, so every block keeps its own tone and its neighbours' differences (each hue
  *  turns alike); night (the key light the moon) keeps BASE's. ASSUMED amounts, from the measured gaps. */
-export const FABRIC_SOOT={hue:-20,chroma:.62} as const;
+// own capture p1 (chroma .62): the Old Town 38 to 29 deg (photo 28) but its chroma over luma .19 to .15 (photo .13), the mid blocks .14
+// (photo .08) and d2's .22 to .17 (photo .08): the sun's warmth adds its own share after the albedo, so `chroma` .45
+export const FABRIC_SOOT={hue:-20,chroma:.45} as const;
 export const fabricSootGlsl=():string=>{const a=FABRIC_SOOT.hue*Math.PI/180,f=(v:number)=>v.toFixed(4);
  return `
 #if NUM_DIR_LIGHTS > 0
