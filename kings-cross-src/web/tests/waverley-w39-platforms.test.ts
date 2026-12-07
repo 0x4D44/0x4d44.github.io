@@ -47,5 +47,6 @@ test('W39 S3 3: after dark the pools light the face tops and the edge strips, th
  assert.ok(edge.indexOf('waverley-w39-strip-night-begin')>edge.indexOf('waverley-w34-edge-night-end'),'after wave 34\'s edge block, which sets the fill');
  const F=WAVERLEY_W39_NIGHT.face;assert.ok(F.top<F.low&&F.low<WAVERLEY_LEVELS.platform-WAVERLEY_LEVELS.rail,'the face top lit, its foot dark');
  const k=WAVERLEY_W39_NIGHT.strip.keep,blue=WAVERLEY_W38_NIGHT.lamp[2]+(1-WAVERLEY_W38_NIGHT.lamp[2])*k;assert.ok(blue>.8,`the strip's light near white (blue ${blue.toFixed(2)})`);
+ assert.ok(WAVERLEY_W39_NIGHT.strip.edge<.6,'the coper takes less, so it stays near 1.2-1.3 times the lit deck (wave 37), not white');
  assert.equal(afterW34EdgeNight('void main() {}','x'),'void main() {}');
 });

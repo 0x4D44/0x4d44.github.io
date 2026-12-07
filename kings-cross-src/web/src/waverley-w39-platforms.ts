@@ -127,7 +127,10 @@ ${n?` vec3 w39Up = normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
  *  ASSUMED, set from captures. */
 /* Pass 2 (own capture p1: the faces and strips unchanged, MEASURED; the pool map is near zero at the platform's edge, its pools round the
  * lamps a few metres in): the faces sample it `in` m inboard (against their normal), the strips the most of four taps at each of `ring` m. */
-export const WAVERLEY_W39_NIGHT={face:{gain:.9,in:[1.5,3,4.5] as const,top:.12,low:.7},strip:{soft:.3,core:.3,keep:.55,ring:[1.5,3] as const}} as const;
+/* Pass 3 (own capture p2, MEASURED wv-platform-11-east night: the strip 32 -> 68 luma, hue 33 -> 40 degrees against noon's 44, good; the coper
+ * 33 -> 64 against the deck's 33, 1.9 times, near white, where wave 37 set 1.2-1.3; the faces' median unchanged at 3-12 in wv-platform-5-west
+ * x 128-512, only the lip caught it): the coper takes `edge` of the strips' light; the faces `gain` 0.9 -> 1.6, lit further down (`low`). */
+export const WAVERLEY_W39_NIGHT={face:{gain:1.6,in:[1.5,3,4.5] as const,top:.15,low:.88},strip:{soft:.3,core:.3,keep:.55,ring:[1.5,3] as const,edge:.4}} as const;
 
 const at=(p:string)=>`texture2D(uW39PoolMap,(${p}-uW39PoolRect.xy)*uW39PoolRect.zw).r`;
 const inside=(uv:string)=>`step(0.0,${uv}.x)*step(${uv}.x,1.0)*step(0.0,${uv}.y)*step(${uv}.y,1.0)`;
@@ -148,7 +151,7 @@ export function waverleyW39FaceNightGlsl():string{
 // waverley-w39-face-night-end`;
 }
 /** GLSL after wave 34's edge night block on the coper's and tactile strip's night programs (uniforms as the faces'). */
-export function waverleyW39StripNightGlsl():string{
+export function waverleyW39StripNightGlsl(k=1):string{
  const S=WAVERLEY_W39_NIGHT.strip,light=WAVERLEY_W38_NIGHT.lamp.map(k=>k+(1-k)*S.keep);
  return `
 // waverley-w39-strip-night-begin (WAVERLEY_W39_NIGHT.strip)
@@ -158,7 +161,7 @@ export function waverleyW39StripNightGlsl():string{
  float w39Pool = texture2D(uW39PoolMap, w39Uv).r;
 ${S.ring.map(r=>` w39Pool = max(w39Pool, max(max(${at(`(w39P + vec2(${f(r)}, 0.0))`)}, ${at(`(w39P - vec2(${f(r)}, 0.0))`)}), max(${at(`(w39P + vec2(0.0, ${f(r)}))`)}, ${at(`(w39P - vec2(0.0, ${f(r)}))`)})));`).join('\n')}
  w39Pool *= ${inside('w39Uv')};
- totalEmissiveRadiance += uW39Level * (${f(S.soft)} * w39Pool + ${f(S.core)} * w39Pool * w39Pool * w39Pool) * ${v3(light)} * diffuseColor.rgb;
+ totalEmissiveRadiance += uW39Level * ${f(k)} * (${f(S.soft)} * w39Pool + ${f(S.core)} * w39Pool * w39Pool * w39Pool) * ${v3(light)} * diffuseColor.rgb;
 }
 // waverley-w39-strip-night-end`;
 }
@@ -172,7 +175,7 @@ export function afterW34EdgeNight(text:string,add:string):string{
 export function w39PlatformsNight(scene:THREE.Object3D,level:{value:number},hasNight:()=>boolean,nightPrograms:THREE.Material[],undo:(()=>void)[],
  pools:{map:THREE.Texture;rect:THREE.Vector4}|undefined):void{
  if(!pools)return;
- for(const [name,glsl] of [['waverley-platform-faces',waverleyW39FaceNightGlsl],['waverley-platform-edges',waverleyW39StripNightGlsl],['waverley-platform-tactile',waverleyW39StripNightGlsl]] as const){
+ for(const [name,glsl] of [['waverley-platform-faces',waverleyW39FaceNightGlsl],['waverley-platform-edges',()=>waverleyW39StripNightGlsl(WAVERLEY_W39_NIGHT.strip.edge)],['waverley-platform-tactile',waverleyW39StripNightGlsl]] as const){
   const m=(scene.getObjectByName(name) as THREE.Mesh|undefined)?.material as THREE.MeshLambertMaterial|undefined;
   if(!m?.isMeshLambertMaterial)continue;
   const before=m.onBeforeCompile,key=m.customProgramCacheKey,face=name==='waverley-platform-faces';
