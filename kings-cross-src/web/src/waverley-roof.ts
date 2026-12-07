@@ -16,6 +16,7 @@ import {WAVERLEY_GABLE_FACE,WAVERLEY_STATION_TEXTURES} from './waverley-station-
 import type {Rgb,V3} from './materials.ts';
 import {w40GlassChunk,w40NightGlowChunk,w40StripChunk} from './waverley-roof-w40.ts';
 import {w41GlassChunk,w41NightPaneChunk} from './waverley-roofglass-w41.ts';
+import {w42EastGlassChunk,w42VentChunk} from './waverley-roof-w42.ts';
 export interface RidgeRoofProfile {gutter:number;rise:number;pitch:number;phase:number}
 export const WAVERLEY_ROOF_PROFILE={gutter:8,rise:2.4,pitch:12,phase:0} as const;
 /** The opaque strips of each pitch, half-widths in plan (m) either side of a furrow and of a ridge: the gutter walkway with its flashing,
@@ -1454,7 +1455,8 @@ ${w37SlopeChunk()}`).replace('#include <colorspace_fragment>',`#include <colorsp
 ${w38GlassChunk()}
 ${w39GlassChunk()}
 ${w40GlassChunk()}`).replace('#include <fog_fragment>',`#include <fog_fragment>
-${w41GlassChunk()}`);
+${w41GlassChunk()}
+${w42EastGlassChunk()}`);
  };
  material.customProgramCacheKey=()=>key+'-waverley-roof-sheen';
 }
@@ -1539,6 +1541,7 @@ if (min(abs(vColor.r-${L.louvre[0].toFixed(3)}),abs(vColor.r-${L.louvre[1].toFix
   float ribCover = clamp(((floor(ribZ)*ribB+min(fract(ribZ),ribB))-(floor(ribA)*ribB+min(fract(ribA),ribB)))/ribW,0.0,1.0);
   diffuseColor.rgb *= mix(mix(${L.rib.dark.toFixed(3)},${L.rib.edge.toFixed(3)},ribCover),${L.rib.far.toFixed(3)},smoothstep(${L.rib.fade[0].toFixed(3)},${L.rib.fade[1].toFixed(3)},ribW));
 ${w35RidgeChunk()}
+${w42VentChunk()}
 }
 #endif
 // waverley-roof-grate-end

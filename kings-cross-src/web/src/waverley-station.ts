@@ -9,6 +9,7 @@ import {Batch,material} from './materials.ts';
 import type {WaverleyArea} from '../../core/waverley-data.ts';
 import {setWaverleyBoardTime,stationTexture,WAVERLEY_STATION_TEXTURES,WAVERLEY_W7_GLAZING} from './waverley-station-textures.ts';
 import {addArcadeAshlar,addArcadeFarHeads,addArcadeInnerFill,addGableFaces,addRoofSheen,addStripGrating,addUndersideSky,convexHull,gableWallBatches,ridgeRoofBatches,roofFurnitureBatch,WAVERLEY_GLAZING_MILK,WAVERLEY_W29_UNDERSIDE_SKY,WAVERLEY_ROOF_PROFILE,WAVERLEY_ROOF_SHEEN,WAVERLEY_STATION_ROOF_LOOK} from './waverley-roof.ts';
+import {w42RidgeWalkways} from './waverley-roof-w42.ts';
 import {w34FrontMaterial,w34FrontUV,waverleyW34Fronts} from './waverley-w34-fronts.ts';
 import {waverleyW36BoardBatch,waverleyW36Boards,waverleyW36Depth,WAVERLEY_W36_LEGS} from './waverley-w36-kiosks.ts';
 import frontage from './data/waverley-frontage.json' with {type:'json'};
@@ -224,7 +225,7 @@ structure.ironwork.append(fitted.overhead);structure.ironwork.append(fitted.ole)
   if(r.id===WAVERLEY_STATION_ROOF_ID){
    const shaped=ridgeRoofBatches(stationRoof!.outer,r.holes,undefined,undefined,WAVERLEY_ROOF_CUTOUTS,WAVERLEY_STATION_ROOF_LOOK); // wave 6: thin ridges, a third solid slope
    for(const [from,to]of [[shaped.glass,roof],[shaped.ribs,roofRunners],[shaped.solid,roofStrips],[shaped.rails,roofRails]])to.append(from);
-   roofRails.append(roofFurnitureBatch(stationRoof!.outer,r.holes,WAVERLEY_ROOF_CUTOUTS,WAVERLEY_ROOF_PROFILE,roofStrips)); // wave 5: gantries and plant boxes on top (waverley-roof.ts); wave 37: the hut and its deck with the strips (same material, no new draw)
+   roofRails.append(roofFurnitureBatch(stationRoof!.outer,r.holes,WAVERLEY_ROOF_CUTOUTS,WAVERLEY_ROOF_PROFILE,roofStrips));roofRails.append(w42RidgeWalkways(stationRoof!.outer,r.holes,WAVERLEY_ROOF_CUTOUTS)); // wave 42: the near ridges' railed walkways (waverley-roof-w42.ts), no new draw // wave 5: gantries and plant boxes on top (waverley-roof.ts); wave 37: the hut and its deck with the strips (same material, no new draw)
    // Wave 7 (lead ruling 2026-11-29 05:52): the masonry wall under the gable edge, its arcade map, its railing with the roof's rails.
    {const g=gableWallBatches(stationRoof!.outer,waverleyRailPieces(data),WAVERLEY_ROOF_CUTOUTS),arcade=stationTexture('arcade');roofRails.append(g.rail);roofRails.append(g.relief);roofRails.append(g.corbels); // wave 11: the arcade's mouldings, no new draw
     if(g.wall.triangles){const m=new THREE.MeshLambertMaterial({color:arcade?0xffffff:0xb9ad93,map:arcade});addArcadeInnerFill(m);addArcadeFarHeads(m);addArcadeAshlar(m);add(platforms,g.wall,own(m),'waverley-gable-wall');}} // wave 12: stone-filled blind arches inside; wave 13: round heads on the far bays outside (waverley-roof.ts)
