@@ -35,9 +35,10 @@ export function atticW35(b:Batch,roof:readonly Pt[],y1:number,slope:number,bay:n
   b.poly([v(face[i]!,yc),v(face[j]!,yc),v(lip[j]!,yc),v(lip[i]!,yc)],undefined,{facing:[0,-1,0],color:shade});
   b.poly([v(lip[i]!,yc),v(lip[j]!,yc),v(lip[j]!,yt),v(lip[i]!,yt)],undefined,{normal:n3,color:stone});
   b.poly([v(lip[i]!,yt),v(lip[j]!,yt),v(back[j]!,yt),v(back[i]!,yt)],undefined,{facing:[0,1,0],color:stone});
-  // its free end (the other end meets the other front's wall at the south-west corner)
+  // its free end (the other end meets the other front's wall at the south-west corner), a quad closed down behind the slate, so the paint
+  // stays in whole quads for the scans that step through it by four (waverley-frontage-w26.test.ts's course shadows)
   const west=n[0]<-.8,k=west?j:i,e:V3=west?[along[0],0,along[1]]:[-along[0],0,-along[1]];
-  b.poly([v(roof[k]!,y1-.05),v(lip[k]!,yt),v(back[k]!,yt)],undefined,{normal:e,color:stone});
+  b.poly([v(roof[k]!,y1-.05),v(lip[k]!,yt),v(back[k]!,yt),v(back[k]!,y1-.05)],undefined,{normal:e,color:stone});
   out.push({a,along,n,len,bays:Math.max(1,Math.floor(len/bay))});
  }
  const c=atticDomeAxis(roof),D=A.dome,up=(p:readonly (readonly [number,number])[])=>p.map(([r,y])=>[r,y1+y] as const);

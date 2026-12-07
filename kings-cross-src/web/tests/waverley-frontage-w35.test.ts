@@ -60,7 +60,9 @@ test('wave 35 F1: both Mound domes stone: the west one\'s lead turned tan by day
 
 test('wave 35 F6: the Mound\'s pale bands come down toward the wall, in order; darker stone and the street fronts kept',()=>{
  const at=on(hotel.attic[0]!,10,-10,.3),f=(v:number,n:number[]=[-1,0,0])=>run(stone,n,at,{albedo:[v,v,v]})[0][0]!;
- assert.ok(f(.95)<.7*.95&&f(.95)>f(.7)&&f(.7)>f(T.band.knee));
+ // corrected (the wave-35 stack suite: 0.7 of .95 was pass 1's knee of 0.3; pass 1b's milder knee, scored and cleared, keeps .95 at 0.727 of
+ // itself, so the old bound was false when written): the excess over the knee kept at `keep`, the top under 0.75 of itself
+ assert.ok(Math.abs(f(.95)-(T.band.knee+T.band.keep*(.95-T.band.knee)))<1e-3&&f(.95)<.75*.95&&f(.95)>f(.7)&&f(.7)>f(T.band.knee));
  assert.ok(Math.abs(f(.2)-.2)<1e-6);assert.ok(Math.abs(f(.6,[0,0,-1])-.6)<1e-6);
 });
 
