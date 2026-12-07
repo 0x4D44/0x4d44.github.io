@@ -86,17 +86,17 @@ export const ST_GILES_TONE=.58;
  *  tower rises `towerRise` 3.5 to 5 m (still under the square tower's 5.5); each tower carries `windows`: on every face of the square
  *  tower and at four points round the round one, a dark opening `w` m wide and `h` m tall, its sill `sill` m over the parapet, `proud`
  *  m off the wall, in `tone` (linear, the stone's vertex tone scale). ASSUMED sizes, after R-wv3-d2. */
-export const GOVERNORS_HOUSE={id:'way/239888878',towerRise:5,tone:.7,windows:{w:.9,h:2.1,sill:1.3,proud:.04,tone:.12,round:4,
+export const GOVERNORS_HOUSE={id:'way/239888878',towerRise:5,tone:.7,windows:{w:.7,h:1.5,sill:1.3,proud:.04,tone:.12,round:4,
  /** W35 C4 (both 27fa62cf city baselines: "smooth drums with two slots"; R-wv3-d2: coursed stone and white sashes): the towers' stone map in
   *  `course` times its blocks, so the courses read at 210 m, and each opening that looks to `toward` (d2's eye) a white sash round two dark panes; a string course `band.h` m deep, `band.out` m proud and `band.tone` stone at each of `band.at` of its height. ASSUMED. */
- course:.4,band:{at:[.08],h:.45,out:.15,tone:1.05},sash:{toward:[-.93,.36],cos:.1,tone:1.3,frame:.28,rail:.2},
+ course:.4,band:{at:[.08],h:.45,out:.15,tone:1.05},sash:{toward:[-.93,.36],cos:.1,tone:.98,frame:.18,rail:.2},
  /** W36 C4 (both 43b84808 city baselines: d2 x 240-366, y 243-335, "smooth drums, oversized crenels, almost no tower windows and
-  *  over-bold white frames"; R-wv3-d2: small sashes in tiers up the round towers, corbelled parapets): each opening `small.w` by
-  *  `small.h` m (was w by h), its sash frame `small.frame` m in `small.tone` stone (a dull sandstone dressing, not a white ring), and a
-  *  tower tall enough carries a second tier `small.tier` m over the first (the west tower's 8.5 m; the bay tower's 5 m keeps one). The
+  *  over-bold white frames"; R-wv3-d2: small sashes in tiers up the round towers, corbelled parapets): each opening `w` .9 to .7 m by
+  *  `h` 2.1 to 1.5 m, its sash frame `sash.frame` .28 to .18 m in `sash.tone` 1.3 to .98 (a dull sandstone dressing, not a white ring), and
+  *  a tower tall enough carries a second tier `tier` m over the first (the west tower's 8.5 m; the bay tower's 5 m keeps one). The
   *  tower tops' twelve merlons `crenel` (smaller: 0.55 m, not BATTLEMENT's 0.7), on a corbel course flaring `corbel.out` m over
   *  `corbel.h` m under the top, which stands for W35's upper string course (`band.at`, was [.08, .86]: inside the triangle allocation). ASSUMED. */
- small:{w:.7,h:1.5,frame:.18,tone:.98,tier:3.4},crenel:{merlon:.55,gap:.6,height:.8,depth:.4},corbel:{out:.3,h:.7,n:12}},
+ tier:3.4,crenel:{merlon:.55,gap:.6,height:.8,depth:.4},corbel:{out:.3,h:.7,n:12}},
  /** wave 4 (scorer: R-wv3-d2 shows a square crenellated tower beside the round one; only the round one read): a square tower `side` m on
   *  plan, centred at `at` inside the outline's south-west corner (the corner left of the round bay from the station roof), `rise` m over
   *  the parapet, battlemented. Position, size and rise ASSUMED, after R-wv3-d2 (it stands a little over the round tower there). */
@@ -431,15 +431,15 @@ export function governorsHouse(b:Batch,house:{outer:Pt[]}|undefined,height:numbe
  // the batch is toned for the pale Calton stone: this house is the sooted city stone
  for(let i=start*3;i<b.colors.length;i+=3)b.colors.splice(i,3,...col);
  // W20 C4: the towers' openings (GOVERNORS_HOUSE.windows), each a dark quad standing just off its wall
- const W=G.windows,dark:[number,number,number]=[W.tone,W.tone,W.tone],Sm=W.small;
- let out:number=W.proud;const opening=(m:Pt,o:Pt,ya:number)=>{const yb=ya+Sm.h,t:Pt=[-o[1],o[0]],h=Sm.w/2,p=(s:number,y:number):V3=>[m[0]+o[0]*out+t[0]*s,y,m[1]+o[1]*out+t[1]*s];
+ const W=G.windows,dark:[number,number,number]=[W.tone,W.tone,W.tone];
+ let out:number=W.proud;const opening=(m:Pt,o:Pt,ya:number)=>{const yb=ya+W.h,t:Pt=[-o[1],o[0]],h=W.w/2,p=(s:number,y:number):V3=>[m[0]+o[0]*out+t[0]*s,y,m[1]+o[1]*out+t[1]*s];
   const S=W.sash,quad=(x:number,y0:number,y1:number,c:[number,number,number])=>b.poly([p(-x,y0),p(x,y0),p(x,y1),p(-x,y1)],[[0,0],[2*x,0],[2*x,y1-y0],[0,y1-y0]],{facing:[o[0],0,o[1]],color:c});
   if(o[0]*S.toward[0]+o[1]*S.toward[1]<S.cos){quad(h,ya,yb,dark);return;}
-  out=W.proud;quad(h+Sm.frame,ya-Sm.frame,yb+Sm.frame,[Sm.tone,Sm.tone,Sm.tone]);const ym=(ya+yb)/2;out=W.proud*3;quad(h,ya,ym-S.rail/2,dark);quad(h,ym+S.rail/2,yb,dark);out=W.proud;};
+  out=W.proud;quad(h+S.frame,ya-S.frame,yb+S.frame,[S.tone,S.tone,S.tone]);const ym=(ya+yb)/2;out=W.proud*3;quad(h,ya,ym-S.rail/2,dark);quad(h,ym+S.rail/2,yb,dark);out=W.proud;};
  const bands=(c:readonly number[],r:number,rise:number)=>{const B=W.band;for(const f of B.at){const k0=b.positions.length/3;frustum(b,[c[0],c[1]],r+B.out,r+B.out,roof+rise*f,roof+rise*f+B.h,16);for(let i=k0*3;i<b.colors.length;i++)b.colors[i]=B.tone;}};
  bands(G.west.at,G.west.r,G.west.rise);if(bay)bands(bay.c,bay.r,G.towerRise);
  // W36: a second tier (W.small.tier over the first) where the tower stands tall enough to hold it under its upper string course
- const round=(c:readonly number[],r:number,rise:number)=>{for(let y=roof+W.sill;y+Sm.h<=roof+rise-W.corbel.h-.2;y+=Sm.tier)for(let k=0;k<W.round;k++){const a=(k+.5)/W.round*Math.PI*2,o:Pt=[Math.cos(a),Math.sin(a)];opening([c[0]+o[0]*r,c[1]+o[1]*r],o,y);}};
+ const round=(c:readonly number[],r:number,rise:number)=>{for(let y=roof+W.sill;y+W.h<=roof+rise-W.corbel.h-.2;y+=W.tier)for(let k=0;k<W.round;k++){const a=(k+.5)/W.round*Math.PI*2,o:Pt=[Math.cos(a),Math.sin(a)];opening([c[0]+o[0]*r,c[1]+o[1]*r],o,y);}};
  round(G.west.at,G.west.r,G.west.rise);if(bay)round(bay.c,bay.r,G.towerRise);
 }
 /** W36 C4 (both 43b84808 city baselines: St Andrew's House, d2 x 365-495, y 308-375, "no tall retaining walls or round bastion below";
@@ -449,16 +449,22 @@ export function governorsHouse(b:Batch,house:{outer:Pt[]}|undefined,height:numbe
  *  (the house's terrace, about 20-22 m, MEASURED on the DTM), and a round bastion `bastion.r` m across its east end to `bastion.top` m,
  *  battered to `bastion.batter` of its foot's radius, under a coping `coping.out` m proud and `coping.h` m deep. In the sooted rubble
  *  `tone`, darker than the Governor's House's .7. Positions MEASURED; heights, sizes and tone ASSUMED, after R-wv3-d2. */
-export const SAH_WALLS={line:[[372,-133],[418,-133],[421,-126.5],[461,-126.5]] as readonly Pt[],thick:1.2,top:21,sink:1,tone:.6,
- bastion:{at:[465.5,-127] as Pt,r:4.5,top:22.5,batter:.94,n:12},coping:{out:.25,h:.5}} as const;
+/** Own capture c1 (the walls a flat pale slab, the bastion a smooth silo): the stone grades from `foot` of `tone` at the foot (damp and
+ *  soot) to `head` of it at the top, as R-wv3-d2's walls darken down to the road; and the bastion carries `bastion.merlons` merlons
+ *  `crenel` over its coping (one to each of its ring's sides), R-wv3-d2's crenellated round tower. ASSUMED. */
+export const SAH_WALLS={line:[[372,-133],[418,-133],[421,-126.5],[461,-126.5]] as readonly Pt[],thick:1.2,top:21,sink:1,tone:.6,foot:.55,head:1.1,
+ bastion:{at:[465.5,-127] as Pt,r:4.5,top:22.5,batter:.94,n:12,merlons:10},coping:{out:.25,h:.5},crenel:{merlon:1,gap:.7,height:.9,depth:.5}} as const;
 export function sahWalls(b:Batch,ground:Pick<Terrain,'heightAt'>):void{
  const S=SAH_WALLS,start=b.positions.length/3,L=S.line;
  for(let i=0;i+1<L.length;i++){const a=L[i],q=L[i+1],len=Math.hypot(q[0]-a[0],q[1]-a[1]),n:Pt=[(q[1]-a[1])/len*S.thick/2,-(q[0]-a[0])/len*S.thick/2];
   let lo=Infinity;for(let k=0;k<=8;k++){const t=k/8;lo=Math.min(lo,ground.heightAt(a[0]+(q[0]-a[0])*t+n[0]*2,a[1]+(q[1]-a[1])*t+n[1]*2),ground.heightAt(a[0]+(q[0]-a[0])*t,a[1]+(q[1]-a[1])*t));}
   stoneShell(b,[[a[0]-n[0],a[1]-n[1]],[q[0]-n[0],q[1]-n[1]],[q[0]+n[0],q[1]+n[1]],[a[0]+n[0],a[1]+n[1]]],lo-S.sink,S.top);}
  const B=S.bastion,c=B.at,foot=Math.min(...circle(c,B.r,8).map(p=>ground.heightAt(p[0],p[1])))-S.sink,C=S.coping;
- frustum(b,c,B.r,B.r*B.batter,foot,B.top-C.h,B.n);frustum(b,c,B.r*B.batter+C.out,B.r*B.batter+C.out,B.top-C.h,B.top,B.n);cap(b,circle(c,B.r*B.batter+C.out,B.n),()=>B.top);
- for(let i=start*3;i<b.colors.length;i++)b.colors[i]=S.tone;
+ const R=B.r*B.batter+C.out;frustum(b,c,B.r,B.r*B.batter,foot,B.top-C.h,B.n);frustum(b,c,R,R,B.top-C.h,B.top,B.n);cap(b,circle(c,R,B.n),()=>B.top);
+ merlons(b,circle(c,R-S.crenel.depth/2,B.merlons),()=>B.top,true,m=>{const dx=m[0]-c[0],dz=m[1]-c[1],l=Math.hypot(dx,dz)||1;return [dx/l,dz/l];},undefined,S.crenel);
+ // graded from the foot's damp to the head (SAH_WALLS.foot, .head), by height over the lowest foot to the walls' top
+ const lo=Math.min(foot,...Array.from({length:b.positions.length/3-start},(_,k)=>b.positions[(start+k)*3+1]));
+ for(let k=start;k<b.positions.length/3;k++){const t=Math.min(1,Math.max(0,(b.positions[k*3+1]-lo)/(S.top-lo))),v=S.tone*(S.foot+(S.head-S.foot)*t);for(let j=0;j<3;j++)b.colors[k*3+j]=v;}
 }
 /** W29 C4 (city scorer 2, 47e0174d: Nelson in wv-calton-hill-d2, x 135-155, y 190-260, "should be a taller, slimmer tapering drum";
  *  MEASURED there: its battlements 33 px under the obelisk's tip, 1.65 obelisk widths, where R-wv3-d2 shows them 0.9 widths under):

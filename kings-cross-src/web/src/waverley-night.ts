@@ -638,10 +638,11 @@ export const CALTON_NIGHT = {colour:[1.0,0.84,0.62], gain:1.5, reach:16, floor:.
  *  about 4.2 m); the base is left at the dark hill's level. ASSUMED. */
 export const CALTON_NELSON_FLOOD = {at:[488.2,-273.0] as const, r:4.6, foot:60.8,
   /** W36 C4 (both 43b84808 city baselines: by night Nelson "a flat cream cut-out", d2 x 134-156, y 180-262): the tower is lit from one
-   *  side, its drum full where it faces `from` (x, z, a unit bearing: west by north, ASSUMED, about 40 degrees round from d2's eye) and
+   *  side, its drum full where it faces `from` (x, z, a unit bearing: north-west, ASSUMED, about 84 degrees round from d2's eye, so the lit edge is d2's left limb) and
    *  `away` of that on its far side, so it rounds across its width; and above `fall` m over its foot it falls on to `top` of its foot's
-   *  light, so the crown is the dimmest. The National Monument is unchanged. ASSUMED. */
-  from:[-.94,-.34] as const, away:.3, fall:[6,24] as const, top:.55} as const;
+   *  light, so the crown is the dimmest (own capture c1: at -.94, -.34 and a .55 top d2 saw the lit side nearly whole, still a cream
+   *  cut-out). The National Monument is unchanged. ASSUMED. */
+  from:[-.6,-.8] as const, away:.3, fall:[4,20] as const, top:.45} as const;
 const CALTON_FLOOD = `
 // calton-flood-begin
   float nelson = step(477.0,vStationLampWorld.x)*step(vStationLampWorld.x,499.0)*step(-285.0,vStationLampWorld.z)*step(vStationLampWorld.z,-263.0);

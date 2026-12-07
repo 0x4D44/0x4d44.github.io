@@ -68,6 +68,8 @@ test('W20 C4: the Governor\'s House towers carry dark openings, the round tower 
  // re-pinned W26 (same bound): the square tower is now the round west tower (GOVERNORS_HOUSE.west, city scorer 1 at f3184577)
  assert.ok(GOVERNORS_HOUSE.towerRise>=5&&GOVERNORS_HOUSE.towerRise<GOVERNORS_HOUSE.west.rise,'the round tower a storey up, under the west one');
  // every opening sits on a tower over the parapet
- for(let i=0;i<b.colors.length;i+=3)if(Math.abs(b.colors[i]-W.tone)<1e-9){const y=b.positions[i+1];assert.ok(y>=17+W.sill-1e-6&&y<=17+W.sill+W.h+1e-6);}
+ // re-pinned W36 (deliberate, same tolerance): the west tower carries a second tier W.tier m over the first (both 43b84808 city
+ // baselines, "almost no tower windows"; R-wv3-d2's sashes stand in tiers), so an opening sits in the first tier's band or the second's
+ for(let i=0;i<b.colors.length;i+=3)if(Math.abs(b.colors[i]-W.tone)<1e-9){const y=b.positions[i+1];assert.ok([0,W.tier].some(d=>y>=17+W.sill+d-1e-6&&y<=17+W.sill+d+W.h+1e-6));}
  assert.ok(top>=17+GOVERNORS_HOUSE.west.rise);
 });

@@ -31,7 +31,9 @@ test('Nelson is a sooted telescope: its stone at NELSON_FORM.tone, its fifth sta
   const crownY=drum.height+NELSON_FORM.battlement.height+.01;
   // re-pinned wave 7 (same tolerances): the radius windows scale with NELSON_FORM.stout (R-wv3-d2's stout tower)
   let pale=0,n=0,crown=0;for(let i=0;i<P.count;i++)if(Math.hypot(P.getX(i)-c[0],P.getZ(i)-c[1])<3.5*NELSON_FORM.stout&&P.getY(i)>drum.minHeight+.5){const y=P.getY(i);
-   if(y>drum.height-1e-6&&y<=crownY)continue;n++;const want=y>crownY?NELSON_FORM.crown:NELSON_FORM.tone;if(y>crownY)crown++;if(Math.abs(C.getX(i)-want)>1e-6)pale++;}
+   // re-pinned W36 (deliberate, same tolerances): the stages' dark windows (NELSON_FORM.window, both 43b84808 city baselines: "a bare
+   // shaft") take their own tone; every other point is still the sooted stone or the crown
+   if(y>drum.height-1e-6&&y<=crownY||Math.abs(C.getX(i)-NELSON_FORM.window.tone)<1e-6)continue;n++;const want=y>crownY?NELSON_FORM.crown:NELSON_FORM.tone;if(y>crownY)crown++;if(Math.abs(C.getX(i)-want)>1e-6)pale++;}
   assert.ok(n>100&&pale===0&&crown>20,`${pale} of ${n} Nelson points not at the sooted tone (${crown} in the crown)`);
   // W20: Nelson's tone .4 to the obelisk's sooted .55 (pass 1's .75 read lighter than the obelisk to the landing scorer); bound as before
   assert.ok(NELSON_FORM.tone<=.55,'darker than the pale Calton stone');
