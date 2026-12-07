@@ -475,7 +475,7 @@ export function governorsHouse(b:Batch,house:{outer:Pt[]}|undefined,height:numbe
  *  is turned from the sun and lit by the sky alone, so `bastion.stone` x 2.6 (ASSUMED, for about 50) and `round` .25, the drum's coping
  *  `cope` x its stone (1.02, not the walls' 1.45, which would clip on its sunlit side). */
 export const SAH_WALLS={line:[[372,-133],[418,-133],[421,-126.5],[464,-127]] as readonly Pt[],thick:1.2,top:21,step:[0,0,-4] as readonly number[],sink:1,stone:[.257,.278,.353] as const,foot:.55,head:1.05,
- course:1.8,courseTone:.72,jitter:.06,bastion:{at:[466,-131] as Pt,r:5.5,top:22.2,batter:.95,n:10,merlons:10,stone:[.655,.658,.78] as const,round:.25,cope:1.1,sun:[.51,.86] as const},coping:{out:0,h:.45,tone:1.45},
+ course:1.8,courseTone:.72,jitter:.06,bastion:{at:[466,-131] as Pt,r:5.5,top:22.2,batter:.95,n:10,merlons:10,stone:[.655,.658,.78] as const,round:.25,cope:1.02,sun:[.51,.86] as const},coping:{out:0,h:.45,tone:1.45},
  crenel:{merlon:1.3,gap:1.3,height:.9,depth:.6}} as const;
 /** The SAH_WALLS tone at height t (0 foot, 1 top) of course k. */
 const sahTone=(t:number,k:number):number=>{const S=SAH_WALLS,h=((Math.imul(k+7,0x9e3779b1)>>>0)%1000)/1000;return (S.foot+(S.head-S.foot)*Math.min(1,Math.max(0,t)))*(k%2?S.courseTone:1)*(1-S.jitter+2*S.jitter*h);};
