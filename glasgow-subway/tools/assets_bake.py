@@ -78,6 +78,24 @@ def _smooth(rgb, cov, sigma=1.4):
     return np.where(cov[..., None], num / np.maximum(den, 1e-6), rgb)
 
 
+def _fill_empty(rgb, cov):
+    """pull-push: every texel outside the islands takes the colour of the islands near it. The background was black, and a mip level
+    (seen from a few metres) averages an island with what surrounds it, so thin islands (poles, rails) went dark from a distance."""
+    levels = [(rgb * cov[..., None], cov.astype(np.float32))]
+    while min(levels[-1][1].shape) > 1:
+        c, w = levels[-1]; h, wd = (c.shape[0] // 2) * 2, (c.shape[1] // 2) * 2
+        c2 = c[:h:2, :wd:2] + c[1:h:2, :wd:2] + c[:h:2, 1:wd:2] + c[1:h:2, 1:wd:2]
+        w2 = w[:h:2, :wd:2] + w[1:h:2, :wd:2] + w[:h:2, 1:wd:2] + w[1:h:2, 1:wd:2]
+        levels.append((c2, w2))
+    col = levels[-1][0] / np.maximum(levels[-1][1], 1e-6)[..., None]
+    for c, w in reversed(levels[:-1]):
+        up = np.repeat(np.repeat(col, 2, 0), 2, 1)
+        up = np.pad(up, ((0, c.shape[0] - up.shape[0]), (0, c.shape[1] - up.shape[1]), (0, 0)), mode='edge')
+        own = c / np.maximum(w, 1e-6)[..., None]
+        col = np.where((w > 0)[..., None], own, up)
+    return np.where(cov[..., None], rgb, col)
+
+
 def _cleanup_nodes(objs, undo=()):
     for m, src in undo:
         out = next((n for n in m.node_tree.nodes if n.type == 'OUTPUT_MATERIAL'), None)
@@ -125,7 +143,7 @@ def _face_inward(objs, views):
     return flips
 
 
-def bake_lightmap(objs, fixtures, png_path, views, size=2048, samples=96, margin=8):
+def bake_lightmap(objs, fixtures, png_path, views, size=2048, samples=96, margin=8, weld=False, pack_margin=None, fill=False):
     sc = bpy.context.scene
     sc.render.engine = 'CYCLES'
     sc.cycles.device = 'CPU'; sc.cycles.samples = samples
@@ -141,9 +159,18 @@ def bake_lightmap(objs, fixtures, png_path, views, size=2048, samples=96, margin
     for (x, y, z, kind) in fixtures:
         if kind == 'strip':
             ld = bpy.data.lights.new('bk_strip', 'AREA'); ld.shape = 'RECTANGLE'; ld.size = 0.16; ld.size_y = 2.1; ld.energy = STRIP_W; ld.color = STRIP_RGB
+        elif isinstance(kind, tuple):          # ('area', size x, size y, W, rgb): any other rectangular fitting (the train's ceiling strips)
+            _, sx, sy, w, rgb = kind
+            ld = bpy.data.lights.new('bk_area', 'AREA'); ld.shape = 'RECTANGLE'; ld.size = sx; ld.size_y = sy; ld.energy = w; ld.color = rgb
         else:
             ld = bpy.data.lights.new('bk_lamp', 'AREA'); ld.shape = 'DISK'; ld.size = 0.14; ld.energy = LAMP_W; ld.color = LAMP_RGB
         o = bpy.data.objects.new(ld.name, ld); sc.collection.objects.link(o); o.location = (x, y, z - 0.01); made.append(o)
+    # ---- weld: a model built strip by strip (the train) is thousands of loose pieces, each its own UV island with its own margin, and the margins
+    # ate the atlas. Joining coincident vertices first (flat shading, so nothing renders differently) gives the unwrap whole surfaces to work with.
+    if weld:
+        import bmesh
+        for o in objs:
+            bm = bmesh.new(); bm.from_mesh(o.data); bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-4); bm.to_mesh(o.data); bm.free(); o.data.update()
     # ---- second UV map, one atlas for all the hall's objects
     uv0 = {}
     for o in objs:
@@ -157,7 +184,7 @@ def bake_lightmap(objs, fixtures, png_path, views, size=2048, samples=96, margin
     bpy.ops.object.mode_set(mode='EDIT')
     bpy.ops.mesh.select_all(action='SELECT')
     bpy.ops.uv.smart_project(angle_limit=math.radians(50), island_margin=0.0, area_weight=0.0, correct_aspect=True, scale_to_bounds=False)
-    bpy.ops.uv.pack_islands(margin=margin / size * 1.5, rotate=True, scale=True)
+    bpy.ops.uv.pack_islands(margin=(pack_margin if pack_margin is not None else margin) / size * 1.5, rotate=True, scale=True)
     bpy.ops.object.mode_set(mode='OBJECT')
     # ---- bake target
     img = bpy.data.images.new('bk_lightmap', size, size, alpha=True, float_buffer=True)
@@ -195,6 +222,7 @@ def bake_lightmap(objs, fixtures, png_path, views, size=2048, samples=96, margin
     px = np.array(img.pixels[:], dtype=np.float32).reshape(size, size, 4)
     rgb = px[..., :3]; cov = px[..., 3] > 0.5
     rgb = _smooth(rgb, cov)
+    if fill: rgb = _fill_empty(rgb, cov)
     lum = rgb[cov].mean(axis=1) if cov.any() else np.array([1.0])
     med = float(np.median(lum[lum > 1e-4])) if (lum > 1e-4).any() else 1.0
     k = 0.45 / med

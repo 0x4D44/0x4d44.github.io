@@ -17,7 +17,7 @@ import { buildStreet } from './street.js';
 import { loadAdvertAtlas, applyAdverts, trackWallAdverts } from './adverts.js';
 import { fitTrainAdverts } from './carcards.js';
 import { setLuggage, luggageNames } from './bags.js';
-import { layoutFor, loadGLB, disposeTemplate, lookHints, fixHallSigns, frontFaceSigns, stripIslandFurniture, measureHallWalls, HALL_FULL, applyHallLightmap, HALL_BAKE } from './hall.js';
+import { layoutFor, loadGLB, disposeTemplate, lookHints, fixHallSigns, frontFaceSigns, stripIslandFurniture, measureHallWalls, HALL_FULL, applyHallLightmap, HALL_BAKE, TRAIN_BAKE, TRAIN_SKIP, TRAIN_SPILL, trainLevel } from './hall.js';
 import { cutStairHoles } from './stairs.js';
 import { Rats } from './rats.js';
 import { Fleet, measureCycle, advanceToLap } from './fleet.js';
@@ -25,6 +25,9 @@ import { peopleVariants } from './kit.js';
 
 // Explore-mode shuttle timing (shared by both circles; the platform indicator boards and the HUD count down to the same clock)
 const ARRIVE_S = 31;    // seconds from a train appearing 220 m out to standing in the platform (measured: 30.7-31.3 s at every station)
+const TUNNEL_AMB = 0.3;   // the flat fill light away from the halls. It was 2.6, which lit the running tunnels, the cab and the saloon all to the same flat grey; a tunnel is dark but for the train's own light
+const SALOON_POWER = 5, SALOON_REACH = 7;
+const HEAD_POWER = 300;   // headlights, inverse-square (decay 2): bright on the rails and rings a few metres ahead, falling away into the dark. (Was 160 at decay 1.1: an evenly lit tube out to 40 m)
 const CLEAR_TAIL = 130;  // a departed train keeps running until its tail is this far (m) past the station centre and only then is recycled. The fog (FogExp2 0.026) decides the figure: at 70 m the tail was ~50 m from someone at the platform end, where 18 % of it still shows, and it was seen to vanish; at 130 m it is over 100 m away (under 0.1 %)
 const OUTSIDE_X = 1.0;   // m from the car's centre line: a boarder further out than this when their walk ends is still outside the car (the side wall is at 1.085)
 const HOV_REACH = 0.35; // m: a boarder handed over further than this from the place they were given is made where they stand and steps there (eased across, the feet floated - review 62)
@@ -71,6 +74,9 @@ class Sim {
       loadTunnelTemplate(THREE, GLTFLoader, this.url('models/tunnel_segment.glb')),
       this._opt('models/station_kit.glb'), this._opt('models/entrance_kiosk.glb'), this._optG('models/people_lod.glb'),  this._opt('models/tunnel_station_vault.glb'), this._opt('models/signal_wall.glb'), this._opt('models/signal_boards.glb'),
     ]);
+    // the train's own lamps, baked (tools/assets_train.py): on the template, so both circles' trains share the lit materials
+    TRAIN_SPILL.value = new THREE.Vector3();
+    try { const tj = await this._json('models/train_lm.json'); if (tj && trainTpl && trainTpl.scene) await applyHallLightmap(THREE, trainTpl.scene, tj, (f) => this.url('models/' + f), { level: trainLevel, skip: TRAIN_SKIP, spill: TRAIN_SPILL, probe: { zMax: 1e9, up: [0.6, 0.8], down: 2.2, side: [1.0, 2.2] } }); } catch (e) { console.warn('[sim] train lightmap', e && e.message); }
     setLuggage(await this._optG('models/luggage.glb'));   // (before any crowd is made: the bags people carry, bags.js)
     this.hallIndex = await this._json('models/stations_index.json');
     const looksJ = await this._json('data/station_looks.json');
@@ -84,7 +90,7 @@ class Sim {
     this.scene = new THREE.Scene(); this.scene.background = new THREE.Color(0x050506);
     this.scene.fog = new THREE.FogExp2(0x0a0a0c, 0.026);
     this.camera = new THREE.PerspectiveCamera(70, 1, 0.05, 600);
-    this.ambient = new THREE.AmbientLight(0x8a7a66, 2.6); this.scene.add(this.ambient);
+    this.ambient = new THREE.AmbientLight(0x8a7a66, TUNNEL_AMB); this.scene.add(this.ambient);
     this.quality = this._detectQuality();
     this.savedPR = r.getPixelRatio();
     try { r.setPixelRatio(this.quality === 'low' ? Math.min(devicePixelRatio || 1, 1) : Math.min(devicePixelRatio || 1, 2)); } catch (e) {}
@@ -98,13 +104,14 @@ class Sim {
     this.trainView.computeHeadroom(PY); if (this.walkable) this.trainView.setWalkable(this.walkable);
     this.trainLen = this.trainView.length; this.stock.lengthM = this.trainLen; this.doorZ = this.trainView.doorZ.length ? this.trainView.doorZ : [-8.15, -3.65, 3.65, 8.15];
     this.tms = new Tms(THREE); this.tms.attach(this.trainView); this.trainView.buildCab(this.tms.tex, this.tms.tex2); this.trainView.setDest(this.line === 'outer' ? 'OUTER CIRCLE' : 'INNER CIRCLE');
-    this.headlight = new THREE.SpotLight(0xfff2d0, 160, 90, 0.7, 0.6, 1.1); this.scene.add(this.headlight, this.headlight.target);
+    this.headlight = new THREE.SpotLight(0xfff2d0, HEAD_POWER, 90, 0.7, 0.6, 2); this.scene.add(this.headlight, this.headlight.target);
     // the shaft: what gets out of the bore mouth into a station ahead. Lights are not shadowed, so the wide beam above is cut off at the portal instead (see _headlight)
-    this.headShaft = new THREE.SpotLight(0xfff2d0, 0, 90, 0.1, 0.35, 1.1); this.scene.add(this.headShaft, this.headShaft.target);
+    this.headShaft = new THREE.SpotLight(0xfff2d0, 0, 90, 0.1, 0.35, 2); this.scene.add(this.headShaft, this.headShaft.target);
     this.cabLight = new THREE.PointLight(0xdfe8ff, 1, 5, 1.5); this.scene.add(this.cabLight);
     // the saloon's own two lamps ride with the player's train. They are NOT in the pool below: sharing it, an arriving train took two of the nearest station lamps' places and the
     // station's lighting changed while it stood there
-    this.saloonLights = [-5, 5].map(() => { const l = new THREE.PointLight(0xfff4e0, 0, 8, 1.4); this.scene.add(l); return l; });
+    // one per car, under the roof: the riders' light (baked surfaces ignore it, the bake has their lamps), and the window light thrown on the tunnel wall beside the train
+    this.saloonLights = this.trainView.cars.map(() => { const l = new THREE.PointLight(0xfff4e0, 0, SALOON_REACH, 1.6); this.scene.add(l); return l; });
     this.poolLights = []; for (let i = 0; i < (this.quality === 'low' ? 3 : 5); i++) { const l = new THREE.PointLight(0xffe3b0, 0, 28, 1.4); this.scene.add(l); this.poolLights.push(l); }
     { const lowQ = this.quality === 'low', ok = this._peopleOk();
       this.crowd = ok ? new AnimCrowd(THREE, this.SU, this.peopleGltf, lowQ ? 14 : 36, this.quality, this.peopleLod) : new Crowd(THREE, lowQ ? 28 : 110, null); if (ok) this.crowd.unique = true;
@@ -1484,7 +1491,7 @@ class Sim {
       // lights
       const front = new THREE.Vector3(), q = new THREE.Quaternion(); this.trainView.eyeWorld(front, q);
       const fwd = new THREE.Vector3(0, 0, -1).applyQuaternion(q);
-      this._headlight(track, tr.s, front.y - 0.6, this.mode === 'explore' && !this.trainView.root.visible ? 0 : 160);
+      this._headlight(track, tr.s, front.y - 0.6, this.mode === 'explore' && !this.trainView.root.visible ? 0 : HEAD_POWER);
       // running tunnels are unlit: dim ambient between stations, full level inside / near a hall (smooth ramp)
       { let f = 1; if (this.mode !== 'explore') { let md = 1e9; const L = track.length, sN = tr.s; for (const st of track.stops) { let d = Math.abs(sN - st.sc); d = Math.min(d, L - d); if (d < md) md = d; } f = Math.min(1, Math.max(0, (68 - md) / 30)); f = f * f * (3 - 2 * f); }
         // (the tunnel's own surfaces lose the ambient light, not the scene: dimming the scene's ambient made the inside of the train and its passengers go dark between stations)
@@ -1564,8 +1571,14 @@ class Sim {
       const d = cam.distanceTo(v.group.position); if (d < bd) { bd = d; best = pr; }
     }
     let w = best ? Math.min(1, Math.max(0, (50 - bd) / 20)) : 0; w = w * w * (3 - 2 * w);
-    if (best) { const k = best.level * Math.PI * HALL_BAKE.people; this.hemi.color.setRGB(best.up[0] * k, best.up[1] * k, best.up[2] * k); this.hemi.groundColor.setRGB(best.down[0] * k, best.down[1] * k, best.down[2] * k); }
-    this.hemi.intensity = w; this.ambient.intensity = 2.6 * (1 - w * HALL_BAKE.ambientCut);
+    const H = this.hemi.color, G = this.hemi.groundColor, sp = TRAIN_SPILL.value; H.setRGB(0, 0, 0); G.setRGB(0, 0, 0); if (sp) sp.set(0, 0, 0);
+    // the train's interior: its own lamps (the bake) plus, at a platform, some of the station's light through the windows (TRAIN_BAKE.spill). The riders
+    // take their lamps' light from the moving saloon lights (_lightPool): a hemisphere light reaches everything, and lit the tunnel walls and the cab like the saloon
+    const inTrain = this.ctxKind === 'train';
+    if (best) { const k = best.level * Math.PI * w, f = inTrain ? TRAIN_BAKE.spill : HALL_BAKE.people;
+      H.setRGB(best.up[0] * k * f, best.up[1] * k * f, best.up[2] * k * f); G.setRGB(best.down[0] * k * f, best.down[1] * k * f, best.down[2] * k * f);
+      if (sp) { const s2 = k * TRAIN_BAKE.spill; sp.set((best.up[0] + best.side[0]) / 2 * s2, (best.up[1] + best.side[1]) / 2 * s2, (best.up[2] + best.side[2]) / 2 * s2); } }
+    this.hemi.intensity = 1; this.ambient.intensity = TUNNEL_AMB * (1 - w * HALL_BAKE.ambientCut);
   }
 
   _lightPool() {
@@ -1573,8 +1586,7 @@ class Sim {
     const v = this._lp || (this._lp = new THREE.Vector3());
     for (const sv of this.stationViews.values()) for (const d of sv.lights) { v.set(d.x, d.y, d.z); sv.group.localToWorld(v); cands.push({ x: v.x, y: v.y, z: v.z, d, dist: v.distanceToSquared(cam) }); }
     // saloon lights ride with the train
-    const mid = this.trainView.cars[Math.floor(this.trainView.cars.length / 2)];
-    const on = this.trainView.root.visible; [-5, 5].forEach((zz, i) => { const l = this.saloonLights[i]; l.intensity = on ? 4 : 0; if (on) { v.set(0, 2.3, zz).applyMatrix4(mid.matrix); l.position.copy(v); } });
+    const on = this.trainView.root.visible; this.saloonLights.forEach((l, i) => { const car = this.trainView.cars[i]; l.intensity = on && car ? SALOON_POWER : 0; if (on && car) { v.set(0, 2.2, 0).applyMatrix4(car.matrix); l.position.copy(v); } });
     cands.sort((a, b) => a.dist - b.dist);
     this.poolLights.forEach((l, i) => { const c = cands[i]; if (c) { l.position.set(c.x, c.y, c.z); l.color.set(c.d.c); l.intensity = c.d.i; l.distance = c.d.d; } else l.intensity = 0; });
   }

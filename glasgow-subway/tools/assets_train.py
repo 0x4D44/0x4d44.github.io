@@ -25,6 +25,9 @@ DOOR_HEAD_DEG = 64.0                              # door opening head: well up i
 LEAF_RO, LEAF_RN = RO - 0.042, RI + 0.003         # sliding leaf skins: outer face 42 mm behind the body skin (visible recess), inner face just behind the lining
 SEAL = 0.030                                      # width of the black seal outline round each door opening
 CFG = dict(seat_mat='seat_moquette', pole_mat='orange_pole')
+FIXTURES = []                                     # (x, y, z, kind) of each light fitting, for the lightmap bake (assets_bake.py)
+SAL_STRIP = ('area', 0.05, 1.3, 18.0, (1.0, 0.97, 0.92))   # saloon ceiling strip: 0.05 x 1.3 m LED, neutral-warm
+CAB_STRIP = ('area', 0.2, 0.6, 2.5, (0.92, 0.96, 1.0))     # the cab's own light, kept low (a driver runs with the cab dim to see out)
 new_mat('glass_tint', '#05080a', 0.0, 0.05, None, 0, 0.68)   # side / door glazing: dark tinted (the black window band reads black; riders still show faintly)
 new_mat('bellows_dark', '#1e2023', 0.0, 0.92)     # outer bellows sleeve between the cars
 new_mat('bellows_grey', '#62666c', 0.0, 0.92)     # gangway concertina lining
@@ -129,10 +132,10 @@ def build_car(idx, yc, s, root, L, DOORS, has_cab):
     def radial(M_, sg, ang, a, b, r_mid, outer_mat):
         """Reveal across the wall thickness at arc angle `ang` (sill / head faces), running a..b: outer part in outer_mat, inner part white."""
         pts = [A(R_, ang, ang)[0] for R_ in (RO, r_mid, RI)]
-        S(M_, mir([pts[0], pts[1]], sg), a, b, outer_mat); S(M_, mir([pts[1], pts[2]], sg), a, b, 'interior_panel')
+        S(M_, mir([pts[0], pts[1]], sg), a, b, outer_mat); S(sal, mir([pts[1], pts[2]], sg), a, b, 'interior_panel')   # (the inner part with the saloon: it is lit, and baked, with it)
     def reveal(M_, sg, y, polys, mats):
         """Jamb reveal at constant y between successive same-length polylines (outer -> inner), one material each."""
-        for (pa, pb), mt in zip(zip(polys, polys[1:]), mats): quadsY(M_, mir(pa, sg), mir(pb, sg), y, mt)
+        for (pa, pb), mt in zip(zip(polys, polys[1:]), mats): quadsY(sal if mt == 'interior_panel' else M_, mir(pa, sg), mir(pb, sg), y, mt)
     for sg in (-1, 1):
         for (a, b) in segs:
             Ln = b - a
@@ -268,6 +271,7 @@ def build_car(idx, yc, s, root, L, DOORS, has_cab):
         yy = -HALF + 1.0 + k * ((CAB_Y + HALF - 2.0) / max(1, nl - 1))
         for sx in (-0.15, 0.15):
             sal.box(P(sx, yy, 2.555), (0.05, 1.3, 0.01), 'strip_light')
+            FIXTURES.append((sx, yc + s * yy, 2.55, SAL_STRIP))
         lights.append(yc + s * yy)
     for sg in (-1, 1):                  # route diagrams: on the lining above the windows of each long bay (the door heads now run up through where they used to sit)
         for (a, b) in segs:
@@ -529,6 +533,7 @@ def build_cab(idx, yc, s, car, ext, cab, gls, P, HALF, CAB_Y, ysort):
     cab.box(P(DX, Y(1.20), FLOOR + 1.08), (0.28, 0.07, 0.2), 'plastic_dark')
     for sxs in (-0.24, 0.24): cab.box(P(DX + sxs, Y(0.98), FLOOR + 0.55), (0.04, 0.34, 0.04), 'steel_dark')   # armrests
     cab.box(P(0, Y(0.9), 2.5), (0.2, 0.6, 0.01), 'strip_light')
+    FIXTURES.append(P(0, Y(0.9), 2.495) + (CAB_STRIP,))
     sfx = '' if idx == 0 else '_rear'
     def screen(name, c_t, c_x, c_z, w, h, tilt):
         sm = M(); hw_, hh = w / 2, h / 2
@@ -572,7 +577,7 @@ def build_bogies(root, total):
         bg.to_obj(f'bogie_{k}', parent=root, loc=(0, yb, 0))
 
 def build_train():
-    reset()
+    reset(); FIXTURES.clear()
     root = group('train')
     total, cars = layout()
     nodes = []; lights = []
@@ -651,6 +656,30 @@ def build_lod():
     empty('headlight_L', loc=(-0.62, nose + 0.05, 1.3), parent=root); empty('headlight_R', loc=(0.62, nose + 0.05, 1.3), parent=root)
     return root
 
+# baked lighting (assets_bake.py): what the train's own ceiling strips light inside it. Baked: the saloon, the cab interior, the door leaves and the
+# gangway bellows. Their outward faces (livery, orange leaves, outer sleeve) are baked too but the simulator leaves those materials unbaked
+# (js/sim/hall.js TRAIN_SKIP): outside, the light is the station's or the tunnel's.
+TRAIN_LM = 'train_lm.jpg'
+def bake_train(root):
+    import assets_bake
+    objs = [o for o in bpy.data.objects if o.type == 'MESH' and (re_bake.match(o.name))]
+    total, cars = layout()
+    views = []
+    for (yc, L, s, doors, cab) in cars:
+        for k in range(int(L / 0.5) + 1):
+            y = yc - L / 2 + 0.25 + k * 0.5
+            for x in (-0.4, 0.0, 0.4): views += [(x, y, FLOOR + 1.6), (x, y, FLOOR + 1.15)]
+    scale, med = assets_bake.bake_lightmap(objs, FIXTURES, os.path.join(OUT, TRAIN_LM), views, size=int(os.environ.get('BAKE_SIZE', '2048')), samples=int(os.environ.get('BAKE_SAMPLES', '192')), margin=4, weld=True, pack_margin=2, fill=True)
+    info = dict(file=TRAIN_LM, scale=round(scale, 5), objects=[o.name for o in objs])
+    print(f'BAKED {TRAIN_LM}: scale {scale:.4f} (median {med:.4f}), {len(objs)} objects')
+    return info
+import re
+re_bake = re.compile(r'^(car_\d+_(saloon|cab|bellows)|door_[LR]_\d+_[ab])$')
+
 if __name__ == '__main__':
-    build_train(); export('train.glb')
+    root = build_train()
+    if os.environ.get('BAKE_LM', '1') != '0':
+        lm = bake_train(root)
+        json.dump(dict(lightmap=lm), open(os.path.join(OUT, 'train_lm.json'), 'w'), indent=1)
+    export('train.glb')
     build_lod(); export('train_lod.glb')

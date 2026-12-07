@@ -1,0 +1,42 @@
+{
+ "lightmap": {
+  "file": "train_lm.jpg",
+  "scale": 0.59005,
+  "objects": [
+   "car_0_bellows",
+   "car_0_cab",
+   "car_0_saloon",
+   "car_1_bellows",
+   "car_1_saloon",
+   "car_2_bellows",
+   "car_2_saloon",
+   "car_3_bellows",
+   "car_3_cab",
+   "car_3_saloon",
+   "door_L_0_a",
+   "door_L_0_b",
+   "door_L_1_a",
+   "door_L_1_b",
+   "door_L_2_a",
+   "door_L_2_b",
+   "door_L_3_a",
+   "door_L_3_b",
+   "door_L_4_a",
+   "door_L_4_b",
+   "door_L_5_a",
+   "door_L_5_b",
+   "door_R_0_a",
+   "door_R_0_b",
+   "door_R_1_a",
+   "door_R_1_b",
+   "door_R_2_a",
+   "door_R_2_b",
+   "door_R_3_a",
+   "door_R_3_b",
+   "door_R_4_a",
+   "door_R_4_b",
+   "door_R_5_a",
+   "door_R_5_b"
+  ]
+ }
+}

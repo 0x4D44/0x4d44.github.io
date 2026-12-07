@@ -242,23 +242,34 @@ export const HALL_BAKE = { gain: 1.5, adapt: 0.4, direct: 0.0, ambient: 0.0, spe
  *  adapts between them: St Enoch baked twice as bright as Hillhead and its white walls blew out. */
 export const hallLevel = (lm) => HALL_BAKE.gain * Math.pow(lm.scale, HALL_BAKE.adapt);
 
+/** The train's own lights, baked the same way (tools/assets_train.py bake_train). `gain`/`adapt` as for the halls. Its outward faces keep the
+ *  scene's lighting (TRAIN_SKIP). `spill` is light from outside coming in at the windows (a station's, set each frame by the simulator from
+ *  the hall probe): baked train surfaces take that in place of the ambient, so the saloon is its own lamps in a tunnel and brighter at a platform. */
+export const TRAIN_BAKE = { gain: 1.0, adapt: 0.4, spill: 0.35 };
+export const TRAIN_SKIP = /^(livery_white|subway_orange|skirt_black|glass|rubber_black|bellows_dark|sign_|steel_dark|headlight|taillight|strip_light|led_warm|screen_|dest)/;
+export const TRAIN_SPILL = { value: null };   // a THREE.Color, made on first use
+export const trainLevel = (lm) => TRAIN_BAKE.gain * Math.pow(lm.scale, TRAIN_BAKE.adapt);
+
 /** the pool lamps' (point lights') diffuse and the ambient are taken off a baked surface; spot lights (train headlights) stay */
 function bakedShader(sh) {
   sh.uniforms.uBakeDirect = { value: HALL_BAKE.direct }; sh.uniforms.uBakeAmb = { value: HALL_BAKE.ambient }; sh.uniforms.uBakeSpec = { value: HALL_BAKE.spec }; sh.uniforms.uBakeSpot = { value: HALL_BAKE.spot };
+  sh.uniforms.uSpill = this.userData.spill || { value: ZERO3 };
   // (the pool lamps hang 0.35 m below their fittings, so their gloss on the enamel ceiling was a hot white blot: toned down by uBakeSpec; the headlight
   // on top of the baked light blew the white end wall out to flat white 10 m ahead of the cab at St Enoch: its diffuse is scaled by uBakeSpot)
-  sh.fragmentShader = 'uniform float uBakeDirect;\nuniform float uBakeAmb;\nuniform float uBakeSpec;\nuniform float uBakeSpot;\n' + sh.fragmentShader
-    .replace('#include <lights_fragment_begin>', THREE_CHUNK.begin().replace('#if ( NUM_SPOT_LIGHTS > 0 ) && defined( RE_Direct )', 'reflectedLight.directDiffuse *= uBakeDirect;\nreflectedLight.directSpecular *= uBakeSpec;\n#if ( NUM_SPOT_LIGHTS > 0 ) && defined( RE_Direct )').replace('#if ( NUM_DIR_LIGHTS > 0 ) && defined( RE_Direct )', 'reflectedLight.directDiffuse *= uBakeSpot;\n#if ( NUM_DIR_LIGHTS > 0 ) && defined( RE_Direct )') + '\nirradiance *= uBakeAmb;\n');
+  sh.fragmentShader = 'uniform float uBakeDirect;\nuniform float uBakeAmb;\nuniform float uBakeSpec;\nuniform float uBakeSpot;\nuniform vec3 uSpill;\n' + sh.fragmentShader
+    .replace('#include <lights_fragment_begin>', THREE_CHUNK.begin().replace('#if ( NUM_SPOT_LIGHTS > 0 ) && defined( RE_Direct )', 'reflectedLight.directDiffuse *= uBakeDirect;\nreflectedLight.directSpecular *= uBakeSpec;\n#if ( NUM_SPOT_LIGHTS > 0 ) && defined( RE_Direct )').replace('#if ( NUM_DIR_LIGHTS > 0 ) && defined( RE_Direct )', 'reflectedLight.directDiffuse *= uBakeSpot;\n#if ( NUM_DIR_LIGHTS > 0 ) && defined( RE_Direct )') + '\nirradiance = irradiance * uBakeAmb + uSpill;\n');
 }
+let ZERO3 = null;
 const THREE_CHUNK = { lib: null, begin() { return this.lib.ShaderChunk.lights_fragment_begin; } };
 
 /**
  * Puts a hall's baked lightmap on the meshes that were baked (those with a second UV set, uv1). Materials are cloned per hall so a
  * material shared with an unbaked mesh (no uv1) is left alone. Resolves to the number of meshes lit.
  */
-export async function applyHallLightmap(THREE, tpl, info, url) {
+export async function applyHallLightmap(THREE, tpl, info, url, opt = {}) {
   const lm = info && info.lightmap; if (!lm || !tpl) return 0;
-  THREE_CHUNK.lib = THREE;
+  THREE_CHUNK.lib = THREE; if (!ZERO3) ZERO3 = new THREE.Vector3();
+  const level = opt.level || hallLevel, skip = opt.skip || null;
   const tex = await new THREE.TextureLoader().loadAsync(url(lm.file));
   tex.flipY = false; tex.colorSpace = THREE.SRGBColorSpace; tex.channel = 1; tex.generateMipmaps = true; tex.minFilter = THREE.LinearMipmapLinearFilter;
   const names = new Set(lm.objects || []), cache = new Map(); let n = 0;
@@ -266,16 +277,18 @@ export async function applyHallLightmap(THREE, tpl, info, url) {
     if (!o.isMesh || !o.geometry || !o.geometry.attributes.uv1) return;
     let p = o; while (p && !names.has(p.name)) p = p.parent; if (!p) return;
     const one = (m) => {
-      if (!m || !m.isMeshStandardMaterial) return m;
+      if (!m || !m.isMeshStandardMaterial || (skip && skip.test(m.name || ''))) return m;
       if (cache.has(m)) return cache.get(m);
-      const c = m.clone(); c.lightMap = tex; c.lightMapIntensity = hallLevel(lm) * Math.PI;
-      c.onBeforeCompile = bakedShader; c.customProgramCacheKey = () => 'hallbake3';
+      const c = m.clone(); c.lightMap = tex; c.lightMapIntensity = level(lm) * Math.PI;
+      if (opt.spill) c.userData.spill = opt.spill;
+      c.onBeforeCompile = bakedShader; c.customProgramCacheKey = () => 'hallbake4';
       c.userData.baked = true; cache.set(m, c); return c;
     };
     o.material = Array.isArray(o.material) ? o.material.map(one) : one(o.material); n++;
   });
   tpl.userData.lightmap = tex;
-  try { tpl.userData.probe = hallProbe(THREE, tpl, tex, lm); } catch (e) { console.warn('[sim] hall probe', e && e.message); }
+  try { tpl.userData.probe = hallProbe(THREE, tpl, tex, lm, opt.probe); } catch (e) { console.warn('[sim] hall probe', e && e.message); }
+  if (tpl.userData.probe) tpl.userData.probe.level = level(lm);
   return n;
 }
 
@@ -285,7 +298,8 @@ export async function applyHallLightmap(THREE, tpl, info, url) {
  * lightmap units (times level * PI gives three.js irradiance, as for the lightmap). Hall frame, platform zone only.
  * @returns {{up:number[], down:number[], side:number[]}}
  */
-export function hallProbe(THREE, tpl, tex, lm) {
+export function hallProbe(THREE, tpl, tex, lm, zone = {}) {
+  const zMax = zone.zMax || 22.5, up = zone.up || [0.4, 1.0], down = zone.down || 2.4, side = zone.side || [1.0, 2.6];
   const img = tex.image, W = img.width, H = img.height;
   const cv = typeof OffscreenCanvas !== 'undefined' ? new OffscreenCanvas(W, H) : Object.assign(document.createElement('canvas'), { width: W, height: H });
   const g = cv.getContext('2d', { willReadFrequently: true }); g.drawImage(img, 0, 0); const px = g.getImageData(0, 0, W, H).data;
@@ -301,10 +315,10 @@ export function hallProbe(THREE, tpl, tex, lm) {
     for (let t = 0; t < T; t++) {
       const i0 = idx ? idx.getX(3 * t) : 3 * t, i1 = idx ? idx.getX(3 * t + 1) : 3 * t + 1, i2 = idx ? idx.getX(3 * t + 2) : 3 * t + 2;
       a.fromBufferAttribute(pos, i0).applyMatrix4(M); b.fromBufferAttribute(pos, i1).applyMatrix4(M); c.fromBufferAttribute(pos, i2).applyMatrix4(M);
-      if (Math.abs((a.z + b.z + c.z) / 3) > 22.5) continue;
+      if (Math.abs((a.z + b.z + c.z) / 3) > zMax) continue;
       n.crossVectors(e1.subVectors(b, a), e2.subVectors(c, a)); const area = n.length() / 2; if (area < 1e-4) continue; n.normalize();
       const cy = (a.y + b.y + c.y) / 3, ay = Math.abs(n.y);
-      const k = ay > 0.8 && cy > 0.4 && cy < 1.0 ? 'up' : ay > 0.8 && cy > 2.4 ? 'down' : ay < 0.3 && cy > 1.0 && cy < 2.6 ? 'side' : null; if (!k) continue;
+      const k = ay > 0.8 && cy > up[0] && cy < up[1] ? 'up' : ay > 0.8 && cy > down ? 'down' : ay < 0.3 && cy > side[0] && cy < side[1] ? 'side' : null; if (!k) continue;
       const u = (uv.getX(i0) + uv.getX(i1) + uv.getX(i2)) / 3, v = (uv.getY(i0) + uv.getY(i1) + uv.getY(i2)) / 3;
       const x = Math.min(W - 1, Math.max(0, Math.floor(u * W))), y = Math.min(H - 1, Math.max(0, Math.floor(v * H))), q = (y * W + x) * 4, s = acc[k];
       s[0] += lin(px[q]) * area; s[1] += lin(px[q + 1]) * area; s[2] += lin(px[q + 2]) * area; s[3] += area;
