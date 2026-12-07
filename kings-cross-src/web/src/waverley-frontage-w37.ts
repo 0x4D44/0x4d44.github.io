@@ -137,9 +137,10 @@ ${mode==='day'?`
  *  (`code` in (0, 0.5) on x 0, a share no other rule reads: stacks are 1, the tower 2, the bridges' courses ride on x > 0), and after dark `share` of them lit as rooms, each its own
  *  warmth and brightness between `dim` and 1 of `room` (linear radiance, a little under the floors' rooms). ASSUMED, tuned from captures.
  *  Pass 4 (the b4 capture: the shopfronts by day only, the night's arcade unbroken): `shop`, `transom`, `fascia` and `sign` light them after
- *  dark (shop37). */
+ *  dark (shop37). Pass 5 (the b5 capture f2e89c51: the shop glass near white and the fascias pastel beside the cream rooms above):
+ *  `shop` about half, `fascia` 1 (was 2.5), `sign` 0.22 (was 0.35). */
 export const BALMORAL_NIGHT_37={code:[.02,.48] as const,share:.55,room:[.42,.3,.14] as const,cool:[.34,.3,.22] as const,dim:.55,
- shop:[.62,.45,.22] as const,transom:.6,fascia:2.5,sign:.35} as const;
+ shop:[.3,.2,.09] as const,transom:.6,fascia:1.0,sign:.22} as const;
 /** Numbers each window's run of `pane` vertices in [from, to) over `above` (world y) in `a` (paintStone, 2 per vertex): a window is a run of
  *  consecutive pane vertices within 2.5 m of the run's first. */
 export function markAtticPanes(a:Float32Array,positions:ArrayLike<number>,colors:ArrayLike<number>,from:number,to:number,pane:readonly number[],above:number):number{

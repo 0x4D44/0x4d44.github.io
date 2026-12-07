@@ -127,7 +127,7 @@ test('wave 37 night: the shopfronts lit within after dark, their signs lit, fram
   const run=(u:number,y:number,b=bay,level=1)=>{const vars:Record<string,Value>={diffuseColor:[.2,.16,.12,1],totalEmissiveRadiance:[...wall],vMapUv:[b+u,(y+T.below)/span],vNormal:[0,0,-1],viewMatrix:new Mat(4,[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]),uStationLampLevel:level};
    new Glsl('').run(code,{vars});return vars.totalEmissiveRadiance as number[];};
   const g=run(.5+.9/T.bay,1.5);
-  assert.ok(luma(g)>.3&&g[0]!>1.5*g[2]!,`the glass lit warm (${g.map(v=>v.toFixed(3))})`);
+  assert.ok(luma(g)>.1&&g[0]!>1.5*g[2]!,`the glass lit warm (${g.map(v=>v.toFixed(3))})`);
   assert.ok(luma(run(.5,.3))<.005,'the stallriser dark');
   assert.deepEqual(run(.5+.9/T.bay,1.5,bay-3),wall,'not in another bay');
   assert.deepEqual(run(.5+.9/T.bay,1.5,bay,0),wall,'not before dark');
