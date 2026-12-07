@@ -44,8 +44,12 @@ const f=(v:number)=>v.toFixed(3);
  *  the d2 eye: Arthur's Seat is 1.6-1.9 km out (x 1600-2100), the Crags' face 1.0-1.2 km (x 1020-1265, z 180-420), so a pixel is 1-1.8 m. The
  *  cover's patches are laid out across the view and up the face (hillFace), not in plan, so the slope's foreshortening and the 32 m
  *  lattice no longer draw them into bands. ASSUMED tones and sizes (linear; cells in m). */
+/** W37 C6 (both city baselines, af54d1be: Arthur's Seat's gorse "a solid orange band", wv-calton-hill-d2 x 690-1120, y 320-392). MEASURED,
+ *  same frame: the gold share already matches R-wv3-d2's (0.30 against 0.32, x 880-1340, y 310-370 of the photo), but its patches fade into
+ *  the scrub over 0.42-0.62 of the patch noise, so most of the hill is an orange-brown blend (luma p10 71, median 137; the photo's 63, 120,
+ *  bright gorse clumps between dark scrub). The patch edge is narrowed to `seat.edge` (same middle, same share). ASSUMED. */
 export const HILL_COVER={across:[-.26,.966] as const,deep:.3,seat:{x:[1600,1700,2150,2250] as const,z:[-160,-60,620,720] as const,y:[14,22] as const,cells:[75,24,10,5.5] as const,
- gold:[.47,.2,.012] as const,scrub:[.065,.075,.024] as const,grass:[.15,.17,.05] as const,rock:[.07,.06,.047] as const,share:.95},
+ gold:[.47,.2,.012] as const,edge:[.49,.57] as const,scrub:[.065,.075,.024] as const,grass:[.15,.17,.05] as const,rock:[.07,.06,.047] as const,share:.95},
  crags:{west:[190,150] as const,y:[18,28] as const,scree:[.1,.092,.074] as const,grass:[.1,.128,.042] as const,scrub:[.05,.063,.026] as const,gorse:[.2,.125,.02] as const,crack:[.55,1.75] as const,share:.95}} as const;
 /** GLSL: `float salisburyBand( vec3 w, vec3 n )`, the band's weight at world point w with world normal n; and `float salisburyJoint( vec3 w )`
  *  and SALISBURY_TONE. Needs a `float salisburyNoise( vec3 )` value noise in [0, 1) declared before it (each program has its own). */
@@ -75,7 +79,7 @@ vec3 seatCover( vec3 c, vec3 w ) {
  if ( on <= 0.0 ) return c;
  vec3 p = hillFace( w );
  float m = 0.45 * ${noise}( p / ${f(A.cells[1])} + 5.0 ) + 0.33 * ${noise}( p / ${f(A.cells[2])} + 1.7 ) + 0.22 * ${noise}( p / ${f(A.cells[3])} + 8.3 );
- float gold = smoothstep( 0.42, 0.62, m + 0.55 * ( ${noise}( p / ${f(A.cells[0])} + 2.1 ) - 0.5 ) );
+ float gold = smoothstep( ${f(A.edge[0])}, ${f(A.edge[1])}, m + 0.55 * ( ${noise}( p / ${f(A.cells[0])} + 2.1 ) - 0.5 ) ); // W37 C6: crisp patches (HILL_COVER.seat.edge)
  vec3 k = mix( ${v3(A.scrub)}, ${v3(A.grass)}, smoothstep( 0.35, 0.65, ${noise}( p / 13.0 + 3.3 ) ) );
  k = mix( k, ${v3(A.gold)} * mix( 0.7, 1.25, ${noise}( p / 4.0 + 6.1 ) ), gold );
  k = mix( k, ${v3(A.rock)}, 0.6 * smoothstep( 0.56, 0.72, 0.6 * ${noise}( vec3( p.x / 22.0, p.y / 12.0, p.z / 22.0 ) + 9.4 ) + 0.4 * ${noise}( p / 6.0 + 2.7 ) ) );
