@@ -11,6 +11,7 @@ import type {Rgb,MaterialName} from './materials.ts';
 import {centre,cleanRing,fillSurface,meshAdder,walls} from './waverley-mesh.ts';
 import {WAVERLEY_W39_WALLS_GLSL} from './waverley-w39-fabric.ts';
 import {w40Roofs,w40Stone} from './waverley-fabric-w40.ts';
+import {w41Roofs,w41RoofKey,waverleyW41PitchGlsl} from './waverley-fabric-w41.ts';
 import {w40ModernStone,WAVERLEY_W40_MODERN} from './waverley-calton-w40.ts';
 import {cityHeight,tinyBlock,LIDAR_HEIGHTS} from './waverley-city-heights.ts';
 import {roofPlan,roofSurface,roofPeak,withCreases,chimney,CHIMNEY,dormer,rectangleOf,crowSteps,ROOF_ASSUMED,gablet,DORMER,ringInset,ringRoof} from './waverley-city-roofs.ts';
@@ -1726,6 +1727,7 @@ export const FACADE_WINDOWS_GLSL=(()=>{const B=FACADE_WINDOWS.block,L=FACADE_WIN
  vec2 fabMid = fabA + ( fabF - fabC ) * ( fabB - fabA ) / ( fabD - fabC );
  vec2 fabHi = fabB + ( fabF - fabD ) * ( 1.0 - fabB ) / ( 1.0 - fabD );
  vec2 fabUv = fabCell + mix( mix( fabLo, fabMid, step( fabC, fabF ) ), fabHi, step( fabD, fabF ) );
+#undef vMapUv
 #define vMapUv fabUv
 #endif
 `;})();
@@ -2037,7 +2039,7 @@ export function facadeWindowMaterial<M extends THREE.Material>(m:M):M{
  m.defines={...m.defines,FABRIC_LOT:''};
  m.onBeforeCompile=(sh,r)=>{before.call(m,sh,r);
   sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute vec3 fabricLot;\nvarying vec3 vFabricLot;\nattribute vec3 fabricAge;\nvarying vec3 vFabricAge;\nattribute float fabricAttic;\nvarying float vFabricAttic;').replace('#include <begin_vertex>','#include <begin_vertex>\n vFabricLot = fabricLot;\n vFabricAge = fabricAge;\n vFabricAttic = fabricAttic;');
-  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vFabricLot;\nvarying vec3 vFabricAge;\nvarying float vFabricAttic;').replace('#include <map_fragment>',`${FACADE_WINDOWS_GLSL}${WINDOW_GROUPS_GLSL}#include <map_fragment>${FACADE_GLASS_TONE_GLSL}${FACADE_AGE_GLSL}${ATTIC_GLSL}${WAVERLEY_W39_WALLS_GLSL}`) // W39 C5 (waverley-w39-fabric.ts)
+  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vFabricLot;\nvarying vec3 vFabricAge;\nvarying float vFabricAttic;').replace('#include <map_fragment>',`${waverleyW41PitchGlsl(CITY_TEXTURES.stone.tile[1])/* W41 C5 (waverley-fabric-w41.ts) */}${FACADE_WINDOWS_GLSL}${WINDOW_GROUPS_GLSL}#include <map_fragment>${FACADE_GLASS_TONE_GLSL}${FACADE_AGE_GLSL}${ATTIC_GLSL}${WAVERLEY_W39_WALLS_GLSL}`) // W39 C5 (waverley-w39-fabric.ts)
    .replace('#include <lights_fragment_begin>','#ifdef FABRIC_LOT\n totalEmissiveRadiance *= 1.0 - fabAtticSlate; // W29 (ATTIC): no lit window in the slate band\n#endif\n#include <lights_fragment_begin>');};
  m.customProgramCacheKey=()=>`${key}+waverley-facade-windows`;
  return m;
@@ -2126,9 +2128,9 @@ export function buildWaverleyCity(city:Pick<WaverleyData,'buildings'>,ground:Pic
  // (R-wv3-c, -c3); the shades and the per-block variation are ASSUMED, not a facade survey.
  const style=options.style;
  const sandstone=cityMaterial('stone').clone() as THREE.MeshLambertMaterial;sandstone.color.setHex(style?.stone??WAVERLEY_CITY_STONE);sandstone.vertexColors=true;if(!style)w40Stone(fabricSoot(facadeWindowMaterial(fabricBounce(castleAir(sandstone,'fabric')))),'walls',OLD_TOWN_Z,CASTLE_CRAG.box); // W37 (FABRIC_SOOT); W40 C5 (waverley-fabric-w40.ts)
- const slate=material('slate').clone() as THREE.MeshLambertMaterial;slate.color.multiply(new THREE.Color(0xada99f));slate.vertexColors=true;if(!style)w40Roofs(slateFar(castleAir(slate,'fabric')),CASTLE_CRAG.box); // W36 (SLATE_FAR); W40 C5 (waverley-fabric-w40.ts)
+ const slate=material('slate').clone() as THREE.MeshLambertMaterial;slate.color.multiply(new THREE.Color(0xada99f));slate.vertexColors=true;if(!style)w41Roofs(w40Roofs(slateFar(castleAir(slate,'fabric')),CASTLE_CRAG.box),CASTLE_CRAG.box); // W36 (SLATE_FAR); W40 C5 (waverley-fabric-w40.ts); W41 C5 (waverley-fabric-w41.ts)
  slate.userData.snowRoof=true;
- const snowRoof:number[]=[];
+ const snowRoof:number[]=[],roofKeys:number[]=[]; // W41 C5: roofKeys, each roof's own draw (waverley-fabric-w41.ts w41RoofKey)
  const wallWindowData:number[]=[];
  const fabricLot:number[]=[];
  const fabricAge:number[]=[]; // W26 C5 (FACADE_AGE)
@@ -2351,6 +2353,7 @@ export function buildWaverleyCity(city:Pick<WaverleyData,'buildings'>,ground:Pic
   // Per-block snow depth follows the existing deterministic slate palette.
   // Height above the eave lets the fragment shader keep a narrow exposed edge;
   // flat roofs have no pitched eave band. No vertices or draws are added.
+  {const rk=w41RoofKey(b.id);for(let i=roofFrom;i<buildingTops.positions.length;i+=3)roofKeys.push(rk);}
   for(let i=roofFrom;i<buildingTops.positions.length;i+=3)snowRoof.push(plan.shape==='flat'&&!storeyIn?10:Math.max(0,buildingTops.positions[i+1]-plan.eave),.8+.2*(roofColor[0]-.82)/.24);
   if(!plain&&!b.minHeight)shopBand(shops,b.outer,base,plan.eave,streets,foot);
  }
@@ -2370,6 +2373,7 @@ export function buildWaverleyCity(city:Pick<WaverleyData,'buildings'>,ground:Pic
  }
  const tops=group.getObjectByName(style?.names.tops??'waverley-building-tops') as THREE.Mesh|undefined;
  tops?.geometry.setAttribute('snowRoof',new THREE.Float32BufferAttribute(snowRoof,2));
+ if(tops&&roofKeys.length===tops.geometry.getAttribute('position').count)tops.geometry.setAttribute('w41RoofKey',new THREE.Float32BufferAttribute(roofKeys,1)); // W41 C5
  const shopMap=shopTexture(),shopfront=new THREE.MeshLambertMaterial({map:shopMap,color:shopMap?0xffffff:0x5a5650});add(group,shops,shopfront,style?.names.shops??'waverley-building-shops');
  let disposed=false;
  return {group,stats,omitBuildingIds:[],buildingIds,heightBasis,dispose(){if(disposed)return;disposed=true;group.removeFromParent();for(const g of geometries)g.dispose();sandstone.dispose();ashlar.dispose();slate.dispose();burialMat?.dispose();shopfront.dispose();shopMap?.dispose();group.clear();}};

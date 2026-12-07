@@ -39,8 +39,18 @@ const DAY='smoothstep( 0.50, 1.50, dot( directionalLights[ 0 ].color, vec3( 0.33
  *  read olive-khaki at sRGB hue 44-54, g-b 13-21 against r-g ~4, and the panorama right group's shade stayed rose, r-g ~6): the hue is
  *  no longer turned about its own but pulled `pull` of the way to a draw along the photo's line (`newHue`, `oldHue`, deg in linear light,
  *  where gamma lifts g-b: on screen about 25-38, the Old Town's low end a faint pink-grey) and held in `cap`, so no block passes ~40 deg
- *  on screen and none stays rose. */
-export const WAVERLEY_W40_STONE={near:[120,190] as const,newHue:[24,33] as const,oldHue:[19,29] as const,pull:.75,cap:[17,33] as const,ease:20,satK:[.95,1.4] as const,newS:1.1,oldS:1,floor:.14,oldK:.9,keep:.9} as const;
+ *  on screen and none stays rose.
+ *  Wave 41 (C5, both 9aad319c city baselines, gap 1: "still cool and even against the photo's warmer honey-brown sandstone with more
+ *  variety"). Pass 1 moved the hue bands 6 deg toward red, after R-wv3-c3's block hues (median 24 deg on screen); the landing scorer
+ *  (score waverley-w41-fabric-p1, HOLD) read mauve and pink-grey blocks (wv-north-bridge-west x 870-950), salmon fronts (wv-overview)
+ *  and brick-brown Princes Street blocks. Pass 4 (the scorer's ask): BASE's hue bands and cap; the variety runs on a yellow-to-grey
+ *  axis instead: the saturation scale widens upward (satK .95-1.4 to .95-2), and the blocks drawn most saturated (`honey`, by the same
+ *  draw) take a honey hue `honeyHue` (about 35-40 on screen), while the rest never go under `greyMin` (about 26 on screen), so no
+ *  low-saturation block reads pink. ASSUMED within the scorer's targets (honey sat .18-.22, soot-grey .05-.08 on screen).
+ *  Pass 4b (own capture p4: satK to 2 put already-warm fronts at .30-.36 on screen, wv-overview x 575-612, y 612-645 and x 740-800,
+ *  y 628-650, against BASE's .22-.26): satK .95-1.8 and no block past `satMax` in linear light (was .6), about .23 on screen.
+ *  honeyHue 33 to 30 (waverley-fabric-w40.test.ts:32 read a shaded honey block at 33.1, past the cap; pulled .75 of the way from its own hue it lands about 31-32). */
+export const WAVERLEY_W40_STONE={near:[120,190] as const,newHue:[24,33] as const,oldHue:[19,29] as const,pull:.75,cap:[17,33] as const,ease:20,satK:[.95,1.8] as const,satMax:.42,honey:[.55,.95] as const,honeyHue:30,greyMin:24,newS:1.1,oldS:1,floor:.14,oldK:.9,keep:.9} as const;
 /** Past `near` m, a slate by day takes `k` of its light by its own draw: mean 1.22 (the roofs toward the photo's .88 of the stone from
  *  .68), spread s.d. .18 of it; a flat roof (world normal y past `flat`) `flatK`, a narrower lift (the OLD_TOWN_SLATE ruling: a flat roof
  *  lifted 1.4 read as a pale slab from above). ASSUMED. Pass 2 (own capture p1: flat roofs kept BASE's, the overview's slate patches kept
@@ -68,11 +78,13 @@ export const waverleyW40StoneCore=(oldZ:number,castle:readonly number[]):string=
   // .oldHue), then held inside .cap; a hue outside the warm band (glass, blue modern stone) is its own
   float w40Ho = atan( w40U.y, w40U.x );
   float w40Own = smoothstep( -0.9, -0.5, w40Ho ) * ( 1.0 - smoothstep( 1.4, 1.8, w40Ho ) );
+  float w40Hy = smoothstep( ${f(S.honey[0])}, ${f(S.honey[1])}, fract( w40R * 13.7 + 0.27 ) );
   float w40Ht = mix( mix( ${f(rad(S.newHue[0]))}, ${f(rad(S.newHue[1]))}, w40R ), mix( ${f(rad(S.oldHue[0]))}, ${f(rad(S.oldHue[1]))}, w40R ), w40Old );
-  float w40H = mix( w40Ho, clamp( mix( w40Ho, w40Ht, ${f(S.pull)} ), ${f(rad(S.cap[0]))}, ${f(rad(S.cap[1]))} ), w40Own );
+  w40Ht = mix( w40Ht, ${f(rad(S.honeyHue))}, w40Hy );
+  float w40H = mix( w40Ho, clamp( mix( w40Ho, w40Ht, ${f(S.pull)} ), mix( ${f(rad(S.greyMin))}, ${f(rad(S.cap[0]))}, w40Hy ), ${f(rad(S.cap[1]))} ), w40Own );
   vec2 w40N = vec2( cos( w40H ), sin( w40H ) );
   float w40Warm = smoothstep( 0.2, 0.6, w40N.x ) * smoothstep( -0.3, 0.0, w40N.y );
-  float w40S = min( max( w40Sa * mix( ${f(S.satK[0])}, ${f(S.satK[1])}, fract( w40R * 13.7 + 0.27 ) ) * mix( ${f(S.newS)}, ${f(S.oldS)}, w40Old ), ${f(S.floor)} * w40Warm ), 0.6 );
+  float w40S = min( max( w40Sa * mix( ${f(S.satK[0])}, ${f(S.satK[1])}, fract( w40R * 13.7 + 0.27 ) ) * mix( ${f(S.newS)}, ${f(S.oldS)}, w40Old ), ${f(S.floor)} * w40Warm ), ${f(S.satMax)} );
   // the chroma's unit offset for that hue (its channels summing to zero), and its length m for the saturation (max - min) / max: S (L + m vmax) = m (vmax - vmin)
   vec3 w40V = vec3( w40N.x / 3.0, -w40N.x / 6.0 + w40N.y / 3.4641016, -w40N.x / 6.0 - w40N.y / 3.4641016 );
   float w40Vx = max( max( w40V.r, w40V.g ), w40V.b );
