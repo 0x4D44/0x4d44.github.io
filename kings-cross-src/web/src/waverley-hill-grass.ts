@@ -12,7 +12,13 @@ import type * as THREE from 'three';
 /** `depth` m the layer reaches under the drawn surface; `reach` the longest walk, m; `fade` m from the eye; `cos` the grazing cosine the
  *  relief fades in over; `worn` the noise under which the turf is worn to earth; `stone` the stones' cell (m) and share of cells. */
 export const HILL_GRASS={box:[200,720,-560,-140] as const,edge:30,depth:.2,reach:2,steps:40,fade:[16,26] as const,cos:[.03,.07] as const,green:[.1,.22] as const,
- worn:[.26,.38] as const,tall:.145,stone:{cell:2.1,share:.3},grass:[.05,.088,.02] as const,dry:[.085,.105,.032] as const,earth:[.075,.06,.037] as const,rock:[.1,.096,.085] as const} as const;
+ worn:[.16,.26] as const,tall:.145,clump:{cell:.35,base:.55,amp:.6} as const,stone:{cell:2.1,share:.3},grass:[.05,.088,.02] as const,dry:[.085,.105,.032] as const,earth:[.075,.06,.037] as const,rock:[.1,.096,.085] as const} as const;
+/** W37 C6 (both city baselines, af54d1be: the panorama's near slope, x 0-1000, y 580-800, "coarse repeated cushion tufts" and "a smeared
+ *  earth path"). The cushions were the turf's height swelling over W34's 0.6 m lumps (0.3 to 1.2 of `tall`, 50-100 px across at 5-10 m);
+ *  the repetition, tuftNoise's lattice hash, whose fract( i x 0.318 ) nearly repeats every 22 cells; the earth path, the worn patches
+ *  (`worn`'s 2.6 m noise under 0.26-0.38, about a third of the slope) stretched sideways at the grazing view. Now the turf swells only
+ *  `clump.base` to `clump.base + clump.amp` over `clump.cell` m, its blades are drawn from a sine hash with no near period (hgNoise), and
+ *  the worn earth comes only under `worn` 0.16-0.26: small bare scuffs, not a band. ASSUMED. */
 export const LAWN_BLADES={x:[-340,-320] as const,depth:.07,reach:.9,fade:[16,42] as const,tone:[.74,1.16] as const} as const;
 
 const f=(v:number)=>v.toFixed(3),v3=(c:readonly number[])=>`vec3( ${c.map(v=>v.toFixed(4)).join(', ')} )`;
@@ -21,12 +27,15 @@ export function hillGrass<M extends THREE.Material>(m:M):M{
  const before=m.onBeforeCompile,key=m.customProgramCacheKey(),H=HILL_GRASS,L=LAWN_BLADES,[x0,x1,z0,z1]=H.box;
  m.onBeforeCompile=(sh,r)=>{before.call(m,sh,r);
   sh.fragmentShader=sh.fragmentShader.replace('#include <color_pars_fragment>',`#include <color_pars_fragment>
+// W37 C6: a value noise on a sine hash, no near period (HILL_GRASS.clump)
+float hgHash( vec2 p ) { return fract( sin( dot( p, vec2( 127.1, 311.7 ) ) ) * 43758.5453 ); }
+float hgNoise( vec2 x ) { vec2 i = floor( x ), f = fract( x ); i = mod( i, 289.0 ); f = f * f * ( 3.0 - 2.0 * f ); return mix( mix( hgHash( i ), hgHash( i + vec2( 1, 0 ) ), f.x ), mix( hgHash( i + vec2( 0, 1 ) ), hgHash( i + vec2( 1, 1 ) ), f.x ), f.y ); }
 // hill-grass: x the turf's height (m), y a stone's, z 1 on turf and 0 on worn earth
 vec3 hillTurf( vec2 q ) {
  vec2 a = vec2( q.x * 0.8 - q.y * 0.6, q.x * 0.6 + q.y * 0.8 );
  float worn = smoothstep( ${f(H.worn[0])}, ${f(H.worn[1])}, 0.65 * tuftNoise( q / 2.6 + 3.0 ) + 0.35 * tuftNoise( a / 0.9 ) );
- float g = 0.5 * tuftNoise( a / 0.08 ) + 0.5 * tuftNoise( q / 0.03 );
- float turf = worn * ( 0.02 + ${f(H.tall)} * smoothstep( 0.2, 0.75, g ) * ( 0.3 + 0.9 * tuftNoise( q / 0.6 + 7.0 ) ) ) + ( 1.0 - worn ) * 0.022 * tuftNoise( a / 0.07 );
+ float g = 0.5 * hgNoise( a / 0.08 ) + 0.5 * hgNoise( q / 0.03 );
+ float turf = worn * ( 0.02 + ${f(H.tall)} * smoothstep( 0.2, 0.75, g ) * ( ${f(H.clump.base)} + ${f(H.clump.amp)} * hgNoise( q / ${f(H.clump.cell)} + 7.0 ) ) ) + ( 1.0 - worn ) * 0.022 * tuftNoise( a / 0.07 );
  vec2 i = floor( q / ${f(H.stone.cell)} );
  float stone = 0.0;
  if ( tuftHash( i + vec2( 11.0, 2.0 ) ) < ${f(H.stone.share)} ) {

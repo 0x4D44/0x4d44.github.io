@@ -969,14 +969,14 @@ export const gardenPathSegments=(L:Landuse=WAVERLEY_LANDUSE):[number,number,numb
  *  a granite kerb `kerb` m wide (`kerbTone`, as STREET_PAINT.kerb) each side, its gutter `gutter.tone` darker over `gutter.width` m, and,
  *  across the street from the eye, the kerb's `face` m vertical face (shaded, `faceTone` of the kerb: the noon sun is behind it) drawn
  *  where it stands in the view, `face` x the distance over the eye's height; flagged footways (`footway`, sRGB, as STREET_PAINT.footway;
- *  joints every `flags` m, faded out as a pixel spans `flagFade` m) out to `foot` m beyond the far kerb and on the near side to `back` m
- *  behind the eye (the building line); white lane lines `line.width` m wide, a centre line dashed `line.centre` (mark, period) and a lane line each side at
- *  `line.lanes` m dashed `line.lane`, every edge box-filtered over the pixel's span (no beading); the tarmac grained `grain` on its cells;
+ *  joints every `flags` m in stretcher bond, `joint` darker, faded out as a pixel spans `flagFade` m) out to `foot` m beyond the far kerb and on the near side to `back` m
+ *  behind the eye (the building line); white lane lines `line.width` m wide: down the middle a tram reservation `median.half` m either side (`median.tone`, setts) edged in
+ *  solid lines, and a lane line each side at `line.lanes` m (each mapped carriageway's centre) dashed `line.lane` (mark, period), every edge box-filtered over the pixel's span (no beading); the tarmac grained `grain` on its cells;
  *  and the surface lit as one even sheet (`even` of the way to the vertical). ASSUMED widths, tones and markings (UK diagram 1004/1005
  *  style); the street is not Network Rail data. */
 export const PRINCES_ROAD={a:[-565,43] as Pt,b:[-962,164] as Pt,eye:[-600,30] as Pt,reach:90,fade:25,back:4,half:8.55,kerb:.3,face:.12,faceTone:.55,gutter:{width:.4,tone:.8},foot:5,
- tarmac:[.235,.24,.25] as const,kerbTone:[.48,.475,.45] as const,footway:[.38,.375,.365] as const,flags:[.9,.6] as const,flagFade:.12,
- line:{width:.15,tone:[.78,.78,.75] as const,centre:[4,9] as const,lanes:4.3,lane:[3,12] as const},grain:{cells:[.18,.6,7] as const,amp:[.07,.05,.06] as const},even:.9} as const;
+ tarmac:[.3,.305,.315] as const,median:{half:1.55,tone:[.37,.355,.33] as const,cell:.14},kerbTone:[.48,.475,.45] as const,footway:[.38,.375,.365] as const,flags:[.9,.6] as const,flagFade:.12,
+ line:{width:.15,tone:[.78,.78,.75] as const,lanes:5.05,lane:[3,12] as const},grain:{cells:[.18,.6,5] as const,amp:[.06,.06,.1] as const},joint:.14,even:.9} as const;
 /** The street's frame: its unit direction along `a` to `b`, the normal (toward the eye's side), and where the eye falls along it. */
 export const princesRoadFrame=()=>{const R=PRINCES_ROAD,l=Math.hypot(R.b[0]-R.a[0],R.b[1]-R.a[1]),t:Pt=[(R.b[0]-R.a[0])/l,(R.b[1]-R.a[1])/l];let n:Pt=[-t[1],t[0]];
  const ex=R.eye[0]-R.a[0],ez=R.eye[1]-R.a[1];if(ex*n[0]+ez*n[1]<0)n=[-n[0],-n[1]];return {t,n,eyeV:ex*t[0]+ez*t[1],eyeU:ex*n[0]+ez*n[1]};};
@@ -1004,15 +1004,18 @@ const princesRoadGlsl=()=>{const R=PRINCES_ROAD,{t,n,eyeV,eyeU}=princesRoadFrame
    float prPx = wu + wv;
    float prG = 1.0 ${R.grain.cells.map((c,i)=>`+ ${f(R.grain.amp[i])} * ( 2.0 * tuftNoise( vec2( prU, prV ) / ${f(c)} + ${f(3.1+i*4.7)} ) - 1.0 ) * ( 1.0 - smoothstep( ${f(c*.25)}, ${f(c)}, prPx ) )`).join(' ')};
    vec3 tar = ${lin(R.tarmac)} * prG * mix( 1.0, ${f(R.gutter.tone)}, 1.0 - prBand( abs( prU ), -1.0, ${f(R.half-R.gutter.width)}, wu ) );
-   float dashC = prBand( mod( prV, ${f(R.line.centre[1])} ), 0.0, ${f(R.line.centre[0])}, wv ) + prBand( mod( prV, ${f(R.line.centre[1])} ) - ${f(R.line.centre[1])}, 0.0, ${f(R.line.centre[0])}, wv );
    float dashL = prBand( mod( prV, ${f(R.line.lane[1])} ), 0.0, ${f(R.line.lane[0])}, wv ) + prBand( mod( prV, ${f(R.line.lane[1])} ) - ${f(R.line.lane[1])}, 0.0, ${f(R.line.lane[0])}, wv );
-   float lines = prBand( prU, ${f(-R.line.width/2)}, ${f(R.line.width/2)}, wu ) * min( dashC, 1.0 ) + ( prBand( prU, ${f(R.line.lanes-R.line.width/2)}, ${f(R.line.lanes+R.line.width/2)}, wu ) + prBand( prU, ${f(-R.line.lanes-R.line.width/2)}, ${f(-R.line.lanes+R.line.width/2)}, wu ) ) * min( dashL, 1.0 );
+   // the tram reservation down the middle, where the lamp standards stand (MEASURED, Node raycast: their feet at u 1.2 and -0.7), edged in solid white
+   float med = prBand( prU, ${f(-R.median.half)}, ${f(R.median.half)}, wu );
+   tar = mix( tar, ${lin(R.median.tone)} * ( 1.0 + 0.1 * ( 2.0 * tuftNoise( vec2( prU, prV ) / ${f(R.median.cell)} + 6.3 ) - 1.0 ) * ( 1.0 - smoothstep( ${f(R.median.cell*.3)}, ${f(R.median.cell)}, prPx ) ) ) * ( 0.94 + 0.06 * prG ), med );
+   float lines = prBand( abs( prU ), ${f(R.median.half-R.line.width)}, ${f(R.median.half)}, wu ) + ( prBand( prU, ${f(R.line.lanes-R.line.width/2)}, ${f(R.line.lanes+R.line.width/2)}, wu ) + prBand( prU, ${f(-R.line.lanes-R.line.width/2)}, ${f(-R.line.lanes+R.line.width/2)}, wu ) ) * min( dashL, 1.0 );
    tar = mix( tar, ${lin(R.line.tone)} * ( 0.92 + 0.08 * prG ), clamp( lines, 0.0, 1.0 ) );
    // the flags: faint joints near the eye
    float jt = 1.0 - smoothstep( ${f(R.flagFade*.5)}, ${f(R.flagFade)}, prPx );
    float jU = prBand( mod( prU, ${f(R.flags[0])} ), 0.0, 0.03, wu ) + prBand( mod( prU, ${f(R.flags[0])} ) - ${f(R.flags[0])}, 0.0, 0.03, wu );
-   float jV = prBand( mod( prV, ${f(R.flags[1])} ), 0.0, 0.03, wv ) + prBand( mod( prV, ${f(R.flags[1])} ) - ${f(R.flags[1])}, 0.0, 0.03, wv );
-   vec3 foot = ${lin(R.footway)} * ( 1.0 + 0.05 * ( 2.0 * tuftNoise( vec2( prU, prV ) / 0.35 + 1.7 ) - 1.0 ) * ( 1.0 - smoothstep( 0.1, 0.35, prPx ) ) + 0.04 * ( 2.0 * tuftNoise( vec2( prU, prV ) / 9.0 + 5.9 ) - 1.0 ) ) * ( 1.0 - 0.22 * jt * clamp( jU + jV, 0.0, 1.0 ) );
+   float jW = prV + 0.5 * ${f(R.flags[1])} * mod( floor( prU / ${f(R.flags[0])} ), 2.0 ); // stretcher bond: each row's joints offset half a flag
+   float jV = prBand( mod( jW, ${f(R.flags[1])} ), 0.0, 0.03, wv ) + prBand( mod( jW, ${f(R.flags[1])} ) - ${f(R.flags[1])}, 0.0, 0.03, wv );
+   vec3 foot = ${lin(R.footway)} * ( 1.0 + 0.05 * ( 2.0 * tuftNoise( vec2( prU, prV ) / 0.35 + 1.7 ) - 1.0 ) * ( 1.0 - smoothstep( 0.1, 0.35, prPx ) ) + 0.04 * ( 2.0 * tuftNoise( vec2( prU, prV ) / 9.0 + 5.9 ) - 1.0 ) ) * ( 1.0 - ${f(R.joint)} * jt * clamp( jU + jV, 0.0, 1.0 ) );
    vec3 kerbC = ${lin(R.kerbTone)} * ( 0.94 + 0.12 * tuftNoise( vec2( prU, prV ) / 0.5 ) );
    vec3 prTone = tar * road + kerbC * ( kerbN + kerbF ) + kerbC * ${f(R.faceTone)} * faceF + foot * ( footF + footN );
    prRoad = prIn * clamp( prCov, 0.0, 1.0 );
