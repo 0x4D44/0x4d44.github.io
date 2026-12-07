@@ -53,7 +53,11 @@ export function walledGround(g:Pick<Terrain,'heightAt'>,source:Pick<Terrain,'hei
  };
 }
 /** The paving colour of the terrace and the apron (dark grey setts and asphalt, as the station's cab roads; ASSUMED). */
-export const SOUTH_WALL_PAVING=[.32,.32,.31] as const;
+// W37 C6 (both city baselines, af54d1be: wv-overview's "blank white ground patch", x 725-945, y 460-510; MEASURED, Node raycast: it is this
+// paving, (190,189,187) in the capture: the vertex colour is linear, so .32 drew a pale grey-white, not the dark setts meant): .32 to .17,
+// a mid grey about the city paving's (GROUND_COLOURS.paved). It stays above twice the cab road's asphalt (waverley-w26-platforms.test.ts:80
+// pins WAVERLEY_W26_CAB_ROAD.color under half of this), which is as dark as it may go without a ruling. ASSUMED.
+export const SOUTH_WALL_PAVING=[.17,.17,.165] as const;
 /** The wall (sandstone, UVs in metres: `wall`) and its paved terrace and apron (vertex-coloured: `paving`); nothing inside `cutouts` (the bridges). */
 export function southWallBatches(ground:Pick<Terrain,'heightAt'>,cutouts:readonly (readonly Pt[])[],tracks:readonly (readonly [Pt,Pt])[]=[]):{wall:Batch;paving:Batch}{
  const W=WAVERLEY_SOUTH_WALL,b=new Batch(),pv=new Batch({colored:true,uv:false}),y0=WAVERLEY_LEVELS.ground,L=W.line,grey=[...SOUTH_WALL_PAVING] as [number,number,number];

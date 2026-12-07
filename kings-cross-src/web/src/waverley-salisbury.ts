@@ -47,7 +47,7 @@ const f=(v:number)=>v.toFixed(3);
 /** W37 C6 (both city baselines, af54d1be: Arthur's Seat's gorse "a solid orange band", wv-calton-hill-d2 x 690-1120, y 320-392). MEASURED,
  *  same frame: the gold share already matches R-wv3-d2's (0.30 against 0.32, x 880-1340, y 310-370 of the photo), but its patches fade into
  *  the scrub over 0.42-0.62 of the patch noise, so most of the hill is an orange-brown blend (luma p10 71, median 137; the photo's 63, 120,
- *  bright gorse clumps between dark scrub). The patch edge is narrowed to `seat.edge` (same middle, same share). ASSUMED. */
+ *  bright gorse clumps between dark scrub). The patch edge is narrowed to `seat.edge` (its middle .53, W34's .52: the share a shade lower). ASSUMED. */
 export const HILL_COVER={across:[-.26,.966] as const,deep:.3,seat:{x:[1600,1700,2150,2250] as const,z:[-160,-60,620,720] as const,y:[14,22] as const,cells:[75,24,10,5.5] as const,
  gold:[.47,.2,.012] as const,edge:[.49,.57] as const,scrub:[.065,.075,.024] as const,grass:[.15,.17,.05] as const,rock:[.07,.06,.047] as const,share:.95},
  crags:{west:[190,150] as const,y:[18,28] as const,scree:[.1,.092,.074] as const,grass:[.1,.128,.042] as const,scrub:[.05,.063,.026] as const,gorse:[.2,.125,.02] as const,crack:[.55,1.75] as const,share:.95}} as const;
