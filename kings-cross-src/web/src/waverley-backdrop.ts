@@ -93,8 +93,9 @@ export const GORSE_PATCH={patch:42,greenAt:[.58,.68],grassMix:.85,green:[.12,.17
 /** W39 C6 (both 0cbce0ad city baselines: the far hill in wv-calton-hill-panorama, x 0-400, y 340-385, "a smooth grey slab"): the far
  *  hills' fields broken at two sizes (`farPatch` m and `farFine` m, the finer at a third of the weight), their tone spread `farTone`
  *  .84-1.1 to .7-1.16, and the woods darker and more of them (`farWoodAt` .68 to .6, `woodMix` .55 to .8), so under the haze the flank
- *  reads as fields, woods and folds. ASSUMED. */
-export const BACKDROP_BREAKUP={bush:[.06,.1,.04],bushCell:22,bushAt:.66,gorseAt:.6,gorseLift:1.22,steep:[.97,.86],band:[55,3.5],bandAt:[.5,.74],farPatch:240,farFine:80,farTone:[.7,1.16],farWood:110,farWoodAt:.6,soft:.22,bushMix:.72,woodMix:.8} as const;
+ *  reads as fields, woods and folds. ASSUMED. Pass 3 (own capture c2: the panorama's far hill moved only from luma s.d. 7.9 to 8.6 under
+ *  the haze, which leaves about .4 of the surface): `farTone` .5-1.22, `woodMix` .9. */
+export const BACKDROP_BREAKUP={bush:[.06,.1,.04],bushCell:22,bushAt:.66,gorseAt:.6,gorseLift:1.22,steep:[.97,.86],band:[55,3.5],bandAt:[.5,.74],farPatch:240,farFine:80,farTone:[.5,1.22],farWood:110,farWoodAt:.6,soft:.22,bushMix:.72,woodMix:.9} as const;
 export const PARK_AIR={depth:.6,cap:.38,shade:.85} as const, // W16 C6: cap .45 to .38 (the d2 ridge at the right a blue-grey olive, 116,132,137; R-wv3-d2: darker green)
  FAR_AIR={depth:.3,cap:.6,shade:.85} as const, // W26 C6: cap .55 to .6 (FAR_COLOURS)
 FOG_RELAX=[1200,2000] as const;
