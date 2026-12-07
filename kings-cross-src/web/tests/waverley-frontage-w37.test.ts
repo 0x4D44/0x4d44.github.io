@@ -48,7 +48,7 @@ test('wave 37 F6: the Mound\'s front richer and its return calmer about their ow
  }
 });
 
-test('wave 37 F1: shopfronts in the Princes Street ground storey by the North Bridge corner; the arcade further on, upstairs and the east front kept',()=>{
+test('wave 37 F1: shopfronts in the Princes Street ground storey by the North Bridge corner; the arcade further on, upstairs and level faces kept',()=>{
  const S=B.shop,at=[ne[0]!-8,P+2,ne[1]!],uvAt=(u:number,y:number,bay=3)=>[bay+u,(y+T.below)/span],stone=[.2,.16,.12];
  const glass=run('facade',stone,[0,0,-1],at,{uv:uvAt(.5+.9/T.bay,1.8),em:[.1,.12,.15]});
  assert.ok(luma(glass[0])<.05&&luma(glass[1])>.02&&glass[1][0]!>glass[1][2]!,'display glass: dark, a warm interior');
@@ -57,7 +57,7 @@ test('wave 37 F1: shopfronts in the Princes Street ground storey by the North Br
  assert.ok(luma(fascia[0])<.08&&luma(fascia[1])===0,'a painted fascia over it, no sky in it');
  for(const u of [.2,.4,.6,.8])assert.deepEqual(run('facade',stone,[0,0,-1],at,{uv:uvAt(.5+(u-.5)*2.6/T.bay,(S.fascia[0]+S.fascia[1])/2)})[0],fascia[0],'a plain painted band, no lettering');
  assert.deepEqual(run('facade',stone,[0,0,-1],at,{uv:uvAt(.5+(S.half+.2)/T.bay,1.8)})[0].map(v=>+v.toFixed(5)),run('facade',stone,[0,0,-1],far)[0].map(v=>+v.toFixed(5)),'the pier between is the wall');
- for(const [where,n,p,y] of [['another bay',[0,0,-1],at,1.8],['upstairs',[0,0,-1],at,6],['the east front',[1,0,0],[ne[0]!,P+2,ne[1]!+8],1.8]] as const){
+ for(const [where,n,p,y] of [['another bay',[0,0,-1],at,1.8],['upstairs',[0,0,-1],at,6],['a sill or soffit',[0,1,0],at,1.8]] as const){
   const em=[.1,.12,.15],[,e]=run('facade',[.02,.02,.02],n,p,{uv:uvAt(.5,y,where==='another bay'?5:3),em});
   assert.deepEqual(e,em,`${where}: no shopfront`);
  }
@@ -105,7 +105,7 @@ test('wave 37 night: the attic panes numbered by window, and after dark about ha
   const text=programs('waverley-frontage-structure')(0);
   const code=text.split('// balmoral-night-37-begin')[1]!.split('// balmoral-night-37-end')[0]!.replace(/^\s*#.*$/gm,'');
   const cool=[.01,.012,.02];
-  const run=(col:readonly number[],id:number,level=1)=>{const vars:Record<string,Value>={trimZone:1,trimHeight:30,vColor:[...col],diffuseColor:[...col,1],vPaintStone:[0,id],uStationLampLevel:level,totalEmissiveRadiance:[...cool]};
+  const run=(col:readonly number[],id:number,level=1)=>{const vars:Record<string,Value>={trimZone:1,trimHeight:30,vColor:[...col],diffuseColor:[...col,1],vPaintStone:[0,id],uStationLampLevel:level,totalEmissiveRadiance:[...cool],vStationLampWorld:[ne[0]!+40,P+30,ne[1]!]};
    new Glsl('').run(code,{vars});return vars.totalEmissiveRadiance as number[];};
   const lit=[...codes].map(v=>run(pane,v)).filter(e=>luma(e)>.1);
   assert.ok(lit.length>.4*codes.size&&lit.length<.7*codes.size,`about half lit (${lit.length} of ${codes.size})`);
