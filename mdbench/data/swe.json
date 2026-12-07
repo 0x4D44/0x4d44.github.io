@@ -297,7 +297,7 @@
    "tags": [
     "perf"
    ],
-   "note": "Speed was timed on four different days on a shared machine. The four seats added on 18 Nov were timed on a near-idle box, the others under heavier load. The speed gate (gain separated from noise) holds, but speed-of-reference fractions from different days are not strictly comparable. The top seven seats score within 3 points of each other; their order is within judge noise. The four seats added on 19 Nov (GPT-6.2 Astra xhigh, GPT-6.2 Sol ultra, Opus 4.8 high and GPT-5 high) were judged in a separate panel with four of the published seats as anchors. The anchors moved by up to 6.0 points against their published scores, in both directions, so compare them with the anchors in that panel rather than with this table. They have no panel rank. In the separate panel these seats score within 3 points of the next, so their order is within judge noise: GPT-6 Astra xhigh, GPT-6.2 Astra xhigh, GPT-6.2 Sol ultra and GPT-6.1 Sol ultra. The three seats added on 25 Nov (GPT-5.3-Codex high, GPT-5.6 Sol high and GPT-4.1) were judged in a separate panel with four of the published seats as anchors. The anchors moved by up to 6.0 points against their published scores, in both directions, so compare them with the anchors in that panel rather than with this table. They have no panel rank. In the separate panel, GPT-4.1 and o3 high score within 3 points of each other; their order is within judge noise. The one seat added on 5 Dec (Gemini 4 Neon high) was judged in a separate panel with four of the published seats as anchors. The anchors moved by up to 4.8 points against their published scores, in both directions, so compare it with the anchors in that panel rather than with this table. It has no panel rank. In the separate panel these seats score within 3 points of the next, so their order is within judge noise: GPT-6 Astra xhigh, GPT-6.1 Sol ultra and Gemini 4 Neon high. The three seats added on 6 Dec (Opus 5 high, Opus 4.6 high and Opus 4.7 high) were judged in a separate panel with four of the published seats as anchors. The anchors moved by up to 6.5 points against their published scores, in both directions, so compare them with the anchors in that panel rather than with this table. They have no panel rank."
+   "note": "Speed was timed on four different days on a shared machine. The four seats added on 18 Nov were timed on a near-idle box, the others under heavier load. The speed gate (gain separated from noise) holds, but speed-of-reference fractions from different days are not strictly comparable. The top seven seats score within 3 points of each other; their order is within judge noise. The four seats added on 19 Nov (GPT-6.2 Astra xhigh, GPT-6.2 Sol ultra, Opus 4.8 high and GPT-5 high) were judged in a separate panel with four of the published seats as anchors. The anchors moved by up to 6.0 points against their published scores, in both directions, so compare them with the anchors in that panel rather than with this table. They have no panel rank. In the separate panel these seats score within 3 points of the next, so their order is within judge noise: GPT-6 Astra xhigh, GPT-6.2 Astra xhigh, GPT-6.2 Sol ultra and GPT-6.1 Sol ultra. The three seats added on 25 Nov (GPT-5.3-Codex high, GPT-5.6 Sol high and GPT-4.1) were judged in a separate panel with four of the published seats as anchors. The anchors moved by up to 6.0 points against their published scores, in both directions, so compare them with the anchors in that panel rather than with this table. They have no panel rank. In the separate panel, GPT-4.1 and o3 high score within 3 points of each other; their order is within judge noise. The one seat added on 5 Dec (Gemini 4 Neon high) was judged in a separate panel with four of the published seats as anchors. The anchors moved by up to 4.8 points against their published scores, in both directions, so compare it with the anchors in that panel rather than with this table. It has no panel rank. In the separate panel these seats score within 3 points of the next, so their order is within judge noise: GPT-6 Astra xhigh, GPT-6.1 Sol ultra and Gemini 4 Neon high. The one seat added on 6 Dec (Gemini 4 Carbon high) was judged in a separate panel with four of the published seats as anchors. The anchors moved by up to 5.5 points against their published scores, in both directions, so compare it with the anchors in that panel rather than with this table. It has no panel rank. The three seats added on 6 Dec (Opus 5 high, Opus 4.6 high and Opus 4.7 high) were judged in a separate panel with four of the published seats as anchors. The anchors moved by up to 6.5 points against their published scores, in both directions, so compare them with the anchors in that panel rather than with this table. They have no panel rank."
   }
  ],
  "results": [
@@ -6274,6 +6274,28 @@
     "parity_ok": true,
     "speed_ok": true,
     "speed_of_ref": 0.668
+   },
+   "flags": [
+    "separate_panel"
+   ]
+  },
+  {
+   "seat": "gemini-4-carbon-high",
+   "task": "FIX-02",
+   "run": 1,
+   "date": "2026-12-06",
+   "metrics": {
+    "score": 81.9,
+    "rubric": 79.4,
+    "score_claude": 84.7,
+    "score_gpt": 79.1,
+    "judge_sd": 4.0,
+    "bonus": 0.2,
+    "wall_min": 67.5,
+    "gates_ok": true,
+    "builds": true,
+    "parity_ok": true,
+    "speed_ok": false
    },
    "flags": [
     "separate_panel"
