@@ -35,7 +35,8 @@ test('W36 S4: a kiosk\'s long sides stand back between corner posts, the painted
  // the body keeps its ends and top: nothing of the kiosk's own colour on its long faces (|v| = D/2, facing across)
  const body=faces(waverleyFurnitureBatches(one).fittings,k);
  assert.ok(!body.some(f=>Math.abs(Math.abs(f.nv)-1)<1e-6&&f.v.every(v=>Math.abs(Math.abs(v)-D/2)<1e-6)&&f.y.some(y=>y>2)),'no long face at the body\'s side');
- const d=waverleyW36Depth([k],[]),F=faces(d,k);assert.equal(d.triangles,20);
+ // 24 triangles in the set-back fronts, less the body's two long faces (4): +20 a kiosk
+ const d=waverleyW36Depth([k],[]),F=faces(d,k);assert.equal(d.triangles,24);
  for(const sg of [-1,1]){
   // the set-back panel, facing out, from the deck to under the fascia, between the posts
   assert.ok(F.some(f=>f.nv*sg>.99&&f.v.every(v=>Math.abs(v-sg*(D/2-R))<1e-6)&&Math.min(...f.u)<-L/2+T.kiosk.post+1e-6),'set-back panel');
@@ -49,7 +50,8 @@ test('W36 S4: a kiosk\'s long sides stand back between corner posts, the painted
 });
 
 test('W36 S4: an office stands its glazing back between corner posts, over a plinth with a sill, under a head band with a soffit, +36 triangles',()=>{
- const o=plan.offices[0]!,D=S.buildingDepth,R=T.office.recess,L=o.length,d=waverleyW36Depth([],[o]),F=faces(d,o);assert.equal(d.triangles,36);
+ // 40 in the set-back fronts, less the body's two long faces (4): +36 an office
+ const o=plan.offices[0]!,D=S.buildingDepth,R=T.office.recess,L=o.length,d=waverleyW36Depth([],[o]),F=faces(d,o);assert.equal(d.triangles,40);
  for(const sg of [-1,1]){
   // the sill: an upward face across the recess at the plinth's top, under the glazing (from its west edge to the east post)
   assert.ok(F.some(f=>f.ny>.99&&f.y.every(y=>Math.abs(y-T.office.plinth)<1e-6)&&f.v.some(v=>Math.abs(v-sg*(D/2-R))<1e-6)&&f.v.some(v=>Math.abs(v-sg*D/2)<1e-6)),'a sill');
@@ -58,7 +60,7 @@ test('W36 S4: an office stands its glazing back between corner posts, over a pli
  }
  // the glazing's painted front on the set-back face, between the plinth and the head
  assert.equal(WAVERLEY_W34_FRONTS.front[0],T.office.plinth);assert.equal(WAVERLEY_W34_FRONTS.front[1],T.office.head);
- const fr=faces(waverleyW34Fronts([],[o]),o).filter(f=>Math.abs(Math.abs(f.nv)-1)<1e-6&&f.y.every(y=>y>=T.office.plinth-1e-6));
+ const fr=faces(waverleyW34Fronts([],[o]),o).filter(f=>Math.abs(Math.abs(f.nv)-1)<1e-6&&f.y.every(y=>y>=T.office.plinth-1e-6)&&Math.max(...f.u)-Math.min(...f.u)>2);// the glazing, not the lantern's sides
  assert.equal(fr.length,2);for(const f of fr)assert.ok(f.v.every(v=>Math.abs(Math.abs(v)-(w36SetBack(true)+T.front))<1e-6));
  // the body's long faces are gone; the blue frame and door stand just proud of the set-back face, behind the painted glazing
  const body=faces(waverleyStructureBatches({...plan,columns:[],signs:[],screens:[],railings:[],lamps:[],benches:[],offices:[o]}).fittings,o).filter(f=>Math.abs(Math.abs(f.nv)-1)<1e-6&&f.y.some(y=>y<2.5));
@@ -77,7 +79,7 @@ test('W36 S4: poster cases and cabinets stand on the decks clear of benches, kio
   const p:Pt=[b.x,b.z],far=(q:{x:number;z:number},r:number)=>Math.hypot(q.x-p[0],q.z-p[1])>=r;
   assert.ok(benches.every(q=>far(q,S.benchLength/2+T.clear+1))&&fp.kiosks.every(q=>far(q,q.length/2+T.clear+1))&&plan.offices.every(q=>far(q,q.length/2+T.clear+1)),'clear of benches, kiosks and offices');
   assert.ok(plan.columns.every(c=>far(c,S.pedestalRadius+S.plinthOut+T.clear+.5))&&fp.gates.every(g=>far(g,4)),'clear of columns and gatelines');
-  assert.ok(WAVERLEY_W24_FURNITURE.eyes.every(([x,z])=>far({x,z},WAVERLEY_W24_FURNITURE.eyeClear)),'clear of the frozen eyes');
+  assert.ok(WAVERLEY_W24_FURNITURE.eyes.every(([x,z])=>far({x,z},T.eye)),'clear of the frozen eyes');
   assert.ok(boards.every(q=>q===b||far(q,4)),'apart');
  }
  // 10 triangles each, on the atlas's own cells

@@ -5,7 +5,8 @@
 //  - The kiosks' and offices' long sides are set back `recess` m behind corner posts (the kiosk's its shopfront piers), the painted
 //    fronts on the set-back face, so each opening has real reveals; the office also gets a plinth under its glazing, with a sill, and a
 //    head band over it with a soffit, flush with the fascia (R-wv1-b). The body keeps its ends and top; its long faces become the set-back
-//    panel. Triangles: a kiosk +20, an office +36.
+//    panel. Triangles: a kiosk +20, an office +36 (24 and 40
+//    drawn here, less the body's two long faces).
 //  - Poster cases and equipment cabinets (R-wv1-b: the grey sheet-metal cabinet by the office; R-wv1-b2: poster hoardings along the
 //    platform) at the middle of every second span that has no bench, clear of every bench, kiosk, office, gateline, column, footbridge and
 //    the frozen eyes (WAVERLEY_W24_FURNITURE.eyes), inside the band clear of the safety lines. 10 triangles each, in the fronts' draw.
