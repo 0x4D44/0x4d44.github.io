@@ -156,6 +156,10 @@ export const WV_PENDANT_HALO_LIFT = .11;
  *  its globe, not a disc: the halos' opacity, set with the lamp level, so the shader text (and the day receipts) is unchanged. The fog
  *  halo (a separate material, night-lighting round 13's widened scatter) keeps the full opacity. ASSUMED. */
 export const WV_HALO_CLEAR_GAIN = .3;
+/** Wave 38 (both 37a7706a station baselines, night: "the deck is a fairly flat, cold white wash with weak pools", wv-platform-11-east
+ *  x 0-1280 y 500-800, wv-platform-5-west x 500-1280 y 440-800): the pendants' floor decals in their own warm colour, the halo's
+ *  (WV_PENDANT_HALO), in place of the 4000 K LED white; an instance colour, so no shader text changes. ASSUMED. */
+export const WV_POOL_TINT = WV_PENDANT_HALO;
 
 /** The KX decals' ceiling: SHED_POOL.tint's red is full, so at 0.2 its peak would land a Float32 step over the 0.2 bound. */
 const KX_POOL_CEILING = .199;
@@ -179,7 +183,7 @@ export function createPlatformLamps(heads: readonly number[], rings: readonly (r
   const floor = poolFloorMap(rings, spots.length ? [Math.min(...reach.map(r=>r[0]!)),Math.min(...reach.map(r=>r[1]!)),Math.max(...reach.map(r=>r[2]!)),Math.max(...reach.map(r=>r[3]!))] : undefined);
   const layer = createStreetLights([...spots,...open], {posts:false,headAt:s=>[s.x,s.y+s.height,s.z],fog:true,
     sourceCores: station === 'kx' ? 'kx-platform' : 'wv-platform',
-    analyticPool:true,poolCeiling:station==='kx'?KX_POOL_CEILING:.20,poolTint:station==='kx'?SHED_POOL.tint:undefined,poolAt:(_s,i)=>i<spots.length,poolGainAt:poolGain.length?(_s,i)=>poolGain[i]??1:undefined,poolFloor:floor,poolLiftAt:()=>.004,poolRadiusAt:(_s,i)=>radii[i]!,
+    analyticPool:true,poolCeiling:station==='kx'?KX_POOL_CEILING:.20,poolTint:station==='kx'?SHED_POOL.tint:WV_POOL_TINT,poolAt:(_s,i)=>i<spots.length,poolGainAt:poolGain.length?(_s,i)=>poolGain[i]??1:undefined,poolFloor:floor,poolLiftAt:()=>.004,poolRadiusAt:(_s,i)=>radii[i]!,
     poolWeather:true,weatherEffects:true,enhancedFog:true,softFog:fogAir,boundedFog:fogAir?station:undefined,lightFog:station==='kx',suppressSnow:true,fogHaloSpread:station==='wv'?9:undefined,haloColorAt:station==='wv'?s=>spots.includes(s)?WV_PENDANT_HALO:undefined:undefined,sourceCoreAt:station==='wv'?s=>!spots.includes(s):undefined,haloTowardEye:station==='wv'?WV_PENDANT_HALO_EYE:undefined,haloHole:station==='wv'?WV_PENDANT_HALO_HOLE:undefined,haloLift:station==='wv'?WV_PENDANT_HALO_LIFT:undefined,haloClearGain:station==='wv'?WV_HALO_CLEAR_GAIN:undefined,haloSize:3.2,coreSize:1.5,reflectionReach:8,poolFocus:station==='kx'?1.4:undefined});
   layer.group.name='station-platform-lamps';
   const sources = station === 'wv' ? [

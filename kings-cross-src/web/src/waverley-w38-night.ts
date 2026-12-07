@@ -22,21 +22,23 @@ import {WAVERLEY_PAINT,WAVERLEY_W26_CAB_ROAD} from './waverley-station-structure
  *  `mound` (the west fans' wave-28 fill, waverley-night.ts): it falls from full at x `to` (the platform ends' canopies) to `low` at
  *  x `from` (the Mound view's foreground), and cools from the warm fill to `cool` (by channel) as it falls, so the warmth has a source
  *  and the foreground reads moonlit, not an even brown; the canopy lamps' pools (the same map, `pool` of it widened by `reach`) added
- *  where they reach the tracks. ASSUMED, set from captures. */
+ *  where they reach the tracks (two rings of taps, `reach` and `far` m off). ASSUMED, set from captures.
+ *  Pass 2 (own capture p1: the railings in wv-footbridge-p11 a glowing mint green over noon's, the Mound foreground an even dark purple,
+ *  17 luma in every sixth of the width): the railings their own `rail` shares; the fill's fall deeper and its cool neutral. */
 export const WAVERLEY_W38_NIGHT={
  lamp:WAVERLEY_GLOBE_GLOW.map(k=>k/WAVERLEY_GLOBE_GLOW[0]) as unknown as readonly [number,number,number],
  pool:{soft:.4,core:.45,power:3},
  moon:{keep:.55,grey:.7},
- floor:{match:.003,glow:.55,moon:.6,fill:.25,gain:1.4,reach:2.5},
- mound:{from:-230,to:-70,low:.5,cool:[.72,.85,1.15] as const,pool:.6,reach:3},
+ floor:{match:.003,glow:.55,moon:.6,fill:.25,gain:1.4,reach:2.5,rail:{glow:.85,fill:.04,gain:.22}},
+ mound:{from:-230,to:-90,low:.35,cool:[.9,.92,1] as const,pool:1.2,reach:3,far:7},
 } as const;
 
 const f=(x:number)=>x.toFixed(4),v3=(a:readonly number[])=>`vec3(${a.map(f).join(', ')})`;
 
 /** The pool map at `uv` widened: the larger of the tap there and the mean of four taps `reach` m off (GLSL expression). */
-function poolTaps(map:string,rect:string,uv:string,reach:number):string{
- const t=(dx:number,dy:number)=>`texture2D(${map},${uv}+vec2(${f(dx)},${f(dy)})*${rect}.zw).r`;
- return `max(texture2D(${map},${uv}).r,0.25*(${t(reach,0)}+${t(-reach,0)}+${t(0,reach)}+${t(0,-reach)}))`;
+function poolTaps(map:string,rect:string,uv:string,reach:number,far=0):string{
+ const t=(dx:number,dy:number)=>`texture2D(${map},${uv}+vec2(${f(dx)},${f(dy)})*${rect}.zw).r`,ring=(r:number)=>`(${t(r,0)}+${t(-r,0)}+${t(0,r)}+${t(0,-r)})`;
+ return far?`max(texture2D(${map},${uv}).r,0.15*${ring(reach)}+0.1*${ring(far)})`:`max(texture2D(${map},${uv}).r,0.25*${ring(reach)})`;
 }
 const inside=(uv:string)=>`step(0.0,${uv}.x)*step(${uv}.x,1.0)*step(0.0,${uv}.y)*step(${uv}.y,1.0)`;
 
@@ -66,15 +68,16 @@ export function w38FloorNight():string{
 // waverley-w38-floor-night-begin (WAVERLEY_W38_NIGHT.floor)
 #if defined( USE_COLOR )
 {
- float w38On = max(${pick(WAVERLEY_W26_CAB_ROAD.color)},${pick(rgb(WAVERLEY_PAINT.railing))})*uW38Level;
+ float w38Rail = ${pick(rgb(WAVERLEY_PAINT.railing))};
+ float w38On = max(${pick(WAVERLEY_W26_CAB_ROAD.color)},w38Rail)*uW38Level;
  if (w38On > 0.0) {
   vec3 w38W = cameraPosition - vViewPosition*mat3(viewMatrix);
   vec2 w38Uv = (w38W.xz - uW38PoolRect.xy)*uW38PoolRect.zw;
   float w38Pool = ${poolTaps('uW38PoolMap','uW38PoolRect','w38Uv',F.reach)}*${inside('w38Uv')};
-  totalEmissiveRadiance *= mix(1.0, ${f(F.glow)}, w38On);
+  totalEmissiveRadiance *= mix(1.0, mix(${f(F.glow)}, ${f(F.rail.glow)}, w38Rail), w38On);
   reflectedLight.directDiffuse *= mix(1.0, ${f(F.moon)}, w38On);
   reflectedLight.indirectDiffuse *= mix(1.0, ${f(F.moon)}, w38On);
-  totalEmissiveRadiance += w38On*diffuseColor.rgb*${v3(WAVERLEY_W38_NIGHT.lamp)}*(${f(F.fill)}*${inside('w38Uv')} + ${f(F.gain)}*w38Pool);
+  totalEmissiveRadiance += w38On*diffuseColor.rgb*${v3(WAVERLEY_W38_NIGHT.lamp)}*(mix(${f(F.fill)}, ${f(F.rail.fill)}, w38Rail)*${inside('w38Uv')} + mix(${f(F.gain)}, ${f(F.rail.gain)}, w38Rail)*w38Pool);
  }
 }
 #endif
@@ -89,5 +92,5 @@ export function w38MoundFill(x:string):string{
 /** The canopy lamps' pools on the west fans, in the lamps' colour (GLSL vec3 expression of world xz `p`): uniforms uW38PoolMap, uW38PoolRect. */
 export function w38MoundPool(p:string):string{
  const M=WAVERLEY_W38_NIGHT.mound;
- return `(${v3(WAVERLEY_W38_NIGHT.lamp)}*${f(M.pool)}*${poolTaps('uW38PoolMap','uW38PoolRect',`((${p}-uW38PoolRect.xy)*uW38PoolRect.zw)`,M.reach)}*${inside(`((${p}-uW38PoolRect.xy)*uW38PoolRect.zw)`)})`;
+ return `(${v3(WAVERLEY_W38_NIGHT.lamp)}*${f(M.pool)}*${poolTaps('uW38PoolMap','uW38PoolRect',`((${p}-uW38PoolRect.xy)*uW38PoolRect.zw)`,M.reach,M.far)}*${inside(`((${p}-uW38PoolRect.xy)*uW38PoolRect.zw)`)})`;
 }
