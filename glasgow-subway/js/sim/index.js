@@ -28,7 +28,7 @@ const ARRIVE_S = 31;    // seconds from a train appearing 220 m out to standing 
 const SIM_EXPOSURE = 1.0;
 const TUNNEL_AMB = 0.3;   // the flat fill light away from the halls. It was 2.6, which lit the running tunnels, the cab and the saloon all to the same flat grey; a tunnel is dark but for the train's own light
 const SALOON_POWER = 5, SALOON_REACH = 7;
-const HEAD_POWER = 60;   // headlights, inverse-square (decay 2): bright on the rails and rings a few metres ahead, falling away into the dark. (Was 160 at decay 1.1: an evenly lit tube out to 40 m)
+const HEAD_POWER = 38;   // headlights (60 blew the first rings out to near white), inverse-square (decay 2): bright on the rails and rings a few metres ahead, falling away into the dark. (Was 160 at decay 1.1: an evenly lit tube out to 40 m)
 const CLEAR_TAIL = 130;  // a departed train keeps running until its tail is this far (m) past the station centre and only then is recycled. The fog (FogExp2 0.026) decides the figure: at 70 m the tail was ~50 m from someone at the platform end, where 18 % of it still shows, and it was seen to vanish; at 130 m it is over 100 m away (under 0.1 %)
 const OUTSIDE_X = 1.0;   // m from the car's centre line: a boarder further out than this when their walk ends is still outside the car (the side wall is at 1.085)
 const HOV_REACH = 0.35; // m: a boarder handed over further than this from the place they were given is made where they stand and steps there (eased across, the feet floated - review 62)
@@ -108,9 +108,9 @@ class Sim {
     this.trainView.computeHeadroom(PY); if (this.walkable) this.trainView.setWalkable(this.walkable);
     this.trainLen = this.trainView.length; this.stock.lengthM = this.trainLen; this.doorZ = this.trainView.doorZ.length ? this.trainView.doorZ : [-8.15, -3.65, 3.65, 8.15];
     this.tms = new Tms(THREE); this.tms.attach(this.trainView); this.trainView.buildCab(this.tms.tex, this.tms.tex2); this.trainView.setDest(this.line === 'outer' ? 'OUTER CIRCLE' : 'INNER CIRCLE');
-    this.headlight = new THREE.SpotLight(0xfff2d0, HEAD_POWER, 90, 1.25, 0.5, 2); this.scene.add(this.headlight, this.headlight.target);
+    this.headlight = new THREE.SpotLight(0xf6f2e8, HEAD_POWER, 90, 1.25, 0.5, 2); this.scene.add(this.headlight, this.headlight.target);
     // the shaft: what gets out of the bore mouth into a station ahead. Lights are not shadowed, so the wide beam above is cut off at the portal instead (see _headlight)
-    this.headShaft = new THREE.SpotLight(0xfff2d0, 0, 90, 0.1, 0.35, 2); this.scene.add(this.headShaft, this.headShaft.target);
+    this.headShaft = new THREE.SpotLight(0xf6f2e8, 0, 90, 0.1, 0.35, 2); this.scene.add(this.headShaft, this.headShaft.target);
     this.cabLight = new THREE.PointLight(0xdfe8ff, 1, 5, 1.5); this.scene.add(this.cabLight);
     // the saloon's own two lamps ride with the player's train. They are NOT in the pool below: sharing it, an arriving train took two of the nearest station lamps' places and the
     // station's lighting changed while it stood there

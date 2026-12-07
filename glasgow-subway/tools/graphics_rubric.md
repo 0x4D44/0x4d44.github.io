@@ -52,3 +52,4 @@ resting smile are deliberate.
 | Round | E1 | E2 | E3 | E4 | E5 | E6 | E7 | E8 | E9 |
 |---|---|---|---|---|---|---|---|---|---|
 | r0 baseline (2026-12-07) | 6 | 5 | 6 | 6 | 6 | 6 | 5 | 4 | 2 |
+| r1 (2026-12-07): street dressing, contact blobs, glass reflections, bogies, rebake | 6 | 5 | 6 | 5 | 5 | 6 | 4 | 4 | 2 |

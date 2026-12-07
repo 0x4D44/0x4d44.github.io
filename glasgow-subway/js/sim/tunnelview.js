@@ -3,7 +3,7 @@
 export const RING = 0.61;
 export const LAMP_EVERY = 8;
 export const FAR_LEN = 2.44;
-const LINING_TINT = [0.50, 0.48, 0.45];
+const LINING_TINT = [0.40, 0.395, 0.385];   /* sooty grey, not warm */
 const LINING_TINT_C = (THREE) => new THREE.Color().setRGB(...LINING_TINT);
 /** Per-slot tone of the lining rings (instance colours): each ring a slightly different grime, some markedly darker (water staining, soot). */
 function ringTones(THREE, im, n, seed) {

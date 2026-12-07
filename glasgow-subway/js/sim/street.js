@@ -2,7 +2,7 @@
 // a procedural tenement block, sky, sun. Returns { scene, update(), ground(x,z), spawn, stair, dispose }.
 import { mulberry32, hashStr, clamp } from './util.js';
 import { canvasTex } from './gfx.js';
-import { dressCity, streetFurniture, clearEntranceBuilding, maskEntranceGround } from './streetdress.js';
+import { dressCity, streetFurniture, clearEntranceBuilding, maskEntranceGround, groundUVs } from './streetdress.js';
 
 export async function buildStreet(THREE, o) {
   const { entrance, station, terrain, GLTFLoader, kioskTpl, base, newEntrance } = o;
@@ -84,6 +84,9 @@ export async function buildStreet(THREE, o) {
       kiosk.rotation.y = best; kiosk.userData.spawnDist = bestDist;
     }
     kiosk.updateMatrixWorld(true);
+    // an entrance building (Hillhead's foyer, the brick kiosks) set into a city block stood inside that block's mass, so only its end wall
+    // and fascia poked out of the facade: clear the block standing on the entrance building's footprint as well
+    if (cityLoaded) { const eb = kiosk.getObjectByName('building'); if (eb) { const bb = new THREE.Box3().setFromObject(eb), c = bb.getCenter(new THREE.Vector3()); clearEntranceBuilding(THREE, group, { x: c.x, z: c.z }, y0); } }
     const sw = kiosk.getObjectByName('stair_top'); if (sw) { stairPos = new THREE.Vector3(); sw.getWorldPosition(stairPos); }
     // station name plates
     const fas = kiosk.getObjectByName('sign_fascia'), pyl = kiosk.getObjectByName('pylon_roundel');
@@ -94,7 +97,10 @@ export async function buildStreet(THREE, o) {
     const b = new THREE.Mesh(new THREE.BoxGeometry(5, 3.3, 3), new THREE.MeshLambertMaterial({ color: 0xe8741a })); b.position.set(ex, y0 + 1.65, ez + 1); group.add(b);
   }
   { const bl = []; group.traverse((m) => { if (m.isMesh && /^(buildings?|landmarks)/.test(m.name)) bl.push(m); }); if (kiosk) kiosk.traverse((m) => { if (m.isMesh) { bl.push(m); m.castShadow = m.receiveShadow = true; } });
-    group.add(streetFurniture(THREE, { x: ex, z: ez }, y0, bl, hashStr(station.id))); if (cityLoaded) maskEntranceGround(THREE, group, kiosk, y0); }
+    const sf = streetFurniture(THREE, { x: ex, z: ez }, y0, bl, hashStr(station.id)); group.add(sf); if (cityLoaded) maskEntranceGround(THREE, group, kiosk, y0);
+    // the entrance model's own square in the same flags as the forecourt round it (it was a brown tarmac, a hard edge across the view)
+    const pv = kiosk && kiosk.getObjectByName('pavement');
+    if (pv) pv.traverse((m) => { if (m.isMesh && m.geometry.attributes.position) { m.geometry = m.geometry.clone(); groundUVs(THREE, m, 2.4); const pm = sf.userData.paving.clone(); pm.stencilWrite = false; pm.stencilFunc = THREE.AlwaysStencilFunc; m.material = pm; m.receiveShadow = true;   /* (its own copy: the forecourt's is masked off over this square) */ } }); }
   const center = new THREE.Vector3(ex, y0, ez);
   let spawn = { x: ex + (kiosk ? -1.5 : 0), z: ez - 7.5, yaw: Math.PI, y: y0 };
   if (kiosk) { const sp = kiosk.localToWorld(new THREE.Vector3(0, 0, newEntrance ? -(kiosk.userData.spawnDist || 7.5) : 9)); const dx = ex - sp.x, dz = ez - sp.z; spawn = { x: sp.x, z: sp.z, yaw: Math.atan2(-dx, -dz), y: gh(sp.x, sp.z) }; }

@@ -8,25 +8,49 @@ import { mulberry32 } from './util.js';
 import { canvasTex } from './gfx.js';
 
 const FLOOR = 3.4;   // m, one storey of the facade texture (the city build's levels x 3.4 m)
+const PAVE_M = 2.4;  // m per repeat of the paving texture (4 courses of 0.6 m flags)
+let _pav = null, _pavT = null;
+/* the one paving texture (forecourt, ground, the entrance model's own square), so they meet without a seam */
+function paving(THREE, rng) { if (!_pav || _pavT !== THREE) { _pav = pavingTex(THREE, rng); _pavT = THREE; } return _pav; }
 
 function facadeTex(THREE, rng) {
-  // 2 bays x 2 storeys of a painted-render / stone facade: windows with frames, sills and a string course
-  return canvasTex(THREE, 256, 256, (g, w, h) => {
-    g.fillStyle = '#d2cabd'; g.fillRect(0, 0, w, h);
-    for (let i = 0; i < 2200; i++) { const v = 150 + rng() * 80 | 0; g.fillStyle = `rgba(${v},${v - 6},${v - 14},0.10)`; g.fillRect(rng() * w, rng() * h, 2 + rng() * 5, 1 + rng() * 3); }
+  // 2 bays x 2 storeys of a Glasgow ashlar sandstone tenement front (6.8 m square): coursed blocks, a string course,
+  // moulded architraves, deep reveals and sash windows that reflect the sky, each with its own blind or curtains.
+  return canvasTex(THREE, 512, 512, (g, w, h) => {
+    g.fillStyle = '#cdbfa8'; g.fillRect(0, 0, w, h);
+    const course = 512 / 20;                                     // ~0.34 m courses
+    for (let r = 0; r < 20; r++) {                               // blocks: each its own tone, joints offset course to course
+      let x = -(r % 2) * 40 - rng() * 20;
+      while (x < w) { const bw = 70 + rng() * 50, v = rng() * 26 - 13; g.fillStyle = `rgb(${205 + v | 0},${191 + v | 0},${168 + v * 0.8 | 0})`; g.fillRect(x + 1, r * course + 1, bw - 2, course - 2); x += bw; }
+    }
+    for (let i = 0; i < 9000; i++) { const v = 120 + rng() * 110 | 0; g.fillStyle = `rgba(${v},${v - 10},${v - 24},0.12)`; g.fillRect(rng() * w, rng() * h, 1 + rng() * 3, 1 + rng() * 2); }
+    for (let i = 0; i < 14; i++) {                               // soot and weathering streaks running down from ledges
+      const x = rng() * w, y = rng() * h * 0.6, ww = 6 + rng() * 24, hh = 60 + rng() * 160; const gr = g.createLinearGradient(0, y, 0, y + hh);
+      gr.addColorStop(0, 'rgba(60,50,40,0.16)'); gr.addColorStop(1, 'rgba(60,50,40,0)'); g.fillStyle = gr; g.fillRect(x, y, ww, hh);
+    }
+    const kinds = [0, 1, 2, 3].sort(() => rng() - 0.5);
     for (let fy = 0; fy < 2; fy++) {
-      const y0 = fy * 128;
-      g.fillStyle = 'rgba(70,60,50,0.22)'; g.fillRect(0, y0 + 122, w, 6);            // string course + its shadow
-      g.fillStyle = 'rgba(255,250,240,0.35)'; g.fillRect(0, y0 + 120, w, 2);
+      const y0 = fy * 256;
+      g.fillStyle = '#b9a78c'; g.fillRect(0, y0 + 236, w, 12);   // string course
+      g.fillStyle = 'rgba(255,248,232,0.45)'; g.fillRect(0, y0 + 236, w, 2);
+      g.fillStyle = 'rgba(50,40,30,0.35)'; g.fillRect(0, y0 + 248, w, 5);
       for (let bx = 0; bx < 2; bx++) {
-        const x0 = bx * 128 + 34, x1 = bx * 128 + 94, wy0 = y0 + 24, wy1 = y0 + 100;
-        g.fillStyle = '#efe9de'; g.fillRect(x0 - 6, wy0 - 7, x1 - x0 + 12, wy1 - wy0 + 12);   // margin / architrave
-        g.fillStyle = '#26303b'; g.fillRect(x0, wy0, x1 - x0, wy1 - wy0);                  // glass
-        const gr = g.createLinearGradient(x0, wy0, x1, wy1); gr.addColorStop(0, 'rgba(170,195,220,0.35)'); gr.addColorStop(0.5, 'rgba(170,195,220,0.05)'); gr.addColorStop(1, 'rgba(170,195,220,0.22)');
-        g.fillStyle = gr; g.fillRect(x0, wy0, x1 - x0, wy1 - wy0);                        // sky in the glass
-        g.fillStyle = '#e8e4dc'; g.fillRect(x0 + (x1 - x0) / 2 - 2, wy0, 4, wy1 - wy0); g.fillRect(x0, wy0 + 30, x1 - x0, 4);   // sash bars
-        g.fillStyle = '#b9b1a4'; g.fillRect(x0 - 9, wy1 + 4, x1 - x0 + 18, 6);           // sill
-        g.fillStyle = 'rgba(40,30,20,0.18)'; g.fillRect(x0 - 9, wy1 + 10, x1 - x0 + 18, 10);   // streak under the sill
+        const x0 = bx * 256 + 70, x1 = bx * 256 + 186, wy0 = y0 + 46, wy1 = y0 + 200, kind = kinds[fy * 2 + bx];
+        g.fillStyle = '#ddd0b8'; g.fillRect(x0 - 14, wy0 - 14, x1 - x0 + 28, wy1 - wy0 + 22);   // moulded architrave
+        g.fillStyle = 'rgba(70,58,44,0.35)'; g.fillRect(x0 - 14, wy0 - 14, x1 - x0 + 28, 3);
+        g.fillStyle = '#7a6a56'; g.fillRect(x0 - 6, wy0 - 6, x1 - x0 + 12, wy1 - wy0 + 6);        // reveal (in shadow)
+        // glass: the sky above reflected at the top, the street's dark at the bottom
+        const gr = g.createLinearGradient(0, wy0, 0, wy1); gr.addColorStop(0, '#9fb4c8'); gr.addColorStop(0.45, '#5c6e80'); gr.addColorStop(1, '#2e3640'); g.fillStyle = gr; g.fillRect(x0, wy0, x1 - x0, wy1 - wy0);
+        if (kind === 1) { g.fillStyle = '#e8e0cf'; g.fillRect(x0, wy0, x1 - x0, (wy1 - wy0) * 0.42); g.fillStyle = 'rgba(0,0,0,0.12)'; for (let k = 0; k < 10; k++) g.fillRect(x0, wy0 + k * 6.4, x1 - x0, 1); }   // roller blind
+        if (kind === 2) { g.fillStyle = '#8c3c34'; g.fillRect(x0, wy0, 20, wy1 - wy0); g.fillRect(x1 - 20, wy0, 20, wy1 - wy0); }       // curtains
+        if (kind === 3) { g.fillStyle = 'rgba(240,236,226,0.55)'; g.fillRect(x0, wy0 + (wy1 - wy0) * 0.5, x1 - x0, (wy1 - wy0) * 0.5); }   // net curtain, lower sash
+        const sh = g.createLinearGradient(x0, 0, x1, 0); sh.addColorStop(0, 'rgba(255,255,255,0)'); sh.addColorStop(0.3, 'rgba(255,255,255,0.10)'); sh.addColorStop(0.36, 'rgba(255,255,255,0)'); g.fillStyle = sh; g.fillRect(x0, wy0, x1 - x0, wy1 - wy0);   // sheen
+        g.fillStyle = '#efe9dc'; const mx = (x0 + x1) / 2, my = (wy0 + wy1) / 2;                // sashes: frame, meeting rail, glazing bars
+        g.fillRect(x0, wy0, x1 - x0, 5); g.fillRect(x0, wy1 - 5, x1 - x0, 5); g.fillRect(x0, wy0, 5, wy1 - wy0); g.fillRect(x1 - 5, wy0, 5, wy1 - wy0);
+        g.fillRect(x0, my - 4, x1 - x0, 8); g.fillRect(mx - 2, wy0, 4, wy1 - wy0);
+        g.fillStyle = '#c7b89e'; g.fillRect(x0 - 18, wy1, x1 - x0 + 36, 9);                    // sill
+        g.fillStyle = 'rgba(40,30,20,0.25)'; g.fillRect(x0 - 18, wy1 + 9, x1 - x0 + 36, 4);
+        const st = g.createLinearGradient(0, wy1 + 13, 0, wy1 + 40); st.addColorStop(0, 'rgba(60,48,36,0.22)'); st.addColorStop(1, 'rgba(60,48,36,0)'); g.fillStyle = st; g.fillRect(x0 - 10, wy1 + 13, x1 - x0 + 20, 27);
       }
     }
   }, { repeat: true, aniso: 8 });
@@ -35,18 +59,18 @@ function facadeTex(THREE, rng) {
 function pavingTex(THREE, rng) {
   // 600 mm Caithness-style flags in courses, worn and stained
   return canvasTex(THREE, 512, 512, (g, w, h) => {
-    g.fillStyle = '#7c7a76'; g.fillRect(0, 0, w, h);
+    g.fillStyle = '#6e6c68'; g.fillRect(0, 0, w, h);
     const s = 128;
     for (let r = 0; r < 4; r++) for (let c = -1; c < 4; c++) {
-      const x = c * s + (r % 2 ? s / 2 : 0), y = r * s, v = 105 + (rng() * 34 | 0);
+      const x = c * s + (r % 2 ? s / 2 : 0), y = r * s, v = 150 + (rng() * 26 | 0);
       g.fillStyle = `rgb(${v},${v - 2},${v - 6})`; g.fillRect(x + 2, y + 2, s - 4, s - 4);
     }
     for (let i = 0; i < 5000; i++) { const v = 60 + rng() * 120 | 0; g.fillStyle = `rgba(${v},${v},${v},0.16)`; g.fillRect(rng() * w, rng() * h, 1 + rng() * 2, 1 + rng() * 2); }
     for (let i = 0; i < 26; i++) {   // stains, gum
       const x = rng() * w, y = rng() * h, r = 6 + rng() * 30; const gr = g.createRadialGradient(x, y, 0, x, y, r);
-      gr.addColorStop(0, 'rgba(40,36,32,0.22)'); gr.addColorStop(1, 'rgba(40,36,32,0)'); g.fillStyle = gr; g.fillRect(x - r, y - r, 2 * r, 2 * r);
+      gr.addColorStop(0, 'rgba(40,36,32,0.10)'); gr.addColorStop(1, 'rgba(40,36,32,0)'); g.fillStyle = gr; g.fillRect(x - r, y - r, 2 * r, 2 * r);
     }
-    g.fillStyle = 'rgba(30,30,30,0.5)'; for (let i = 0; i < 40; i++) g.fillRect(rng() * w, rng() * h, 3, 3);
+    g.fillStyle = 'rgba(30,30,30,0.35)'; for (let i = 0; i < 24; i++) g.fillRect(rng() * w, rng() * h, 2, 2);
   }, { repeat: true, aniso: 8 });
 }
 
@@ -68,7 +92,12 @@ function wallUVs(THREE, mesh, grp) {
   for (let k = grp.start; k < grp.start + grp.count; k += 3) {
     const i0 = idx ? idx.getX(k) : k, i1 = idx ? idx.getX(k + 1) : k + 1, i2 = idx ? idx.getX(k + 2) : k + 2;
     a.fromBufferAttribute(P, i0).applyMatrix4(M); b.fromBufferAttribute(P, i1).applyMatrix4(M); c.fromBufferAttribute(P, i2).applyMatrix4(M);
-    nrm.subVectors(b, a).cross(t.subVectors(c, a)); nrm.y = 0; if (nrm.lengthSq() < 1e-9) continue; nrm.normalize();
+    nrm.subVectors(b, a).cross(t.subVectors(c, a)); nrm.y = 0;
+    if (nrm.lengthSq() < 1e-9) {   // a horizontal face (a canopy's soffit, a ledge): one plain-stone texel, and its dark tint lifted with the walls'
+      for (const i of [i0, i1, i2]) { uv[2 * i] = 0.06; uv[2 * i + 1] = 0.02; touched.add(i); }
+      continue;
+    }
+    nrm.normalize();
     const tx = -nrm.z, tz = nrm.x;
     V[0] = [i0, a]; V[1] = [i1, b]; V[2] = [i2, c];
     for (const [i, p] of V) { uv[2 * i] = (p.x * tx + p.z * tz) / (2 * FLOOR); uv[2 * i + 1] = (p.y - 0.3) / (2 * FLOOR); touched.add(i); }
@@ -91,7 +120,7 @@ function liftColours(THREE, geo, verts) {
 }
 
 /* planar world UVs (x, z) for a ground mesh, at `scale` m per texture repeat */
-function groundUVs(THREE, mesh, scale) {
+export function groundUVs(THREE, mesh, scale) {
   const geo = mesh.geometry, P = geo.attributes.position, uv = new Float32Array(P.count * 2), v = new THREE.Vector3();
   for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i).applyMatrix4(mesh.matrixWorld); uv[2 * i] = v.x / scale; uv[2 * i + 1] = v.z / scale; }
   geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
@@ -107,16 +136,29 @@ export function clearEntranceBuilding(THREE, group, centre, y0) {
   const rc = new THREE.Raycaster(new THREE.Vector3(centre.x, y0 + 300, centre.z), new THREE.Vector3(0, -1, 0)); rc.far = 299;
   const hit = rc.intersectObjects(bl, false)[0]; if (!hit || hit.point.y < y0 + 1.5) return 0;
   const m0 = hit.object, g0 = m0.geometry, P0 = g0.attributes.position, I0 = g0.index; if (!I0) return 0;
-  const key = (i) => { const v = new THREE.Vector3().fromBufferAttribute(P0, i).applyMatrix4(m0.matrixWorld); return `${Math.round(v.x * 20)},${Math.round(v.z * 20)}`; };
-  const byKey = new Map(), nt = I0.count / 3;
-  for (let t = 0; t < nt; t++) for (let k = 0; k < 3; k++) { const kk = key(I0.getX(3 * t + k)); if (!byKey.has(kk)) byKey.set(kk, []); byKey.get(kk).push(t); }
-  const seen = new Set([hit.faceIndex]), q = [hit.faceIndex], tris = [];
+  // The building is grown from the roof it was hit on, through corners shared in 3D: first over all its faces (walls join
+  // the levels of a stepped roof), and if that runs into a merged block, over upward faces only. (Corners shared in plan
+  // took in the next building's roof and left its gables standing in the sky; roof faces alone missed the upper level of a
+  // stepped roof, whose walls were then cleared and the roof left floating.)
+  const key = (i) => { const v = new THREE.Vector3().fromBufferAttribute(P0, i).applyMatrix4(m0.matrixWorld); return `${Math.round(v.x * 20)},${Math.round(v.y * 20)},${Math.round(v.z * 20)}`; };
+  const nt = I0.count / 3, ua = new THREE.Vector3(), ub = new THREE.Vector3(), uc = new THREE.Vector3();
+  const up = (t) => { ua.fromBufferAttribute(P0, I0.getX(3 * t)).applyMatrix4(m0.matrixWorld); ub.fromBufferAttribute(P0, I0.getX(3 * t + 1)).applyMatrix4(m0.matrixWorld); uc.fromBufferAttribute(P0, I0.getX(3 * t + 2)).applyMatrix4(m0.matrixWorld);
+    const n = ub.sub(ua).cross(uc.sub(ua)); return Math.abs(n.y) > 0.3 * n.length(); };
   const w = (i) => new THREE.Vector3().fromBufferAttribute(P0, i).applyMatrix4(m0.matrixWorld);
-  while (q.length) {
-    const t = q.pop(); const a = w(I0.getX(3 * t)), b = w(I0.getX(3 * t + 1)), c = w(I0.getX(3 * t + 2)); tris.push([a, b, c]);
-    for (let k = 0; k < 3; k++) for (const u of byKey.get(key(I0.getX(3 * t + k))) || []) if (!seen.has(u)) { seen.add(u); q.push(u); }
-    if (seen.size > 4000) return 0;   // ran into a merged block: leave it alone
-  }
+  const grow = (ok, cap) => {
+    const byKey = new Map();
+    for (let t = 0; t < nt; t++) { if (!ok(t)) continue; for (let k = 0; k < 3; k++) { const kk = key(I0.getX(3 * t + k)); if (!byKey.has(kk)) byKey.set(kk, []); byKey.get(kk).push(t); } }
+    const seen = new Set([hit.faceIndex]), q = [hit.faceIndex], out = [];
+    while (q.length) {
+      const t = q.pop(); out.push(t);
+      for (let k = 0; k < 3; k++) for (const u of byKey.get(key(I0.getX(3 * t + k))) || []) if (!seen.has(u)) { seen.add(u); q.push(u); }
+      if (seen.size > cap) return null;
+    }
+    return out;
+  };
+  const comp = grow(() => true, 600) || grow(up, 4000); if (!comp) return 0;
+  const tris = comp.filter(up).map((t) => [w(I0.getX(3 * t)), w(I0.getX(3 * t + 1)), w(I0.getX(3 * t + 2))]);
+  if (!tris.length) return 0;
   const inTri = (x, z, [a, b, c]) => { const d = (p, q2, r) => (p.x - r.x) * (q2.z - r.z) - (q2.x - r.x) * (p.z - r.z); const P = { x, z }; const d1 = d(P, a, b), d2 = d(P, b, c), d3 = d(P, c, a); return !((d1 < 0 || d2 < 0 || d3 < 0) && (d1 > 0 || d2 > 0 || d3 > 0)); };
   const segD = (x, z, a, b) => { const vx = b.x - a.x, vz = b.z - a.z, L = vx * vx + vz * vz || 1, t = Math.max(0, Math.min(1, ((x - a.x) * vx + (z - a.z) * vz) / L)); return Math.hypot(x - a.x - vx * t, z - a.z - vz * t); };
   const inside = (x, z, tol) => tris.some((T) => inTri(x, z, T) || (tol > 0 && (segD(x, z, T[0], T[1]) < tol || segD(x, z, T[1], T[2]) < tol || segD(x, z, T[2], T[0]) < tol)));
@@ -149,24 +191,28 @@ export function dressCity(THREE, group, centre, seed) {
     if (/^buildings/.test(name)) {
       m.castShadow = m.receiveShadow = true;
       mats.forEach((mt, gi) => {
-        if (!mt || !/wall_plain/.test(mt.name || '')) return;
+        // plain walls and the city build's stone walls (its 128 px facade had black holes for windows) both take the ashlar facade;
+        // the stone walls keep their own tint (red and blond sandstone), the plain ones are lifted out of their dark tint
+        const stone = /wall_stone/.test(mt && mt.name || '');
+        if (!mt || !(stone || /wall_plain/.test(mt.name || ''))) return;
         const geo = m.geometry, all = { start: 0, count: geo.index ? geo.index.count : geo.attributes.position.count };
         const grp = Array.isArray(m.material) ? geo.groups.find((g) => (g.materialIndex ?? 0) === gi) : all; if (!grp) return;
-        const verts = wallUVs(THREE, m, grp); liftColours(THREE, geo, verts);
-        let nm = plainMats.get(mt); if (!nm) { nm = new THREE.MeshStandardMaterial({ name: 'mat_wall_plain_dressed', map: facade, vertexColors: true, roughness: 0.88 }); plainMats.set(mt, nm); }
+        const verts = wallUVs(THREE, m, grp); if (!stone) liftColours(THREE, geo, verts);
+        let nm = plainMats.get(mt); if (!nm) { nm = new THREE.MeshStandardMaterial({ name: stone ? 'mat_wall_stone_dressed' : 'mat_wall_plain_dressed', map: facade, vertexColors: true, roughness: 0.88 }); plainMats.set(mt, nm); }
         if (Array.isArray(m.material)) m.material[gi] = nm; else m.material = nm;
       });
     } else if (/^(roads|terrain|green|rail|water)/.test(name)) {
       m.receiveShadow = true;
       if (/^terrain/.test(name)) {
         // the vertex tint is landuse colour (olive in the built-up core); near the entrance it is tarmac, back lanes and yards
-        groundUVs(THREE, m, 4);
-        m.material = new THREE.MeshStandardMaterial({ name: 'mat_terrain_dressed', map: tarmac, color: 0xe6e2da, roughness: 0.95 });
+        // (paved like the forecourt: tarmac here met the forecourt's flags in a hard seam across the view)
+        groundUVs(THREE, m, PAVE_M);
+        m.material = new THREE.MeshStandardMaterial({ name: 'mat_terrain_dressed', map: paving(THREE, rng), color: 0xd4d0c8, roughness: 0.92 });
       } else if (/^roads/.test(name)) {
         groundUVs(THREE, m, 4);
         mats.forEach((mt, gi) => {
           if (!mt || !/road|pavement/.test(mt.name || '')) return;
-          const nm = mt.clone(); nm.map = /pavement/.test(mt.name) ? pavingTex(THREE, rng) : tarmac; nm.map.repeat.set(/pavement/.test(mt.name) ? 2 / 3 : 1, /pavement/.test(mt.name) ? 2 / 3 : 1); nm.needsUpdate = true;
+          const nm = mt.clone(); if (/pavement/.test(mt.name)) { nm.map = paving(THREE, rng).clone(); nm.map.repeat.set(4 / PAVE_M, 4 / PAVE_M); } else nm.map = tarmac;   /* (the same flags as the forecourt, at the same size) */ nm.needsUpdate = true;
           nm.vertexColors = false; nm.color.set(/pavement/.test(mt.name) ? 0xd8d4cc : 0x8c8a86);   // (the vertex tint is a dark brown; under a map it went near-black and muddy)
           // near the entrance the road layer (built 0.30 / 0.42 m above the terrain) is brought down to the ground the walker stands on, so the forecourt shows
           const drop = /pavement/.test(mt.name) ? 0.40 : 0.28, P = m.geometry.attributes.position, inv = m.matrixWorld.clone().invert(), v = new THREE.Vector3();
@@ -186,11 +232,13 @@ export function dressCity(THREE, group, centre, seed) {
 /* a paved forecourt round the entrance and the furniture on it; returns the group */
 export function streetFurniture(THREE, centre, y0, blockers, seed) {
   const rng = mulberry32(seed + 7), G = new THREE.Group(); G.name = 'street_furniture';
-  const pav = pavingTex(THREE, rng); pav.repeat.set(18 / 1.2, 18 / 1.2);
-  const plaza = new THREE.Mesh(new THREE.CircleGeometry(18, 56).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: pav, roughness: 0.9, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }));
-  plaza.position.set(centre.x, y0 + 0.035, centre.z); plaza.receiveShadow = true; plaza.name = 'street_plaza'; G.add(plaza);
-  const kerb = new THREE.Mesh(new THREE.TorusGeometry(18, 0.09, 4, 72).rotateX(Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x8e8a83, roughness: 0.85 }));
-  kerb.position.set(centre.x, y0 + 0.04, centre.z); kerb.scale.y = 0.6; kerb.receiveShadow = true; G.add(kerb);
+  const pmat = new THREE.MeshStandardMaterial({ name: 'mat_paving', map: paving(THREE, rng), color: 0xd4d0c8, roughness: 0.9, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
+  const plaza = new THREE.Mesh(new THREE.CircleGeometry(18, 56).rotateX(-Math.PI / 2), pmat);
+  plaza.position.set(centre.x, y0 + 0.035, centre.z); plaza.receiveShadow = true; plaza.name = 'street_plaza'; plaza.updateMatrixWorld(true); groundUVs(THREE, plaza, PAVE_M); G.add(plaza);
+  G.userData.paving = pmat;
+  // under everything, a ground of the same flags: the city's road and terrain pieces do not quite meet once lowered round the entrance, and the sky showed in the cracks
+  { const um = new THREE.MeshStandardMaterial({ name: 'mat_underlay', map: pmat.map, color: 0xb8b4ac, roughness: 0.95 });
+    const ul = new THREE.Mesh(new THREE.CircleGeometry(160, 48).rotateX(-Math.PI / 2), um); ul.position.set(centre.x, y0 - 0.45, centre.z); ul.name = 'street_underlay'; ul.receiveShadow = true; ul.updateMatrixWorld(true); groundUVs(THREE, ul, PAVE_M); G.add(ul); }
   const green = new THREE.MeshStandardMaterial({ color: 0x1f2a24, roughness: 0.45, metalness: 0.6 });
   const black = new THREE.MeshStandardMaterial({ color: 0x1a1b1d, roughness: 0.5, metalness: 0.5 });
   const glow = new THREE.MeshStandardMaterial({ color: 0xfff1d6, emissive: 0xffe2b0, emissiveIntensity: 0.6, roughness: 0.3 });
@@ -246,23 +294,27 @@ export function streetFurniture(THREE, centre, y0, blockers, seed) {
  * stairwell, and covered it: you saw handrails standing out of the tarmac. A stencil mask the shape of that square
  * (convex hull of its 'pavement' mesh, just above the ground) is drawn first; the ground skips the masked pixels. */
 export function maskEntranceGround(THREE, group, kiosk, y0) {
-  const pav = kiosk && kiosk.getObjectByName('pavement'); if (!pav || !pav.geometry) return null;
+  // The mask is the stairwell's footprint (the entrance's own square is now paved like the forecourt, so the ground need only
+  // give way over the stairs). It sits at the pavement's top: 0.12 m up, its far edge projected past the square's from eye
+  // height and the sky showed in the sliver between.
+  const src = kiosk && (kiosk.getObjectByName('stair_well') || kiosk.getObjectByName('pavement')); if (!src) return null;
   kiosk.updateMatrixWorld(true);
-  const P = pav.geometry.attributes.position, v = new THREE.Vector3(), pts = [];
-  for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i).applyMatrix4(pav.matrixWorld); pts.push([v.x, v.z]); }
+  const v = new THREE.Vector3(), pts = [];
+  src.traverse((m) => { if (!m.isMesh || !m.geometry) return; const P = m.geometry.attributes.position; for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i).applyMatrix4(m.matrixWorld); pts.push([v.x, v.z]); } });
+  if (pts.length < 3) return null;
   pts.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
   const cr = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]), lo = [], hi = [];
   for (const p of pts) { while (lo.length >= 2 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
   for (let i = pts.length - 1; i >= 0; i--) { const p = pts[i]; while (hi.length >= 2 && cr(hi[hi.length - 2], hi[hi.length - 1], p) <= 0) hi.pop(); hi.push(p); }
   const hull = lo.slice(0, -1).concat(hi.slice(0, -1)); if (hull.length < 3) return null;
   const shape = new THREE.Shape(hull.map(([x, z]) => new THREE.Vector2(x, -z)));
-  const geo = new THREE.ShapeGeometry(shape).rotateX(-Math.PI / 2); geo.translate(0, y0 + 0.12, 0);
+  const geo = new THREE.ShapeGeometry(shape).rotateX(-Math.PI / 2); geo.translate(0, y0 + 0.04, 0);
   const mask = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, colorWrite: false, depthWrite: false, stencilWrite: true, stencilRef: 1, stencilFunc: THREE.AlwaysStencilFunc, stencilZPass: THREE.ReplaceStencilOp }));
   mask.name = 'entrance_ground_mask'; mask.renderOrder = -10; mask.frustumCulled = false; group.add(mask);
   const skip = (mt) => { mt.stencilWrite = true; mt.stencilRef = 1; mt.stencilFunc = THREE.NotEqualStencilFunc; mt.stencilWriteMask = 0; mt.stencilFail = mt.stencilZFail = mt.stencilZPass = THREE.KeepStencilOp; mt.needsUpdate = true; };
   const seen = new Set();
   group.traverse((m) => {
-    if (!m.isMesh || !(/^(terrain|roads|green)/.test(m.name) || m.name === 'street_plaza')) return;
+    if (!m.isMesh || !(/^(terrain|roads|green)/.test(m.name) || /^street_(plaza|underlay)$/.test(m.name))) return;
     for (const mt of Array.isArray(m.material) ? m.material : [m.material]) if (mt && !seen.has(mt)) { seen.add(mt); skip(mt); }
   });
   return mask;

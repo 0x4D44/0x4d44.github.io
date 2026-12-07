@@ -347,11 +347,22 @@ def tex_ring(kind='concrete', w=1024, h=128, seed=30):
     rng = np.random.default_rng(seed)
     ys, xs = np.mgrid[0:h, 0:w]
     u = xs / w; v = ys / h
+    # pnoise puts the same number of cycles across each axis, so on this 12.25 m x 0.61 m texture its blotches were ~20x longer round the bore than along it
+    # and read as wood grain. This noise is filtered in cycles per metre instead, so it is round on the wall.
+    UM, VM = 12.25, 0.61
+    def wnoise(cyc_m, sd, octs, gain=0.5):
+        r_ = np.random.default_rng(sd); out = np.zeros((h, w)); amp = 1.0; tot = 0
+        ky = np.fft.fftfreq(h)[:, None] * h / VM; kx = np.fft.fftfreq(w)[None, :] * w / UM; k = np.sqrt(kx ** 2 + ky ** 2)
+        for o in range(octs):
+            c = cyc_m * (2 ** o); filt = np.exp(-(k / c) ** 2) * (k > 0)
+            n = np.real(np.fft.ifft2(np.fft.fft2(r_.standard_normal((h, w))) * filt)); n /= (np.abs(n).max() + 1e-9)
+            out += n * amp; tot += amp; amp *= gain
+        return out / tot
     if kind == 'concrete':
-        base = 0.62 + pnoise(h, w, 24, seed, 5) * 0.10
+        base = 0.62 + wnoise(1.5, seed, 5) * 0.10 + (rng.random((h, w)) - 0.5) * 0.07   # cloudy mottle plus aggregate speckle
         col = np.stack([base, base, base * 0.97], -1)
     else:
-        base = 0.34 + pnoise(h, w, 30, seed, 5) * 0.07
+        base = 0.34 + wnoise(1.5, seed, 5) * 0.07 + (rng.random((h, w)) - 0.5) * 0.05
         col = np.stack([base * 1.05, base, base * 0.95], -1)
     hgt = np.zeros((h, w))
     # segment joints
@@ -364,14 +375,14 @@ def tex_ring(kind='concrete', w=1024, h=128, seed=30):
         hgt[fl] += 0.3
         # bolts: 3 along joint
         for vb in (0.18, 0.5, 0.82):
-            m = np.hypot((u - uj) * w, (v - vb) * h * 1.6) < 3.0
+            m = np.hypot((u - uj) * w, (v - vb) * h * 0.4) < 2.2   # round in metres
             col[m] = col[m] * 0.6 + 0.12; hgt[m] += 0.8
         # vertical staining streak per joint
         sw = 0.008 + rng.random() * 0.01
-        st = np.exp(-((u - uj) / sw) ** 2) * (0.5 + 0.5 * pnoise(h, w, 4, seed + k, 2))
+        st = np.exp(-((u - uj) / sw) ** 2) * (0.5 + 0.5 * wnoise(3.0, seed + k, 2))
         col *= (1 - 0.25 * st[..., None])
         if kind == 'iron' or rng.random() < 0.4:
-            rust = np.exp(-((u - uj - 0.004) / 0.004) ** 2) * (0.3 + 0.7 * pnoise(h, w, 3, seed + 40 + k, 2).clip(0, 1))
+            rust = np.exp(-((u - uj - 0.004) / 0.004) ** 2) * (0.3 + 0.7 * wnoise(4.0, seed + 40 + k, 2).clip(0, 1))
             col[..., 0] += rust * 0.25; col[..., 1] += rust * 0.08; col[..., 2] -= rust * 0.1
     # flange end band (v at bottom)
     fb = v < 0.09
@@ -379,12 +390,12 @@ def tex_ring(kind='concrete', w=1024, h=128, seed=30):
     # grout/lifting holes mid-segment
     for k in range(seg):
         uc = k / seg
-        m = np.hypot((u - uc) * w, (v - 0.5) * h * 1.6) < 4.5
-        col[m] *= 0.35; hgt[m] -= 0.7
+        m = np.hypot((u - uc) * w, (v - 0.5) * h * 0.4) < 1.6   # small round grout plug (pixels are 2.5x wider than tall in metres), not a dark knot
+        col[m] *= 0.7; hgt[m] -= 0.4
     # soot gradient: darker toward crown (u ~ 0.5) ; tide-line near floor ends
     soot = np.exp(-((u - 0.5) / 0.28) ** 2) * 0.28
     col *= (1 - soot[..., None])
-    col *= (1 - 0.15 * np.clip(pnoise(h, w, 3, seed + 90, 3), 0, 1)[..., None])
+    col *= (1 - 0.15 * np.clip(wnoise(0.6, seed + 90, 3), 0, 1)[..., None])
     return save(f'ring_{kind}', col, q=88), save(f'n_ring_{kind}', normalmap(hgt, 2.5))
 
 def tex_grooves(n=256):

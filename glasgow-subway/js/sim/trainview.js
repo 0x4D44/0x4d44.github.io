@@ -144,7 +144,9 @@ export class TrainView {
     const strip = (z0, z1, mat, pick, skip) => { const pos = [], uv = [], idx = []; let n = 0;
       for (let i = 0; i < prof.length - 1; i++) { if (skip && skip(i)) continue; const A = prof[i], B = prof[i + 1], my = (A[1] + B[1]) / 2; if (pick && !pick(my)) continue;
         pos.push(A[0], A[1], z0 - zc, B[0], B[1], z0 - zc, B[0], B[1], z1 - zc, A[0], A[1], z1 - zc); uv.push(0, 0, 1, 0, 1, 1, 0, 1); idx.push(n, n + 1, n + 2, n, n + 2, n + 3); n += 4; }
-      const ge = new THREE.BufferGeometry(); ge.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); ge.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); ge.setIndex(idx); ge.computeVertexNormals(); return add(new THREE.Mesh(ge, mat)); };
+      // radial normals (inward), so the shell shades as one smooth curve: per-quad normals showed every one of the 24 facets as a band
+      const nor = []; for (let k = 0; k < pos.length; k += 3) { const x = pos[k], y = pos[k + 1]; if (y > YC + 1e-4) { const l = Math.hypot(x, y - YC) || 1; nor.push(-x / l, -(y - YC) / l, 0); } else nor.push(-Math.sign(x), 0, 0); }
+      const ge = new THREE.BufferGeometry(); ge.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); ge.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); ge.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); ge.setIndex(idx); return add(new THREE.Mesh(ge, mat)); };
     const w0 = ey.z - 0.62, w1 = ey.z + 0.30;                                   // left side window z range
     const inWin = (i) => { const l = prof[i][0] <= 0 && prof[i + 1][0] <= 0, r = prof[i][0] >= 0 && prof[i + 1][0] >= 0; const y0 = Math.min(prof[i][1], prof[i + 1][1]), y1 = Math.max(prof[i][1], prof[i + 1][1]); return (l || r) && y0 >= 1.2 && y1 <= 2.03 && Math.abs(prof[i][0]) > 0.9; };
     const lowSeg = (my) => my < 1.30, hiSeg = (my) => my >= 1.30;
@@ -208,6 +210,9 @@ export class TrainView {
       bar(new THREE.Vector3(R - 0.06, 1.2, zf + 0.9 - zc), new THREE.Vector3(R - 0.06, 1.2, zr - 0.4 - zc), 0.013, steel); }
     // ceiling LED strip
     { const led = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.012, 1.0), new THREE.MeshBasicMaterial({ color: 0xf4f6ff })); led.position.set(0, YC + R - 0.015, (zf + zr) / 2 - zc); add(led); }
+    // a dimmed cab light over the desk: in a tunnel the cab took only the bore's faint ambient, so the desk, handles and labels were a black slab.
+    // Short range, so it lights the cab and not the lining outside the glass.
+    { const cl = new THREE.PointLight(0xe8ecf5, 1.6, 2.4, 2); cl.position.set(-0.15, YC + R - 0.45, zf + 0.85 - zc); cl.name = 'cab_fill'; add(cl); }
     this.cabKit = g; F.add(g);
     this.setDest('INNER CIRCLE');
   }
