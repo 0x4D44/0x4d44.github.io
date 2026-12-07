@@ -42,6 +42,7 @@ import { NORTH_BRIDGE, WAVERLEY_BRIDGE_LAMPS, WAVERLEY_BRIDGE_SHADE, WAVERLEY_RE
 export const WAVERLEY_BRIDGE_PARAPET = { reach: 2.8, gain: 0.16, colour: [1.0, 0.58, 0.22], inner: [-0.25, 1.15], innerReach: 6.4, moon: 0.8, innerGain: 2.5 } as const;// p1 fix pass 2: br6 patches peaked at 127,109,108 (base 51,62,85), too bright and pink
 import { WAVERLEY_W7_IRON_NIGHT ,WAVERLEY_W8_GUIDE, WAVERLEY_W8_GUIDE_MESH, WAVERLEY_W28_TRACKBED, WAVERLEY_W29_PLATFORMS} from './waverley-station-structure.ts';
 import { WAVERLEY_CLUSTER_POOL, WAVERLEY_TRAY_NIGHT } from './waverley-furniture.ts';
+import { w39PlatformsNight } from './waverley-w39-platforms.ts';
 import { w38FloorNight, w38MoundFill, w38MoundPool, w38PavingNight, w38PoolTint } from './waverley-w38-night.ts';
 import { w38FrontsNight } from './waverley-w34-fronts.ts';
 import { WAVERLEY_LEVELS } from './waverley-mesh.ts';
@@ -1168,6 +1169,8 @@ ${w32PavingLift(glsl(WAVERLEY_W34_EDGE_NIGHT.fill))}
     m.needsUpdate = true;
     undo.push(() => { m.onBeforeCompile = before; m.customProgramCacheKey = key; m.needsUpdate = true; });
   }
+  // Wave 39 (waverley-w39-platforms.ts WAVERLEY_W39_NIGHT): the pools light the face tops, the coper and the tactile strip; after the w34 hook above.
+  w39PlatformsNight(scene, level, hasNight, nightPrograms, undo, pools);
   // Wave 22 (WAVERLEY_W22_VALLEY_GLOW): the sheeted slopes lit across the valley by the glass facing them, after dark only.
   const strips = (scene.getObjectByName('waverley-roof-strips') as THREE.Mesh | undefined)?.material as THREE.MeshLambertMaterial | undefined;
   if (strips?.isMeshLambertMaterial && roofLight) {

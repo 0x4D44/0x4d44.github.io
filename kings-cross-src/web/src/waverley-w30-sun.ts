@@ -98,7 +98,9 @@ export const WAVERLEY_W34_SUN={transom:.72,mullion:.15,width:[.3,2.6] as const,s
  *  tone (waverleyW29Tone); `guide` the guidance strip's factor with it, under the roof
  *  and in the open. `open`: the tone's gain where the sun does not come through the roof, whose light is taken WAVERLEY_W30_SUN.lit times under
  *  it and not there (capture d1, one tone: the open deck 0.62 of the coper, the roofed 0.82, MEASURED). Day only (the marked blocks). */
-export const WAVERLEY_W34_DECK={from:.95,tone:[.14,.152,.182] as const,open:1.5,wear:.1,size:2.4,grain:.1,grainSize:.05,guide:[.54,.8] as const} as const;
+/* Wave 39 (both 0cbce0ad station baselines, S3: "deck wear is soft blotches with no grit", wv-platform-signal x 400-1280 y 530-760): the
+ * soft cloud `wear` .1 -> .04 and the blurred 5 cm `grain` .1 -> 0; crisp grit takes their place (waverley-w39-platforms.ts WAVERLEY_W39_GRIT). */
+export const WAVERLEY_W34_DECK={from:.95,tone:[.14,.152,.182] as const,open:1.5,wear:.04,size:2.4,grain:0,grainSize:.05,guide:[.54,.8] as const} as const;
 /** Wave 34 (both: "the coper is a seamless band", wv-platform-signal x 170-380, y 450-800; b and b2 show jointed slabs): the coper in slabs
  *  about `slab` m long (the edge's length in a whole number of them: the geometry's u, waverley-station-structure.ts waverleyCoperSlabs),
  *  each `spread` up or down in tone, with a dark joint `joint` m wide keeping `keep` of the tone. ASSUMED sizes, off R-wv1-b. */
