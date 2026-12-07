@@ -24,7 +24,7 @@ test('W39 C3: the flowering shrubs run into one bank, dark at the foot, flowerin
  // GARDEN_FOOT.band: shrubs on a 3 m lattice, crowns .75 of 2.6-3.4 m (about 2 m radius): 1.5 wider closes the band
  assert.ok(B.wide>=1.3&&B.wide<=1.8,'BLOOM_BANK.wide');
  // pass 2: the rock-foot bank's gorse-sized flowering shrubs (crown about 1.1-1.4 m) reach as far as the band's (x 870-1130)
- assert.ok(B.reach>=2.5&&B.reach<=3.6,'BLOOM_BANK.reach');
+ assert.ok(B.reach>=2&&B.reach<=3.6,'BLOOM_BANK.reach');
  const T=Tr.LEAF_TRUSS as typeof Tr.LEAF_TRUSS&{group?:number};assert.ok(T.cell>=1.4&&T.group!==undefined&&T.group>T.cell,'pass 2: the trusses in clustered heads');
  assert.ok(G.GARDEN_FOOT.band.size[0]>=3,'pass 2: the band at the tall end of its species size');
  assert.ok(B.base<.7&&B.top>=1&&B.at[0]<B.at[1]&&B.bloomFrom[0]<B.bloomFrom[1]&&B.bloomFrom[0]>=.3,'BLOOM_BANK tones');

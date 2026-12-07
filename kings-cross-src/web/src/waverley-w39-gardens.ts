@@ -17,4 +17,4 @@ export const WAVERLEY_W39_BANK_BACK=[{at:[-222,-58] as Pt,height:14},{at:[-210,-
  *  y 505-585): an understorey of foliage masses on the terrace behind the back row, `full` (leaves to the ground, no trunk: 18 faces
  *  each), a wood tree's species size, the crown its spread (CROWN_SPREAD.wood). MEASURED, Node projection from the Scott eye: they stand
  *  at view x ~320, ~410 and ~475, clear of every footprint by a crown, left of the monument (x 575). Positions ASSUMED. */
-export const WAVERLEY_W39_BANK_UNDER=[{at:[-207,-57] as Pt,height:10},{at:[-197,-59] as Pt,height:10},{at:[-188,-63] as Pt,height:10.5}] as const;
+export const WAVERLEY_W39_BANK_UNDER=[{at:[-207,-57] as Pt,height:10},{at:[-197,-59] as Pt,height:10},{at:[-187,-64] as Pt,height:13}] as const;

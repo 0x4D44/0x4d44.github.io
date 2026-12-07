@@ -591,7 +591,7 @@ export const LEAF_TRUSS={cell:1.7,group:5,cut:.7,soft:.12,up:[-.1,.25] as const,
  *  face, from `bloomFrom` of its height. By day only (the night tone is BASE's). ASSUMED. */
 // pass 2 (landing scorer, w39 p1: the rock-foot bank's smaller flowering shrubs, castle view x 870-1130, y 575-607, still separate discs):
 // a shrub's clumps reach at least `reach` m out across the view (the gorse-sized ones about 2.5 times), so they too run into one bank
-export const BLOOM_BANK={wide:1.5,reach:3,drop:1.6,base:.35,top:1.1,at:[.15,.7] as const,bloomFrom:[.4,.65] as const} as const; // own capture g1: base .45 and no drop left the band a lit strip over the lawn; its lower clumps `drop` times further down, to the ground
+export const BLOOM_BANK={wide:1.5,reach:2.4,drop:1.6,base:.5,top:1.1,at:[.15,.7] as const,bloomFrom:[.4,.65] as const} as const; // own capture g1: base .45 and no drop left the band a lit strip over the lawn; its lower clumps `drop` times further down, to the ground
 export const LEAF_BLOOM_KEY='waverley-leaf-bloom';
 export function leafBloom<M extends THREE.Material>(m:M):M{
  const before=m.onBeforeCompile,key=m.customProgramCacheKey(),B=LEAF_BLOOM,f=(v:number)=>v.toFixed(3);
