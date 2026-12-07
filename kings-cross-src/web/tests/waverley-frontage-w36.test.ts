@@ -9,7 +9,9 @@ import {WAVERLEY_REAR_COLUMN_NIGHT} from '../src/waverley-frontage-bridges.ts';
 import {BALMORAL_W24_CAST,BALMORAL_W24_RELIEF,BALMORAL_W29,BALMORAL_W30} from '../src/waverley-frontage-tone.ts';
 import type {AtticEdge} from '../src/waverley-frontage-w35.ts';
 import {BALMORAL_W36 as B,balmoralStone36} from '../src/waverley-frontage-w36.ts';
+import {lightWaverleyNight} from '../src/station-weather.ts';
 import {buildWaverleyScene} from '../src/waverley-scene.ts';
+import {createWaverleyGlow} from '../src/waverley-night.ts';
 import {DERIVATIVES,Glsl,Mat,type Value} from './glsl.ts';
 
 const built=buildWaverleyScene({lighting:false});after(()=>built.dispose());
@@ -84,4 +86,18 @@ test('wave 36: the day shading in the day programs only; the west dome\'s night 
  for(const name of ['waverley-frontage-structure','waverley-balmoral-facade']){const t=programs(name);assert.ok(t(0).includes('balmoral-stone-36-begin')&&!t(.5).includes('balmoral-stone-36'),name);}
  const t=programs('waverley-frontage-structure');
  assert.ok(!t(0).includes('balmoral-night-36'),'the west dome\'s night rule not in the day program');
+});
+
+test('wave 36 night: the west dome\'s lead the stone\'s warm grey at about its luma; the onion, the crown and the stone kept',()=>{
+ const undo=lightWaverleyNight(built.group,.6),glow=createWaverleyGlow(built.group);glow.setLevel(1);
+ try{
+  const text=programs('waverley-frontage-structure')(0);
+  const code=text.split('// balmoral-night-36-begin')[1]!.split('// balmoral-night-36-end')[0]!.replace(/^\s*#.*$/gm,'');
+  const cool=[.05,.055,.07];
+  const run=(col:readonly number[],h:number,crown=0)=>{const vars:Record<string,Value>={trimZone:1,trimHeight:h,crown,vColor:[...col],diffuseColor:[...col,1],vPaintStone:[0,0],uStationLampLevel:1,totalEmissiveRadiance:[...cool]};
+   new Glsl('').run(code,{vars});return vars.totalEmissiveRadiance as number[];};
+  const d=run(lead,35);
+  assert.ok(d[0]!>1.5*d[2]!&&luma(d)<luma(cool)&&luma(d)>.7*luma(cool),`the dome warm (${d.map(v=>v.toFixed(3))})`);
+  for(const r of [run(lead,30),run(lead,35,1),run(stone,35)])assert.deepEqual(r,cool,'the onion, the crown\'s lead and the stone kept');
+ }finally{glow.setLevel(0);glow.dispose();undo();}
 });
