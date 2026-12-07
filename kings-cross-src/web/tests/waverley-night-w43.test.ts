@@ -27,7 +27,8 @@ const em=(v:Record<string,unknown>)=>v.totalEmissiveRadiance as number[];
 test('day programs carry none of wave 43',()=>{
  glow.setLevel(0);
  for(const n of ['waverley-city-monuments','waverley-ground-cover','waverley-frontage-structure','waverley-bridge-decks','waverley-ramp-lanterns'])
-  assert.ok(!source(n).includes('w43-'),`${n}'s day program`);
+  // '// w43-' is this lane's block marker; the hillside lane's day turf block (waverley-w43-turf-begin) shares ground-cover (wave 43 city stack)
+  assert.ok(!source(n).includes('// w43-'),`${n}'s day program`);
 });
 
 test('Calton: the obelisk is floodlit from its foot, graded up; Nelson above its foot falls and warms, its foot unchanged',()=>{
