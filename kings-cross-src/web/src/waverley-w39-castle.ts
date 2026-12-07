@@ -38,10 +38,15 @@ import {CASTLE_CRAG} from './waverley-city-monuments.ts';
  *  speckle 2-3 px wide): both scrub tones lighter and greyer (`scrub` (86,98,64), `scrubLit` (112,124,80), saturation .35, which renders
  *  near the photo's .43), lit at `scrubLight` 1-1.2 under a `scrubMax` of 1.8, the tops by a 2.2 m clump noise (0.8 m before).
  *  Pass 3 (own capture c2: green at 1.26-1.45x the rock's luma, against the photo's 1.13-1.4, in flat fills with hard edges):
- *  `scrubLight` .92-1.1, and a leafy break-up inside each patch (a 0.9 m noise, +-`leaf`). */
+ *  `scrubLight` .92-1.1, and a leafy break-up inside each patch (a 0.9 m noise, +-`leaf`).
+ *  Landing pass 2 (w40 castle p1 scorer: "flat lime splotches with hard, pixel-stepped edges, scattered evenly over the faces", castle
+ *  view x 700-1000, y 385-480; lime specks on the shaded slope in wv-roof-from-north-bridge x 215-255, y 300-315): the scrub placed by
+ *  cleft again (the shaded-face clumps back to wave 39's `clumpAt` .72-.8 under `clumpOpen` .4-.6), its edge `scrubEdge` wide (the
+ *  turf's `edge` .05 before), a darker browner olive in shade (`scrub` (72,74,50)), the lit top only where the relief's own light
+ *  turns up (no clump noise), and each patch darker toward its cleft (`under` at the joint's core), so a shaded face keeps it dark. */
 export const CASTLE_VEG={box:CASTLE_CRAG.box,up:[.62,.92] as [number,number],upK:.55,foot:[31,43] as [number,number],footK:.42,
  crest:[57,64] as [number,number],crestK:0,clump:[13,9] as [number,number],clumpK:.9,at:.5,edge:.05,detail:.42,
- grass:[106,114,82] as const,dead:[112,104,86] as const,deadK:.6,scrub:[86,98,64] as const,scrubLit:[112,124,80] as const,scrubLight:[.92,1.1] as [number,number],leaf:.18,scrubMax:1.8,clumpOpen:[.5,.7] as [number,number],cleftK:.8,jitter:[.3,.07] as [number,number],scrubCap:.32,soft:.1,facet:[.35,.6] as [number,number],treadK:.6,cap:1.13,flat:[.74,.88] as [number,number],clumpAt:[.62,.72] as [number,number],cleft:[.36,.62] as [number,number],lit:[.62,1.1] as [number,number]} as const;
+ grass:[106,114,82] as const,dead:[112,104,86] as const,deadK:.6,scrub:[72,74,50] as const,scrubEdge:.16,under:.72,scrubLit:[112,124,80] as const,scrubLight:[.92,1.1] as [number,number],leaf:.18,scrubMax:1.8,clumpOpen:[.4,.6] as [number,number],cleftK:.8,jitter:[.3,.07] as [number,number],scrubCap:.32,soft:.1,facet:[.35,.6] as [number,number],treadK:.6,cap:1.13,flat:[.74,.88] as [number,number],clumpAt:[.72,.8] as [number,number],cleft:[.36,.62] as [number,number],lit:[.62,1.1] as [number,number]} as const;
 
 const ease=(a:number,b:number,v:number)=>{const t=Math.min(1,Math.max(0,(v-a)/(b-a)));return t*t*(3-2*t);};
 const hash=(i:number,j:number,k:number)=>{let h=Math.imul(i,374761393)+Math.imul(j,668265263)+Math.imul(k,2147483647)|0;h=Math.imul(h^h>>>13,1274126177);return ((h^h>>>16)>>>0)/4294967296;};
@@ -99,13 +104,13 @@ vec3 castleVeg( vec3 rock, vec3 w, vec3 n, float k ) {
  float cleftM = 1.0 - smoothstep( ${f(V.cleft[0]-.08)} + 0.22 * wide, ${f(V.cleft[0]+.14)} + 0.3 * wide, r.y );
  cleftM = max( cleftM, smoothstep( ${f(V.clumpAt[0])}, ${f(V.clumpAt[1])}, castleBasaltNoise( w / 1.1 + 2.9 ) ) * ( 1.0 - smoothstep( ${f(V.clumpOpen[0])}, ${f(V.clumpOpen[1])}, r.y ) ) );
  // (pass 2b: the weight capped at scrubCap, so a sloping crest with no cleft stays rock, not a dark green facet)
- float sm = smoothstep( ${f(V.at-V.edge)}, ${f(V.at+V.edge)}, min( k, ${f(V.scrubCap)} ) + ${f(V.cleftK)} * cleftM );
+ float sm = smoothstep( ${f(V.at-V.scrubEdge)}, ${f(V.at+V.scrubEdge)}, min( k, ${f(V.scrubCap)} ) + ${f(V.cleftK)} * cleftM );
  // the turf a grey olive with brown-grey dead grass through it by place (dead, a 3 m and a 0.9 m noise), lit with the rock
  float dead = smoothstep( 0.35, 0.75, 0.85 * castleBasaltNoise( w / 3.0 + 8.2 ) + 0.15 * castleBasaltNoise( w / 0.9 + 0.6 ) );
  vec3 turf = mix( vec3( ${lin(V.grass)} ), vec3( ${lin(V.dead)} ), ${f(V.deadK)} * dead ) * ( 0.88 + 0.24 * castleBasaltNoise( w / 0.5 + 3.3 ) );
- // W40: the scrub's sunlit tops over its shade, by the relief's light and a 2.2 m clump noise, lit at scrubLight (not the cleft's dark)
- float scrubTop = smoothstep( 0.35, 0.75, 0.45 * r.x + 0.55 * castleBasaltNoise( w / 2.2 + 9.1 ) );
- vec3 scrub = mix( vec3( ${lin(V.scrub)} ), vec3( ${lin(V.scrubLit)} ), scrubTop ) * mix( ${f(V.scrubLight[0])}, ${f(V.scrubLight[1])}, r.x ) * ( 1.0 + ${f(2*V.leaf)} * ( castleBasaltNoise( w / 0.9 + 5.5 ) - 0.5 ) );
+ // W40: the scrub's sunlit tops over its shade where the relief's light turns up, lit at scrubLight; darker toward the cleft (under)
+ float scrubTop = smoothstep( 0.45, 0.85, r.x + 0.3 * ( castleBasaltNoise( w / 2.2 + 9.1 ) - 0.5 ) );
+ vec3 scrub = mix( vec3( ${lin(V.scrub)} ), vec3( ${lin(V.scrubLit)} ), scrubTop ) * mix( ${f(V.scrubLight[0])}, ${f(V.scrubLight[1])}, r.x ) * ( 1.0 + ${f(2*V.leaf)} * ( castleBasaltNoise( w / 0.9 + 5.5 ) - 0.5 ) ) * mix( ${f(V.under)}, 1.0, smoothstep( 0.12, 0.42, r.y ) );
  // pass 3: the turf dims on up-facing ground as the rock does (CRAG_RELIEF.tread, at treadK) and never rises past the lit rock's
  // level (cap, a share of the basalt tone's luma at its lit end), so no patch reads as a lit sheet
  turf *= mix( 1.0, ${f(CRAG_RELIEF.tread)}, ${f(V.treadK)} * smoothstep( 0.4, 0.7, n.y ) );
