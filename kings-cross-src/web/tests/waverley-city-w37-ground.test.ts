@@ -15,13 +15,15 @@ const fragment=(name:string)=>{const m=(scene.group.getObjectByName(name) as THR
  m.onBeforeCompile(sh as never,undefined as never);return sh.fragmentShader;};
 
 test('W37 C6: Princes Street\'s axis is the midline of its two mapped carriageways, the Castle eye on the north footway',()=>{
- const R=G.PRINCES_ROAD,cw=G.LANDUSE.roads.filter(r=>r.width===7&&Math.hypot(r.line[0][0]-R.a[0],r.line[0][1]-R.a[1])<8&&r.line.at(-1)![0]<-900);
+ const R=G.PRINCES_ROAD,near=(p:readonly number[])=>Math.hypot(p[0]-R.a[0],p[1]-R.a[1])<8;
+ // each mapped line east to west (one is drawn west to east)
+ const cw=G.LANDUSE.roads.filter(r=>r.width===7&&r.line.length===2).map(r=>near(r.line[1])?{...r,line:[r.line[1],r.line[0]]}:r).filter(r=>near(r.line[0])&&r.line[1][0]<-900);
  assert.equal(cw.length,2,'the two carriageways west of the junction');
  const mid=(k:0|-1)=>[0,1].map(i=>(cw[0].line.at(k)![i]+cw[1].line.at(k)![i])/2);
  assert.ok(Math.hypot(mid(0)[0]-R.a[0],mid(0)[1]-R.a[1])<1&&Math.hypot(mid(-1)[0]-R.b[0],mid(-1)[1]-R.b[1])<1.5);
  // each carriageway's own line lies at a lane line, inside the drawn road
  const {n,eyeU}=G.princesRoadFrame();
- for(const r of cw){const u=(r.line[0][0]-R.a[0])*n[0]+(r.line[0][1]-R.a[1])*n[1];assert.ok(Math.abs(Math.abs(u)-R.line.lanes)<.3,`lane line at ${u.toFixed(2)}`);assert.ok(Math.abs(u)+3.5<=R.half+.01);}
+ for(const r of cw){const u=(r.line[0][0]-R.a[0])*n[0]+(r.line[0][1]-R.a[1])*n[1];assert.ok(Math.abs(Math.abs(u)-R.line.lanes)<.3,`lane line at ${u.toFixed(2)}`);assert.ok(Math.abs(Math.abs(u)+3.5-R.half)<.3,'the mapped 7 m carriageway\'s outer edge at the kerb, within the lane line\'s .3 m');}
  assert.ok(eyeU>R.half+R.kerb+2&&eyeU<R.half+R.kerb+R.back+20,`eye ${eyeU.toFixed(1)} m off the axis, on the footway`);
 });
 test('W37 C6: the cover\'s program draws the street, its far kerb face only from the north side, and lights it evenly',()=>{
