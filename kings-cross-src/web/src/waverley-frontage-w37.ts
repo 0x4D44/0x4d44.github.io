@@ -1,6 +1,7 @@
 // Wave 37: the Balmoral's street fronts one warm sandstone with the Mound's, shopfronts at the North Bridge corner, the Mound's corner one
 // stone, the corner turret's cap in dressed lead (F1, F6; both frontage baselines af54d1be s1/s2; wv-balmoral-east-end against R-wv2-a2,
 // wv-waverley-bridge-mound against R-wv2-b).
+import {shopInterior38} from './waverley-frontage-w38.ts';
 
 /** By day only (compiled into the day facade, paint and tower programs alone, last in each). ASSUMED values, tuned from captures.
  *  - `street` (F6 s2 gap 1: the hotel dark chocolate-brown at the east end, x 290-960 y 200-715, golden from the Mound; R-wv2-b one warm
@@ -123,6 +124,8 @@ ${mode==='day'?`
    // after dark: the shops lit within, brightest low in the display, their signs lit; the frames and stallrisers dark
    float qUp = clamp((qY-${f(S.glass[0])})/${f(S.glass[1]-S.glass[0])},0.0,1.0);
    vec3 qGlass = ${v3(N.shop)}*(0.7+0.6*qR)*mix(1.0,${f(N.transom)},max(smoothstep(0.5,1.0,qUp),step(${f(S.transom)},qY)));
+${shopInterior38()}
+   qGlass *= qInt;
    totalEmissiveRadiance *= 1.0-max(max(qSt,qHd),max(max(qFa,qMu),qGl))*qShop;
    totalEmissiveRadiance += (qGlass*qGl*(1.0-qMu)+qPaint*${f(N.fascia)}*qFa)*qShop;
   }

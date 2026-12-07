@@ -10,6 +10,7 @@ import { FACADE_GLASS, rgb, type WallGrid } from './materials.ts';
 import type { NightLayer } from './night.ts';
 import { BALMORAL_NIGHT_36 } from './waverley-frontage-w36.ts';
 import { balmoralNight37, shop37 } from './waverley-frontage-w37.ts';
+import { balmoralNight38 } from './waverley-frontage-w38.ts';
 import { BALMORAL_BOW_SLATE, BALMORAL_COLOURS, BALMORAL_LEAD_GREY, BALMORAL_LEAD_NIGHT, BALMORAL_LEVELS, BALMORAL_NIGHT_26, BALMORAL_NIGHT_27, BALMORAL_NIGHT_35 } from './waverley-frontage-balmoral.ts';
 import { NB_LAMP_HEADS } from './waverley-bridge-lamps.ts';
 import { STEPS_COLOURS } from './waverley-frontage-steps.ts';
@@ -1529,7 +1530,7 @@ totalEmissiveRadiance += uStationLampLevel*towerFloodFacing*towerFloodStone*0.85
 totalEmissiveRadiance += uStationLampLevel*towerFloodFacing*towerFloodStone*0.62*(0.75+0.5*towerBand)*exp(-max(0.0,40.6-towerHeight)/14.0)
   *(1.0-smoothstep(40.6,41.0,towerHeight))*smoothstep(25.5,27.0,towerHeight)*vec3(0.20,0.128,0.074);
 // balmoral-shaft-spill-end
-// balmoral-tower-grade-end`, diffuse:towerDiffuse, fog:towerFog('1.0')});
+// balmoral-tower-grade-end`, diffuse:towerDiffuse+balmoralNight38('tower',{height,zone:'1.0'}), fog:towerFog('1.0')});
     patch('waverley-balmoral-facade',[0,0,0],'1.0',false,lit=>`
 // balmoral-facade-wash-begin
 float facadeWashHeight = max(0.0,${height});
@@ -1857,7 +1858,7 @@ if (uStationLampLevel > 0.0) {
       declaration:'attribute float northBridgeDeck;',
       get varying() {return 'varying float vNorthBridgeDeck;'+(hasNight() ? '\nvarying vec2 vBalmoralTrimUv;' : '');},
       get assignment() {return 'vNorthBridgeDeck = northBridgeDeck;'+(hasNight() ? '\nvBalmoralTrimUv = uv;' : '');},
-    },{diffuse:(towerPaint ? towerDiffuse : '')+NB_PARAPET_NIGHT_GLSL+(wbLamps.length ? `
+    },{diffuse:(towerPaint ? towerDiffuse : '')+balmoralNight38('paint',{height,zone:towerBox.isEmpty()?'0.0':bounds(towerBox,2),colours:{slate:rgb(BALMORAL_COLOURS.slate),stone:rgb(BALMORAL_COLOURS.stone)},mansard:BALMORAL_LEVELS.mansard,cornice:BALMORAL_LEVELS.cornice})+NB_PARAPET_NIGHT_GLSL+(wbLamps.length ? `
 // waverley-bridge-parapet-moon-begin
 // wave 11: inside a Waverley Bridge lamp pool the moon and sky light on the stone falls (WAVERLEY_BRIDGE_PARAPET.moon)
 reflectedLight.directDiffuse *= 1.0-${WAVERLEY_BRIDGE_PARAPET.moon.toFixed(2)}*wbPoolLit;
