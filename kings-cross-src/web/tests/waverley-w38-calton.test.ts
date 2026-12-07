@@ -6,6 +6,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import {buildWaverleyCityLandmarks} from '../src/waverley-city.ts';
+import {buildWaverleyScene} from '../src/waverley-scene.ts';
 import {CALTON_NELSON_FLOOD,createWaverleyGlow} from '../src/waverley-night.ts';
 import {lightWaverleyNight} from '../src/station-weather.ts';
 import {w38CaltonNightGlsl,w38LeafCalmGlsl,WAVERLEY_W38_CALTON_NIGHT,WAVERLEY_W38_LEAF_CALM} from '../src/waverley-w38-calton.ts';
@@ -45,10 +46,10 @@ test('W38 C5 night: Calton\'s near crowns and turf take a moon and sky fill, top
  const top=run('leaf',eye,[340,40,-290],[0,1,0]),under=run('leaf',eye,[340,40,-290],[0,-1,0]);
  assert.ok(top>0&&under<.5*top,`a crown's top ${top.toFixed(4)} over its underside ${under.toFixed(4)}`);
  assert.ok(run('turf',eye,[350,42,-290],[0,1,0])>0,'the turf too');
- assert.ok(run('leaf',eye,[340,40,-290],[0,1,0])<.2*.04,'a little: well under the crown\'s own colour');
+ assert.ok(run('leaf',eye,[340,40,-290],[0,1,0])<.3*.04,'a little: well under the crown\'s own colour');
  assert.equal(run('leaf',[-300,20,100],[-320,20,110],[0,1,0]),0,'off the hill (the gardens by the Castle view) nothing');
  assert.equal(run('leaf',[122,19,-54],[480,60,-270],[0,1,0]),0,`d2's hillside, ${N.near[1]} m and more off its eye, nothing`);
- const built=buildWaverleyCityLandmarks(flat),glow=createWaverleyGlow(built.group);
+ const built=buildWaverleyScene({lighting:false}),glow=createWaverleyGlow(built.group);
  try{for(const name of ['waverley-tree-crowns','waverley-ground-cover']){const m=(built.group.getObjectByName(name) as THREE.Mesh).material as THREE.Material;
    glow.setLevel(0);assert.ok(!shaderOf(m).includes('waverley-w38-calton-night-begin'),`${name}: not in the day program`);
    glow.setLevel(1);assert.ok(shaderOf(m).includes('waverley-w38-calton-night-begin'),`${name}: in the night program`);}}

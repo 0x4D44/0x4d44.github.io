@@ -14,8 +14,10 @@ const f=(x:number)=>x.toFixed(4);
  *  `near`: the fill is full within near[0] m of the eye and gone by near[1] m (the panorama's near crowns stand 18-60 m off its eye, its
  *  turf 10-100 m; d2 sees the hill from 300 m and more, and is left as it was). `sky`: the fill's colour, a cool moonlit grey-blue (linear,
  *  times the surface's own colour); `leaf` and `turf` its gain on the crowns and on the turf. `up`: the share a face turned away from the
- *  sky keeps (the crowns' tops lit, their undersides darker, so they read as forms). ASSUMED amounts. */
-export const WAVERLEY_W38_CALTON_NIGHT={box:[240,720,-560,-85] as const,edge:20,near:[90,140] as const,sky:[.62,.72,1] as const,leaf:.1,turf:.015,up:.3} as const;
+ *  sky keeps (the crowns' tops lit, their undersides darker, so they read as forms); `floor`: the least albedo it lights (the darkest
+ *  crowns' night grey, about .01, stayed black). Own capture c1 (leaf .1, turf .015): the near crowns' median luma 0 to 3, the slope's 6 to 8,
+ *  still near black at native size: leaf .3, turf .03. ASSUMED amounts. */
+export const WAVERLEY_W38_CALTON_NIGHT={box:[240,720,-560,-85] as const,edge:20,near:[90,140] as const,sky:[.62,.72,1] as const,leaf:.3,turf:.03,up:.3,floor:.02} as const;
 
 /** The fill's GLSL for `part` (after the emissive map: `totalEmissiveRadiance`, `diffuseColor`, `normal` (view space) and `vViewPosition`
  *  are in scope). Scaled by the uniform `uW38CaltonLevel` (the night level). */
@@ -29,7 +31,7 @@ export function w38CaltonNightGlsl(part:'leaf'|'turf'):string{
     * smoothstep( ${f(z0)}, ${f(z0+e)}, w38World.z ) * ( 1.0 - smoothstep( ${f(z1-e)}, ${f(z1)}, w38World.z ) );
   float w38Near = 1.0 - smoothstep( ${f(N.near[0])}, ${f(N.near[1])}, length( vViewPosition ) );
   float w38Up = mix( ${f(N.up)}, 1.0, clamp( 0.5 + 0.5 * ( normal * mat3( viewMatrix ) ).y, 0.0, 1.0 ) );
-  totalEmissiveRadiance += uW38CaltonLevel * ${f(part==='leaf'?N.leaf:N.turf)} * w38Hill * w38Near * w38Up * vec3( ${N.sky.map(f).join(', ')} ) * diffuseColor.rgb;
+  totalEmissiveRadiance += uW38CaltonLevel * ${f(part==='leaf'?N.leaf:N.turf)} * w38Hill * w38Near * w38Up * vec3( ${N.sky.map(f).join(', ')} ) * max( diffuseColor.rgb, vec3( ${f(N.floor)} ) );
 }
 // waverley-w38-calton-night-end`;
 }

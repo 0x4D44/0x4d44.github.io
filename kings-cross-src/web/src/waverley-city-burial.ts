@@ -125,8 +125,8 @@ function slopedWall(batch:Batch,p0:Pt,p1:Pt,u:Pt,g0:number,g1:number,color:Rgb,s
  *  burial-ground wall, right edge: a weathered rubble wall in warm brown-greys, darker and greener toward its foot): over the wall's
  *  ashlar map each vertex's colour takes a smooth tone along the wall (value noise on a `cell` m lattice, `tone` low to high, so it runs
  *  continuously through the piece joints: no per-piece patches), a warm-to-cool hue drift (`warm`, on its own lattice), and darkens to
- *  `foot` toward its foot (over `rise` m of the wall's height). MEASURED on BASE: the wall 91 against the lawn behind it 72 (x 345-400, y 550-568; x 400-500, y 520-540); the tones keep the wall about its own mean, so it stays lighter than the lawn. Vertex colours only: same faces. ASSUMED amounts. */
-export const BURIAL_WALL_TONE={cell:6,tone:[.78,1.12] as const,warm:[1.06,.99,.88] as const,warmCell:11,foot:.72,rise:1.8} as const;
+ *  `foot` toward its foot (over `rise` m of the wall's height). MEASURED on BASE: the wall 91 against the lawn behind it 72 (x 345-400, y 550-568; x 400-500, y 520-540); the tones keep the wall about its own mean, so it stays lighter than the lawn (own capture c1: at .78-1.12 it fell to 78, near the lawn: .86-1.22). Vertex colours only: same faces. ASSUMED amounts. */
+export const BURIAL_WALL_TONE={cell:6,tone:[.86,1.22] as const,warm:[1.06,.99,.88] as const,warmCell:11,foot:.72,rise:1.8} as const;
 function wallNoise(x:number,z:number,S:number,seed:number):number{
  const gx=Math.floor(x/S),gz=Math.floor(z/S),fx=x/S-gx,fz=z/S-gz,sx=fx*fx*(3-2*fx),sz=fz*fz*(3-2*fz),h=(a:number,b:number)=>hash(a,b,seed);
  return (h(gx,gz)*(1-sx)+h(gx+1,gz)*sx)*(1-sz)+(h(gx,gz+1)*(1-sx)+h(gx+1,gz+1)*sx)*sz;
