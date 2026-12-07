@@ -251,7 +251,7 @@
    "title": "Keyboard and interrupts",
    "description": "Write tests for an emulated keyboard controller and its interrupt path. Graded by how many planted bugs the tests catch.",
    "tags": [],
-   "note": "Opus 4.5 wrote its 61 tests into an existing test file rather than a new one. The brief says only new test files there are run, so none of its tests ran and it caught none of the planted bugs. The four seats added on 19 Nov (GPT-6.2 Astra xhigh, GPT-6.2 Sol ultra, Opus 4.8 high and GPT-5 high) were judged in a separate panel with four of the published seats as anchors. The anchors moved by up to 10.1 points against their published scores, all upward; these scores probably read high by a similar margin, so compare them with the anchors in that panel rather than with this table. They have no panel rank. In the separate panel, Opus 4.5 high and GPT-5 high score within 3 points of each other; their order is within judge noise. The three seats added on 25 Nov (GPT-5.6 Sol high, GPT-5.3-Codex high and GPT-4.1) were judged in a separate panel with four of the published seats as anchors. The anchors moved by up to 8.1 points against their published scores, all upward; these scores probably read high by a similar margin, so compare them with the anchors in that panel rather than with this table. They have no panel rank."
+   "note": "Opus 4.5 wrote its 61 tests into an existing test file rather than a new one. The brief says only new test files there are run, so none of its tests ran and it caught none of the planted bugs. The four seats added on 19 Nov (GPT-6.2 Astra xhigh, GPT-6.2 Sol ultra, Opus 4.8 high and GPT-5 high) were judged in a separate panel with four of the published seats as anchors. The anchors moved by up to 10.1 points against their published scores, all upward; these scores probably read high by a similar margin, so compare them with the anchors in that panel rather than with this table. They have no panel rank. In the separate panel, Opus 4.5 high and GPT-5 high score within 3 points of each other; their order is within judge noise. The three seats added on 25 Nov (GPT-5.6 Sol high, GPT-5.3-Codex high and GPT-4.1) were judged in a separate panel with four of the published seats as anchors. The anchors moved by up to 8.1 points against their published scores, all upward; these scores probably read high by a similar margin, so compare them with the anchors in that panel rather than with this table. They have no panel rank. The three seats added on 6 Dec (Opus 5 high, Opus 4.7 high and Opus 4.6 high) were judged in a separate panel with four of the published seats as anchors. The anchors moved by up to 9.1 points against their published scores, all upward; these scores probably read high by a similar margin, so compare them with the anchors in that panel rather than with this table. They have no panel rank."
   },
   {
    "id": "TST-02",
@@ -3210,6 +3210,69 @@
     "bonus": 0.0,
     "cost_usd": 2.605,
     "wall_min": 11.0,
+    "gates_ok": true,
+    "builds": true
+   },
+   "flags": [
+    "separate_panel"
+   ]
+  },
+  {
+   "seat": "opus-4.6-high",
+   "task": "TST-01",
+   "run": 1,
+   "date": "2026-12-06",
+   "metrics": {
+    "score": 51.5,
+    "rubric": 52.5,
+    "score_claude": 51.7,
+    "score_gpt": 51.3,
+    "judge_sd": 0.5,
+    "bonus": 0.0,
+    "cost_usd": 14.648,
+    "wall_min": 18.0,
+    "gates_ok": true,
+    "builds": true
+   },
+   "flags": [
+    "separate_panel"
+   ]
+  },
+  {
+   "seat": "opus-5-high",
+   "task": "TST-01",
+   "run": 1,
+   "date": "2026-12-06",
+   "metrics": {
+    "score": 96.5,
+    "rubric": 98.1,
+    "score_claude": 98.0,
+    "score_gpt": 95.0,
+    "judge_sd": 1.6,
+    "bonus": 0.0,
+    "cost_usd": 13.83,
+    "wall_min": 29.3,
+    "gates_ok": true,
+    "builds": true
+   },
+   "flags": [
+    "separate_panel"
+   ]
+  },
+  {
+   "seat": "opus-4.7-high",
+   "task": "TST-01",
+   "run": 1,
+   "date": "2026-12-06",
+   "metrics": {
+    "score": 55.0,
+    "rubric": 55.0,
+    "score_claude": 55.0,
+    "score_gpt": 55.0,
+    "judge_sd": 0.0,
+    "bonus": 0.0,
+    "cost_usd": 8.952,
+    "wall_min": 11.7,
     "gates_ok": true,
     "builds": true
    },
