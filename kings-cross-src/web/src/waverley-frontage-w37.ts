@@ -106,3 +106,35 @@ ${kind==='paint'?'#ifdef USE_COLOR\n':'#ifdef USE_MAP\n'} {
 #endif
 // balmoral-stone-37-end`;
 }
+
+/** Wave 37 night (both frontage baselines af54d1be night: every attic and gable window dark above the lit floors, Mound x 65-385 y 135-215;
+ *  east end x 65-385): the hotel's attic panes (its `pane` colour, over the cornice) numbered by window in the paint's `paintStone.y`
+ *  (`code` in (0, 0.5), a share no other rule reads: stacks are 1, the tower 2), and after dark `share` of them lit as rooms, each its own
+ *  warmth and brightness between `dim` and 1 of `room` (linear radiance, a little under the floors' rooms). ASSUMED, tuned from captures. */
+export const BALMORAL_NIGHT_37={code:[.02,.48] as const,share:.55,room:[.42,.3,.14] as const,cool:[.34,.3,.22] as const,dim:.55} as const;
+/** Numbers each window's run of `pane` vertices in [from, to) over `above` (world y) in `a` (paintStone, 2 per vertex): a window is a run of
+ *  consecutive pane vertices within 2.5 m of the run's first. */
+export function markAtticPanes(a:Float32Array,positions:ArrayLike<number>,colors:ArrayLike<number>,from:number,to:number,pane:readonly number[],above:number):number{
+ const C=BALMORAL_NIGHT_37.code;let n=0,start=-1;
+ for(let i=from;i<to;i++){
+  const isPane=Math.abs(colors[3*i]!-pane[0]!)+Math.abs(colors[3*i+1]!-pane[1]!)+Math.abs(colors[3*i+2]!-pane[2]!)<.003&&positions[3*i+1]!>above&&a[2*i+1]===0;
+  if(!isPane){start=-1;continue;}
+  if(start<0||Math.hypot(positions[3*i]!-positions[3*start]!,positions[3*i+2]!-positions[3*start+2]!)>2.5){start=i;n++;}
+  const h=Math.sin(n*12.9898+78.233)*43758.5453;a[2*i+1]=C[0]+(C[1]-C[0])*(h-Math.floor(h));
+ }
+ return n;
+}
+/** BALMORAL_NIGHT_37 as GLSL for the paint's night program (waverley-night.ts): needs trimZone, trimHeight, vPaintStone, vColor and
+ *  uStationLampLevel. */
+export function balmoralNight37(pane:readonly number[]):string{
+ const N=BALMORAL_NIGHT_37,v3=(c:readonly number[])=>`vec3(${c.map(v=>v.toFixed(5)).join(',')})`;
+ return `
+// balmoral-night-37-begin
+if (trimZone > 0.0 && vPaintStone.y > ${N.code[0].toFixed(3)} && vPaintStone.y < 0.5 && length(vColor.rgb-${v3(pane)}) < 0.003) {
+  float n37K = fract(vPaintStone.y*53.17);
+  float n37On = step(n37K,${N.share.toFixed(3)})*uStationLampLevel;
+  vec3 n37Room = mix(${v3(N.room)},${v3(N.cool)},step(0.8,fract(vPaintStone.y*91.7)))*mix(${N.dim.toFixed(3)},1.0,fract(vPaintStone.y*17.3));
+  totalEmissiveRadiance = max(totalEmissiveRadiance,n37Room*n37On);
+}
+// balmoral-night-37-end`;
+}

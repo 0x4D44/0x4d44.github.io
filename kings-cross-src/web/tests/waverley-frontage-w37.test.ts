@@ -7,7 +7,9 @@ import * as THREE from 'three';
 import {rgb} from '../src/materials.ts';
 import {BALMORAL_COLOURS,BALMORAL_LEVELS} from '../src/waverley-frontage-balmoral.ts';
 import {WAVERLEY_REAR_COLUMN_NIGHT} from '../src/waverley-frontage-bridges.ts';
-import {BALMORAL_W37 as B,balmoralStone37} from '../src/waverley-frontage-w37.ts';
+import {BALMORAL_NIGHT_37,BALMORAL_W37 as B,balmoralStone37} from '../src/waverley-frontage-w37.ts';
+import {lightWaverleyNight} from '../src/station-weather.ts';
+import {createWaverleyGlow} from '../src/waverley-night.ts';
 import {buildWaverleyScene} from '../src/waverley-scene.ts';
 import {DERIVATIVES,Glsl,Mat,type Value} from './glsl.ts';
 
@@ -77,4 +79,29 @@ test('wave 37: in the day programs only, last in each',()=>{
  for(const name of ['waverley-frontage-structure','waverley-balmoral-facade','waverley-balmoral-tower']){const t=programs(name);
   assert.ok(t(0).includes('balmoral-stone-37-begin')&&!t(.5).includes('balmoral-stone-37'),name);
   assert.ok(t(0).indexOf('balmoral-stone-37-begin')>t(0).indexOf('balmoral-stone-34-end'),`${name}: after wave 34`);}
+});
+
+test('wave 37 night: the attic panes numbered by window, and after dark about half of them lit as rooms, each its own; nothing else',()=>{
+ const g=(built.group.getObjectByName('waverley-frontage-structure') as THREE.Mesh).geometry,a=g.getAttribute('paintStone'),c=g.getAttribute('color'),y=g.getAttribute('position');
+ const pane=rgb(BALMORAL_COLOURS.pane),codes=new Set<number>();
+ for(let i=0;i<a.count;i++){const v=a.getY(i);if(v>0&&v<.5){codes.add(+v.toFixed(5));
+  assert.ok(Math.abs(c.getX(i)-pane[0]!)+Math.abs(c.getY(i)-pane[1]!)+Math.abs(c.getZ(i)-pane[2]!)<.003&&y.getY(i)>P+T.cornice,'only attic panes are numbered');}}
+ assert.ok(codes.size>40,`windows numbered (${codes.size})`);
+ const undo=lightWaverleyNight(built.group,.6),glow=createWaverleyGlow(built.group);glow.setLevel(1);
+ try{
+  const text=programs('waverley-frontage-structure')(0);
+  const code=text.split('// balmoral-night-37-begin')[1]!.split('// balmoral-night-37-end')[0]!.replace(/^\s*#.*$/gm,'');
+  const cool=[.01,.012,.02];
+  const run=(col:readonly number[],id:number,level=1)=>{const vars:Record<string,Value>={trimZone:1,trimHeight:30,vColor:[...col],diffuseColor:[...col,1],vPaintStone:[0,id],uStationLampLevel:level,totalEmissiveRadiance:[...cool]};
+   new Glsl('').run(code,{vars});return vars.totalEmissiveRadiance as number[];};
+  const lit=[...codes].map(v=>run(pane,v)).filter(e=>luma(e)>.1);
+  assert.ok(lit.length>.4*codes.size&&lit.length<.7*codes.size,`about half lit (${lit.length} of ${codes.size})`);
+  assert.ok(new Set(lit.map(e=>luma(e).toFixed(3))).size>5,'each its own brightness');
+  assert.ok(Math.max(...lit.map(luma))<=luma(BALMORAL_NIGHT_37.room)+1e-6,'no brighter than a room');
+  const on=[...codes].find(v=>luma(run(pane,v))>.1)!;
+  assert.deepEqual(run(pane,on,0),cool,'not by day');
+  assert.deepEqual(run(rgb(BALMORAL_COLOURS.stone),on),cool,'stone kept');
+  assert.deepEqual(run(pane,0),cool,'an unnumbered pane kept');
+  assert.deepEqual(run(pane,1),cool,'a stack kept');
+ }finally{glow.setLevel(0);glow.dispose();undo();}
 });

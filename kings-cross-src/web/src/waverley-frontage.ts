@@ -15,7 +15,7 @@ import type {ClockDial} from './clocks.ts';
 import {BALMORAL_BOW_SLATE,GABLE_SCROLL_W27,BALMORAL_DIAL_OFFSET,BALMORAL_DIAL_SKY,BALMORAL_COLOURS,BALMORAL_LEVELS,balmoralBody,balmoralPaintSoot,balmoralPaintWest,balmoralStreetTint,balmoralWeathering,balmoralFacadeTexture,balmoralTower,balmoralTowerTexture,towerFrame} from './waverley-frontage-balmoral.ts';
 import {balmoralStone35} from './waverley-frontage-w35.ts';
 import {balmoralStone36} from './waverley-frontage-w36.ts';
-import {balmoralStone37} from './waverley-frontage-w37.ts';
+import {balmoralStone37,markAtticPanes} from './waverley-frontage-w37.ts';
 import {bridgeWeatherW34} from './waverley-bridges-w34.ts';
 import {markNorthW36,northBridgeW36,paintStoneW36} from './waverley-bridges-w36.ts';
 import {NORTH_BRIDGE,NORTH_IRONWORK,NORTH_PARAPET} from './waverley-frontage-bridges.ts';
@@ -230,6 +230,8 @@ ${balmoralPaintSoot('step(vPaintStone.x,-0.5)',P,'step(1.5,vPaintStone.y)')}
   // x 753, by the 3 m reach round the tower read per fragment): the tower's own stonework marked 2, so the night's 3 m reach is decided per
   // object too: the tower's stone and the marked stacks take it, never a dormer, hood, gable or roof of the body
   for(let i=towerFrom;i<towerTo;i++)a[2*i+1]=2;
+  // wave 37 (waverley-frontage-w37.ts BALMORAL_NIGHT_37): the hotel's attic panes numbered by window, for the night's lit rooms
+  markAtticPanes(a,paint.positions,paint.colors,hotelFrom,hotelTo,rgb(BALMORAL_COLOURS.pane),P+BALMORAL_LEVELS.cornice+.3);
   structure?.setAttribute('paintStone',new THREE.BufferAttribute(a,2));}
  add(facade,facadeMat,'waverley-balmoral-facade');add(tower,towerMat,'waverley-balmoral-tower');
  // the steps' canopy and balustrade glass: clear, a little green, never writing depth so what is behind shows (ASSUMED tone)

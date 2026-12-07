@@ -9,6 +9,7 @@ import { surfaceUniforms } from './atmosphere.ts';
 import { FACADE_GLASS, rgb, type WallGrid } from './materials.ts';
 import type { NightLayer } from './night.ts';
 import { BALMORAL_NIGHT_36 } from './waverley-frontage-w36.ts';
+import { balmoralNight37 } from './waverley-frontage-w37.ts';
 import { BALMORAL_BOW_SLATE, BALMORAL_COLOURS, BALMORAL_LEAD_GREY, BALMORAL_LEAD_NIGHT, BALMORAL_LEVELS, BALMORAL_NIGHT_26, BALMORAL_NIGHT_27, BALMORAL_NIGHT_35 } from './waverley-frontage-balmoral.ts';
 import { NB_LAMP_HEADS } from './waverley-bridge-lamps.ts';
 import { STEPS_COLOURS } from './waverley-frontage-steps.ts';
@@ -1811,6 +1812,7 @@ if (trimZone > 0.0 && trimHeight > ${BALMORAL_NIGHT_27.lead.dome[0].toFixed(2)} 
   diffuseColor.rgb = mix(diffuseColor.rgb,dot(diffuseColor.rgb,vec3(0.2126,0.7152,0.0722))*vec3(${BALMORAL_NIGHT_36.dome.map(v=>v.toFixed(3)).join(',')}),n36Dome);
 }
 // balmoral-night-36-end
+${balmoralNight37(rgb(BALMORAL_COLOURS.pane))}
 // waverley-bridge-parapet-begin
 // Wave 6 (F4 night): Waverley Bridge's outward parapet and cornice stone (bridgeSun's stone lean, waverley-frontage-bridges.ts) faintly
 // lit warm in patches round its deck lamps (WAVERLEY_BRIDGE_LAMPS), nothing between them (p1 score: an even 0.09 wash read mauve-pink
