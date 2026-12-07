@@ -1,5 +1,5 @@
 // Wave 37, platforms (S3; station baselines af54d1be s1 and s2, both scorers):
-//  1. "The coper is stark white and reads as paint" (wv-platform-signal x 170-370, y 450-800): weathered pale concrete, chipped and dirty.
+//  1. "The coper is stark white and reads as paint" (wv-platform-signal x 170-370, y 450-800): weathered pale concrete, dirty.
 //  2. "Deck wear is soft blotches with no grit" (x 400-1280, y 530-760): a crisp aggregate grit near the eye.
 //  3. Mound ramps (wv-waverley-bridge-mound x 110-1170, y 540-672): "painted white edges and yellow stripes to the toe; wv2-b's have dark
 //     centres": the coper down each flank takes the weathered slabs (waverley-station-structure.ts), and the sloping top a dark asphalt.
@@ -17,12 +17,10 @@ const f=(x:number)=>x.toFixed(4);
  *  MEASURED, the lit top near the tone curve's shoulder; pass 3, the p1-cmp score: the near coper still near white, take it a little darker: about 190). `ramp`: the end ramps' flank copers
  *  (sloping, tilt as wave 27's ramp) a further `k` (the score: the Mound ramps' side copers stark white, x 110-300 y 620-670; capture p2
  *  MEASURED their p90 203 against the dark ramp's 74). `slab`: +- this per slab on top of wave 34's spread.
- *  `stain`: dirt in broad crisp-edged patches `size` m across over `cover` of the slab, `dark` deep, a shade warm. `chip`: dark pits in cells
- *  `cell` m (world plan), one in `rate` of them, a pit of radius `r` of the cell, `dark` deep, drawn where a cell spans `px` pixels (faded
- *  in between). `arris`: the track edge's broken arris, the outer `width` m of the 0.3 m coper dark by `dark` in runs `run` m long, `rate` of them. ASSUMED
- *  sizes, read off R-wv1-b2. */
-export const WAVERLEY_W37_COPER={tone:[.52,.53,.545] as const,ramp:{k:.72,tilt:[.0008,.002] as const},slab:.045,stain:{size:.22,cover:.3,dark:.13,warm:.04},chip:{cell:.05,rate:.12,r:.32,dark:.42,px:[2.5,4] as const},
- arris:{width:.06,run:.07,rate:.45,dark:.38}} as const;
+ *  `stain`: dirt in broad crisp-edged patches `size` m across over `cover` of the slab, `dark` deep, a shade warm. ASSUMED sizes,
+ *  read off R-wv1-b2. (Pass 5, the p3-cmp score: the chips and the broken arris read as flat rectangular decals, wv-north-bridge-side
+ *  x 300-320 y 723-733; both dropped.) */
+export const WAVERLEY_W37_COPER={tone:[.52,.53,.545] as const,ramp:{k:.72,tilt:[.0008,.002] as const},slab:.045,stain:{size:.22,cover:.3,dark:.13,warm:.04}} as const;
 
 /** The coper's weathering (WAVERLEY_W37_COPER), after wave 34's slabs: the coper top and the nosing's top only (vCoperSlab.y over 0.5). */
 export function addW37Coper(material:THREE.MeshLambertMaterial):void{
@@ -38,7 +36,7 @@ export function addW37Coper(material:THREE.MeshLambertMaterial):void{
  *  score: after dark the tone took the coper from 1.2-1.3x the lamp-lit deck down to the deck's level, MEASURED 38 -> 18 against 17 in
  *  wv-north-bridge-side): marked as a waverley-w30 day block, which waverley-night.ts (waverleyW30CutDay) cuts from the night program. */
 export function waverleyW37CoperGlsl():string{
- const C=WAVERLEY_W37_COPER,S=C.stain,K=C.chip,A=C.arris;
+ const C=WAVERLEY_W37_COPER,S=C.stain;
  return `// waverley-w30-coper-weathering-begin (wave 37, WAVERLEY_W37_COPER; day only: waverley-night.ts cuts the waverley-w30 marks after dark)
 if (vCoperSlab.y > 0.5) {
  vec3 w37Cw = cameraPosition - vViewPosition * mat3(viewMatrix);
@@ -56,21 +54,6 @@ if (vCoperSlab.y > 0.5) {
  float w37Sr = length(w37Sf - 0.5 - 0.3 * (vec2(fract(w37Sn * 13.7), fract(w37Sn * 29.3)) - 0.5));
  float w37Stain = step(1.0 - ${f(S.cover)} * (0.4 + 1.2 * w37H), w37Sn) * (1.0 - smoothstep(0.3, 0.3 + 1.5 * w37Fw / ${f(S.size)}, w37Sr));
  diffuseColor.rgb *= 1.0 - w37Stain * ${f(S.dark)} * vec3(1.0 - ${f(S.warm)}, 1.0, 1.0 + ${f(S.warm)});
- // chips: small dark pits, only where a cell spans enough pixels to draw one crisply
- float w37CellPx = ${f(K.cell)} / w37Fw;
- float w37Near = smoothstep(${f(K.px[0])}, ${f(K.px[1])}, w37CellPx);
- vec2 w37Kg = w37Cp / ${f(K.cell)};
- vec2 w37Ki = floor(w37Kg);
- float w37Kn = fract(sin(dot(w37Ki, vec2(269.5, 183.3))) * 43758.5453);
- vec2 w37Kc = 0.5 + 0.36 * (vec2(fract(w37Kn * 7.1), fract(w37Kn * 17.9)) - 0.5);
- float w37Kr = length(fract(w37Kg) - w37Kc);
- float w37Chip = step(1.0 - ${f(K.rate)}, w37Kn) * (1.0 - smoothstep(${f(K.r)} * (0.6 + 0.6 * fract(w37Kn * 41.3)) - 0.5 / w37CellPx, ${f(K.r)} * (0.6 + 0.6 * fract(w37Kn * 41.3)) + 0.5 / w37CellPx, w37Kr));
- diffuseColor.rgb *= 1.0 - w37Chip * w37Near * ${f(K.dark)};
- // the broken arris along the track edge (the coper's outer strip and the nosing's top)
- float w37Run = floor(vCoperSlab.x * ${f(.9/A.run)});
- float w37An = fract(sin(w37Run * 91.7 + 3.3) * 43758.5453);
- float w37Edge = vCoperSlab.y > 1.5 ? 1.0 : 1.0 - step(${f(.75+A.width/.3*.5)}, vCoperSlab.y);
- diffuseColor.rgb *= 1.0 - w37Edge * step(1.0 - ${f(A.rate)}, w37An) * (0.5 + 0.5 * fract(w37An * 23.1)) * ${f(A.dark)} * smoothstep(${f(K.px[0])}, ${f(K.px[1])}, ${f(A.run)} / w37Fw);
 }
 // waverley-w30-coper-weathering-end`;
 }

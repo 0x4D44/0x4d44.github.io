@@ -27,7 +27,7 @@ test('W37 S3 1: the coper weathered to R-wv1-b2\'s ratio, on the coper and nosin
   const body=fs.split('waverley-w30-coper-weathering-begin')[1]!.split('waverley-w30-coper-weathering-end')[0]!;
   assert.ok(body.includes('if (vCoperSlab.y > 0.5) {'),'the nosing\'s face and soffit (v 0) untouched');
   assert.ok(body.includes(`mix(1.0, ${C0.ramp.k.toFixed(4)}, smoothstep(`),'the ramps\' flank copers darker');}
- const C=WAVERLEY_W37_COPER;assert.ok(C.chip.px[0]*C.chip.r*2>=1.5&&C.ramp.k<1&&C.arris.width<=.1&&C.chip.rate<=.2,'chips crisp and sparse');
+ const C=WAVERLEY_W37_COPER;assert.ok(C.ramp.k<1&&C.stain.dark<=.2,'the ramps\' flank copers darker; the dirt light');
 });
 
 test('W37 S3 1: the coper\'s v runs across it (0.75 at the track edge, 1.25 behind), the end ramps\' flank copers in slabs too',()=>{
