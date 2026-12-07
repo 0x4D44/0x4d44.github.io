@@ -11,10 +11,15 @@ import * as THREE from 'three';
  *  basalt tone. `grass`, `scrub` (linear) the ledges' turf and the clefts' bushes. `soften`: how far the coarse faces' own normals
  *  give way to one broad facing; `crest`, `tread` the tone's share under the wall foot (the fill is strongest there) and on up-facing rock, which
  *  the sun reaches, so neither out-shines the walls; `lit` the basalt fill's share; so the relief, not the mesh's facets, shades the rock; `night` the same for the flood. */
+/** W38 C6/C1 (both 37a7706a city baselines: the crag "pale grey facet/shard plates with hard-edged olive patches painted on", castle view
+ *  x 480-1175, y 385-505; R-wv3-a's rock darker, with grass and trees climbing into it): `paint` 0, the map's turf and scrub no longer
+ *  painted on the rock (the drawn scrub clumps, waverley-crag-scrub, stay the green); `soften` .55 to .8, so the mesh's facets give way
+ *  to one broad facing and the baked relief carries the light and shade; the lit end of `shade` 1.85 to 1.55, the pale plates' highlights
+ *  cut while the shade is kept (MEASURED, wv3-a over its rock boxes: shadow rock (75,80,71), mid (113,115,97), neutral grey, no olive). */
 export const CRAG_RELIEF={size:[256,60] as const,y0:20,px:[1024,240] as const,
  big:[6,11,3.4] as const,small:[2.2,5,.55] as const,ledges:{count:9,rise:6.4,out:2.4} as const,
- light:[-.62,.5,.6] as const,shade:[.6,1.85] as const,
- grass:[.1,.112,.042] as const,scrub:[.036,.046,.018] as const,soften:.55,
+ light:[-.62,.5,.6] as const,shade:[.6,1.55] as const,
+ grass:[.1,.112,.042] as const,scrub:[.036,.046,.018] as const,paint:0,soften:.8,
  night:{soft:.42,face:1} as const,lit:.5,crest:.72,tread:.58} as const;
 
 const clamp=(v:number)=>v<0?0:v>1?1:v,ease=(a:number,b:number,v:number)=>{const t=clamp((v-a)/(b-a));return t*t*(3-2*t);};
@@ -83,8 +88,9 @@ vec3 cragRelief( vec3 w, vec3 n ) {
  vec4 r = mix( texture2D( cragReliefMap, vec2( w.x * ${su}, v ) ), texture2D( cragReliefMap, vec2( w.z * ${su} + 0.37, v ) ), smoothstep( 0.85, 0.97, abs( n.x ) ) );
  float dim = mix( 1.0, ${f(C.tread)}, smoothstep( 0.4, 0.7, n.y ) ) * mix( 1.0, ${f(C.crest)}, smoothstep( 51.0, 57.0, w.y ) );
  vec3 rock = ${v3(tone)} * mix( ${f(C.shade[0])}, ${f(C.shade[1])}, r.r ) * ( 0.35 + r.g );
- rock = mix( rock, ${v3(C.scrub)} * ( 0.5 + r.r + 0.5 * r.g ), r.a );
- return dim * mix( rock, ${v3(C.grass)} * ( 0.55 + 0.6 * r.r ), r.b );
+ ${C.paint>0?`rock = mix( rock, ${v3(C.scrub)} * ( 0.5 + r.r + 0.5 * r.g ), ${f(C.paint)} * r.a );
+ rock = mix( rock, ${v3(C.grass)} * ( 0.55 + 0.6 * r.r ), ${f(C.paint)} * r.b );`:'// W38: no turf or scrub painted on the rock (CRAG_RELIEF.paint)'}
+ return dim * rock;
 }`;
 }
 /** The crag's own normals eased `soften` of the way to one broad facing: the rock bulging north to the castle view, turned east and west at its ends. */
