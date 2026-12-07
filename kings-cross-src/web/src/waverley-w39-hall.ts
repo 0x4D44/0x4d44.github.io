@@ -22,15 +22,15 @@ export interface W39Rib {pts:[Pt,Pt,Pt,Pt];lit:Pt|null}
 /** The coffered field's ribs (WAVERLEY_W39_HALL): mirror-symmetric about both axes and both diagonals. */
 export function w39CofferRibs():W39Rib[]{
  const C=WAVERLEY_W39_HALL,w=C.rib/2,deg=Math.PI/180,out:W39Rib[]=[];
- // The radius at which the ray at angle a (one quadrant, 0-90 degrees) meets the square.
- const toSquare=(a:number):number=>C.square/Math.max(Math.cos(a),Math.sin(a));
  for(const [sx,sz]of [[1,1],[-1,1],[-1,-1],[1,-1]] as const){
   const at=(r:number,a:number):Pt=>[sx*r*Math.cos(a),sz*r*Math.sin(a)];
   // Rays: a straight rib from the ring to the square, its lit copy shifted across it towards the quadrant's diagonal.
-  for(const d of C.rays){const a=d*deg,u:Pt=[Math.cos(a),Math.sin(a)],v:Pt=[-u[1],u[0]],r1=toSquare(a)-.001;
+  for(const d of C.rays){const a=d*deg,u:Pt=[Math.cos(a),Math.sin(a)],v:Pt=[-u[1],u[0]];
    const p=(r:number,e:number):Pt=>[sx*(u[0]*r+v[0]*e),sz*(u[1]*r+v[1]*e)];
+   // Each long edge (offset e across the ray) ends where it first meets the square.
+   const r1=(e:number):number=>Math.min((C.square-e*v[0])/u[0],(C.square-e*v[1])/u[1]);
    const towards=Math.sign(45-d);
-   out.push({pts:[p(C.from,-w),p(r1,-w),p(r1,w),p(C.from,w)],lit:towards?[sx*v[0]*towards,sz*v[1]*towards]:null});}
+   out.push({pts:[p(C.from,-w),p(r1(-w),-w),p(r1(w),w),p(C.from,w)],lit:towards?[sx*v[0]*towards,sz*v[1]*towards]:null});}
   // Arcs: from where the arc's outer edge meets the square to the mirrored point, broken at every ray they cross.
   for(const r of C.arcs){const a0=Math.acos(C.square/(r+w)),a1=Math.PI/2-a0;
    const cuts=[a0,...C.rays.map(d=>d*deg).filter(a=>a>a0&&a<a1),a1];

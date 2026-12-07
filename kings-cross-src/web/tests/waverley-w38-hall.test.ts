@@ -10,7 +10,7 @@ import {rgb} from '../src/materials.ts';
 import {concourseUnitBatches,WAVERLEY_BLOCK_HEIGHT,WAVERLEY_CONCOURSE_UNIT,WAVERLEY_CONCOURSE_UNIT_IDS} from '../src/waverley-station-block.ts';
 import {bookingHallBatches,bookingHallFrame,WAVERLEY_HALL,WAVERLEY_HALL_GLASS,WAVERLEY_HALL_PAINT,WAVERLEY_W27_WALLS} from '../src/waverley-booking-hall.ts';
 import {WAVERLEY_W38_HALL} from '../src/waverley-w38-hall.ts';
-import {WAVERLEY_W39_WALLS} from '../src/waverley-w39-hall.ts';
+import {w39CofferRibs,WAVERLEY_W39_WALLS} from '../src/waverley-w39-hall.ts';
 
 const {interior}=bookingHallBatches(0,WAVERLEY_BLOCK_HEIGHT);
 const same=(v:number,hex:number):boolean=>{const c=rgb(hex);return [0,1,2].every(i=>Math.abs(interior.colors[v*3+i]!-c[i]!)<1e-6);};
@@ -21,10 +21,13 @@ const css=(s:string):number=>parseInt(s.slice(1),16);
 
 test('W38 S5 3: no ornament at the ceiling\'s corner paterae; the ring, chain and square fillets stay',()=>{
  const H=WAVERLEY_HALL,F=bookingHallFrame(),[cx,cz]=F.centre,[off,R]=H.spandrel.patera,P=WAVERLEY_HALL_PAINT;
- let near=0,orn=0;
+ let near=0,orn=0;const ribs=w39CofferRibs().flatMap(r=>r.pts);
  for(let v=0;v<interior.count;v++){if(![P.stencil,P.stencilLight,P.stencilShade].some(h=>same(v,h)))continue;orn++;
   const dx=interior.positions[v*3]!-cx,dz=interior.positions[v*3+2]!-cz,s=dx*F.u[0]+dz*F.u[1],t=dx*F.n[0]+dz*F.n[1];
-  if(Math.hypot(Math.abs(s)-off,Math.abs(t)-off)<R+.1)near++;}
+  // Re-pinned wave 39 (deliberate; station baselines 0cbce0ad s1/s2 S5: c shows coffers round the dome): WAVERLEY_W39_HALL's coffer
+  // ribs run through the old paterae's discs; a vertex there is a rib's corner (in the stencil, or its lit or shadow copy shifted by at
+  // most the relief), never a patera's. Same disc, same zero.
+  if(Math.hypot(Math.abs(s)-off,Math.abs(t)-off)<R+.1&&!ribs.some(([rs,rt])=>Math.hypot(s-rs,t-rt)<=WAVERLEY_HALL.spandrelRelief+1e-6))near++;}
  assert.equal(near,0,`${near} ornament vertices on a patera`);assert.ok(orn>=1800,`${orn} ornament vertices left`);
 });
 
@@ -58,8 +61,11 @@ test('W38 S5 2: each wall panel\'s moulding foot in the pilaster\'s darker paint
  for(let q=0;q<interior.indices.length;q+=3){const v=interior.indices[q]!,y=interior.positions[v*3+1]!;
   if(y>H.height-H.entablature||Math.abs(interior.normals[v*3+1]!)>.1)continue;
   // the moulding strips are trapezoids (one triangle each side of a diagonal): count the mitred quads by their paint at y in a panel band
-  if(same(v,K.pilaster)&&y>1&&y<6.2)feet++;if(same(v,K.panel)&&y>1&&y<6.2)lit++;}
+  // Re-pinned wave 39 (deliberate; station baselines 0cbce0ad s1/s2 S5: the panels "single flat frames"): the sides a step under the
+  // lit top (WAVERLEY_W39_WALLS.side) so all four mitres read; they count with the top here, still lit over the foot. Same floor.
+  if(same(v,K.pilaster)&&y>1&&y<6.2)feet++;if((same(v,K.panel)||same(v,WAVERLEY_W39_WALLS.side))&&y>1&&y<6.2)lit++;}
  assert.ok(feet>=2*36,`${feet/2} dark moulding feet`);assert.ok(lit>=3*2*36,`${lit} lit moulding triangles`);
+ assert.ok(lum(WAVERLEY_W39_WALLS.side)>lum(K.pilaster),'the sides lit over the foot');
  assert.ok(lum(K.pilaster)<.75*lum(K.panel),'the foot reads darker');
 });
 

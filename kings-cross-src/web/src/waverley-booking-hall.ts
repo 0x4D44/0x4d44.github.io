@@ -602,7 +602,8 @@ export function bookingHallBatches(base:number,roof:number):BookingHallBatches{
    const e0=Math.max(G[k],H.pilasterWidth/2)+H.pilasterWidth/2+.12,e1=Math.min(G[k+1],w.len-H.pilasterWidth/2)-H.pilasterWidth/2-.12;
    // Wave 8 (S5 item 4: "flat wall panels ... no moulded frames"): a dark sunk groove inside the moulding, then the field (panelGroove).
    // Wave 38 (WAVERLEY_W38_HALL): the moulding four mitred strips, its foot in the pilaster's darker paint, so it reads raised by tone.
-   const side=rgb(WAVERLEY_W39_WALLS.side),panel=(x0:number,x1:number,y0:number,y1:number):void=>{if(x1-x0<.4)return;const m=H.panelMould,q=m+H.panelGroove;
+   // Wave 39: the moulding no wider than a quarter of a narrow panel (two 0.44 m panels a long wall), so its field stays open.
+   const side=rgb(WAVERLEY_W39_WALLS.side),panel=(x0:number,x1:number,y0:number,y1:number):void=>{if(x1-x0<.4)return;const m=Math.min(H.panelMould,(x1-x0)/4),q=m+H.panelGroove;
     const strip=(pts:[number,number][],color:Rgb):void=>face(interior,pts.map(([a,y])=>W(a,.03,y)),inn,color);
     strip([[x0,y1],[x1,y1],[x1-m,y1-m],[x0+m,y1-m]],K.panel);strip([[x0,y0],[x1,y0],[x1-m,y0+m],[x0+m,y0+m]],K.pilaster);
     // Wave 39 (WAVERLEY_W39_WALLS.side): the sides a step under the lit top, so the top corners' mitres read too.

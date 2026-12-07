@@ -28,7 +28,7 @@ test('W39 S5 1: no chain of studs round the dome - along each axis only the ring
 });
 
 test('W39 S5 2: the ceiling\'s corners round the dome coffered - ribs reaching the far corner, coffers 0.4-0.8 m across',()=>{
- const C=WAVERLEY_W39_HALL,deep=ornament().filter(([s,t])=>Math.hypot(s,t)>6.3&&Math.max(Math.abs(s),Math.abs(t))<C.square+1e-6);
+ const C=WAVERLEY_W39_HALL,deep=ornament().filter(([s,t])=>Math.hypot(s,t)>6.3&&Math.max(Math.abs(s),Math.abs(t))<C.square-.01);// off the square fillet
  const corners=new Set(deep.map(([s,t])=>`${Math.sign(s)},${Math.sign(t)}`));
  assert.equal(corners.size,4,`ribs in ${corners.size} corners past 6.3 m`);
  for(let k=1;k<C.arcs.length;k++){const g=C.arcs[k]!-C.arcs[k-1]!-C.rib;assert.ok(g>=.4&&g<=.8,`coffers ${g.toFixed(2)} m deep`);}
