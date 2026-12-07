@@ -64,8 +64,9 @@ test('wave 36 F3: the near parapet: a sunk panel, rivets, chips, a jointed copin
  assert.ok(luma(shade(P.panel,L.panel+.005,.5,fine))<.8*luma(shade(P.panel,1.5,.5,fine)),'the panel\'s edge in shadow');
  const row=K.rivetRows[0]!,at=6*K.rivetPitch+K.rivetPitch/2;
  assert.ok(luma(shade(P.frame,at,row+.006,fine))>1.1*luma(rgb(P.frame))&&luma(shade(P.frame,at,row-.006,fine))<.9*luma(rgb(P.frame)),'a rivet lit on top');
- let chips=0;for(let u=.2;u<2.8;u+=.026)for(let h=.46;h<.78;h+=.026)if(luma(shade(P.frame,u,h,fine))>1.03*luma(rgb(P.frame))&&Math.abs(h-row)>.02&&Math.abs(h-K.rivetRows[1]!)>.02)chips++;
+ let chips=0;for(let u=.2;u<2.8;u+=.026)for(let h=.46;h<.78;h+=.026)if(luma(shade(P.frame,u,h,fine))<.97*luma(rgb(P.frame))&&Math.abs(h-row)>.02&&Math.abs(h-K.rivetRows[1]!)>.02)chips++;
  assert.ok(chips>4&&chips<120,`${chips} chipped samples of about 1250: a few crisp chips`);
+ {const c=[...Array(4000).keys()].map(i=>shade(P.frame,.2+(i%80)*.0325,.46+Math.floor(i/80)*.0058,fine)).filter(v=>luma(v)<.97*luma(rgb(P.frame)));assert.ok(c.length>0&&c.every(v=>luma(v)<.6*luma(rgb(P.frame))),`${c.length} chip samples, dark primer, not pale blots`);}
  assert.ok(luma(shade(0xeee8d6,1.5,1.05,fine))<.7*luma(rgb(0xeee8d6)),'the coping jointed mid-bay');
  assert.ok(Math.abs(luma(shade(0xeee8d6,.9,1.05,fine))/luma(rgb(0xeee8d6))-1)<=NORTH_PARAPET_W36.copeTone+1e-6,'not between, only its stone\'s tone');
  assert.notEqual(luma(shade(0xeee8d6,.9,1.05,fine)).toFixed(4),luma(shade(0xeee8d6,2.2,1.05,fine)).toFixed(4),'each coping stone its own tone');

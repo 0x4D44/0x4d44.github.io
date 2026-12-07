@@ -34,11 +34,11 @@ export const NORTH_SWAG_W36 = { top: -0.46, sag: 0.25, thick: 0.075, end: 0.025,
  *  each take the parapet's mean albedo (weighted by the area each shows on a 3 m bay's face), so the far parapet reads as one pale
  *  blue-grey band under its cream coping, as R-wv2-c shows it. Both scorers, gap 3 (wv-roof-from-north-bridge x 400-1280 y 530-800: the
  *  near parapet untextured flat boxes): close up, `near` m a pixel and finer, each panel sunk in a shadowed `bevel` m ring, a rivet row
- *  (`rivet` m radius, `rivetPitch` m apart) on the frame above and below the panel, chipped paint on the blue (cells `chip` m, a chip
- *  where a cell's hash passes `chipRate`, more toward the foot), the coping jointed at each bay's ends and middle, grime `foot` up from
+ *  (`rivet` m radius, `rivetPitch` m apart) on the frame above and below the panel, chipped paint on the blue (cells `chip` m, a ragged dark
+ *  primer chip where a cell's hash passes `chipRate`, more toward the foot), the coping jointed at each bay's ends and middle, grime `foot` up from
  *  the footway and a shadow `under` under the coping. ASSUMED sizes and tones, tuned from captures. */
 export const NORTH_PARAPET_W36 = { aa: [0.045, 0.1] as readonly number[], near: [0.008, 0.03] as readonly number[], bevel: 0.035, bevelShade: 0.3,
-  rivet: 0.012, rivetPitch: 0.15, rivetRows: [0.215, 0.785] as readonly number[], chip: 0.07, chipRate: 0.86, chipSize: 0.22, chipColour: [0.3, 0.36, 0.42] as readonly number[],
+  rivet: 0.012, rivetPitch: 0.15, rivetRows: [0.215, 0.785] as readonly number[], chip: 0.07, chipRate: 0.86, chipSize: 0.22, chipColour: [0.075, 0.07, 0.065] as readonly number[],
   joint: 0.008, copeTone: 0.06, foot: [0.19, 0.45, 0.14] as readonly number[], under: [0.8, 0.93, 0.1] as readonly number[] } as const;
 
 /** Marks per vertex: [vertex, metres along its bay, the bay's length, height over the deck]. Carried in `paintStone` as
@@ -137,12 +137,14 @@ if (vPaintStone.y > 500.0) {
   float n36Riv = (1.0-smoothstep(${n(K.rivet)}-n36F,${n(K.rivet)}+n36F,n36Rd))*n36Frame*n36Up*step(${n(L.post)},n36U)*step(n36U,n36L-0.12)*(1.0-smoothstep(${n(K.near[0]! * 0.5)},${n(K.near[0]!)},n36F));
   float n36Dy = mix(n36H-${n(K.rivetRows[1]!)},n36H-${n(K.rivetRows[0]!)},step(abs(n36H-${n(K.rivetRows[0]!)}),abs(n36H-${n(K.rivetRows[1]!)})));
   n36M *= 1.0+n36Riv*mix(-0.25,0.3,step(0.0,n36Dy));
-  // chipped paint on the blue, more toward the foot
+  // chipped paint on the blue down to dark primer, ragged, more toward the foot
   vec2 n36Q = vec2(n36U+dot(n36P.xz,vec2(0.013,0.017)),n36H)/${n(K.chip)};
   vec2 n36I = floor(n36Q);
   float n36Hs = fract(sin(dot(n36I,vec2(127.1,311.7))+dot(floor(n36P.xz/9.0),vec2(3.1,7.7)))*43758.5453);
   vec2 n36O = vec2(fract(n36Hs*13.7),fract(n36Hs*71.3))*0.5+0.25;
-  float n36Cr = length((fract(n36Q)-n36O)*${n(K.chip)});
+  vec2 n36Cd = (fract(n36Q)-n36O)*${n(K.chip)};
+  // ragged, not round: the edge wanders with the angle round the chip's centre
+  float n36Cr = length(n36Cd)/(0.65+0.25*sin(3.0*atan(n36Cd.y,n36Cd.x)+6.0*n36Hs)+0.12*sin(7.0*atan(n36Cd.y,n36Cd.x)+17.0*n36Hs));
   float n36Rate = ${n(K.chipRate)}-0.12*(1.0-smoothstep(0.19,0.4,n36H));
   float n36Cs = ${n(K.chipSize * K.chip)}*(n36Hs-n36Rate)/(1.0-n36Rate)+0.004;
   float n36Chip = step(n36Rate,n36Hs)*(1.0-smoothstep(n36Cs-n36F,n36Cs+n36F,n36Cr));
