@@ -4,7 +4,7 @@
 //  3. Mound ramps (wv-waverley-bridge-mound x 110-1170, y 540-672): "painted white edges and yellow stripes to the toe; wv2-b's have dark
 //     centres": the coper down each flank takes the weathered slabs (waverley-station-structure.ts), and the sloping top a dark asphalt.
 //     (The strip down the slope stays: waverley-station.test.ts pins it, "the warning strip runs down the ramps", for the lead to rule.)
-//  4. Night: "the platform faces solid black in every interior view": a warm lamp fill on the faces, after dark only.
+//  (4. Night faces: a flat warm fill was tried in passes 1-2 and withdrawn in pass 3, the p1-cmp score's HOLD: a constant amber band.)
 // Shader and colour only: no triangles, no draws.
 import * as THREE from 'three';
 
@@ -14,12 +14,14 @@ const f=(x:number)=>x.toFixed(4);
  *  edge to 1.25 at the back on the coper, 2 on the nosing's top). MEASURED in memory on R-wv1-b2: the coper's luma 194-210 against the asphalt's
  *  151-167, 1.27 times it, std 6-12, a shade cooler than the deck; on BASE af54d1be (wv-platform-signal) the coper 222 against the deck 157,
  *  1.41 times. `tone`: the coper's linear albedo times this, a shade cool (pass 2: capture p1's 0.79 took the sunlit coper only 222 -> 214,
- *  MEASURED, the lit top near the tone curve's shoulder; this is set for about 200). `slab`: +- this per slab on top of wave 34's spread.
+ *  MEASURED, the lit top near the tone curve's shoulder; pass 3, the p1-cmp score: the near coper still near white, take it a little darker: about 190). `ramp`: the end ramps' flank copers
+ *  (sloping, tilt as wave 27's ramp) a further `k` (the score: the Mound ramps' side copers stark white, x 110-300 y 620-670; capture p2
+ *  MEASURED their p90 203 against the dark ramp's 74). `slab`: +- this per slab on top of wave 34's spread.
  *  `stain`: dirt in broad crisp-edged patches `size` m across over `cover` of the slab, `dark` deep, a shade warm. `chip`: dark pits in cells
  *  `cell` m (world plan), one in `rate` of them, a pit of radius `r` of the cell, `dark` deep, drawn where a cell spans `px` pixels (faded
  *  in between). `arris`: the track edge's broken arris, the outer `width` m of the 0.3 m coper dark by `dark` in runs `run` m long, `rate` of them. ASSUMED
  *  sizes, read off R-wv1-b2. */
-export const WAVERLEY_W37_COPER={tone:[.595,.605,.62] as const,slab:.045,stain:{size:.22,cover:.3,dark:.13,warm:.04},chip:{cell:.05,rate:.12,r:.32,dark:.42,px:[4,6] as const},
+export const WAVERLEY_W37_COPER={tone:[.52,.53,.545] as const,ramp:{k:.72,tilt:[.0008,.002] as const},slab:.045,stain:{size:.22,cover:.3,dark:.13,warm:.04},chip:{cell:.05,rate:.12,r:.32,dark:.42,px:[2.5,4] as const},
  arris:{width:.06,run:.07,rate:.45,dark:.38}} as const;
 
 /** The coper's weathering (WAVERLEY_W37_COPER), after wave 34's slabs: the coper top and the nosing's top only (vCoperSlab.y over 0.5). */
@@ -43,6 +45,8 @@ if (vCoperSlab.y > 0.5) {
  float w37Slab = floor(vCoperSlab.x);
  float w37H = fract(sin(w37Slab * 78.233 + 1.7) * 43758.5453);
  diffuseColor.rgb *= vec3(${C.tone.map(f).join(', ')}) * (1.0 + ${f(2*C.slab)} * (w37H - 0.5));
+ vec3 w37CUp = normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
+ diffuseColor.rgb *= mix(1.0, ${f(C.ramp.k)}, smoothstep(${f(C.ramp.tilt[0])}, ${f(C.ramp.tilt[1])}, 1.0 - dot(normalize(vNormal), w37CUp)));
  // dirt: broad patches with crisp edges, more on some slabs than others
  vec2 w37Sg = w37Cp / ${f(S.size)};
  vec2 w37Si = floor(w37Sg), w37Sf = fract(w37Sg);
@@ -111,17 +115,4 @@ ${grit('C',D.coarse,9.7)}
  diffuseColor.rgb *= mix(1.0, ${f(D.ramp.tone)}, w37Ramp);
 }
 // waverley-w37-deck-end`;
-}
-
-/** Night (s1 section 3: "interior platform views: the platform faces are solid black"; MEASURED on BASE af54d1be, wv-platform-5-west
- *  x 0-300, y 520-600: luma p50 2, p90 15, against the deck's 35-44 between pools; capture p1's [.06,.046,.032] lifted it only to p50 7, MEASURED): the platform lamps' spill across the track on the
- *  faces, a warm fill `fill` times the faces' own albedo (linear; the map's soot already darkens the foot). After dark only (waverley-night.ts). ASSUMED, set for a face about a third of the deck's luma. */
-export const WAVERLEY_W37_FACE_NIGHT={fill:[.24,.185,.13] as const} as const;
-/** GLSL after lights_fragment_end on the faces' night program: uW37NightLevel the night level. */
-export function waverleyW37FaceNightGlsl():string{
- const N=WAVERLEY_W37_FACE_NIGHT;
- return `
-// waverley-w37-face-night-begin (WAVERLEY_W37_FACE_NIGHT)
-totalEmissiveRadiance += uW37NightLevel * diffuseColor.rgb * vec3(${N.fill.map(f).join(', ')});
-// waverley-w37-face-night-end`;
 }

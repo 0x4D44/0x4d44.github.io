@@ -3,7 +3,6 @@
 import { cragReliefNight } from './waverley-w35-crag.ts';
 import { waverleyW36MoundFall, waverleyW36NightGlsl } from './waverley-w36-tracks.ts';
 import { w36HallDay } from './waverley-w36-hall.ts';
-import { waverleyW37FaceNightGlsl } from './waverley-w37-platforms.ts';
 import { parapetNightW34 } from './waverley-bridges-w34.ts';
 import * as THREE from 'three';
 import { surfaceUniforms } from './atmosphere.ts';
@@ -1078,24 +1077,6 @@ reflectedLight.directDiffuse *= mix(1.0,0.45,uStationLampLevel);
     nightPrograms.push(m);
     m.needsUpdate = true;
     undo.push(() => { m.onBeforeCompile = before; m.customProgramCacheKey = key; m.needsUpdate = true; });
-  }
-  // Wave 37 (waverley-w37-platforms.ts WAVERLEY_W37_FACE_NIGHT): the platform faces take the lamps' spill across the track, after dark only.
-  {
-    const m = (scene.getObjectByName('waverley-platform-faces') as THREE.Mesh | undefined)?.material as THREE.MeshLambertMaterial | undefined;
-    if (m?.isMeshLambertMaterial) {
-      const before = m.onBeforeCompile, key = m.customProgramCacheKey;
-      m.onBeforeCompile = (shader, renderer) => {
-        before.call(m, shader, renderer);
-        if (!hasNight()) return;
-        shader.uniforms.uW37NightLevel = level;
-        shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uW37NightLevel;')
-          .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>${waverleyW37FaceNightGlsl()}`);
-      };
-      m.customProgramCacheKey = () => key.call(m) + (hasNight() ? '-w37-face-night' : '');
-      nightPrograms.push(m);
-      m.needsUpdate = true;
-      undo.push(() => { m.onBeforeCompile = before; m.customProgramCacheKey = key; m.needsUpdate = true; });
-    }
   }
   // Wave 34 (station baselines dc25aa63, both: "copers glow blue against the dark deck", wv-platform-signal x 170-380, y 450-800, MEASURED
   // 72,88,127 against the deck's 36,35,40; "yellow tactile strips turn grey-green"): the edges and the warning strip take the paving's own
