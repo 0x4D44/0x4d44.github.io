@@ -684,7 +684,9 @@ export function bookingHallBatches(base:number,roof:number):BookingHallBatches{
   const ring=(r0:number,r1:number,y:number,color:Rgb,f:V3):void=>face(interior,[Q(r0,a,y),Q(r0,b,y),Q(r1,b,y),Q(r1,a,y)],f,color);
   // Wave 20 (S5 1-2: the lower band "a flat dotted strip"): the rosette band in mid oak (was the entablature's near-black), so its
   // carved rosettes read as relief in the wood, as c2's; its soffit stays dark.
- band(Rd-.12,Y,f0,C.panel);ring(Rd-.12,Rd,Y,C.entablature,down);
+ // Wave 36 (own h2 capture: with the skin closing the near rim, the soffit's near-black ring still read as a dark hoop, 8 px, round the
+ // glass's top edge): the lower cornice's soffit in the coffer's oak (was the entablature's near-black), one tone with the skin. ASSUMED.
+ band(Rd-.12,Y,f0,C.panel);ring(Rd-.12,Rd,Y,C.coffer,down);
   band(Rd-.2,f1,Y+H.drumHeight,C.beam);ring(Rd-.2,Rd,f1,C.beam,down);
  }
  // Wave 36 (station baselines a0968d69, both scorers: "a black hoop with stub blocks crosses the dome's top edge, lace above it",

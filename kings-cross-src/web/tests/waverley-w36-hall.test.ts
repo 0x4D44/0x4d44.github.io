@@ -56,7 +56,7 @@ test('W36 S5: the coffered ring\'s step is in the ceiling\'s dark, not the frame
 
 test('W36 S5: the dim window\'s panes take several tones, none over its paint, no two neighbours alike',()=>{
  const tones=new Set<number>();for(let c=0;c<4;c++)for(let r=0;r<6;r++)tones.add(w36PaneTone(c,r));
- assert.ok(tones.size>=4&&Math.max(...tones)<=1&&Math.min(...tones)>=.45,`${[...tones]}`);
+ assert.ok(tones.size>=4&&Math.max(...tones)<=1&&Math.min(...tones)>=.7,`${[...tones]}`);
  // neighbours differ
  for(let c=0;c<4;c++)for(let r=0;r+1<6;r++)assert.notEqual(w36PaneTone(c,r),w36PaneTone(c,r+1),`${c},${r}`);
  for(let c=0;c+1<4;c++)for(let r=0;r<6;r++)assert.notEqual(w36PaneTone(c,r),w36PaneTone(c+1,r),`${c},${r}`);
