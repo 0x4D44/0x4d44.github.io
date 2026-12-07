@@ -23,9 +23,13 @@ test('W39 C3: the flowering shrubs run into one bank, dark at the foot, flowerin
  const B=X(Tr).BLOOM_BANK as typeof Tr.BLOOM_BANK|undefined;assert.ok(B,'BLOOM_BANK');
  // GARDEN_FOOT.band: shrubs on a 3 m lattice, crowns .75 of 2.6-3.4 m (about 2 m radius): 1.5 wider closes the band
  assert.ok(B.wide>=1.3&&B.wide<=1.8,'BLOOM_BANK.wide');
+ // pass 2: the rock-foot bank's gorse-sized flowering shrubs (crown about 1.1-1.4 m) reach as far as the band's (x 870-1130)
+ assert.ok(B.reach>=2.5&&B.reach<=3.6,'BLOOM_BANK.reach');
+ const T=Tr.LEAF_TRUSS as typeof Tr.LEAF_TRUSS&{group?:number};assert.ok(T.cell>=1.4&&T.group!==undefined&&T.group>T.cell,'pass 2: the trusses in clustered heads');
+ assert.ok(G.GARDEN_FOOT.band.size[0]>=3,'pass 2: the band at the tall end of its species size');
  assert.ok(B.base<.7&&B.top>=1&&B.at[0]<B.at[1]&&B.bloomFrom[0]<B.bloomFrom[1]&&B.bloomFrom[0]>=.3,'BLOOM_BANK tones');
  const bloom=program(mesh('waverley-bloom-shrubs').material as THREE.Material),other=program(mesh('waverley-tree-crowns').material as THREE.Material);
- const wide=`leafWide = ${f(B.wide)}; leafC.xz = leafO.xz + ( leafC.xz - leafO.xz ) * leafWide;`;
+ const wide=`leafWide = max( ${f(B.wide)}, ${f(B.reach)} / max( leafS, 0.1 ) ); leafC.xz = leafO.xz + ( leafC.xz - leafO.xz ) * leafWide;`;
  assert.ok(bloom.vertexShader.includes(wide)&&!other.vertexShader.includes(wide),'wider in the bloom draw only');
  assert.ok(bloom.vertexShader.includes('leafS * leafK * leafWide +')&&bloom.vertexShader.includes('vLeafCr = vec3( leafPl / vec2( leafS * leafWide,'),'the clumps drawn wider, and the crown\'s shading with them');
  assert.ok(bloom.vertexShader.includes('vBloomFoot = vec2( bloomMI[ 3 ].y - bloomHy, 1.8 * bloomHy );'),'the bank\'s foot from its instance');
@@ -50,4 +54,13 @@ test('W39 C3: a back row on the Scott view\'s bank, mapped-tree size, broadleaf,
   assert.ok(drawn.some(p=>Math.hypot(p.x-x,p.z-z)<1e-3),'drawn with the trees\' crowns, not as a conifer');
   // MEASURED: the monument stands at Scott view x 575-735
   const c=sx(x,t.y+t.height*.6,z),r=sx(x+t.crown,t.y+t.height*.6,z);assert.ok(c>0&&Math.max(c,r)<560,`at x ${c.toFixed(0)}`);}
+});
+
+test('W39 pass 2: an understorey behind the back row, foliage to the ground, clear of the monument',()=>{
+ const U=X(W39).WAVERLEY_W39_BANK_UNDER as typeof W39.WAVERLEY_W39_BANK_UNDER|undefined;assert.ok(U&&U.length>=2&&U.length<=4,'WAVERLEY_W39_BANK_UNDER');
+ const cam=new THREE.PerspectiveCamera(50,1280/800,.1,1e5);cam.position.set(-240,5.81,10);cam.lookAt(-176,40,-51);cam.updateMatrixWorld();
+ const sx=(x:number,y:number,z:number)=>(new THREE.Vector3(x,y,z).project(cam).x+1)*640;
+ for(const {at:[x,z],height}of U){const t=trees.find(q=>Math.abs(q.x-x)<1e-9&&Math.abs(q.z-z)<1e-9);assert.ok(t,`understorey at (${x}, ${z})`);
+  assert.ok(t.kind==='wood'&&t.full&&t.height===height&&height>=G.TREE_SIZE.wood[0]&&height<=G.TREE_SIZE.wood[1],'a wood tree\'s size, foliage to the ground');
+  assert.ok(Math.max(sx(x,t.y+t.height/2,z),sx(x+t.crown,t.y+t.height/2,z))<560,'left of the monument');}
 });

@@ -425,7 +425,7 @@ export function leafSprites<M extends THREE.Material>(m:M,tight=false,grow=1):M{
    // W32 C3: an East crown's clumps a little larger, their rims drawn in (EAST_RIM)
    leafK *= mix( 1.0, ${f(EAST_RIM.grow)}, vLeafEast );
    leafK *= ${f(R.grow)};
-${grow!==1?`   leafK *= ${f(grow)}; // W37 C3: the flowering bank's clumps grown into one mass (LEAF_BLOOM.grow)\n   leafWide = ${f(BLOOM_BANK.wide)}; leafC.xz = leafO.xz + ( leafC.xz - leafO.xz ) * leafWide; leafC.y = leafO.y + ( leafC.y - leafO.y ) * mix( 1.0, ${f(BLOOM_BANK.drop)}, step( leafC.y, leafO.y ) ); // W39 C3: the shrubs run into one bank on the ground (BLOOM_BANK)\n`:''}   // W35 C3: the castle side's species (LEAF_SPECIES)
+${grow!==1?`   leafK *= ${f(grow)}; // W37 C3: the flowering bank's clumps grown into one mass (LEAF_BLOOM.grow)\n   leafWide = max( ${f(BLOOM_BANK.wide)}, ${f(BLOOM_BANK.reach)} / max( leafS, 0.1 ) ); leafC.xz = leafO.xz + ( leafC.xz - leafO.xz ) * leafWide; leafC.y = leafO.y + ( leafC.y - leafO.y ) * mix( 1.0, ${f(BLOOM_BANK.drop)}, step( leafC.y, leafO.y ) ); // W39 C3: the shrubs run into one bank on the ground (BLOOM_BANK)\n`:''}   // W35 C3: the castle side's species (LEAF_SPECIES)
    { vec3 leafSp = vec3( 1.0 );
     float leafH = leafHashV( vec3( floor( leafO.xz / ${f(Z.cell)} ) + 0.5, 3.7 ) );
 ${[...Z.kinds].reverse().map(k=>`    if ( leafH < ${f(k.upTo)} ) leafSp = vec3( ${k.tint.map(f).join(', ')} );`).join('\n')}
@@ -580,14 +580,18 @@ export const LEAF_BLOOM={grow:1.45,cell:1.3,cut:.6,soft:.3,area:.2,tone:[.96,.9,
 /** W37 C3 pass 3 (landing scorer, c5d090c9: the softened bank lost R-wv3-a's white flowering): over the cream heads, sparse white
  *  trusses where a second noise (`cell` m) passes `cut` (eased over `soft`: about a tenth of the shrub), only on its upper face (the
  *  crown's unit height `up`), `peak` over the leaves. ASSUMED. */
-export const LEAF_TRUSS={cell:.9,cut:.74,soft:.08,up:[-.1,.25] as const,peak:.85,tone:[.97,.96,.92] as const} as const;
+// W39 pass 2 (landing scorer, w39 p1: "sparse single-pixel white flecks"): the trusses in clustered heads, a `cell` 1.7 m noise (about 15 px
+// at the bank's 150-200 m) passing `cut` .7, softer edged (`soft` .12), gathered where a `group` m noise is high. ASSUMED
+export const LEAF_TRUSS={cell:1.7,group:5,cut:.7,soft:.12,up:[-.1,.25] as const,peak:.85,tone:[.97,.96,.92] as const} as const;
 /** W39 C3 (both city baselines, 0cbce0ad: the blossom, castle view x 85-1000, y 565-610, "floating rows of white discs"; R-wv3-a: one
  *  continuous shrub bank). In the bloom draw a shrub's clumps stand `wide` times further out across the eye's view and are drawn that much
  *  wider (not taller), so neighbouring shrubs on the 3 m band (GARDEN_FOOT.band.step) run into one low bank; the bank is shaded by its
  *  height over its foot (the instance's centre less its half-height), from `base` of its tone at the foot to `top` over `at` of its
  *  height, so it reads as one mass standing on the lawn, not a row of lit balls; and its flowers (LEAF_BLOOM's heads) only on its upper
  *  face, from `bloomFrom` of its height. By day only (the night tone is BASE's). ASSUMED. */
-export const BLOOM_BANK={wide:1.5,drop:1.6,base:.35,top:1.1,at:[.15,.7] as const,bloomFrom:[.4,.65] as const} as const; // own capture g1: base .45 and no drop left the band a lit strip over the lawn; its lower clumps `drop` times further down, to the ground
+// pass 2 (landing scorer, w39 p1: the rock-foot bank's smaller flowering shrubs, castle view x 870-1130, y 575-607, still separate discs):
+// a shrub's clumps reach at least `reach` m out across the view (the gorse-sized ones about 2.5 times), so they too run into one bank
+export const BLOOM_BANK={wide:1.5,reach:3,drop:1.6,base:.35,top:1.1,at:[.15,.7] as const,bloomFrom:[.4,.65] as const} as const; // own capture g1: base .45 and no drop left the band a lit strip over the lawn; its lower clumps `drop` times further down, to the ground
 export const LEAF_BLOOM_KEY='waverley-leaf-bloom';
 export function leafBloom<M extends THREE.Material>(m:M):M{
  const before=m.onBeforeCompile,key=m.customProgramCacheKey(),B=LEAF_BLOOM,f=(v:number)=>v.toFixed(3);
@@ -611,7 +615,7 @@ export function leafBloom<M extends THREE.Material>(m:M):M{
   vec3 bloomTone = mix( vec3( ${B.tone.map(f).join(', ')} ), vec3( ${B.pink.map(f).join(', ')} ), step( 0.5, fract( vLeafSeed * 7.0 ) ) );
   diffuseColor.rgb = mix( diffuseColor.rgb, ${f(B.gain)} * pow( bloomTone, vec3( 2.2 ) ), bloomK );
   // W37 C3: sparse white trusses on the bank's upper face (LEAF_TRUSS)
-  float trussK = ${f(LEAF_TRUSS.peak)} * smoothstep( ${f(LEAF_TRUSS.cut)}, ${f(LEAF_TRUSS.cut+LEAF_TRUSS.soft)}, leafNoise( vLeafW / ${f(LEAF_TRUSS.cell)} + 8.1 ) ) * smoothstep( ${f(LEAF_TRUSS.up[0])}, ${f(LEAF_TRUSS.up[1])}, vLeafUp ) * smoothstep( ${f(BLOOM_BANK.bloomFrom[0])}, ${f(BLOOM_BANK.bloomFrom[1])}, bloomH ) * bloomDay;
+  float trussK = ${f(LEAF_TRUSS.peak)} * smoothstep( ${f(LEAF_TRUSS.cut)}, ${f(LEAF_TRUSS.cut+LEAF_TRUSS.soft)}, leafNoise( vLeafW / ${f(LEAF_TRUSS.cell)} + 8.1 ) ) * smoothstep( 0.35, 0.6, leafNoise( vLeafW / ${f(LEAF_TRUSS.group)} + 2.2 ) ) * smoothstep( ${f(LEAF_TRUSS.up[0])}, ${f(LEAF_TRUSS.up[1])}, vLeafUp ) * smoothstep( ${f(BLOOM_BANK.bloomFrom[0])}, ${f(BLOOM_BANK.bloomFrom[1])}, bloomH ) * bloomDay;
   diffuseColor.rgb = mix( diffuseColor.rgb, pow( vec3( ${LEAF_TRUSS.tone.map(f).join(', ')} ), vec3( 2.2 ) ), trussK ); }`);};
  m.customProgramCacheKey=()=>`${key}+${LEAF_BLOOM_KEY}-w39`;
  return m;

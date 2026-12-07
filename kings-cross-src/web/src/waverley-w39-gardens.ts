@@ -13,3 +13,8 @@ type Pt=[number,number];
  *  stand at view x 200-500, their crowns' right edges left of x 530 (the monument stands at x 575-735). Park limes and sycamores of the
  *  mapped trees' size (TREE_SIZE.tree), seated as a mapped tree is. Positions and heights ASSUMED. */
 export const WAVERLEY_W39_BANK_BACK=[{at:[-222,-58] as Pt,height:14},{at:[-210,-60] as Pt,height:13.5},{at:[-200,-55] as Pt,height:14},{at:[-193,-60] as Pt,height:13}] as const;
+/** Pass 2 (landing scorer, w39 p1: the fronts still show through at Scott view x 315-337, y 546-557; x 410-417, y 555-570; x 480-525,
+ *  y 505-585): an understorey of foliage masses on the terrace behind the back row, `full` (leaves to the ground, no trunk: 18 faces
+ *  each), a wood tree's species size, the crown its spread (CROWN_SPREAD.wood). MEASURED, Node projection from the Scott eye: they stand
+ *  at view x ~320, ~410 and ~475, clear of every footprint by a crown, left of the monument (x 575). Positions ASSUMED. */
+export const WAVERLEY_W39_BANK_UNDER=[{at:[-207,-57] as Pt,height:10},{at:[-197,-59] as Pt,height:10},{at:[-188,-63] as Pt,height:10.5}] as const;

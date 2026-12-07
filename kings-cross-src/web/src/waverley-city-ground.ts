@@ -15,7 +15,7 @@ import {w38Verge} from './waverley-w38-calton.ts';
 import {onSalisburyFace} from './waverley-salisbury.ts';
 import {hillGrass} from './waverley-hill-grass.ts'; // W34 C6/C3
 import * as THREE from 'three';
-import {WAVERLEY_W39_BANK_BACK} from './waverley-w39-gardens.ts';
+import {WAVERLEY_W39_BANK_BACK,WAVERLEY_W39_BANK_UNDER} from './waverley-w39-gardens.ts';
 import {leafColour,crownShape,trunkRadius,spriteCrownGeometry,leafSprites,LEAF_SPRITES,barkColour,barkNight,SPECIES,BARK_PALETTE,coniferGeometry,CONIFER,castleCanopyTone,crownLow,CROWN_LOW,leafBloom,LEAF_BLOOM} from './waverley-city-trees.ts';
 import type {Pt} from '../../core/geo.ts';
 import {buildTerrainMesh} from '../../core/terrain.ts';
@@ -317,7 +317,7 @@ export const rockFootLift=(t:{x:number;z:number;y:number;kind:string;hung?:true}
 // x -615 (castle view x ~720), where the lawn is. Landing scorer (p2, 748af4b4): the rock-foot bank's shrubs at x 695-755, y 585-608
 // were uncovered where two BASE bank crowns had stood (MEASURED, Node: x -606, z 240 and x -614, z 248, 7 m crowns on 0.2-2.8 m ground):
 // the box stops at x -600, so they stand again
-export const GARDEN_FOOT={box:[-600,-430,185,300] as const,lawnTop:6.5,band:{from:10.5,to:14,step:3,gaps:.06,size:[2.6,3.4] as [number,number],spread:.75,tone:[.035,.075,.03] as const}} as const;
+export const GARDEN_FOOT={box:[-600,-430,185,300] as const,lawnTop:6.5,band:{from:10.5,to:14,step:3,gaps:.06,size:[3.1,3.4] as [number,number],spread:.75,tone:[.035,.075,.03] as const}} as const;
 /** W20 C3 (both city scorers, 318381d5: wv-castle-from-princes-st's middle ground, x 100-900, y 560-640, a wall of crowns where R-wv3-a
  *  is mostly open lawn). MEASURED, Node projection from the frozen eye: the front rows standing on that band are the castle bank's fill
  *  trees and the rock-foot belt's trees on ground 7.5-11 m (feet at y 595-617), and the belt's low shrubs. Inside `box` ([x0, x1, z0, z1]),
@@ -543,6 +543,7 @@ export function placeTrees(ground:Pick<Terrain,'heightAt'>,footprints:Footprints
  // W37 C3: the East bank's fill (EAST_BANK_FILL), seated as a mapped tree is
  if(LANDUSE===WAVERLEY_LANDUSE)for(const E of EAST_BANK_FILL)take(E.at[0],E.at[1],'tree',TREE_SIZE.tree,CROWN_SPREAD.tree,E.height);
  if(LANDUSE===WAVERLEY_LANDUSE)for(const E of WAVERLEY_W39_BANK_BACK)take(E.at[0],E.at[1],'tree',TREE_SIZE.tree,CROWN_SPREAD.tree,E.height); // W39 C3: the bank's back row (waverley-w39-gardens.ts)
+ if(LANDUSE===WAVERLEY_LANDUSE)for(const E of WAVERLEY_W39_BANK_UNDER){const k=out.length;take(E.at[0],E.at[1],'wood',TREE_SIZE.wood,CROWN_SPREAD.wood,E.height);if(out.length>k)out[k].full=true;} // W39 pass 2: its understorey, foliage to the ground
  if(LANDUSE===WAVERLEY_LANDUSE)for(const E of EDGE_SPECIMEN){const [ex,ez]=E.at;out.push({x:ex,z:ez,y:ground.heightAt(ex,ez),height:E.height,crown:E.crown,kind:'wood',garden:true});}
  // woods and scrub: a jittered lattice with gaps (a quarter of the cells left open), so a bank reads as clumps, not a grid of dots
  const fill=(rings:Ring[][],step:number,gaps:number,put:(x:number,z:number)=>void)=>{for(const rs of rings){const [o,...holes]=rs;let ax=Infinity,bx=-Infinity,az=Infinity,bz=-Infinity;for(const [x,z]of o){ax=Math.min(ax,x);bx=Math.max(bx,x);az=Math.min(az,z);bz=Math.max(bz,z);}
