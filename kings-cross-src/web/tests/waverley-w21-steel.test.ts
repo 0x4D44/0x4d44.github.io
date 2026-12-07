@@ -8,6 +8,7 @@ import dataFile from '../src/data/waverley-scene.json' with {type:'json'};
 import {WAVERLEY_FOOTBRIDGE_FOOTPRINTS,WAVERLEY_ROOF_CUTOUTS,WAVERLEY_STATION_ROOF_ID,waverleyStationRoof} from '../src/waverley-station.ts';
 import {addFlagWear,addIronProfile,latticeGirder,waverleyStationPlan,waverleyStructureBatches,WAVERLEY_PAINT,WAVERLEY_STRUCTURE,WAVERLEY_W8_IRON_UV,WAVERLEY_W11_WEB_RIVETS,WAVERLEY_W20_STEEL,WAVERLEY_W20_SLAB_WEAR,WAVERLEY_W21_SLAB_WEAR,WAVERLEY_W21_STEEL} from '../src/waverley-station-structure.ts';
 import {roofHeight} from '../src/waverley-roof.ts';
+import {w41GutterTruss,WAVERLEY_W41_GUSSET} from '../src/waverley-underside-w41.ts';
 import {Batch} from '../src/materials.ts';
 import {DERIVATIVES,Glsl} from './glsl.ts';
 
@@ -38,8 +39,13 @@ test('W21 S2: the valley gutter is a trough (sloped sides to a narrower sole, a 
 
 test('W21 S2: each lattice vertical in the detail is a gusset-plate quad (no more triangles than the vertical), the plain lattice keeps its box',()=>{
  const shadedOf=()=>waverleyStructureBatches(plan,{detail:true}).ironwork;const iron=shadedOf();
- let g=0;for(let i=0;i<iron.positions.length/3;i++)if(cls(iron,i)===K.gusset.cls){g++;const u=iron.uvs[i*2]!;assert.ok(Math.abs(Math.abs(u)-K.gusset.width/2)<1e-6,'u is metres from the panel point');}
- const panels=plan.gutters.reduce((n,[,a,b])=>n+Math.max(1,Math.round(Math.abs(b-a)/(S.gutterGirderDepth-S.chordDepth)))-1,0);
+ // Re-pinned wave 41 pass 3 (deliberately; w41 p2 score: the truss plates bounded to the trusses): a gutter truss's posts carry their own
+ // class (WAVERLEY_W41_GUSSET.cls) and plate width, the other gussets wave 21's; both counted, the same u check against each width.
+ let g=0;for(let i=0;i<iron.positions.length/3;i++){const c=cls(iron,i);if(c!==K.gusset.cls&&c!==WAVERLEY_W41_GUSSET.cls)continue;g++;const u=iron.uvs[i*2]!;assert.ok(Math.abs(Math.abs(u)-(c===K.gusset.cls?K.gusset.width:WAVERLEY_W41_GUSSET.plate)/2)<1e-6,'u is metres from the panel point');}
+ // Re-pinned wave 41 (deliberately; station baselines 9aad319c s1 and s2, both, S2: "one small X-and-gusset band repeats in every bay";
+ // waverley-underside-w41.ts WAVERLEY_W41_TRUSS): the gutter girders' panels are longer and vary per furrow, so their panel points are
+ // counted from that truss, not the old square panel; the same two quads at every panel point, the same 0.95 tolerance.
+ const panels=plan.gutters.reduce((n,[x,a,b])=>n+w41GutterTruss(x,Math.abs(b-a),S.gutterGirderDepth-S.chordDepth).n-1,0);
  assert.ok(g>=panels*8*.95,`${g} gusset vertices for ${panels} gutter-girder panel points (two quads each)`);
  const plain=new Batch({colored:true,uv:false});latticeGirder(plain,[0,0],[10,0],S.gutterGirderTop,S.gutterGirderDepth,[1,1,1]);
  const n=Math.round(10/(S.gutterGirderDepth-S.chordDepth));assert.equal(plain.triangles,2*8+n*2*4+(n-1)*4,'chords, flats and box verticals as before');

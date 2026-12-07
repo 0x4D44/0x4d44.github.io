@@ -26,6 +26,7 @@ import type {Frame,StripChain,TrackSegment} from './furniture.ts';
 import {WAVERLEY_LEVELS,cleanRing} from './waverley-mesh.ts';
 import type {WaverleyFurniturePlan} from './waverley-furniture.ts';
 import {w36SetBack} from './waverley-w36-kiosks.ts';
+import {w41GussetHalf,w41GussetRivets,w41GutterTruss,WAVERLEY_W41_GUSSET} from './waverley-underside-w41.ts';
 import {w40LeafCorners,WAVERLEY_W40_CAPITAL,WAVERLEY_W40_COLUMN} from './waverley-columns-w40.ts';
 import {footprintRuns,gableEdgePath,roofHeight,waverleyCutVerge,WAVERLEY_GABLE_WALL,WAVERLEY_W33_VERGE,WAVERLEY_ROOF_PROFILE} from './waverley-roof.ts';
 
@@ -406,28 +407,29 @@ function bar(batch:Batch,a:V3,b:V3,w:number,h:number,color:Rgb,skip:readonly ('u
  }
 }
 /** A Warren lattice girder from a to b (plan), its top at `top`: two chords and diagonals at 45 degrees. */
-export function latticeGirder(batch:Batch,a:Pt,b:Pt,top:number,depth:number,color:Rgb,panelled?:number):void{
+export function latticeGirder(batch:Batch,a:Pt,b:Pt,top:number,depth:number,color:Rgb,panelled?:number,truss?:(clear:number)=>{n:number;diag:(i:number)=>0|1}):void{
  const S=WAVERLEY_STRUCTURE,len=Math.hypot(b[0]-a[0],b[1]-a[1]);if(len<.5)return;
  const yt=top-S.chordDepth/2,yb=top-depth+S.chordDepth/2,p=(s:number,y:number):V3=>[a[0]+(b[0]-a[0])*s,y,a[1]+(b[1]-a[1])*s];
  // Square panels, each crossed by both diagonals, a vertical at every panel point (the doubled lattice of R-wv1-b3). The verticals sit
  // between the chords; the diagonals run chord face to chord face.
  // Wave 35: as many as a girder `panelled` m long has, so a girder run on into its wall (waverleyW35GirderEnd) costs no more steel.
- const n=Math.max(1,Math.round((panelled??len)/(depth-S.chordDepth))),yi=yt-S.chordDepth/2,yo=yb+S.chordDepth/2;
+ const T=truss?.(depth-S.chordDepth),n=T?T.n:Math.max(1,Math.round((panelled??len)/(depth-S.chordDepth))),yi=yt-S.chordDepth/2,yo=yb+S.chordDepth/2; // wave 41: `truss` (waverley-underside-w41.ts), one diagonal a panel
  // Wave 12 (WAVERLEY_W12_RIVETS): the chords' u counts panels (n along the chord), so their rivet groups sit on the panel points.
  bar(batch,p(0,yt),p(1,yt),S.chordWidth,S.chordDepth,color,[],'rivet',n);bar(batch,p(0,yb),p(1,yb),S.chordWidth,S.chordDepth,color,[],'rivet',n);
  // The flats are thin plates: their two broad faces only (their 0.08 m edges are left out, which halves the lattice's triangles).
  // Wave 13 roof B (WAVERLEY_W11_WEB_RIVETS): a flat's u counts whole metres end to end (its length rounded, at least 1), so its rivet groups
  // fall on its two ends, the gussets.
  const flatU=Math.max(1,Math.round(Math.hypot(len/n,yi-yo))),flat=batch===shaded?WAVERLEY_W20_STEEL.flat:S.latticeDepth;// wave 20: broader flats in the Waverley detail
- for(let i=0;i<n;i++){const s0=i/n,s1=(i+1)/n;bar(batch,p(s0,yo),p(s1,yi),S.latticeWidth,flat,color,['up','down'],'flat',flatU);bar(batch,p(s0,yi),p(s1,yo),S.latticeWidth*.8,flat,color,['up','down'],'flat',flatU);}
+ const [lo,hi]=T?[yb,yt]:[yo,yi]; // wave 41 pass 2: a truss's diagonals run node to node (the chords' centre lines), into the plates
+ for(let i=0;i<n;i++){const s0=i/n,s1=(i+1)/n,d=T?.diag(i);if(d!==1)bar(batch,p(s0,lo),p(s1,hi),S.latticeWidth,flat,color,['up','down'],'flat',flatU);if(d!==0)bar(batch,p(s0,hi),p(s1,lo),S.latticeWidth*.8,flat,color,['up','down'],'flat',flatU);}
  // (The second set is narrower, so where the two cross no faces share a plane.)
  const rotY=Math.atan2(-(b[1]-a[1]),b[0]-a[0]);
  if(batch!==shaded||!batch.textured){for(let i=1;i<n;i++){const c=p(i/n,(yi+yo)/2);batch.box(c,[flat,yi-yo,S.latticeWidth*.9],{rotY,color,skip:['+y','-y','+x','-x']});}return;}
  // Wave 21 (WAVERLEY_W21_STEEL.gusset): each vertical a plate gusset.width along the girder, both faces, the shader cutting it to a bar
  // with a gusset plate at each chord (u: metres along the girder from the panel point; v: the class plus the fraction up the vertical).
- const K=WAVERLEY_W21_STEEL.gusset,U=WAVERLEY_W8_IRON_UV,dx=(b[0]-a[0])/len,dz=(b[1]-a[1])/len,h=S.latticeWidth/2+K.out,v0=K.cls,v1=K.cls+U.span;
+ const K=WAVERLEY_W21_STEEL.gusset,U=WAVERLEY_W8_IRON_UV,dx=(b[0]-a[0])/len,dz=(b[1]-a[1])/len,h=S.latticeWidth/2+K.out,v0=T?WAVERLEY_W41_GUSSET.cls:K.cls,v1=v0+U.span; // wave 41 pass 3: a truss's posts take their own plate class and width
  for(let i=1;i<n;i++){const c=p(i/n,0);
-  for(const k of [-1,1]){const q=(s:number,y:number):V3=>[c[0]-dz*k*h+dx*s,y,c[2]+dx*k*h+dz*s],w=K.width/2;
+  for(const k of [-1,1]){const q=(s:number,y:number):V3=>[c[0]-dz*k*h+dx*s,y,c[2]+dx*k*h+dz*s],w=(T?WAVERLEY_W41_GUSSET.plate:K.width)/2;
    batch.poly([q(-w,yo),q(w,yo),q(w,yi),q(-w,yi)],[[-w,v0],[w,v0],[w,v1],[-w,v1]],{facing:[-dz*k,0,dx*k],color});}}
 }
 /** Wave 16, S2 item 1 (station baselines 1e96ba5b s1 and s2: "b shows a deep, dark blue-grey plate girder across the platforms behind the
@@ -1262,7 +1264,7 @@ function structureBatches(plan:WaverleyStationPlan,detail:boolean):WaverleyStruc
  const capitalAt:V3[]=[],cladding=new Batch(),gableCladding=new Batch(),ironwork=new Batch({colored:true,uv:detail});if(detail)shaded=ironwork;
  const secondary=new Batch({colored:true,uv:detail}),fittings=new Batch({colored:true,uv:false}),pedestals=new Batch({colored:true}),legs=new Batch({colored:true,uv:false}),edges=new Batch({colored:true,uv:detail}),faces=new Batch(),tactile=new Batch({colored:true}),guide=new Batch({colored:true}),lip=new Batch({colored:true,uv:detail}),ramps=new Batch();
  const deck=WAVERLEY_LEVELS.platform,underGirder=S.platformGirderTop-S.platformGirderDepth;
- {const t=WAVERLEY_W28_GIRDER.transverse,dark:Rgb=[C.iron[0]*t,C.iron[1]*t,C.iron[2]*t];for(const [x,z0,z1]of plan.gutters)latticeGirder(ironwork,[x,z0],[x,detail?waverleyW35GirderEnd(plan,x,z1):z1],S.gutterGirderTop,S.gutterGirderDepth,dark,z1-z0);} // wave 28 (WAVERLEY_W28_GIRDER)
+ {const t=WAVERLEY_W28_GIRDER.transverse,dark:Rgb=[C.iron[0]*t,C.iron[1]*t,C.iron[2]*t];for(const [x,z0,z1]of plan.gutters)latticeGirder(ironwork,[x,z0],[x,detail?waverleyW35GirderEnd(plan,x,z1):z1],S.gutterGirderTop,S.gutterGirderDepth,dark,z1-z0,detail?clear=>w41GutterTruss(x,z1-z0,clear):undefined);} // wave 28 (WAVERLEY_W28_GIRDER); wave 41: open trusses, varied per bay
  // wave 20 (WAVERLEY_W20_STEEL.gutter): the valley gutter over each gutter girder, the foot of the fold
  // (in the secondary steel: all white iron, its sides not shaded as the girders' webs; each end drawn back from a bridge's cut-out or
  // the roof's holes until both its corners clear them, as the gutter is wider than the girder whose run ends on that edge)
@@ -1835,17 +1837,19 @@ if (vIronUv.y > 1.5) {
     // waverley-iron-w39-valance-end
   } else if (ironCls > ${f(K.gusset.cls-.5)}) {
     // wave 21 (WAVERLEY_W21_STEEL): the gusset plates and the valley trough
-    if (ironCls < ${f(K.gusset.cls+.5)}) {
+    if (ironCls < ${f(K.gusset.cls+1.5)}) {
       // a vertical flat flaring into a gusset plate at each chord: u metres along the girder, ironF the fraction up the vertical
       float gs = abs(vIronUv.x);
       float gEnd = min(ironF, 1.0-ironF);
       float gHalf = ${f(WAVERLEY_W20_STEEL.flat/2)} + max(0.0, 1.0-gEnd/${f(K.gusset.height)})*${f(K.gusset.width/2-WAVERLEY_W20_STEEL.flat/2)};
+      ${w41GussetHalf(WAVERLEY_W20_STEEL.flat)} // wave 41: a truss's own plate (its class, WAVERLEY_W41_GUSSET.cls)
       waverleyIronCut = step(gHalf, gs); // outside the outline: discarded after this block (the Node evaluator has no discard)
       float gPx = max(fwidth(vIronUv.x), 1e-4);
       float gIn = gHalf-gs;
       float gOn = step(${f(WAVERLEY_W20_STEEL.flat/2+.005)}, gHalf);
       ironK = mix(1.0, ${f(K.gusset.edgeTone)}, (1.0-smoothstep(${f(K.gusset.edge)}-gPx, ${f(K.gusset.edge)}+gPx, gIn))*gOn);
       ironK = mix(ironK, ${f(K.gusset.rimTone)}, smoothstep(${f(K.gusset.edge)}-gPx, ${f(K.gusset.edge)}+gPx, gIn)*(1.0-smoothstep(${f(2*K.gusset.edge)}-gPx, ${f(2*K.gusset.edge)}+gPx, gIn))*gOn); // p2: a lit rim inside the edge line, so the plate reads as a plate
+      ${w41GussetRivets(WAVERLEY_W20_STEEL.flat)}
     } else if (ironCls < ${f(K.gutter.cls[0]+.5)}) {
       // the trough's sloped side, t 0 at the lip: a shadow band under the lip, the wall, a crease at the sole
       float sh = 1.0-smoothstep(${f(K.gutter.tones.shadowBand)}-ironW, ${f(K.gutter.tones.shadowBand)}+ironW, ironF);
