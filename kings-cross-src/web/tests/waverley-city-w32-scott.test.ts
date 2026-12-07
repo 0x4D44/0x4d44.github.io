@@ -31,7 +31,8 @@ test('W32 C2 outline: a row of small spikes on every gallery walk\'s coping, leg
 });
 
 test('W32 C2: the monument inside the wave\'s +300 triangles over 8c4c42f5 (24,312, MEASURED)',()=>{
- mesh((_p,t)=>assert.ok(t<=24312+300,`${t} triangles`));
+ // re-pinned (Waverley wave 40 scott, deliberately: the near-pier niche adds 54 triangles inside wave 40's +150 allocation, matching the W33/W34/W37 caps at 24,654; same assertion; was 24312+300)
+ mesh((_p,t)=>assert.ok(t<=24654,`${t} triangles`));
 });
 
 // Pass 2 (the w32 p1 landing scorer: the pass-1 sun cut and weathering cap read too dark against R-wv3-b by the Balmoral's ratio):
