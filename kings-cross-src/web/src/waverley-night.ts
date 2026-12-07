@@ -1,6 +1,7 @@
 // Waverley's own luminous glazing and architectural floodlights. Existing
 // geometry and materials only.
 import { cragReliefNight } from './waverley-w35-crag.ts';
+import { waverleyW36MoundFall, waverleyW36NightGlsl } from './waverley-w36-tracks.ts';
 import { parapetNightW34 } from './waverley-bridges-w34.ts';
 import * as THREE from 'three';
 import { surfaceUniforms } from './atmosphere.ts';
@@ -1040,11 +1041,30 @@ reflectedLight.directDiffuse *= mix(1.0,0.45,uStationLampLevel);
   vec3 tbnWorld = cameraPosition - vViewPosition * mat3(viewMatrix);
   float tbnWest = (1.0-smoothstep(${glsl(T.west[1])},${glsl(T.west[0])},tbnWorld.x))${band};
   float tbnSpill = smoothstep(${glsl(N.spillAt[0])},${glsl(N.spillAt[1])},tbnWorld.x);
-  totalEmissiveRadiance += uW28TrackbedLevel*tbnWest*${glsl(part === 'sleepers' ? N.sleepers : 1)}*diffuseColor.rgb*(vec3(${N.trackbed.map(glsl).join(',')})+tbnSpill*vec3(${N.spill.map(glsl).join(',')}));
+  totalEmissiveRadiance += uW28TrackbedLevel*tbnWest*${glsl(part === 'sleepers' ? N.sleepers : 1)}*${waverleyW36MoundFall('tbnWorld.x')}*diffuseColor.rgb*(vec3(${N.trackbed.map(glsl).join(',')})+tbnSpill*vec3(${N.spill.map(glsl).join(',')}));
 }
 // waverley-w28-trackbed-night-end`);
     };
     m.customProgramCacheKey = () => key.call(m) + (hasNight() ? '-w28-trackbed-night' : '');
+    nightPrograms.push(m);
+    m.needsUpdate = true;
+    undo.push(() => { m.onBeforeCompile = before; m.customProgramCacheKey = key; m.needsUpdate = true; });
+  }
+  // Wave 36 (waverley-w36-tracks.ts WAVERLEY_W36_TRACKS.night): under the shed the tracks' moon and sky light greyed and cut, a warm fill in
+  // its place, and the roof steel's and columns' moon and sky light greyed (no blue fill without a source). Their own program after dark only.
+  for (const [name, part] of [['waverley-ballast','trackbed'],['waverley-sleepers','trackbed'],['waverley-rail-heads','trackbed'],
+    ['waverley-roof-ironwork','steel'],['waverley-roof-runners','steel'],['waverley-columns-and-furniture','steel']] as const) {
+    const m = (scene.getObjectByName(name) as THREE.Mesh | undefined)?.material as THREE.MeshLambertMaterial | undefined;
+    if (!m?.isMeshLambertMaterial) continue;
+    const before = m.onBeforeCompile, key = m.customProgramCacheKey;
+    m.onBeforeCompile = (shader, renderer) => {
+      before.call(m, shader, renderer);
+      if (!hasNight()) return;
+      shader.uniforms.uW36NightLevel = level;
+      shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uW36NightLevel;')
+        .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>${waverleyW36NightGlsl(part)}`);
+    };
+    m.customProgramCacheKey = () => key.call(m) + (hasNight() ? '-w36-' + part + '-night' : '');
     nightPrograms.push(m);
     m.needsUpdate = true;
     undo.push(() => { m.onBeforeCompile = before; m.customProgramCacheKey = key; m.needsUpdate = true; });

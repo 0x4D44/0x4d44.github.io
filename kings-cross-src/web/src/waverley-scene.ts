@@ -28,6 +28,7 @@ import {stepsCutting} from './waverley-frontage-steps.ts';
 import {buildWaverleyCity,buildWaverleyCityLandmarks,WAVERLEY_CITY_OMIT_IDS,castleAir,blockCovers} from './waverley-city.ts';
 import {dropCovered,drapeCovers,DRAPE_HIDES} from './waverley-city-ground.ts';
 import {addWaverleyLights} from './station-weather.ts';
+import {addW36SleeperFade,waverleyW36TrackColours} from './waverley-w36-tracks.ts';
 import {buildWaverleyBackdrop} from './waverley-backdrop.ts';
 import type {Extent} from '../../core/terrain.ts';
 export {polygonSurface} from './waverley-mesh.ts';
@@ -139,7 +140,7 @@ export function buildWaverleyScene(options:WaverleyOptions={}):WaverleyScene {
  addTrackLines(waverleyTrackLines(data,options.curves!==false),WAVERLEY_LEVELS,{ballast,rails,sleepers,railLines});
  for(const [ax,az,bx,bz]of lineSegments(railLines))lines.push(ax,.004,az,bx,.004,bz);
  {const m=material('ballast').clone() as THREE.MeshLambertMaterial;ownedMaterials.add(m);addTrackbedWarm(m,'ballast');add(track,ballast,m,'waverley-ballast');} // wave 28: Waverley's own, warmed west of the throat (WAVERLEY_W28_TRACKBED)
- add(track,rails,material('steel'),'waverley-rail-heads');
+ {const r=material('steel').clone() as THREE.MeshLambertMaterial;ownedMaterials.add(r);add(track,rails,r,'waverley-rail-heads');} // wave 36: Waverley's own, for its polished heads (waverley-w36-tracks.ts)
  if(lines.length){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(lines,3));geometries.add(g);const lineMaterial=new THREE.LineBasicMaterial({color:0xc3c8cc});ownedMaterials.add(lineMaterial);const m=new THREE.LineSegments(g,lineMaterial);m.name='waverley-distant-rails';track.add(m);stats.drawCalls++;}
  if(sleepers.length){
   // The downward face is buried below the ballast; retain top and four sides. W13 budget: beyond WAVERLEY_SLEEPER_ENDS the open line's
@@ -148,6 +149,7 @@ export function buildWaverleyScene(options:WaverleyOptions={}):WaverleyScene {
   const box=(drop:readonly number[])=>{const g=new THREE.BoxGeometry(2.6,.05,.25);g.setIndex(Array.from(g.index!.array).filter((_n,i)=>!drop.includes(Math.floor(i/6))));g.clearGroups();return g;};
   const E=WAVERLEY_SLEEPER_ENDS,ended=(s:V3)=>s[0]>=E.x0&&s[0]<=E.x1;
   const sleeperMaterial=material('concrete').clone() as THREE.MeshLambertMaterial;ownedMaterials.add(sleeperMaterial);addTrackbedWarm(sleeperMaterial,'sleepers'); // wave 28: the far west fan's sleepers fade into the ballast (WAVERLEY_W28_TRACKBED)
+  addW36SleeperFade(sleeperMaterial);{const t=track.getObjectByName('waverley-ballast') as THREE.Mesh,r=track.getObjectByName('waverley-rail-heads') as THREE.Mesh;waverleyW36TrackColours(t.material as THREE.MeshLambertMaterial,sleeperMaterial,r.material as THREE.MeshLambertMaterial);} // wave 36: dark sleepers that fade into the ballast where their pitch aliases, the ballast down a little, bright rail heads (waverley-w36-tracks.ts)
   for(const [list,g,name] of [[sleepers.filter(ended),box([3]),'waverley-sleepers'],[sleepers.filter(s=>!ended(s)),box([0,1,3]),'waverley-sleepers-far']] as const){if(!list.length){g.dispose();continue;}
    const m=new THREE.InstancedMesh(g,sleeperMaterial,list.length),matrix=new THREE.Matrix4(),q=new THREE.Quaternion(),up=new THREE.Vector3(0,1,0);
    list.forEach(([x,yaw,z],i)=>{q.setFromAxisAngle(up,yaw);matrix.compose(new THREE.Vector3(x,-.125,z),q,new THREE.Vector3(1,1,1));m.setMatrixAt(i,matrix);});m.instanceMatrix.needsUpdate=true;m.name=name;track.add(m);geometries.add(g);stats.triangles+=list.length*g.index!.count/3;stats.drawCalls++;}
