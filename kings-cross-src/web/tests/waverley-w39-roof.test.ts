@@ -81,7 +81,7 @@ test('W39 S1 night: the glass ruled by bars along the fall line, each period kee
  const run=(z:number,fw:number,level=1)=>withWidth(fw,()=>{const vars:Record<string,unknown>={vStationLampNormal:[.37,.93,0],vStationLampWorld:[0,0,z],uStationLampLevel:level,uStationLampSnow:0,totalEmissiveRadiance:[.2,.2,.2],diffuseColor:[.5,.5,.5,1]};
   code({vars:vars as never});return [(vars.totalEmissiveRadiance as number[])[0]!/.2,(vars.diffuseColor as number[])[0]!/.5];});
  // fwidth is the evaluator's constant per coordinate: a 0.6 m period over ~6 px (fw 1/6), so the 0.6 m level is in
- for(const fw of [1/6,1/12]){const n=600,ks=Array.from({length:n},(_,i)=>run(B.levels[0]*(i+.5)/n,fw));
+ for(const fw of [1/6,1/12]){const n=2400,ks=Array.from({length:n},(_,i)=>run(B.levels[2]*(i+.5)/n,fw)); // over the coarsest period, so every level's bars are counted
   const mean=ks.reduce((s,k)=>s+k[0]!,0)/n,lo=Math.min(...ks.map(k=>k[0]!)),hi=Math.max(...ks.map(k=>k[0]!));
   assert.ok(Math.abs(mean-1)<.03,`the period's mean ${mean.toFixed(3)} at fw ${fw.toFixed(3)}`);
   assert.ok(lo<.6*hi,`ruled: bar ${lo.toFixed(3)}, pane ${hi.toFixed(3)}`);
