@@ -960,12 +960,71 @@ export const gardenPathSegments=(L:Landuse=WAVERLEY_LANDUSE):[number,number,numb
   kept.push(s);}
  return [...kept,...extra.slice(extra.length-SCOTT_PATH_BRANCH.steps)];
 };
+/** W37 C6/C3 (both city baselines, af54d1be: wv-castle-from-princes-st's road, x 0-1280, y 640-800, "wavy bands with no kerb or
+ *  markings and a brown stain"). MEASURED, Node: the band is Princes Street's two mapped 7 m carriageways ((-566, 38)-(-960, 158) and
+ *  (-564, 48)-(-964, 170), SOURCED OSM), 17.6 and 27.7 m from the eye, their 1 m texel edges thresholded into waves, the 16 m terrain's
+ *  facets lit band by band, and the unmapped paving's tan paint under the eye. Near the Castle view's eye (`eye`, the frozen camera;
+ *  `reach` m either way along the street, faded over the last `fade`), the cover's program draws the street from its axis instead (`a` to
+ *  `b`, the midline between the two mapped lines): one carriageway `half` m either side in tarmac (`tarmac`, sRGB, as GROUND_COLOURS.road),
+ *  a granite kerb `kerb` m wide (`kerbTone`, as STREET_PAINT.kerb) each side, its gutter `gutter.tone` darker over `gutter.width` m, and,
+ *  across the street from the eye, the kerb's `face` m vertical face (shaded, `faceTone` of the kerb: the noon sun is behind it) drawn
+ *  where it stands in the view, `face` x the distance over the eye's height; flagged footways (`footway`, sRGB, as STREET_PAINT.footway;
+ *  joints every `flags` m, faded out as a pixel spans `flagFade` m) out to `foot` m beyond the far kerb and on the near side to `back` m
+ *  behind the eye (the building line); white lane lines `line.width` m wide, a centre line dashed `line.centre` (mark, period) and a lane line each side at
+ *  `line.lanes` m dashed `line.lane`, every edge box-filtered over the pixel's span (no beading); the tarmac grained `grain` on its cells;
+ *  and the surface lit as one even sheet (`even` of the way to the vertical). ASSUMED widths, tones and markings (UK diagram 1004/1005
+ *  style); the street is not Network Rail data. */
+export const PRINCES_ROAD={a:[-565,43] as Pt,b:[-962,164] as Pt,eye:[-600,30] as Pt,reach:90,fade:25,back:4,half:8.55,kerb:.3,face:.12,faceTone:.55,gutter:{width:.4,tone:.8},foot:5,
+ tarmac:[.235,.24,.25] as const,kerbTone:[.48,.475,.45] as const,footway:[.38,.375,.365] as const,flags:[.9,.6] as const,flagFade:.12,
+ line:{width:.15,tone:[.78,.78,.75] as const,centre:[4,9] as const,lanes:4.3,lane:[3,12] as const},grain:{cells:[.18,.6,7] as const,amp:[.07,.05,.06] as const},even:.9} as const;
+/** The street's frame: its unit direction along `a` to `b`, the normal (toward the eye's side), and where the eye falls along it. */
+export const princesRoadFrame=()=>{const R=PRINCES_ROAD,l=Math.hypot(R.b[0]-R.a[0],R.b[1]-R.a[1]),t:Pt=[(R.b[0]-R.a[0])/l,(R.b[1]-R.a[1])/l];let n:Pt=[-t[1],t[0]];
+ const ex=R.eye[0]-R.a[0],ez=R.eye[1]-R.a[1];if(ex*n[0]+ez*n[1]<0)n=[-n[0],-n[1]];return {t,n,eyeV:ex*t[0]+ez*t[1],eyeU:ex*n[0]+ez*n[1]};};
+const princesRoadGlsl=()=>{const R=PRINCES_ROAD,{t,n,eyeV,eyeU}=princesRoadFrame(),f=(v:number)=>v.toFixed(4),lin=(c:readonly number[])=>`vec3( ${c.map(v=>f(Math.pow(v,2.2))).join(', ')} )`;
+ return ` // W37 C6: Princes Street drawn from its axis near the Castle view's eye (PRINCES_ROAD)
+ { vec2 prP = vCrispW.xz - vec2( ${f(R.a[0])}, ${f(R.a[1])} );
+  float prU = dot( prP, vec2( ${f(n[0])}, ${f(n[1])} ) ), prV = dot( prP, vec2( ${f(t[0])}, ${f(t[1])} ) );
+  float prFar = ${f(R.half+R.kerb+R.foot)} + 6.0;
+  float prIn = ( 1.0 - smoothstep( ${f(R.reach-R.fade)}, ${f(R.reach)}, abs( prV - ${f(eyeV)} ) ) ) * step( -prFar, prU ) * step( prU, ${f(eyeU+R.back+2)} );
+  if ( prIn > 0.0 ) {
+   vec2 prC = cameraPosition.xz - vec2( ${f(R.a[0])}, ${f(R.a[1])} );
+   float prCu = dot( prC, vec2( ${f(n[0])}, ${f(n[1])} ) );
+   float su = prU, wu = max( fwidth( prU ), 1e-4 ), wv = max( fwidth( prV ), 1e-4 );
+   // the far kerb's face shows only to an eye on the near (north) side, standing over the street
+   float prH = max( cameraPosition.y - vCrispW.y, 0.3 ), prS = ${f(R.face)} * max( prCu - prU, 0.0 ) / prH * step( ${f(R.half)}, prCu );
+   // the bands across the street, eye's side positive: footway, kerb top, road (gutters), far kerb face and top, far footway
+   float road = prBand( su, ${f(-R.half)}, ${f(R.half)}, wu );
+   float kerbN = prBand( su, ${f(R.half)}, ${f(R.half+R.kerb)}, wu );
+   float faceF = prBand( su, ${f(-R.half)} - prS, ${f(-R.half)}, wu );
+   float kerbF = prBand( su, ${f(-R.half-R.kerb)} - prS, ${f(-R.half)} - prS, wu );
+   float footF = prBand( su, ${f(-R.half-R.kerb-R.foot)} - prS, ${f(-R.half-R.kerb)} - prS, wu );
+   float footN = prBand( su, ${f(R.half+R.kerb)}, ${f(eyeU+R.back)}, wu );
+   float prCov = road + kerbN + faceF + kerbF + footF + footN;
+   // the tarmac: grained and patched, its gutters darker, its white lines
+   float prPx = wu + wv;
+   float prG = 1.0 ${R.grain.cells.map((c,i)=>`+ ${f(R.grain.amp[i])} * ( 2.0 * tuftNoise( vec2( prU, prV ) / ${f(c)} + ${f(3.1+i*4.7)} ) - 1.0 ) * ( 1.0 - smoothstep( ${f(c*.25)}, ${f(c)}, prPx ) )`).join(' ')};
+   vec3 tar = ${lin(R.tarmac)} * prG * mix( 1.0, ${f(R.gutter.tone)}, 1.0 - prBand( abs( prU ), -1.0, ${f(R.half-R.gutter.width)}, wu ) );
+   float dashC = prBand( mod( prV, ${f(R.line.centre[1])} ), 0.0, ${f(R.line.centre[0])}, wv ) + prBand( mod( prV, ${f(R.line.centre[1])} ) - ${f(R.line.centre[1])}, 0.0, ${f(R.line.centre[0])}, wv );
+   float dashL = prBand( mod( prV, ${f(R.line.lane[1])} ), 0.0, ${f(R.line.lane[0])}, wv ) + prBand( mod( prV, ${f(R.line.lane[1])} ) - ${f(R.line.lane[1])}, 0.0, ${f(R.line.lane[0])}, wv );
+   float lines = prBand( prU, ${f(-R.line.width/2)}, ${f(R.line.width/2)}, wu ) * min( dashC, 1.0 ) + ( prBand( prU, ${f(R.line.lanes-R.line.width/2)}, ${f(R.line.lanes+R.line.width/2)}, wu ) + prBand( prU, ${f(-R.line.lanes-R.line.width/2)}, ${f(-R.line.lanes+R.line.width/2)}, wu ) ) * min( dashL, 1.0 );
+   tar = mix( tar, ${lin(R.line.tone)} * ( 0.92 + 0.08 * prG ), clamp( lines, 0.0, 1.0 ) );
+   // the flags: faint joints near the eye
+   float jt = 1.0 - smoothstep( ${f(R.flagFade*.5)}, ${f(R.flagFade)}, prPx );
+   float jU = prBand( mod( prU, ${f(R.flags[0])} ), 0.0, 0.03, wu ) + prBand( mod( prU, ${f(R.flags[0])} ) - ${f(R.flags[0])}, 0.0, 0.03, wu );
+   float jV = prBand( mod( prV, ${f(R.flags[1])} ), 0.0, 0.03, wv ) + prBand( mod( prV, ${f(R.flags[1])} ) - ${f(R.flags[1])}, 0.0, 0.03, wv );
+   vec3 foot = ${lin(R.footway)} * ( 1.0 + 0.05 * ( 2.0 * tuftNoise( vec2( prU, prV ) / 0.35 + 1.7 ) - 1.0 ) * ( 1.0 - smoothstep( 0.1, 0.35, prPx ) ) + 0.04 * ( 2.0 * tuftNoise( vec2( prU, prV ) / 9.0 + 5.9 ) - 1.0 ) ) * ( 1.0 - 0.22 * jt * clamp( jU + jV, 0.0, 1.0 ) );
+   vec3 kerbC = ${lin(R.kerbTone)} * ( 0.94 + 0.12 * tuftNoise( vec2( prU, prV ) / 0.5 ) );
+   vec3 prTone = tar * road + kerbC * ( kerbN + kerbF ) + kerbC * ${f(R.faceTone)} * faceF + foot * ( footF + footN );
+   prRoad = prIn * clamp( prCov, 0.0, 1.0 );
+   diffuseColor.rgb = mix( diffuseColor.rgb, prTone / max( prCov, 1e-4 ), prRoad );
+   crispLawn *= 1.0 - prRoad;
+  } }`;};
 export function groundCrisp<M extends THREE.MeshLambertMaterial>(m:M):M{
  const before=m.onBeforeCompile,key=m.customProgramCacheKey(),C=GROUND_CRISP,T=GRASS_TUFT,S=STREET_NEAR,D=BANK_UNDERGROWTH.detail,f=(v:number)=>v.toFixed(3);
  const P=GARDEN_PATHS,segs=gardenPathSegments(),box=[Math.min(...segs.flatMap(g=>[g[0],g[2]]))-P.half-1,Math.min(...segs.flatMap(g=>[g[1],g[3]]))-P.half-1,Math.max(...segs.flatMap(g=>[g[0],g[2]]))+P.half+1,Math.max(...segs.flatMap(g=>[g[1],g[3]]))+P.half+1],gardenPaths=segs.map(([ax,az,bx,bz])=>new THREE.Vector4(ax,az,bx,bz));
  m.onBeforeCompile=(sh,r)=>{before.call(m,sh,r);sh.uniforms.uGardenPaths={value:gardenPaths};
   sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vCrispW;').replace('#include <begin_vertex>','#include <begin_vertex>\nvCrispW = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;');
-  sh.fragmentShader=sh.fragmentShader.replace('#include <common>',`#include <common>\nuniform vec4 uGardenPaths[ ${segs.length} ];`+'\n#define WAVERLEY_CRISP_LAWN\nvarying vec3 vCrispW;\nfloat crispLawn = 0.0;\nfloat crispGreen( vec3 c ) { return ( c.g - 0.5 * ( c.r + c.b ) ) / ( dot( c, vec3( 0.2126, 0.7152, 0.0722 ) ) + 0.02 ); }\nfloat tuftHash( vec2 p ) { p = fract( p * vec2( 0.3183099, 0.3678794 ) + 0.1 ); p *= 17.0; return fract( p.x * p.y * ( p.x + p.y ) ); }\nfloat tuftNoise( vec2 x ) { vec2 i = floor( x ), f = fract( x ); f = f * f * ( 3.0 - 2.0 * f ); return mix( mix( tuftHash( i ), tuftHash( i + vec2( 1, 0 ) ), f.x ), mix( tuftHash( i + vec2( 0, 1 ) ), tuftHash( i + vec2( 1, 1 ) ), f.x ), f.y ); }')
+  sh.fragmentShader=sh.fragmentShader.replace('#include <common>',`#include <common>\nuniform vec4 uGardenPaths[ ${segs.length} ];`+'\n#define WAVERLEY_CRISP_LAWN\nvarying vec3 vCrispW;\nfloat crispLawn = 0.0;\nfloat prRoad = 0.0;\nfloat prBand( float x, float a, float b, float w ) { return clamp( ( min( x + 0.5 * w, b ) - max( x - 0.5 * w, a ) ) / w, 0.0, 1.0 ); }\nfloat crispGreen( vec3 c ) { return ( c.g - 0.5 * ( c.r + c.b ) ) / ( dot( c, vec3( 0.2126, 0.7152, 0.0722 ) ) + 0.02 ); }\nfloat tuftHash( vec2 p ) { p = fract( p * vec2( 0.3183099, 0.3678794 ) + 0.1 ); p *= 17.0; return fract( p.x * p.y * ( p.x + p.y ) ); }\nfloat tuftNoise( vec2 x ) { vec2 i = floor( x ), f = fract( x ); f = f * f * ( 3.0 - 2.0 * f ); return mix( mix( tuftHash( i ), tuftHash( i + vec2( 1, 0 ) ), f.x ), mix( tuftHash( i + vec2( 0, 1 ) ), tuftHash( i + vec2( 1, 1 ) ), f.x ), f.y ); }')
    .replace('#include <map_fragment>',`#include <map_fragment>
  // W22 C3: the East gardens' paths drawn from their mapped lines (GARDEN_PATHS)
  float gpOn = 0.0;
@@ -1066,6 +1125,7 @@ export function groundCrisp<M extends THREE.MeshLambertMaterial>(m:M):M{
     diffuseColor.rgb *= 1.0 + ${f(LAWN_MOWN.turf.amp)} * ( 2.0 * turfN - 1.0 ) * ( 1.0 - smoothstep( ${f(LAWN_MOWN.turf.fade[0])}, ${f(LAWN_MOWN.turf.fade[1])}, turfPx ) ) * ( 1.0 - mownEast ) * mownIn; }
   } }
  diffuseColor.rgb = mix( diffuseColor.rgb, gpTone, gpOn ); // W22 C3 (GARDEN_PATHS)
+${princesRoadGlsl()}
 #endif`).replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
  // W21 C3 pass 2: the rock-foot bank's undergrowth broken into shrub masses and dappled leaves (BANK_UNDERGROWTH.detail)
  { vec3 ugN = inverseTransformDirection( normal, viewMatrix );
@@ -1078,7 +1138,8 @@ export function groundCrisp<M extends THREE.MeshLambertMaterial>(m:M):M{
    float ugL = tuftNoise( ugP / ${f(D.leaf)} + 9.1 );
    float ugS = mix( ${f(D.shade[0])}, ${f(D.shade[1])}, smoothstep( 0.25, 0.8, ugM ) ) * mix( 1.0, mix( ${f(D.leafShade[0])}, ${f(D.leafShade[1])}, ugL ), 1.0 - smoothstep( ${f(D.fade[0])}, ${f(D.fade[1])}, ugPx / ${f(D.leaf)} ) );
    diffuseColor.rgb *= mix( 1.0, ugS, ugIn ); } }
- normal = normalize( mix( normal, normalize( ( viewMatrix * vec4( 0.0, 1.0, 0.0, 0.0 ) ).xyz ), ${f(LAWN_EVEN.even)} * crispLawn ) );`);};
+ normal = normalize( mix( normal, normalize( ( viewMatrix * vec4( 0.0, 1.0, 0.0, 0.0 ) ).xyz ), ${f(LAWN_EVEN.even)} * crispLawn ) );
+ normal = normalize( mix( normal, normalize( ( viewMatrix * vec4( 0.0, 1.0, 0.0, 0.0 ) ).xyz ), ${f(PRINCES_ROAD.even)} * prRoad ) ); // W37 C6: Princes Street lit as one even surface (PRINCES_ROAD)`);};
  m.customProgramCacheKey=()=>`${key}+waverley-ground-crisp`;
  return m;
 }
