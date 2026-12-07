@@ -64,7 +64,7 @@ ${kind==='paint'?'#ifdef USE_COLOR':'#ifdef USE_MAP'}
  *  - `stack` (s2: the stacks dim silhouettes, x 395-520 y 230-275, luma 39): the unlit stack shafts (balmoral-night-26's selection) a warm
  *    graded flood from their foot, `gain` of their albedo falling over `reach` m; at the foot about the gables' level, under it above. */
 export const BALMORAL_NIGHT_38={
- stage:{from:[40.7,41.0] as const,to:[50.0,50.6] as const,knee:.14,slope:.35,foot:.74,top:.52,span:9,k:1.12},
+ stage:{from:[40.7,41.0] as const,to:[50.0,50.6] as const,knee:.12,slope:.35,foot:.68,top:.5,span:9,k:1.12},
  shaft:{from:[25.4,26.4] as const,foot:1.0,top:.8,span:12,tint:[1.05,.9,.76] as const},
  slate:{fill:[.0055,.0068,.0095] as const,up:.6},
  stack:{gain:.11,reach:2.6,tone:[1.0,.72,.45] as const}} as const;
@@ -107,13 +107,14 @@ export function balmoralNight38(kind:'tower'|'paint',o:{height:string;zone:strin
 // balmoral-night-38-end`;
 }
 
-/** After dark (shop37's night branch): the shop glass's interior. Within each display light the back of the shop: brighter ceiling light
- *  under the transom (`ceiling`), a lit floor and display low (`floor`), a dimmer back wall between (`wall`), and two dark display stands
+/** After dark (shop37's night branch): the shop glass's interior. Within each display light the back of the shop: ceiling lights in a strip
+ *  under the transom (`ceiling`: up from [0] to [1], down from [2] to [3] m), a lit display low (`floor`: fading out from [0] to [1] m),
+ *  a dim back wall above it and in the transom lights (`wall`), and two dark display stands
  *  or racks per bay (`stand`: their share of the light, `wide` m, up to a height in `tall` m, placed by the bay's hash), each shop
  *  warmer or cooler (`cool` its share of light turned cool, `coolTint`). MEASURED 37a7706a night, east end x 355-670 y 668-715 (both
  *  s1/s2: "flat, even cream panels with no interior"): luma median 108, p90 194. GLSL multiplier `qInt` (vec3) on the glass's light. Needs
  *  qU, qY, qR, qPu, qPy (shop37). */
-export const BALMORAL_SHOP_38={ceiling:[2.05,2.45] as const,ceilingGain:1.0,floor:[1.4,1.9] as const,floorGain:.9,wall:.36,stand:.12,wide:[.32,.55] as const,tall:[1.5,2.2] as const,cool:.35,coolTint:[.82,.95,1.25] as const,dim:1.0} as const;
+export const BALMORAL_SHOP_38={ceiling:[2.25,2.32,2.48,2.55] as const,ceilingGain:1.0,floor:[1.5,2.0] as const,floorGain:.95,wall:.32,stand:.12,wide:[.32,.55] as const,tall:[1.5,2.2] as const,cool:.35,coolTint:[.82,.95,1.25] as const,dim:1.0} as const;
 export function shopInterior38():string{
  const S=BALMORAL_SHOP_38;
  const stand=(i:number)=>`
@@ -126,7 +127,7 @@ export function shopInterior38():string{
  return `
    // wave 38 (BALMORAL_SHOP_38): the shop's interior behind the glass
    float qSt38 = 0.0;${stand(0)}${stand(1)}
-   float qCe38 = smoothstep(${f(S.ceiling[0])},${f(S.ceiling[1])},qY);
+   float qCe38 = smoothstep(${f(S.ceiling[0])},${f(S.ceiling[1])},qY)*(1.0-smoothstep(${f(S.ceiling[2])},${f(S.ceiling[3])},qY));
    float qFl38 = 1.0-smoothstep(${f(S.floor[0])},${f(S.floor[1])},qY);
    vec3 qInt = vec3(${f(S.dim)}*mix(${f(S.wall)},1.0,max(qCe38*${f(S.ceilingGain)},qFl38*${f(S.floorGain)}))*mix(1.0,${f(S.stand)},qSt38));
    qInt *= mix(vec3(1.0),${v3(S.coolTint)},step(1.0-${f(S.cool)},fract(qR*3.7)));`;

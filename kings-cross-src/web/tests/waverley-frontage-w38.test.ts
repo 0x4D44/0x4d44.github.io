@@ -108,10 +108,11 @@ test('wave 38 night: the shop glass shows an interior: dark stands, a lit ceilin
  for(const r of rs){
   const row=[...Array(33).keys()].map(i=>luma(at(-1.6+i*.1,1.2,r)));
   assert.ok(Math.min(...row)<.35*Math.max(...row),`r ${r}: a dark stand across the display (${Math.min(...row).toFixed(2)} / ${Math.max(...row).toFixed(2)})`);
-  const wall=Math.max(...[...Array(33).keys()].map(i=>luma(at(-1.6+i*.1,2.0,r))));
-  assert.ok(luma(at(-1.6,2.5,r))>1.3*wall||luma(at(1.6,2.5,r))>1.3*wall,`r ${r}: the ceiling over the back wall`);
+  const wall=Math.max(...[...Array(33).keys()].map(i=>luma(at(-1.6+i*.1,2.15,r))));
+  assert.ok(luma(at(-1.6,2.4,r))>2*wall&&luma(at(-1.6,2.8,r))<=wall+1e-9,`r ${r}: a strip of ceiling light over the back wall, the transom lights dim`);
+  assert.ok(luma(at(-1.6,1.0,r))>2*wall||luma(at(1.6,1.0,r))>2*wall,`r ${r}: the display lit low`);
  }
- assert.ok(new Set([...Array(10).keys()].map(i=>at(1.5,2.5,.05+i*.1).map(v=>v.toFixed(3)).join())).size>1,'shops differ');
+ assert.ok(new Set([...Array(10).keys()].map(i=>at(1.5,2.4,.05+i*.1).map(v=>v.toFixed(3)).join())).size>1,'shops differ');
 });
 
 const programs=(name:string)=>{const m=(built.group.getObjectByName(name) as THREE.Mesh).material as THREE.Material;
