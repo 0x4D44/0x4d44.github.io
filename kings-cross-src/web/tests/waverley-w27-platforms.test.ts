@@ -59,9 +59,11 @@ test('W27 S4 5: the signal cages see-through: a coarser mesh, a lighter veil and
  const roof=waverleyStationRoof(D.roofs.find(r=>r.id===WAVERLEY_STATION_ROOF_ID)),plan=waverleyStationPlan(D,roof,WAVERLEY_ROOF_CUTOUTS,WAVERLEY_FOOTBRIDGE_FOOTPRINTS);
  const fp=waverleyFitClear(waverleyFurniturePlan(waverleyStationPlan(D,roof,WAVERLEY_ROOF_CUTOUTS),waverleyRailPieces(D)),plan,WAVERLEY_FOOTBRIDGE_FOOTPRINTS);
  const b=waverleyFurnitureBatches({...fp,clusters:[],trays:[],columnScreens:[],kiosks:[],gates:[],railings:[],hungScreens:[],signs:[],ole:[]}).cages;
- assert.ok(fp.cages.length>0);assert.ok(b.triangles<=fp.cages.length*26,`${b.triangles} triangles for ${fp.cages.length} cages (28 with the floor)`);
+ // re-pinned wave 42 (deliberately; station baselines e20b453b S4, both scorers: faces on small grids, R-wv1-b2 large stepped cages): +12 a cage (pass 3: a short fitting, two faces, and a hood bar, underside and lip, on each face) and +6 a stepped cage (waverley-cages-w42.ts), the old cap otherwise unchanged
+ assert.ok(fp.cages.length>0);assert.ok(b.triangles<=fp.cages.length*(26+12)+6*fp.cages.filter(c=>c.step).length,`${b.triangles} triangles for ${fp.cages.length} cages (28 with the floor)`);
  let down=0;for(let i=1;i<b.normals.length;i+=3)if(b.normals[i]!<-.99)down++;
- assert.ok(down<=fp.cages.length*8,'no down-facing floor quad beyond the head\'s underside');
+ // re-pinned wave 42 pass 3 (deliberately; w42 p2 score: "add a hood bar over the lens pair"): +8 down-facing corners a cage, the hood bar's underside on each face (waverley-cages-w42.ts); still no cage floor
+ assert.ok(down<=fp.cages.length*(8+8),'no down-facing floor quad beyond the head\'s and its hood bars\' undersides');
  // at the near cages' 40-50 px a face samples mips 1-2: a third or less wire there (over half with the 12 px pitch)
  const mips=cageTexture().mipmaps as unknown as {data:Uint8Array;width:number}[];
  for(const k of [1,2]){const {data:d,width:w}=mips[k]!;let a=0,n=0;for(let j=w/4;j<w*3/4;j++)for(let i=w/4;i<w*3/4;i++){a+=d[4*(j*w+i)+3]!/255;n++;}

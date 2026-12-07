@@ -29,6 +29,8 @@ import {WAVERLEY_W36_KIOSKS} from './waverley-w36-kiosks.ts';
 import frontageExtra from './data/waverley-frontage-extra.json' with {type:'json'};
 import type {WaverleyPlacement,WaverleyStationPlan} from './waverley-station-structure.ts';
 import {waverleyW41SignalGlsl} from './waverley-signals-w41.ts';
+import {waverleyW42CageBody,waverleyW42CageGlsl,waverleyW42CageSteps} from './waverley-cages-w42.ts';
+import type {WaverleyW42Cage} from './waverley-cages-w42.ts';
 
 export const WAVERLEY_FURNITURE={
  /** Cable tray: its underside 5.55 m above the rail (0.55 m over the pendants' rims), hung on rods about every 6 m from the platform girder;
@@ -111,7 +113,8 @@ export const WAVERLEY_FURNITURE={
   *  `cageEvery`-th gutter girder (6.45 m) where it crosses a track under the roof, `cageOffset` to the side of the track centre (clear of the
   *  wires); the signal head under it, 0.5 x 0.35 x 0.22 m, its bottom above the train envelope (4.8 m), two red aspects on each face.
   *  ASSUMED from R-wv1-b2; placement is a rule, not a signalling plan. */
- cageAcross:1,cageAlong:.9,cageHeight:1.25,cageEvery:3,cageOffset:1,cageBridgeClear:2.5,headWidth:.6,headHeight:.34,headDepth:.24,
+ cageAcross:1,cageAlong:1.15,cageHeight:1.25, // wave 42 pass 2: 0.9 -> 1.15 m deep, 1.0 across, so the 1.19 m cage over its rail is taller than wide or deep (R-wv1-b2; waverley-cages-w42.ts)
+ cageEvery:3,cageOffset:1,cageBridgeClear:2.5,headWidth:.6,headHeight:.34,headDepth:.24,
  /** Wave 5 (fit-out p1 score: pale grey boxes at 50 m, R-wv1-b2's cages tall and open with dark angle frames): 1.29 m tall (1.2 before) over a
   *  0.3 m head (0.35), the most the 6.45 m gutter girder and the 4.8 m envelope leave (head bottom 4.86 m); each face framed in dark angle
   *  `cageFrame` of its 128 px, the frame kept at every distance, the mesh dropped once a face is under ~32 px across so a far cage reads
@@ -239,7 +242,7 @@ export interface WaverleyFurniturePlan {
  /** Wave 4: the overhead line's wires as segments (x, y, z pairs). */
  wires:[V3,V3][];
  /** Wave 4: the signal cages' centres (top under the gutter girder) and the track's heading (local z along the track). */
- cages:WaverleyPlacement[];
+ cages:WaverleyW42Cage[]; // wave 42: `step` marks a cage with a stepped box beside it (waverley-cages-w42.ts)
  /** Wave 5: the overhead line's supports: the wire point on the track centre line where it crosses a gutter girder, and the drop tube's foot. */
  ole:{at:Pt;tube:Pt;top:number;messenger:boolean}[];
 }
@@ -399,6 +402,8 @@ export function waverleyFurniturePlan(plan:WaverleyStationPlan,tracks:readonly T
   if((eligible++)%F.benchEvery!==0)continue;
   out.benches.push({x:p[0],z:p[1],rotY:l.rotY,ref:l.ref});taken.push(p);
  }
+ // wave 42: a stepped box beside each cage where it fits (waverley-cages-w42.ts)
+ waverleyW42CageSteps(out.cages,{trackDist,underRoof,bridgeGap,bridgeClear:F.cageBridgeClear,across:F.cageAcross,tubes:out.ole.map(o=>o.tube),fittings:[...plan.columns,...plan.lamps,...plan.screens,...plan.signs].map(q=>[q.x,q.z] as Pt)});
  return out;
 }
 
@@ -605,11 +610,10 @@ export function waverleyFurnitureBatches(fp:WaverleyFurniturePlan):WaverleyFurni
  for(const c of fp.cages){
   // Wave 4: a mesh cage (the cut-out texture on all four sides and the floor), its head hung under it, two red aspects a face.
   const d=alongOf(c.rotY),n:Pt=[d[1],-d[0]],top=WAVERLEY_STRUCTURE.gutterGirderTop-WAVERLEY_STRUCTURE.gutterGirderDepth,bot=top-F.cageHeight,solid:[number,number]=[.01,.01];
-  const P=(u:number,v:number,y:number):V3=>[c.x+n[0]*u+d[0]*v,y,c.z+n[1]*u+d[1]*v],hu=F.cageAcross/2,hv=F.cageAlong/2;
-  const corners:[number,number][]=[[-hu,-hv],[hu,-hv],[hu,hv],[-hu,hv]];
-  for(let i=0;i<4;i++){const [u0,v0]=corners[i],[u1,v1]=corners[(i+1)%4];cages.poly([P(u0,v0,bot),P(u1,v1,bot),P(u1,v1,top),P(u0,v0,top)],[[0,0],[1,0],[1,1],[0,1]],{color:C.cage,facing:[n[0]*(u0+u1)+d[0]*(v0+v1),0,n[1]*(u0+u1)+d[1]*(v0+v1)]});} // wave 41: wound outward, so gl_FrontFacing marks the inner faces (waverley-signals-w41.ts)
-  if(WAVERLEY_W27_CAGE.floor)cages.poly(corners.map(([u,v])=>P(u,v,bot)),[[0,0],[1,0],[1,1],[0,1]],{facing:[0,-1,0],color:C.cage}); // wave 27: no floor (WAVERLEY_W27_CAGE)
-  const hy=bot-F.headHeight/2,uv=(k:number)=>Array.from({length:k},()=>solid) as [number,number][];
+  const P=(u:number,v:number,y:number):V3=>[c.x+n[0]*u+d[0]*v,y,c.z+n[1]*u+d[1]*v];
+  const hy=bot-F.headHeight/2; // wave 42 pass 3: the head's centre, for the hood bar
+  waverleyW42CageBody(cages,P,{top,drop:F.cageHeight,across:F.cageAcross,along:F.cageAlong,step:c.step===true,cage:C.cage,head:C.head,solid,headDepth:F.headDepth,lensY:hy+F.signalHead.lampUp,lensSpan:2*F.signalHead.lampAt+F.signalHead.lamp}); // wave 42: the head on a short fitting under a larger, stepped cage, a hood bar over its lenses (waverley-cages-w42.ts)
+  const uv=(k:number)=>Array.from({length:k},()=>solid) as [number,number][];
   // wave 26 (F.signalHead): the head's ends open, two bigger lamps and a white plate on each face
   const H=F.signalHead,k0=cages.count;cages.box([c.x,hy,c.z],[F.headWidth,F.headHeight,F.headDepth],{rotY:c.rotY,color:C.head,skip:['+y','+x','-x']});
   for(let k=k0;k<cages.count;k++){cages.uvs[2*k]=solid[0];cages.uvs[2*k+1]=solid[1];}
@@ -689,7 +693,7 @@ export function cageMaterial():THREE.MeshLambertMaterial{
  const m=new THREE.MeshLambertMaterial({vertexColors:true,map:cageTexture(),alphaTest:.02,transparent:true,side:THREE.DoubleSide,emissive:0x2a2d30});
  m.onBeforeCompile=shader=>{shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\nfloat waverleyPlateBand = 0.0;\nif (vColor.b > 0.6) { waverleyPlateBand = step(0.34, vMapUv.y) * step(vMapUv.y, 0.66) * step(0.1, vMapUv.x) * step(vMapUv.x, 0.9); diffuseColor = vec4(vec3(1.0 - 0.95 * waverleyPlateBand), 1.0); } // wave 26: the signal plate white with a dark ID band (its own UVs), off the map\'s frame texel and mesh').replace('#include <emissivemap_fragment>',
   '#include <emissivemap_fragment>\nif (vColor.r > 0.5 && vColor.g < 0.3) totalEmissiveRadiance += vec3(0.6, 0.006, 0.004);\nif (vColor.b > 0.6) totalEmissiveRadiance += vec3(0.22) * (1.0 - waverleyPlateBand); // wave 26 p2: near white by day (it read mid-grey)');
-  shader.fragmentShader=waverleyW41SignalGlsl(shader.fragmentShader);}; // wave 41: round hooded lenses, darker inner cage faces
+  shader.fragmentShader=waverleyW42CageGlsl(waverleyW41SignalGlsl(shader.fragmentShader),WAVERLEY_CAGE_FRAME_SHADE);}; // wave 42 pass 3: the panel frame bar // wave 41: round hooded lenses, darker inner cage faces
  m.customProgramCacheKey=()=>'waverley-signal-cages';// wave 26 (WAVERLEY_FURNITURE.signalHead): the glow 1.6, 0.12, 0.08 -> 0.6, 0.006, 0.004, deep red (tone mapping turned the hot red salmon); the plate (blue > 0.6, the only such paint here) takes its own white, not the frame texel's dark
  return m;
 }

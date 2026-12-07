@@ -79,7 +79,8 @@ test('S4 wave 4: signal cages hung from the gutter girders over the tracks, thei
  const b=waverleyFurnitureBatches({...fp,clusters:[],trays:[],columnScreens:[],kiosks:[],gates:[],railings:[],hungScreens:[],signs:[]});
  const top=WAVERLEY_STRUCTURE.gutterGirderTop-WAVERLEY_STRUCTURE.gutterGirderDepth,ys=b.cages.positions.filter((_,i)=>i%3===1);
  assert.ok(Math.max(...ys)<=top+1e-6&&Math.min(...ys)>=ENVELOPE.top+.05,`cages ${Math.min(...ys).toFixed(2)}-${Math.max(...ys).toFixed(2)} m`);
- assert.ok(b.cages.triangles<=fp.cages.length*30);
+ // re-pinned wave 42 (deliberately; station baselines e20b453b S4, both scorers: faces on small grids, R-wv1-b2 large stepped cages): +12 a cage (pass 3: a short fitting, two faces, and a hood bar, underside and lip, on each face) and +6 a stepped cage (waverley-cages-w42.ts), the old cap otherwise unchanged
+ assert.ok(b.cages.triangles<=fp.cages.length*(30+12)+6*fp.cages.filter(c=>c.step).length);
  const t=cageTexture(),a=t.image.data as Uint8Array;let open=0;for(let i=3;i<a.length;i+=4)if(a[i]<128)open++;
  assert.ok(open/(a.length/4)>.4,'a mesh, mostly open');assert.equal((t.mipmaps as unknown as {data:Uint8Array}[]).at(-1)!.data[3],255,'the last mip is wire');
  const flat={rangeUnder:()=>({min:WAVERLEY_LEVELS.ground,max:WAVERLEY_LEVELS.ground,mean:WAVERLEY_LEVELS.ground})},s=buildWaverleyStation(data,flat);

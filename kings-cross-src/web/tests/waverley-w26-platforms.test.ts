@@ -36,7 +36,8 @@ test('W26 S4: a black signal head hung under every cage, two red lamps over a wh
  const fp=waverleyFitClear(waverleyFurniturePlan(waverleyStationPlan(data,roof,WAVERLEY_ROOF_CUTOUTS),waverleyRailPieces(data)),plan,WAVERLEY_FOOTBRIDGE_FOOTPRINTS);
  const F=WAVERLEY_FURNITURE,H=F.signalHead,b=waverleyFurnitureBatches({...fp,clusters:[],trays:[],columnScreens:[],kiosks:[],gates:[],railings:[],hungScreens:[],signs:[],ole:[]}).cages;
  assert.ok(F.headWidth>=.6&&F.headHeight>=.34&&H.lamp>=.15&&H.plate[0]>=.35,'a head at R-wv1-b2 scale');
- assert.ok(b.triangles<=fp.cages.length*28,`${b.triangles} triangles for ${fp.cages.length} cages`);
+ // re-pinned wave 42 (deliberately; station baselines e20b453b S4, both scorers: faces on small grids, R-wv1-b2 large stepped cages): +12 a cage (pass 3: a short fitting, two faces, and a hood bar, underside and lip, on each face) and +6 a stepped cage (waverley-cages-w42.ts), the old cap otherwise unchanged
+ assert.ok(b.triangles<=fp.cages.length*(28+12)+6*fp.cages.filter(c=>c.step).length,`${b.triangles} triangles for ${fp.cages.length} cages`);
  const top=WAVERLEY_STRUCTURE.gutterGirderTop-WAVERLEY_STRUCTURE.gutterGirderDepth,ys=b.positions.filter((_,i)=>i%3===1);
  assert.ok(Math.min(...ys)>=4.85&&Math.abs(Math.min(...ys)-(top-F.cageHeight-F.headHeight))<1e-6);
  const col=(hex:number)=>{const c=new THREE.Color(hex);let n=0;for(let i=0;i<b.colors.length;i+=3)if(Math.abs(b.colors[i]!-c.r)<1e-6&&Math.abs(b.colors[i+1]!-c.g)<1e-6&&Math.abs(b.colors[i+2]!-c.b)<1e-6)n++;return n;};
