@@ -471,9 +471,11 @@ export function governorsHouse(b:Batch,house:{outer:Pt[]}|undefined,height:numbe
  *  bearing's cosine to the sun's (`bastion.sun`, x, z: the frozen noon sun's, MEASURED in the capture sidecar), so it reads as a drum.
  *  Own capture c7 (0735f1ce): from d2 the last run (421 to 464) is seen end-on and drew over the whole drum (both project to x 491-526),
  *  so the 'flat-faced box' was that wall; the runs step down by `step` m (the last 4, ASSUMED; wv3-d2 shows them stepped in tiers) and
- *  the drum stands clear over it. */
+ *  the drum stands clear over it. Own capture c8 (2b17542e): it did, but near-black (luma 12-26 MEASURED, x 506-516): its d2 face
+ *  is turned from the sun and lit by the sky alone, so `bastion.stone` x 2.6 (ASSUMED, for about 50) and `round` .25, the drum's coping
+ *  `cope` x its stone (1.1, not the walls' 1.45, which would clip on its sunlit side). */
 export const SAH_WALLS={line:[[372,-133],[418,-133],[421,-126.5],[464,-127]] as readonly Pt[],thick:1.2,top:21,step:[0,0,-4] as readonly number[],sink:1,stone:[.257,.278,.353] as const,foot:.55,head:1.05,
- course:1.8,courseTone:.72,jitter:.06,bastion:{at:[466,-131] as Pt,r:5.5,top:22.2,batter:.95,n:10,merlons:10,stone:[.252,.253,.3] as const,round:.35,sun:[.51,.86] as const},coping:{out:0,h:.45,tone:1.45},
+ course:1.8,courseTone:.72,jitter:.06,bastion:{at:[466,-131] as Pt,r:5.5,top:22.2,batter:.95,n:10,merlons:10,stone:[.655,.658,.78] as const,round:.25,cope:1.1,sun:[.51,.86] as const},coping:{out:0,h:.45,tone:1.45},
  crenel:{merlon:1.3,gap:1.3,height:.9,depth:.6}} as const;
 /** The SAH_WALLS tone at height t (0 foot, 1 top) of course k. */
 const sahTone=(t:number,k:number):number=>{const S=SAH_WALLS,h=((Math.imul(k+7,0x9e3779b1)>>>0)%1000)/1000;return (S.foot+(S.head-S.foot)*Math.min(1,Math.max(0,t)))*(k%2?S.courseTone:1)*(1-S.jitter+2*S.jitter*h);};
@@ -500,7 +502,7 @@ export function sahWalls(b:Batch,ground:Pick<Terrain,'heightAt'>):void{
  band(B.r,rm,foot,mid,sahTone(gt(foot+2),0));band(rm,B.r*B.batter,mid,B.top-C.h,sahTone(gt(mid+2),1));
  const k0=b.positions.length/3;frustum(b,c,R,R,B.top-C.h,B.top,B.n);cap(b,circle(c,R,B.n),()=>B.top);
  merlons(b,circle(c,R-S.crenel.depth/2,B.merlons),()=>B.top,true,m=>{const dx=m[0]-c[0],dz=m[1]-c[1],l=Math.hypot(dx,dz)||1;return [dx/l,dz/l];},undefined,S.crenel);
- tint(k0,S.head*C.tone);
+ tint(k0,S.head*B.cope);
 }
 /** W29 C4 (city scorer 2, 47e0174d: Nelson in wv-calton-hill-d2, x 135-155, y 190-260, "should be a taller, slimmer tapering drum";
  *  MEASURED there: its battlements 33 px under the obelisk's tip, 1.65 obelisk widths, where R-wv3-d2 shows them 0.9 widths under):
