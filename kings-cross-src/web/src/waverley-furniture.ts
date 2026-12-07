@@ -136,7 +136,7 @@ export const WAVERLEY_FURNITURE={
 /** Wave 12: the kiosk's shopfront (waverleyFurnitureBatches): heights in m over the deck (stall riser top, transom, glass head), the
  *  solid `pier` at each end of a long side, `bays` lights, the frame `bar`, the fascia sign's plaque [w, h] m; tones sRGB. ASSUMED, R-wv1-b. */
 export const WAVERLEY_W12_KIOSK={stall:.45,transom:1.85,head:2.25,pier:.3,bays:3,bar:.07,sign:[1.3,.22] as const,
- stallColor:0x4a4f53,glassLow:0x2b3438,glassHigh:0x3a464b,signFace:0xd9cfae} as const;// wave 38: the door's glass dark, the plaque cream (W38_KIOSK)
+ stallColor:0x4a4f53,glassLow:0x4f5f66,glassHigh:0x5f7077,signFace:0xd9cfae} as const;// wave 38: the door's glass a dull sky-grey, the plaque cream (W38_KIOSK; pass 1b: darker glass read one dark slab in the end's shade)
 /** Wave 32, S4 item 4 (station baselines 8c4c42f5, both scorers: "the kiosks are plain boxes"; R-wv1-b's booths): on each end the door
  *  glazed (`doorGlass` [bottom, top, width] m) and a fascia sign `endSign` m wide (a plaque with one navy rule, no lettering); on each long
  *  side a counter ledge `ledge` [projection, thickness] m at the stall riser's top, and an awning `awning` [projection, thickness] m at the
@@ -156,15 +156,15 @@ export const WAVERLEY_W32_KIOSK={doorGlass:[.35,1.85,.6] as const,endSign:1,ledg
  awningTop:0x2c5a3f,awningUnder:0x15301f,valanceColor:0xe6dcc0} as const;
 /** Wave 38, S4 (station baselines 37a7706a, both scorers: "kiosks and offices are boxes with printed fronts", wv-roof-underside x 15-195,
  *  y 455-590; R-wv1-b's office "a long building with deep glazing"): the shopfront's bars made real and the door set in an opening.
- *  `stand` m: how far the mullions and transom stand proud of the painted glass (WAVERLEY_W12_KIOSK.bar wide); `cheek`: their sides' and
- *  underside's paint as a share of the face's. `door` [width, head, reveal depth] m: each end's opening; `leaf` [panel top, glass top,
+ *  `stand` m: how far the mullions and transom stand proud of the painted glass (WAVERLEY_W12_KIOSK.bar wide); `cheek`: the mullions' sides' paint as
+ *  a share of the face's. `door` [width, head, reveal depth] m: each end's opening; `leaf` [panel top, glass top,
  *  rail top] m: the door, a fanlight over it to the head. All in the station's green (WAVERLEY_FURNITURE_PAINT frame, fascia, door; the
  *  railings' and pedestals' paint), the plaques a plain cream. Sizes and tones ASSUMED, read off R-wv1-b (no brand, no lettering). */
 export const WAVERLEY_W38_KIOSK={stand:.08,cheek:.62,door:[.9,2.1,.12] as const,leaf:[.85,1.7,1.78] as const} as const;
 // Wave 18, S2 (station baseline 7a84404b s1, defect 4: "salmon-pink blocks on top of vertical hangers" in wv-roof-underside x 275-298,
 // y 205-240; b3 has no such colour): the insulators' brown 0x5b3b2a, lifted by the ironwork's glow, rendered salmon (MEASURED 130,110,100);
 // now a dark neutral grey, a shade off the drop tube's, as R-wv1-b2's dark insulators. ASSUMED shade.
-export const WAVERLEY_FURNITURE_PAINT={tray:0xbec4c8,riser:0xbec4c8,trayLip:0xa3aaae,ole:0x2b2f32,insulator:0x3a3e42,cage:0x9aa1a5,head:0x1b1d1f,aspect:0xd8261c,plate:0xe8e8e2,wire:0x34383b,shade:0xc3c8cb,rod:0x5d6266,globe:0xf6f1df,screen:0x16181a,kiosk:0xd8ccb2,fascia:0x24493a,frame:0x2c5a3f,glass:0x3e505b,door:0x24493a,gate:0x9aa1a6,gateTop:0x2b2e31} as const;
+export const WAVERLEY_FURNITURE_PAINT={tray:0xbec4c8,riser:0xbec4c8,trayLip:0xa3aaae,ole:0x2b2f32,insulator:0x3a3e42,cage:0x9aa1a5,head:0x1b1d1f,aspect:0xd8261c,plate:0xe8e8e2,wire:0x34383b,shade:0xc3c8cb,rod:0x5d6266,globe:0xf6f1df,screen:0x16181a,kiosk:0xd8ccb2,fascia:0x24493a,frame:0x2c5a3f,glass:0x3e505b,door:0x34644a,gate:0x9aa1a6,gateTop:0x2b2e31} as const;
 
 /** Wave 6: the pendant as R-wv1-b2's white opal globe (not the brown-graded bowl of waves 3-5): 0.34 m across at its equator (`ball`, the
  *  radius), the equator `equator` m over the globe's foot (WAVERLEY_FURNITURE.globeBottom), drawn in to a `neck` round the rod at the old
@@ -563,7 +563,7 @@ export function waverleyFurnitureBatches(fp:WaverleyFurniturePlan):WaverleyFurni
     quad(P(c-b,f,y0),P(c+b,f,y0),P(c+b,f,K.head),P(c-b,f,K.head),out,C.frame);
     for(const e of [-1,1])quad(P(c+e*b,g,y0),P(c+e*b,f,y0),P(c+e*b,f,K.head),P(c+e*b,g,K.head),[ax*e,0,az*e],shade(C.frame,W.cheek));}
    quad(P(-gw/2,f,K.transom-b),P(gw/2,f,K.transom-b),P(gw/2,f,K.transom+b),P(-gw/2,f,K.transom+b),out,C.frame);
-   quad(P(-gw/2,g,K.transom-b),P(gw/2,g,K.transom-b),P(gw/2,f,K.transom-b),P(-gw/2,f,K.transom-b),[0,-1,0],shade(C.frame,W.cheek));
+   quad(P(-gw/2,g,K.transom-b),P(gw/2,g,K.transom-b),P(gw/2,f,K.transom-b),P(-gw/2,f,K.transom-b),[0,-1,0],C.frame);// facing down, the light shades it
   }
   // and on each end a door opening: the end wall round it, its reveals and head, and the door set back in it (a panel, a glazed light, a
   // rail, a fanlight over)

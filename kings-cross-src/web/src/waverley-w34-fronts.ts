@@ -131,8 +131,8 @@ export function w34FrontMaterial():THREE.MeshLambertMaterial{
 }
 /** Wave 38: after dark the fronts' program adds the night map at the night level (`level`), the glass lit from inside; by day its program
  *  is unchanged. Returns the undo. */
-export function w38FrontsNight(m:THREE.MeshLambertMaterial,level:THREE.IUniform<number>,night:()=>boolean):(()=>void)|undefined{
- const map=w34FrontTextures()?.night;if(!map||!m.emissiveMap)return undefined;
+export function w38FrontsNight(m:THREE.MeshLambertMaterial,level:THREE.IUniform<number>,night:()=>boolean,map:THREE.Texture|undefined=w34FrontTextures()?.night):(()=>void)|undefined{
+ if(!map||!m.emissiveMap)return undefined;
  const before=m.onBeforeCompile,key=m.customProgramCacheKey,u={value:map};
  m.onBeforeCompile=(shader,renderer)=>{
   before.call(m,shader,renderer);if(!night())return;

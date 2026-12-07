@@ -26,7 +26,8 @@ test('W34 S5: by day the hall ceiling takes a fill, its ornament over its ground
 
 test('W34 S4: a kiosk has a front on each side and end, an office those and a lantern, each facing out, on the atlas',()=>{
  const at=[{x:10,z:20,rotY:-1.3,length:2.6}],k=waverleyW34Fronts(at,[]),o=waverleyW34Fronts([],[{...at[0]!,length:10.2}]);
- assert.equal(k.triangles,8);assert.equal(o.triangles,8+6);
+ // re-pinned wave 38 office (deliberately): 8 -> 4, the kiosk's ends a real door in an opening (waverley-furniture.ts WAVERLEY_W38_KIOSK), no painted door
+ assert.equal(k.triangles,4);assert.equal(o.triangles,8+6);
  for(const b of [k,o])for(let i=0;i<b.positions.length;i+=3){
   const [x,y,z]=[0,1,2].map(j=>b.positions[i+j]!-(j===0?10:j===1?WAVERLEY_LEVELS.platform:20)),n=[0,1,2].map(j=>b.normals[i+j]!);
   assert.ok(y!>0&&y!<2.7&&Math.abs(n[1]!)<1e-6,'upright, over the deck');

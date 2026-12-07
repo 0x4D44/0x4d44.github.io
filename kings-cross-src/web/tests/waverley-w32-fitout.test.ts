@@ -44,13 +44,17 @@ test('W32 S4: each kiosk has a glazed door and a sign on each end, a counter led
  // MEASURED: a wave-12 kiosk drew 76 triangles; the wave-32 additions are 32 more (+352 for the 11 kiosks)
  // Re-pinned wave 36 kiosks (deliberately, same form): -4, the body's two long faces left out, its sides set back behind corner posts
  // drawn in waverley-w36-kiosks.ts (waverley-w36-kiosks.test.ts pins those, +20 a kiosk).
- assert.equal(b.triangles-base.triangles,76+32-4);
+ // Re-pinned wave 38 office (deliberately, same form; waverley-w38-office.test.ts pins the parts): +24, the hidden inset lights, frame and
+ // mullions, the door box and the fascia rules gone (-40, -4 the body's ends), real mullions and transoms (+32) and each end a door in an
+ // opening (+40); the painted door faces gone from the fronts (-4), so +20 a kiosk in all.
+ assert.equal(b.triangles-base.triangles,76+32-4+24);
  const P=b.positions,C=b.colors,is=(i:number,hex:number)=>{const c=rgb(hex);return Math.abs(C[i]!-c[0]!)<1e-6&&Math.abs(C[i+1]!-c[1]!)<1e-6&&Math.abs(C[i+2]!-c[2]!)<1e-6;};
  const along=k.rotY+Math.PI/2,ax=Math.cos(along),az=-Math.sin(along),u=(i:number)=>(P[i]!-k.x)*ax+(P[i+2]!-k.z)*az,v=(i:number)=>-(P[i]!-k.x)*az+(P[i+2]!-k.z)*ax;
  // the end glass and sign: on both end faces (|u| past half the length)
  let glassEnds=new Set<number>(),signEnds=new Set<number>(),awning=0,ledge=0;
  for(let i=0;i<P.length;i+=3){const y=P[i+1]!-deck;
-  if(is(i,K.glassHigh)&&Math.abs(u(i))>k.length/2)glassEnds.add(Math.sign(u(i)));
+  // re-pinned wave 38 office (deliberately): the glazed door set back in its opening (WAVERLEY_W38_KIOSK.door[2]), not on the end face
+  if(is(i,K.glassHigh)&&Math.abs(u(i))>k.length/2-F.WAVERLEY_W38_KIOSK.door[2]-1e-6)glassEnds.add(Math.sign(u(i)));
   if(is(i,K.signFace)&&Math.abs(u(i))>k.length/2)signEnds.add(Math.sign(u(i)));
   // pass 3 (w32 p1 cmp score: the awning a flat bar past the corner, over the transom lights): its edge and valance over the transom
   // lights' head and never past the kiosk's ends
