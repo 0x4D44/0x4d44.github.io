@@ -1542,6 +1542,13 @@ export function addArcadeFarHeads(material:THREE.MeshLambertMaterial):void{
  *  from the girders): half-width, and the moulded profile [out, y], an ovolo under a square nose, its top at the girder's underside,
  *  6.45 m. ASSUMED. */
 export const WAVERLEY_W35_CORBEL={half:.3,profile:[[0,5.75],[.22,5.9],[.4,6.15],[.4,6.45]] as const} as const;
+/** Wave 38, S2 item 2 (both 37a7706a station baselines: "girder ends float free", wv-roof-underside x 1150-1280 y 85-130 and x 700-815
+ *  y 370-405): the girders were seated 0.15 m into the wall on W35's corbels, but at native size the chord passed in front of the arch heads
+ *  and the corbel read as a small dark box under it. Each corbel is carried up as a stone pier, as proud as its nose, to `top` m (the
+ *  gutter girders' top, WAVERLEY_STRUCTURE.gutterGirderTop: under the glass at the furrow, 8 m, and hidden under the coping), so the
+ *  girder's whole depth runs into masonry (R-wv1-b2: the wall's pilasters rise to its head under the roof). One more front face and one
+ *  more corner each side: 4 triangles a corbel. ASSUMED. */
+export const WAVERLEY_W38_PIER={top:7.95} as const;
 /** `glsl` after addArcadeInnerFill's block, which this file writes (not three's text, so it is matched out here and not in the hook). */
 const afterArcadeFill=(text:string,glsl:string):string=>text.replace('// waverley-arcade-inner-end',()=>`// waverley-arcade-inner-end\n${glsl}`);
 /** Pass 2 (the 67005c50 score): the bays are set out along world x, `bay` m a bay (four to the girders' 12 m pitch; `across` m along the
@@ -1681,7 +1688,7 @@ export function gableWallBatches(outer:readonly Pt[],tracks:readonly (readonly [
    // waverleyW35GirderEnd seats its end here), so the wall is seen to carry it. ASSUMED sizes.
    if(f===0){const C=WAVERLEY_W35_CORBEL,P=WAVERLEY_ROOF_PROFILE,xa=at(s0,inner)[0],xb=at(s1,inner)[0];
     for(let k=Math.ceil((Math.min(xa,xb)+C.half-P.phase)/P.pitch);P.phase+k*P.pitch<Math.max(xa,xb)-C.half;k++){
-     const s=s0+(s1-s0)*(P.phase+k*P.pitch-xa)/(xb-xa),q=(ds:number,o:number,y:number):V3=>{const p=at(s+ds,inner-o);return [p[0],y,p[1]];},h=C.half,pf=C.profile,last=pf[pf.length-1]!;
+     const s=s0+(s1-s0)*(P.phase+k*P.pitch-xa)/(xb-xa),q=(ds:number,o:number,y:number):V3=>{const p=at(s+ds,inner-o);return [p[0],y,p[1]];},h=C.half,pf:readonly (readonly [number,number])[]=[...C.profile,[C.profile[C.profile.length-1]![0],WAVERLEY_W38_PIER.top]],last=pf[pf.length-1]!;
      for(let j=1;j<pf.length;j++){const [o0,ya]=pf[j-1]!,[o1,yb]=pf[j]!,k=yb-ya,m=o0-o1;corbels.poly([q(-h,o0,ya),q(h,o0,ya),q(h,o1,yb),q(-h,o1,yb)],undefined,{facing:[-nrm[0]*k,m,-nrm[1]*k],color:R.stone});}
      for(const e of [-h,h])corbels.poly([...pf.map(([o,y])=>q(e,o,y)),q(e,0,last[1])],undefined,{facing:[d[0]*Math.sign(e),0,d[1]*Math.sign(e)],color:R.stone});
     }}
