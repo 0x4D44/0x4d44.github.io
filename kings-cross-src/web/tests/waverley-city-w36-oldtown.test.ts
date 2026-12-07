@@ -28,7 +28,8 @@ test('W36 C5: the Old Town\'s shaded walls take more of the sun\'s bounce, by pl
   const tops=program(mesh(s.parts.buildings,'tops').material as THREE.Material).fragmentShader;
   assert.doesNotMatch(tops,/bounceOld/,'the slates take no bounce');
   assert.ok(tops.includes('slateFarK')&&tops.includes(SLATE_FAR.near.toFixed(1)),'the far slates ease to the map\'s mean');
-  assert.ok(tops.includes(`${(OLD_TOWN_SLATE.lift-1).toFixed(3)} * ${oldTownBounceGlsl('vSlateW')} * smoothstep`),'the Old Town\'s slates lifted by day, by place');}finally{s.dispose();}
+  assert.ok(tops.includes(`${(OLD_TOWN_SLATE.lift-1).toFixed(3)} * ${oldTownBounceGlsl('vSlateW')} * smoothstep`),'the Old Town\'s slates lifted by day, by place');
+  assert.match(tops,/smoothstep\( 0\.\d+, 0\.\d+, vSlateUp \)/,'the slopes only, not a flat roof');}finally{s.dispose();}
  assert.ok(OLD_TOWN_SLATE.lift>1&&OLD_TOWN_SLATE.lift<=1.6,'a lift, not a repaint');
  assert.ok(SLATE_FAR.near>=80&&SLATE_FAR.keep>0&&SLATE_FAR.keep<1,'near roofs keep every slate; far ones some texture');
 });

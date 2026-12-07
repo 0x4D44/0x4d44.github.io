@@ -819,14 +819,14 @@ export const SLATE_FAR={near:90,far:200,keep:.35} as const;
  *  slate-blue against the stone-warm pixels: R-wv3-c3's Old Town (x 0-440, y 170-290) roofs 99 over walls 113, .88; own capture p1's
  *  panorama (x 120-500, y 385-470) 56 over 84, .67, and its overview 64 over 102, .63. By day the Old Town's slates (OLD_TOWN_BOUNCE's
  *  place) take `lift` of their colour, about a sixth brighter on screen, toward the photo's ratio; night keeps BASE's. ASSUMED lift. */
-export const OLD_TOWN_SLATE={lift:1.4} as const;
+export const OLD_TOWN_SLATE={lift:1.4,flat:[.9,.97]} as const; // own capture p2: the lift paled the Old Town's flat roofs (FLAT_ROOF's 1.7 already) to pale slabs from above (wv-overview x 410-480, y 665-695): a face turned up past `flat` (world normal y) keeps BASE's tone
 export function slateFar<M extends THREE.Material>(m:M):M{
  const before=m.onBeforeCompile,key=m.customProgramCacheKey(),S=SLATE_FAR;
  m.onBeforeCompile=(sh,r)=>{before.call(m,sh,r);
-  sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vSlateW;').replace('#include <worldpos_vertex>','#include <worldpos_vertex>\n vSlateW = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;');
-  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vSlateW;').replace('#include <map_fragment>',`#include <map_fragment>
+  sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vSlateW;\nvarying float vSlateUp;').replace('#include <worldpos_vertex>','#include <worldpos_vertex>\n vSlateW = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;\n vSlateUp = normalize( mat3( modelMatrix ) * objectNormal ).y;');
+  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vSlateW;\nvarying float vSlateUp;').replace('#include <map_fragment>',`#include <map_fragment>
 #if NUM_DIR_LIGHTS > 0
- diffuseColor.rgb *= 1.0 + ${(OLD_TOWN_SLATE.lift-1).toFixed(3)} * ${oldTownBounceGlsl('vSlateW')} * ${sunGateGlsl};
+ diffuseColor.rgb *= 1.0 + ${(OLD_TOWN_SLATE.lift-1).toFixed(3)} * ${oldTownBounceGlsl('vSlateW')} * ${sunGateGlsl} * ( 1.0 - smoothstep( ${OLD_TOWN_SLATE.flat[0].toFixed(2)}, ${OLD_TOWN_SLATE.flat[1].toFixed(2)}, vSlateUp ) );
 #endif
 #ifdef USE_MAP
  { float slateFarK = ${(1-S.keep).toFixed(3)} * smoothstep( ${S.near.toFixed(1)}, ${S.far.toFixed(1)}, length( vViewPosition ) );
