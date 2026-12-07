@@ -14,9 +14,11 @@ import {CASTLE_CRAG} from './waverley-city-monuments.ts';
  *  the green thins from the tree line up the face; `clump` the size (m) and weight of the patches' along-face break-up; `at` the
  *  weight where the grass starts and its edge's width; `detail` how far the relief's own openness (clefts dark, block faces open) cuts
  *  that edge; `grass` the lit turf (sRGB, about 1.1x the basalt tone's luma), `scrub` the shaded green deep in a cleft (sRGB), which a cleft takes at `cleftK` less weight than a ledge. */
-export const CASTLE_VEG={box:CASTLE_CRAG.box,up:[.55,.88] as [number,number],upK:.6,foot:[31,43] as [number,number],footK:.42,
- crest:[57,64] as [number,number],crestK:.2,clump:[13,9] as [number,number],clumpK:.9,at:.5,edge:.05,detail:.42,
- grass:[100,108,60] as const,scrub:[58,74,36] as const,cleftK:.45,cleft:[.28,.62] as [number,number],lit:[.7,1.35] as [number,number]} as const;
+/** Pass 2 (own capture c1: the crest a lime blanket, (73,92,37), saturation .6, brighter than the rock): the crest's own term off
+ *  (`crestK` 0), ledges from a steeper rise (`up` .55-.88 to .62-.92), the grass greyer and lower (`grass`, `lit`), more clefts (`cleftK`). */
+export const CASTLE_VEG={box:CASTLE_CRAG.box,up:[.62,.92] as [number,number],upK:.55,foot:[31,43] as [number,number],footK:.42,
+ crest:[57,64] as [number,number],crestK:0,clump:[13,9] as [number,number],clumpK:.9,at:.5,edge:.05,detail:.42,
+ grass:[92,100,60] as const,scrub:[56,70,38] as const,cleftK:.6,cleft:[.28,.62] as [number,number],lit:[.62,1.1] as [number,number]} as const;
 
 const ease=(a:number,b:number,v:number)=>{const t=Math.min(1,Math.max(0,(v-a)/(b-a)));return t*t*(3-2*t);};
 const hash=(i:number,j:number,k:number)=>{let h=Math.imul(i,374761393)+Math.imul(j,668265263)+Math.imul(k,2147483647)|0;h=Math.imul(h^h>>>13,1274126177);return ((h^h>>>16)>>>0)/4294967296;};
@@ -63,4 +65,20 @@ vec3 castleVeg( vec3 rock, vec3 w, vec3 n, float k ) {
  vec3 green = mix( vec3( ${lin(V.scrub)} ), vec3( ${lin(V.grass)} ), smoothstep( ${f(V.cleft[0])}, ${f(V.cleft[1])}, r.y ) ) * mix( ${f(V.lit[0])}, ${f(V.lit[1])}, r.x );
  return mix( rock, green, m );
 }`;
+}
+/** W39 C1 night (both 0cbce0ad city baselines: the Castle's floodlit curtain "still near-uniform cream", castle view x 515-1098,
+ *  y 360-415; MEASURED on 0cbce0ad, x 700-1090: its median 102-145 luma up the wall against noon's 72-91): on the curtains
+ *  (waverley-city-monuments) under `zone` m (world y; the summit copings at 86-90 m keep wave 38's wash) the flood falls into pools,
+ *  one per lamp at the wall foot every `spacing` m along it (ASSUMED), narrow at the foot (`sharp[0]`, a power of the lamp's cosine)
+ *  and spreading up the wall (`sharp[1]` by `spread` m over `foot`), from `low` between two lamps to `high` on one, and the whole
+ *  wash `fall` of itself at the coping (`foot` to `foot`+`spread`), so the wall reads lit from its lamps and stays under its noon
+ *  value. Night only (the castle wash, waverley-night.ts). */
+export const CASTLE_WALL_POOLS={spacing:15,sharp:[2.6,.8] as [number,number],foot:57,spread:11,low:.42,high:.95,fall:.72,zone:[74,80] as [number,number]} as const;
+export function castleWallPools():string{
+ const P=CASTLE_WALL_POOLS,f=(v:number)=>v.toFixed(3);
+ return `
+  // castle-wall-pools (W39 C1, waverley-w39-castle.ts CASTLE_WALL_POOLS): the curtain's flood in pools from its lamps, falling up the wall
+  { float wpUp = smoothstep( ${f(P.foot)}, ${f(P.foot+P.spread)}, vStationLampWorld.y );
+   float wpLamp = pow( 0.5 + 0.5*cos( 6.2832*( vStationLampWorld.x + 0.35*vStationLampWorld.z )/${f(P.spacing)} ), mix( ${f(P.sharp[0])}, ${f(P.sharp[1])}, wpUp ) );
+   castleFall *= mix( 1.0, mix( ${f(P.low)}, ${f(P.high)}, wpLamp )*mix( 1.0, ${f(P.fall)}, wpUp ), 1.0 - smoothstep( ${f(P.zone[0])}, ${f(P.zone[1])}, vStationLampWorld.y ) ); }`;
 }

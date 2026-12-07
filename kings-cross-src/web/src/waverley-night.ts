@@ -45,6 +45,7 @@ import { WAVERLEY_W7_IRON_NIGHT ,w39ValanceNight,WAVERLEY_W8_GUIDE, WAVERLEY_W8_
 import { WAVERLEY_CLUSTER_POOL, WAVERLEY_TRAY_NIGHT } from './waverley-furniture.ts';
 import { w39PlatformsNight } from './waverley-w39-platforms.ts';
 import { w38FloorNight, w38MoundFill, w38MoundPool, w38PavingNight, w38PoolTint } from './waverley-w38-night.ts';
+import { castleWallPools } from './waverley-w39-castle.ts';
 import { w38FrontsNight } from './waverley-w34-fronts.ts';
 import { WAVERLEY_LEVELS } from './waverley-mesh.ts';
 import { LAWN_NIGHT } from './waverley-city-ground.ts';
@@ -1412,7 +1413,7 @@ ${lit ? `float castleRockZ = smoothstep(${CASTLE_NIGHT.northFrom.toFixed(1)},${C
 #endif
   ${lit ? `float castleLit = castleX*castleRockZ*smoothstep(${CASTLE_NIGHT.rockFrom.toFixed(1)},${CASTLE_NIGHT.rockTo.toFixed(1)},vStationLampWorld.y);
   ${name in CASTLE_NIGHT_WALLS.gain ? `float castleFall = mix(1.0,${CASTLE_NIGHT_WALLS.top.toFixed(2)},smoothstep(${CASTLE_NIGHT_WALLS.fallFrom.toFixed(1)},${CASTLE_NIGHT_WALLS.fallTo.toFixed(1)},vStationLampWorld.y));`
-  : `float castleFall = mix(1.0,${CASTLE_NIGHT.top.toFixed(2)},smoothstep(${CASTLE_NIGHT.fallFrom.toFixed(1)},${CASTLE_NIGHT.fallTo.toFixed(1)},vStationLampWorld.y));`}${CASTLE_NIGHT_ROCK.names.includes(name) ? `
+  : `float castleFall = mix(1.0,${CASTLE_NIGHT.top.toFixed(2)},smoothstep(${CASTLE_NIGHT.fallFrom.toFixed(1)},${CASTLE_NIGHT.fallTo.toFixed(1)},vStationLampWorld.y));`}${name === 'waverley-city-monuments' ? castleWallPools() : ''}${CASTLE_NIGHT_ROCK.names.includes(name) ? `
   ${cragReliefNight()}
   // castle-rock-flood (W24 C1): the rock's flood falls off down the face and across it in broad pools, under the walls'
   castleFall *= mix(${CASTLE_NIGHT_ROCK.foot.toFixed(2)},1.0,smoothstep(${CASTLE_NIGHT_ROCK.down[0].toFixed(1)},${CASTLE_NIGHT_ROCK.down[1].toFixed(1)},vStationLampWorld.y))*(1.0-${CASTLE_NIGHT_ROCK.across.toFixed(2)}*(0.5+0.3*sin(vStationLampWorld.x/${CASTLE_NIGHT_ROCK.pools[0].toFixed(1)}+1.3)+0.2*sin(vStationLampWorld.x/${CASTLE_NIGHT_ROCK.pools[1].toFixed(1)}+vStationLampWorld.z/${CASTLE_NIGHT_ROCK.pools[1].toFixed(1)})));

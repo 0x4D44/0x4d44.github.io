@@ -90,7 +90,11 @@ export const CRAG_FACE={face:[.158,.124,.074],ledge:[16,2.4],ledgeAt:[.64,.76],l
 /** Pass 2 (own capture p1: green took over the face, a lime green brighter than the hazed park grass beside it): the patches rarer
  *  (`greenAt` .5 to .58), the lower slope only its foot (`low`), and the green a greyed olive (`green`, linear), not the park's grass. */
 export const GORSE_PATCH={patch:42,greenAt:[.58,.68],grassMix:.85,green:[.12,.17,.07],low:[72,80],rockCell:16,rockAt:[.66,.76],rockMix:.75,night:4} as const;
-export const BACKDROP_BREAKUP={bush:[.06,.1,.04],bushCell:22,bushAt:.66,gorseAt:.6,gorseLift:1.22,steep:[.97,.86],band:[55,3.5],bandAt:[.5,.74],farPatch:240,farTone:[.84,1.1],farWood:110,farWoodAt:.68,soft:.22,bushMix:.72,woodMix:.55} as const;
+/** W39 C6 (both 0cbce0ad city baselines: the far hill in wv-calton-hill-panorama, x 0-400, y 340-385, "a smooth grey slab"): the far
+ *  hills' fields broken at two sizes (`farPatch` m and `farFine` m, the finer at a third of the weight), their tone spread `farTone`
+ *  .84-1.1 to .7-1.16, and the woods darker and more of them (`farWoodAt` .68 to .6, `woodMix` .55 to .8), so under the haze the flank
+ *  reads as fields, woods and folds. ASSUMED. */
+export const BACKDROP_BREAKUP={bush:[.06,.1,.04],bushCell:22,bushAt:.66,gorseAt:.6,gorseLift:1.22,steep:[.97,.86],band:[55,3.5],bandAt:[.5,.74],farPatch:240,farFine:80,farTone:[.7,1.16],farWood:110,farWoodAt:.6,soft:.22,bushMix:.72,woodMix:.8} as const;
 export const PARK_AIR={depth:.6,cap:.38,shade:.85} as const, // W16 C6: cap .45 to .38 (the d2 ridge at the right a blue-grey olive, 116,132,137; R-wv3-d2: darker green)
  FAR_AIR={depth:.3,cap:.6,shade:.85} as const, // W26 C6: cap .55 to .6 (FAR_COLOURS)
 FOG_RELAX=[1200,2000] as const;
@@ -293,7 +297,7 @@ ${salisburyGlsl('cragNoise')}`)
    diffuseColor.rgb = mix( diffuseColor.rgb, vec3( ${GP.green.map(f).join(', ')} ), gorseOn * gpGreen * ${f(GP.grassMix)} );
    float gpRock = smoothstep( ${f(GP.rockAt[0])}, ${f(GP.rockAt[1])}, cragNoise( vCragW / ${f(GP.rockCell)} + 4.4 ) );
    diffuseColor.rgb = mix( diffuseColor.rgb, vec3( ${C.face.map(f).join(', ')} ), gorseOn * gpRock * ${f(GP.rockMix)} ); }
-  float bkFar = cragNoise( vec3( vCragW.x, 0.0, vCragW.z ) / ${f(B.farPatch)} ), bkWood = cragNoise( vec3( vCragW.x, 0.0, vCragW.z ) / ${f(B.farWood)} + 5.3 );
+  float bkFar = 0.67 * cragNoise( vec3( vCragW.x, 0.0, vCragW.z ) / ${f(B.farPatch)} ) + 0.33 * cragNoise( vec3( vCragW.x, 0.0, vCragW.z ) / ${f(B.farFine)} + 2.7 ), bkWood = cragNoise( vec3( vCragW.x, 0.0, vCragW.z ) / ${f(B.farWood)} + 5.3 );
   diffuseColor.rgb *= mix( 1.0, mix( ${f(B.farTone[0])}, ${f(B.farTone[1])}, bkFar ), farOn );
   diffuseColor.rgb = mix( diffuseColor.rgb, vec3( ${COLOURS.farWood.map(f).join(', ')} ), farOn * smoothstep( ${f(B.farWoodAt-B.soft/3)}, ${f(B.farWoodAt+B.soft)}, bkWood ) * ${f(B.woodMix)} );
   // W26 C4: the Salisbury Crags' dark cliff band under the crest (SALISBURY_BAND), on the smooth normal
