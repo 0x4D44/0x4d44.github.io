@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import {buildWaverleyCityLandmarks} from '../src/waverley-city.ts';
 import {governorsHouse,nelsonMonument,sahWalls,stoneShell,GOVERNORS_HOUSE,NELSON,NELSON_FORM,SAH_WALLS} from '../src/waverley-city-monuments.ts';
-import {caltonHillTone,CALTON_HILL_TONE} from '../src/waverley-city-ground.ts';
+import {caltonHillTone,caltonHillWeight,CALTON_HILL_TONE} from '../src/waverley-city-ground.ts';
 import {CALTON_NELSON_FLOOD} from '../src/waverley-night.ts';
 import {lightWaverleyNight} from '../src/station-weather.ts';
 import {createWaverleyGlow} from '../src/waverley-night.ts';
@@ -65,6 +65,10 @@ test('W36 C4: a Calton hill crown is greyed toward olive at its own brightness, 
   assert.ok(Math.abs(l(c)/l(base)-(1-C.spread+2*C.spread*s))<1e-6,'its brightness kept, in the spread');
   const h=sat(c);assert.ok(h.s<sat(base).s,'greyer');if(h.h<50/360)brown++;else assert.ok(h.h<sat(base).h&&h.h>60/360,'toward olive, still green');}
  assert.ok(Math.abs(brown/n-C.brown)<.02,`${brown} of ${n} brown`);
+ const g=new THREE.Color(.1,.2,.05);assert.ok(caltonHillTone(g.clone(),.1,.5,false).r!==g.r,'a park crown greyed');assert.ok(caltonHillTone(g.clone(),.1,.5,false).getHSL({h:0,s:0,l:0},THREE.SRGBColorSpace).h>50/360,'but never brown');
+ // the panorama's own foreground keeps its crowns; d2's hillside, 60-210 m off its eye, takes the tone
+ const [ex,ez]=C.eye;assert.equal(caltonHillWeight(ex+30,ez),0);assert.equal(caltonHillWeight(ex,ez+C.near[1]),1);
+ assert.ok(caltonHillTone(g.clone(),.1,.5,true,0).equals(g),'unweighted, unchanged');
 });
 
 test('W36 C4: the jail\'s walls stand from the slope\'s foot to the terrace under St Andrew\'s House, the bastion at their east end',()=>{
