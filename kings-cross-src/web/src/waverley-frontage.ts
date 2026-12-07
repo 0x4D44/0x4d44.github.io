@@ -259,6 +259,6 @@ ${balmoralPaintSoot('step(vPaintStone.x,-0.5)',P,'step(1.5,vPaintStone.y)')}
  // the mall's wall down the steps, on its own material: the night lights it in pools from the canopy lamps (waverley-night.ts)
  {const m=own(new THREE.MeshLambertMaterial({vertexColors:true}));stepsSkinRelief(m,STEPS_COLOURS.skin,steps.lining.top,rearNight);// wave 29: the skin's blocks in relief by day (waverley-bridges-w29.ts)
  add(stepsWall,m,'waverley-steps-wall')?.setAttribute('stepsPool',new THREE.BufferAttribute(steps.pool,2));}
- group.userData.frontage={northBridge:north,southFacades,waverleyBridge:{...waverley,shade:bridgeShade,deck:wbDeck,garden:garden.trees},mall,steps,hotel,turrets:[[-1,-1],[1,-1],[1,1],[-1,1]].map(([s,t])=>[0,2].map(k=>(k?centre[1]:centre[0])+along[k]!*s!*(half[0]-.3)+back[k]!*t!*(half[1]-.3))),hotelPaint:[hotelFrom,hotelTo],P};
+ group.userData.frontage={shops:w37.shops,northBridge:north,southFacades,waverleyBridge:{...waverley,shade:bridgeShade,deck:wbDeck,garden:garden.trees},mall,steps,hotel,turrets:[[-1,-1],[1,-1],[1,1],[-1,1]].map(([s,t])=>[0,2].map(k=>(k?centre[1]:centre[0])+along[k]!*s!*(half[0]-.3)+back[k]!*t!*(half[1]-.3))),hotelPaint:[hotelFrom,hotelTo],P};
  let disposed=false;return {group,stats,omitBuildingIds:[...WAVERLEY_FRONTAGE_OMIT_IDS],dispose(){if(disposed)return;disposed=true;group.removeFromParent();for(const g of ownedGeometries)g.dispose();for(const m of ownedMaterials)m.dispose();for(const t of ownedTextures)t.dispose();group.clear();}};
 }

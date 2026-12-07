@@ -117,3 +117,19 @@ test('wave 37 night: the attic panes numbered by window, and after dark about ha
   assert.deepEqual(run(pane,1),cool,'a stack kept');
  }finally{glow.setLevel(0);glow.dispose();undo();}
 });
+
+test('wave 37 night: the shopfronts lit within after dark, their signs lit, frames dark; the arcade beyond kept',()=>{
+ const undo=lightWaverleyNight(built.group,.6),glow=createWaverleyGlow(built.group);glow.setLevel(1);
+ try{
+  const text=programs('waverley-balmoral-facade')(0);
+  const code=text.split('// balmoral-shop-37-night-begin')[1]!.split('// balmoral-shop-37-night-end')[0]!.replace(/^\s*#.*$/gm,'');
+  const bay=(frontage.shops as number[])[0]!,wall=[.02,.015,.012];
+  const run=(u:number,y:number,b=bay,level=1)=>{const vars:Record<string,Value>={diffuseColor:[.2,.16,.12,1],totalEmissiveRadiance:[...wall],vMapUv:[b+u,(y+T.below)/span],vNormal:[0,0,-1],viewMatrix:new Mat(4,[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]),uStationLampLevel:level};
+   new Glsl('').run(code,{vars});return vars.totalEmissiveRadiance as number[];};
+  const g=run(.5+.9/T.bay,1.5);
+  assert.ok(luma(g)>.3&&g[0]!>1.5*g[2]!,`the glass lit warm (${g.map(v=>v.toFixed(3))})`);
+  assert.ok(luma(run(.5,.3))<.005,'the stallriser dark');
+  assert.deepEqual(run(.5+.9/T.bay,1.5,bay-3),wall,'not in another bay');
+  assert.deepEqual(run(.5+.9/T.bay,1.5,bay,0),wall,'not before dark');
+ }finally{glow.setLevel(0);glow.dispose();undo();}
+});

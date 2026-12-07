@@ -9,7 +9,7 @@ import { surfaceUniforms } from './atmosphere.ts';
 import { FACADE_GLASS, rgb, type WallGrid } from './materials.ts';
 import type { NightLayer } from './night.ts';
 import { BALMORAL_NIGHT_36 } from './waverley-frontage-w36.ts';
-import { balmoralNight37 } from './waverley-frontage-w37.ts';
+import { balmoralNight37, shop37 } from './waverley-frontage-w37.ts';
 import { BALMORAL_BOW_SLATE, BALMORAL_COLOURS, BALMORAL_LEAD_GREY, BALMORAL_LEAD_NIGHT, BALMORAL_LEVELS, BALMORAL_NIGHT_26, BALMORAL_NIGHT_27, BALMORAL_NIGHT_35 } from './waverley-frontage-balmoral.ts';
 import { NB_LAMP_HEADS } from './waverley-bridge-lamps.ts';
 import { STEPS_COLOURS } from './waverley-frontage-steps.ts';
@@ -1595,7 +1595,7 @@ float stonePush = 0.2*(1.0-smoothstep(0.8,0.95,(stonePeak-min(stoneLit.r,min(sto
 totalEmissiveRadiance += (max(stoneLit+(stoneLit-vec3(dot(stoneLit,vec3(0.2126,0.7152,0.0722))))*stonePush,vec3(0.0))-stoneLit)*masonry*(1.0-balconyBand);
 vec3 balconyWash = diffuseColor.rgb*vec3(0.64,0.23,0.028)*balconyBand*exp(-max(0.0,hotelHeight-8.6)/1.4);
 totalEmissiveRadiance += (balconyWash-stoneWash*balmoralStoneGrade*balconyBand)*uStationLampLevel*masonry;
-// balmoral-stone-grade-end`,
+// balmoral-stone-grade-end${shop37({tile:BALMORAL_LEVELS,shops:scene.getObjectByName('waverley-frontage')?.userData.frontage?.shops??[]},'night')}`,
       diffuse: `
 // balmoral-stone-diffuse-begin
 reflectedLight.directDiffuse *= balmoralStoneGrade;
