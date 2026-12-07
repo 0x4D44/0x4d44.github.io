@@ -1,0 +1,263 @@
+{
+ "tags": [
+  "r8",
+  "r9"
+ ],
+ "n_humans": 28555,
+ "lines": {
+  "1 in 100": -1.574,
+  "1 in 1,000": 6.0,
+  "1 in 10,000": 11.406
+ },
+ "groups": [
+  {
+   "name": "Models it trained on, new titles",
+   "n": 619,
+   "1 in 100": 0.9919,
+   "1 in 1,000": 0.9677,
+   "1 in 10,000": 0.8239
+  },
+  {
+   "name": "Models it never saw (Gemini 3.8 Flash, Gemini 4 Neon, Claude Opus 4.8)",
+   "n": 786,
+   "1 in 100": 0.9784,
+   "1 in 1,000": 0.958,
+   "1 in 10,000": 0.799
+  },
+  {
+   "name": "Zoo model texts",
+   "n": 1857,
+   "1 in 100": 0.9984,
+   "1 in 1,000": 0.9817,
+   "1 in 10,000": 0.8735
+  },
+  {
+   "name": "Mirrors of the newer human sources",
+   "n": 279,
+   "1 in 100": 0.9964,
+   "1 in 1,000": 0.9749,
+   "1 in 10,000": 0.8351
+  },
+  {
+   "name": "Told to sound human (gpt-4o-mini, Claude Haiku 5.5)",
+   "n": 600,
+   "1 in 100": 1.0,
+   "1 in 1,000": 0.99,
+   "1 in 10,000": 0.8433
+  },
+  {
+   "name": "Paraphrased",
+   "n": 400,
+   "1 in 100": 0.9975,
+   "1 in 1,000": 0.9625,
+   "1 in 10,000": 0.795
+  },
+  {
+   "name": "Retyped casually, with typos and opinions",
+   "n": 400,
+   "1 in 100": 0.995,
+   "1 in 1,000": 0.96,
+   "1 in 10,000": 0.7
+  },
+  {
+   "name": "RAID's 2023 models, with its own attacks",
+   "n": 3000,
+   "1 in 100": 0.9453,
+   "1 in 1,000": 0.8817,
+   "1 in 10,000": 0.703
+  }
+ ],
+ "attacks3": [
+  {
+   "name": "Seven makers it never saw",
+   "n": 410,
+   "1 in 100": 0.9829,
+   "1 in 1,000": 0.9366,
+   "1 in 10,000": 0.7854
+  },
+  {
+   "name": "deepseek-v4.1-flash",
+   "n": 60,
+   "1 in 100": 0.9667,
+   "1 in 1,000": 0.95,
+   "1 in 10,000": 0.75
+  },
+  {
+   "name": "qwen4-max",
+   "n": 60,
+   "1 in 100": 0.9833,
+   "1 in 1,000": 0.8667,
+   "1 in 10,000": 0.7
+  },
+  {
+   "name": "mistral-large-4-0",
+   "n": 59,
+   "1 in 100": 1.0,
+   "1 in 1,000": 0.9661,
+   "1 in 10,000": 0.8305
+  },
+  {
+   "name": "grok-4.7",
+   "n": 59,
+   "1 in 100": 0.9661,
+   "1 in 1,000": 0.9153,
+   "1 in 10,000": 0.6949
+  },
+  {
+   "name": "glm-5.4",
+   "n": 56,
+   "1 in 100": 0.9643,
+   "1 in 1,000": 0.875,
+   "1 in 10,000": 0.6429
+  },
+  {
+   "name": "kimi-k3.1-pro",
+   "n": 60,
+   "1 in 100": 1.0,
+   "1 in 1,000": 0.9833,
+   "1 in 10,000": 0.9
+  },
+  {
+   "name": "command-a-plus",
+   "n": 56,
+   "1 in 100": 1.0,
+   "1 in 1,000": 1.0,
+   "1 in 10,000": 0.9821
+  },
+  {
+   "name": "Two rewrites in a row",
+   "n": 120,
+   "1 in 100": 1.0,
+   "1 in 1,000": 0.9333,
+   "1 in 10,000": 0.7333
+  },
+  {
+   "name": "Half human: a person's opening, continued by a model",
+   "n": 115,
+   "1 in 100": 0.4435,
+   "1 in 1,000": 0.1826,
+   "1 in 10,000": 0.0522
+  }
+ ],
+ "boot_1_in_1000": [
+  0.9566,
+  0.9623,
+  0.9687
+ ],
+ "humans_over_1_in_1000": [
+  [
+   "imdb",
+   11,
+   2000
+  ],
+  [
+   "zoo",
+   2,
+   722
+  ],
+  [
+   "writingprompts",
+   5,
+   2000
+  ],
+  [
+   "RAID",
+   6,
+   2521
+  ],
+  [
+   "reddit-body",
+   3,
+   2000
+  ],
+  [
+   "xsum",
+   1,
+   2000
+  ],
+  [
+   "yelp",
+   0,
+   2000
+  ],
+  [
+   "amazon",
+   0,
+   132
+  ],
+  [
+   "cnn",
+   0,
+   2000
+  ],
+  [
+   "arxiv-abs",
+   0,
+   2000
+  ],
+  [
+   "arxiv-body",
+   0,
+   2000
+  ],
+  [
+   "wikipedia",
+   0,
+   2000
+  ],
+  [
+   "ivypanda",
+   0,
+   2000
+  ],
+  [
+   "tldr",
+   0,
+   2000
+  ],
+  [
+   "recipes",
+   0,
+   2000
+  ],
+  [
+   "poetry",
+   0,
+   1180
+  ]
+ ],
+ "web": {
+  "n": 59566,
+  "over_human_line": 26,
+  "caught_at_1_in_10000_web": {
+   "Models it trained on, new titles": 0.937,
+   "Models it never saw (Gemini 3.8 Flash, Gemini 4 Neon, Claude Opus 4.8)": 0.9186
+  }
+ },
+ "private": {
+  "human author": {
+   "n": 10,
+   "1 in 100": 0.2,
+   "1 in 1,000": 0.0,
+   "1 in 10,000": 0.0
+  },
+  "model essay": {
+   "n": 450,
+   "1 in 100": 0.9133,
+   "1 in 1,000": 0.9133,
+   "1 in 10,000": 0.8089
+  },
+  "human techbook": {
+   "n": 99,
+   "1 in 100": 0.0,
+   "1 in 1,000": 0.0,
+   "1 in 10,000": 0.0
+  },
+  "model techbook": {
+   "n": 395,
+   "1 in 100": 0.9975,
+   "1 in 1,000": 0.9797,
+   "1 in 10,000": 0.8557
+  }
+ }
+}
