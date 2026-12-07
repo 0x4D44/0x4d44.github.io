@@ -104,7 +104,9 @@ export function w42VentChunk():string{
 // "the walkways too uniform": every ~`hatch.every` m along a run a roof hatch breaks it, a `hatch.len` m gap in the deck and rails
 // with a raised hatch box (`hatch.height`, `hatch.tone`) on the glass in it; and the runs stop `clear` m short of the wave 42 gantry too.
 export const WAVERLEY_W42_WALKWAY={at:[66,78,90,102] as const,from:.65,to:1.65,lift:.12,rail:1.05,knee:.5,bar:.06,post:1.8,clear:.9,
- deck:grey(.09),fascia:grey(.14),handrail:grey(.66),hatch:{every:13,len:1.4,height:.35,tone:grey(.4)}} as const;
+ deck:grey(.09),fascia:grey(.14),handrail:grey(.66),hatch:{every:13,len:1.4,height:.35,tone:grey(.26)}} as const;
+// Wave 43 roof (w42 roof scorer: "the roof hatches read as plain pale cubes, wv-waverley-bridge-east; darken toward the deck metal"):
+// the hatch boxes' tone .4 -> .26, between the deck's .09 and the fascia's .14 and the pale rails (clear of every strip tone a block picks). ASSUMED.
 /** Pass 5 (w42 roof p2 score: "add one or two lattice access gantries crossing between ridges"): an access gantry along plan z `z`, from
  *  x `x[0]` to `x[1]`, climbing over the near ridges: a grated deck `width` wide `lift` m over the glazing (over wave 35's 0.5 m ridge
  *  rails at the crests), following its profile, and each side a lattice truss: a bottom chord at the deck, a top chord (the handrail)
