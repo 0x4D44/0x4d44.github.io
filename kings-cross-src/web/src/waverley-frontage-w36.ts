@@ -10,12 +10,14 @@ import {NE_TURRET} from './waverley-frontage-balmoral.ts';
  *    roofline (out, in) the stone (its blue under `chroma` of its red, so glass and pale sashes are left) takes `tint` (linear; `south` the
  *    sunlit return down and greyer, `west` the shaded front a little warmer), and on the return its value is drawn `calm` of the way (in
  *    log luma) to `ref` (albedo luma), so its ledges and the bands under them part less.
+ *    Pass 2 (the p1 capture 3bf63cdd: the return 113 luma against the front's 110, but its row spread 19.8 against BASE 21.8): `calm` 0.55 (was 0.35).
  *  - `turret` (F1 gap 3 s1/s2, F6 s1 gap 4: the North Bridge corner turret a smooth faceted drum with blank dark openings under a blue onion,
  *    east end x 385-450 y 258-420; R-wv2-a2: a coursed stone turret, glazed lights, a dark lead cap). Within `r` m of its axis: the shaft's
  *    stone in `course` m courses, joints to `joint`, gone where a course falls under `fade` px; its windows' panes (NE_TURRET.windows)
  *    sky glass (`sky`, linear radiance) behind pale sashes (`sash` albedo) with a centre bar and a transom; the cap's lead a neutral dark
- *    lead (`lead`, albedo luma times a warm grey), its sky sheen taken to the same grey. */
-export const BALMORAL_W36={faces:{band:[2.5,3.2] as const,chroma:.62,south:[.78,.79,.86] as const,west:[1.06,.99,.9] as const,calm:.35,ref:.2},
+ *    lead (`lead`, albedo luma times a warm grey), its sky sheen taken to the same grey.
+ *    Pass 2 (the p1 capture: the turret unchanged, as its lead and panes are not the hotel's stone): placed by position alone. */
+export const BALMORAL_W36={faces:{band:[2.5,3.2] as const,chroma:.62,south:[.78,.79,.86] as const,west:[1.06,.99,.9] as const,calm:.55,ref:.2},
  turret:{r:2.6,course:.62,joint:.78,fade:[3,5] as const,sky:[.1,.122,.15] as const,sash:[.62,.58,.5] as const,bar:.05,lead:[.82,.8,.76] as const}} as const;
 
 /** The same as GLSL: `gate` (a GLSL float) the hotel body's stone; `kind` the program; `P` the street (world y); `edges` the Mound fronts
@@ -34,7 +36,8 @@ export function balmoralStone36(gate:string,kind:'paint'|'facade',o:{P:number;ed
 // balmoral-stone-36-begin
 #if NUM_HEMI_LIGHTS > 0
 ${kind==='paint'?'#ifdef USE_COLOR\n':''} {
-  float jDay = smoothstep(0.3,0.45,dot(hemisphereLights[0].skyColor,vec3(0.2126,0.7152,0.0722)))*(${gate});
+  float jSun = smoothstep(0.3,0.45,dot(hemisphereLights[0].skyColor,vec3(0.2126,0.7152,0.0722)));
+  float jDay = jSun*(${gate});
   vec3 jW = cameraPosition - vViewPosition*mat3(viewMatrix);
   float jH = jW.y-${f(o.P)};
   // wave 36 (BALMORAL_W36.faces): the Mound's return and front one stone at the corner, the return's stripes calmer
@@ -50,7 +53,8 @@ ${kind==='paint'?'#ifdef USE_COLOR\n':''} {
   diffuseColor.rgb = mix(diffuseColor.rgb,jC,jStone*max(jS,jWf));${kind==='paint'?`
   // wave 36 (BALMORAL_W36.turret): the North Bridge corner turret coursed, glazed and capped in dark lead
   vec2 jR = jW.xz-vec2(${f(o.ne[0]!)},${f(o.ne[1]!)});
-  float jT = step(length(jR),${f(T.r)})*step(18.0,jH)*jDay;
+  // by place alone: the turret's lead and panes are not the hotel's stone (vPaintStone)
+  float jT = step(length(jR),${f(T.r)})*step(18.0,jH)*jSun;
   if (jT > 0.0) {
    vec3 jN = normalize((vec4(vNormal,0.0)*viewMatrix).xyz);
    float jSide = 1.0-smoothstep(0.3,0.5,abs(jN.y));

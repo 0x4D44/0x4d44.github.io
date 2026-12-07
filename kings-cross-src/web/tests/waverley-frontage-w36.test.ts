@@ -27,8 +27,8 @@ const [WEST,SOUTH]=hotel.attic as [AtticEdge,AtticEdge];
 
 test('wave 36 F1: the east end\'s course shadows calmer than wave 35\'s (R-wv2-a2: the darkest row 0.69 of the wall)',()=>{
  // wave 35's: soffits 0.18, cast shadows 0.7 deep, balcony and sill bands 0.5 and 0.55, pale courses 0.5, wave 30's bands 0.4
- assert.ok(BALMORAL_W24_RELIEF.soffit>=.4&&BALMORAL_W24_CAST.shade<=.4,'soffits and cast shadows');
- assert.ok(BALMORAL_W29.balcony.tone>=.6&&BALMORAL_W29.sill.tone>=.6&&BALMORAL_W29.courses.tone>=.7,'wave 29\'s bands and courses');
+ assert.ok(BALMORAL_W24_RELIEF.soffit>=.6&&BALMORAL_W24_CAST.shade<=.3,'soffits and cast shadows');
+ assert.ok(BALMORAL_W29.balcony.tone>=.6&&BALMORAL_W29.sill.tone>=.6&&BALMORAL_W29.courses.tone>=.8,'wave 29\'s bands and courses');
  assert.ok(BALMORAL_W30.bands.tone>=.55,'wave 30\'s bands');
  assert.equal(BALMORAL_W29.cornice.tone,.42,'the main cornice keeps its heavy shadow');
 });

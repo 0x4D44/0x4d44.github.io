@@ -176,8 +176,9 @@ export function balmoralFacade22(below:number,cornice:number):string{
 // wave 25 (F1, both frontage baselines 023634bf: east end x 300-940 y 380-620, the cornices, heads and balcony still shallow; R-wv2-a2:
 // deep cornices with shadowed soffits): the soffits darker, 0.18 (was 0.3). ASSUMED.
 // wave 36 (F1, both frontage baselines a0968d69 s1/s2: heavy black shadows under every course stripe the east end, x 290-940 y 380-660;
-// R-wv2-a2 MEASURED over x 560-1000 y 330-700: the darkest row median 0.69 of the wall's, against 0.45 here): the soffits 0.4 (was 0.18). ASSUMED.
-export const BALMORAL_W24_RELIEF={down:[-.75,-.95] as const,soffit:.4} as const;
+// R-wv2-a2 MEASURED over x 560-1000 y 330-700: the darkest row median 0.69 of the wall's, against 0.45 here): the soffits 0.7 (was 0.18; pass 2, the p1 capture 3bf63cdd:
+// the darkest row 0.56 of the wall at 0.4). ASSUMED.
+export const BALMORAL_W24_RELIEF={down:[-.75,-.95] as const,soffit:.7} as const;
 /** Wave 24 (F1, as BALMORAL_W24_RELIEF; R-wv2-a2: under every cornice, course and head a shadow band on the wall): on the street fronts
  *  (world normal north or east, balmoralTone21's tStreet) by day, a cast shadow under every paler (projecting) dressing in the facade
  *  texture, reaching further than wave 22's contact shadow: where the texel `reach` m above is paler by more than `edge`, the wall is
@@ -186,8 +187,9 @@ export const BALMORAL_W24_RELIEF={down:[-.75,-.95] as const,soffit:.4} as const;
 // wave 25 (F1, as BALMORAL_W24_RELIEF): the cast shadows deeper and longer under every projection, shade 0.7 (was 0.5) reaching 1.1 m
 // (was 0.6). ASSUMED.
 // wave 36 (F1, both frontage baselines a0968d69 s1/s2: heavy black shadows under every course stripe the east end, x 290-940 y 380-660;
-// R-wv2-a2 MEASURED over x 560-1000 y 330-700: the darkest row median 0.69 of the wall's, against 0.45 here): the cast shadows to 0.4 (was 0.7). ASSUMED.
-export const BALMORAL_W24_CAST={reach:[.3,.65,1.1] as const,edge:[.012,.06] as const,shade:.4} as const;
+// R-wv2-a2 MEASURED over x 560-1000 y 330-700: the darkest row median 0.69 of the wall's, against 0.45 here): the cast shadows to 0.25 (was 0.7; pass 2: 0.4 left the
+// darkest row 0.56 of the wall). ASSUMED.
+export const BALMORAL_W24_CAST={reach:[.3,.65,1.1] as const,edge:[.012,.06] as const,shade:.25} as const;
 /** BALMORAL_W24_CAST as GLSL for the facade's day program, after balmoralFacade22: `below` and `cornice` the texture's span (m). */
 export function balmoralFacade24(below:number,cornice:number):string{
  const R=BALMORAL_W24_CAST,f=(v:number)=>v.toFixed(4),span=below+cornice;
@@ -498,7 +500,9 @@ export const BALMORAL_W28={gable:[.58,.57,.63] as const,gableFrom:26.0,
  // the Mound's gables, x 60-520 y 130-200): no streaks hang from over the cornice (25.5, 29.0, 32.5 dropped); the gables take one even soot
  streak:{sources:[8.2,12.78,16.48,20.08,23.6] as const,cells:[1.6,2.7] as const,on:[.4,.35] as const,skip:.4,width:[.5,.95] as const,len:[1.4,4.6] as const,dark:.48,fade:[6,10] as const},
  bays:{group:3,back:.85,shadow:[1.0,.5] as const,side:1,far:[.5,.8] as const},
- soffit:{cornice:[.9,.5] as const,mound:.6,courses:[4.3,8.2,12.0,15.6,19.2] as const,course:[.5,.55] as const},lift:1.22} as const;
+ soffit:{cornice:[.9,.5] as const,mound:.6,courses:[4.3,8.2,12.0,15.6,19.2] as const,course:[.5,.7] as const},lift:1.22} as const;
+// wave 36 (F1, both frontage baselines a0968d69 s1/s2: heavy black shadows under every course stripe the east end, x 290-940 y 380-660;
+// R-wv2-a2 MEASURED: the darkest row median 0.69 of the wall's, 0.56 here after pass 1): the string courses' shadow 0.7 (was 0.55). ASSUMED.
 /** BALMORAL_W28 as GLSL for a Lambert fragment program after balmoralStone27: `gate` (a GLSL float) limits it to the hotel's stone (not
  *  the tower's); `P` the hotel's street level; `facade` true in the facade's program (the bays and soffits run on its texture: `cornice`
  *  the facade's top, m over P, `bay` its tile's width, m). Needs vNormal, vViewPosition and the hemisphere light (and vMapUv in the facade's program). */
@@ -602,10 +606,10 @@ ${O.courses.map(y=>`
  *    courses, cornice, heads, balusters) up to `top` m over P darkened to `tone`, so they read as R-wv2-a2's blackened horizontals. */
 export const BALMORAL_W29={pale:{knee:1.0,hue:[1.0,.84,.86] as const,mid:[1.0,.95,.955] as const,course:[.72,.6,.48] as const,split:[1.0,1.3] as const,under:.5},warm:[.85,1.0,1.35] as const,cornice:{px:4,m:[.3,.9] as const,tone:.42},balcony:{at:8.2,px:3.5,m:[.3,.8] as const,tone:.64},
  sills:[12.78,16.48,20.08] as const,sill:{px:2,m:[.12,.4] as const,tone:.66},lift:1.1,step:{px:3.5,m:[.25,.8] as const,tone:.55,far:.8},
- gable:{tint:[1.1,1.0,.84] as const,from:26.0,below:25.5},courses:{pale:1.05,tone:.72,top:26.6}} as const;
+ gable:{tint:[1.1,1.0,.84] as const,from:26.0,below:25.5},courses:{pale:1.05,tone:.85,top:26.6}} as const;
 // wave 36 (F1, both frontage baselines a0968d69 s1/s2: heavy black shadows under every course stripe the east end, x 290-940 y 380-660;
-// R-wv2-a2 MEASURED over x 560-1000 y 330-700: the darkest row median 0.69 of the wall's, against 0.45 here): the balcony band 0.64 (was 0.5), the sill lines 0.66 (was 0.55), the street fronts' pale dressings in the paint 0.72
-// (was 0.5). The cornice's own band kept: R-wv2-a2's one heavy shadow. ASSUMED.
+// R-wv2-a2 MEASURED over x 560-1000 y 330-700: the darkest row median 0.69 of the wall's, against 0.45 here): the balcony band 0.64 (was 0.5), the sill lines 0.66 (was 0.55), the street fronts' pale dressings in the paint 0.85
+// (was 0.5; pass 2: 0.72 left the darkest row 0.56 of the wall). The cornice's own band kept: R-wv2-a2's one heavy shadow. ASSUMED.
 /** BALMORAL_W29 as GLSL for a Lambert fragment program after balmoralStone28: `gate` (a GLSL float) limits it to the hotel's stone; `P`
  *  the hotel's street level; `stoneLuma` the hotel stone's linear luma; `facade` set in the facade's program (its texel is read again
  *  from `map`; `cornice` the facade's top, m over P, `bay` its tile's width, m, `group` the set-back bays' group); otherwise the paint's
