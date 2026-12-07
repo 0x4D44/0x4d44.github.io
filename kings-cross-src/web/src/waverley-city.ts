@@ -18,7 +18,7 @@ export {CITY_HAZE,cityHazeGrade} from './waverley-city-ground.ts';
 import {Streets,shopBand,shopTexture,SHOP_BAND} from './waverley-city-shops.ts';
 import {buildBurialGround,burialGrassMaterial} from './waverley-city-burial.ts';
 import {salisburyCover} from './waverley-salisbury.ts';
-import {CRAG_JOINTS,caltonCragBreakup,caltonCrag,nelsonMonument,nationalColumns,castleWalls,castleBattery,CASTLE_BATTERY,obelisk,stGilesCrown,governorsHouse,stoneShell,stonePyramid,crocketedPinnacle,scottArches,scottFaces,scottStatue,SCOTT_FACES,SCOTT_GABLES,MONUMENT_OMIT_IDS,GOVERNORS_HOUSE,CASTLE_CRAG,CALTON_CRAG,NATIONAL_FORM,cragJointTexture,cragMapScale,CALTON_BUSH,caltonBushGlsl} from './waverley-city-monuments.ts';
+import {CRAG_JOINTS,caltonCragBreakup,caltonCrag,sahWalls,nelsonMonument,nationalColumns,castleWalls,castleBattery,CASTLE_BATTERY,obelisk,stGilesCrown,governorsHouse,stoneShell,stonePyramid,crocketedPinnacle,scottArches,scottFaces,scottStatue,SCOTT_FACES,SCOTT_GABLES,MONUMENT_OMIT_IDS,GOVERNORS_HOUSE,CASTLE_CRAG,CALTON_CRAG,NATIONAL_FORM,cragJointTexture,cragMapScale,CALTON_BUSH,caltonBushGlsl} from './waverley-city-monuments.ts';
 import {CRAG_RELIEF,cragReliefGlsl,cragReliefNormal,cragReliefTexture} from './waverley-w35-crag.ts';
 import type {CragClump,WallRun} from './waverley-city-monuments.ts';
 import {runTone} from './waverley-city-monuments.ts';
@@ -3162,7 +3162,7 @@ gablets(ring,sb+t.top);pinnacles(below,y,ring,k<SCOTT_TIERS.length-1);if(k<SCOTT
  // (the white marble statue under the Scott canopy is drawn with the monument above; W15 C2, both city scorers: the front arch "a
  // solid dark recess", where in R-wv3-b the statue sits under the open canopy: on the canopy's axis (the spire part's centre), not
  // OSM's plinth centroid 1 m south of it, behind the south-west pier from the frozen view (ASSUMED: the statue is centred))
- const house=scene().buildings.find(b=>b.id===GOVERNORS_HOUSE.id);governorsHouse(monuments,house,house?cityHeight(house).height:0,ground);
+ const house=scene().buildings.find(b=>b.id===GOVERNORS_HOUSE.id);governorsHouse(monuments,house,house?cityHeight(house).height:0,ground);if(house)sahWalls(monuments,ground); // W36 C4 (SAH_WALLS)
  const pale=material('stone').clone() as THREE.MeshLambertMaterial;pale.color.setHex(MONUMENT_STONE);pale.vertexColors=true;castleRubble(castleAir(pale,'fabric'));
  add(group,monuments,pale,'waverley-city-monuments');
  // the Castle's crag (CASTLE_CRAG): bare dolerite, smooth-shaded, its tones in the vertex colours

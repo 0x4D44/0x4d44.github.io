@@ -423,6 +423,21 @@ export function caltonClump(x:number,z:number):number|undefined{
  *  `full`: foliage down to the ground, a crown `depth` of the height deep (crownDepth's 0.4 left 60% of a 10-16 m tree a bare stem), no
  *  trunk drawn (none would show). ASSUMED depth. */
 export const CALTON_CREST={box:[385,525,-305,-248] as const,step:8,gaps:.1,peak:8,monument:8,depth:.5} as const;
+/** W36 C4 (both 43b84808 city baselines: the hillside in wv-calton-hill-d2, x 0-390, y 235-400, "even, bright, clumped park trees", where
+ *  R-wv3-d2 has brown scrub, rock and walls). MEASURED in that box against R-wv3-d2's (x 0-330, y 215-340 of 1600): the photo's green
+ *  median hue 74 degrees and saturation .43 with .17 of it brown (hue 15-60), BASE's 85-90, .57-.70 and .08-.10; median luma over the
+ *  Governor's House tower's .97 in the photo and about 1.0 in BASE, so the brightness is kept. A crown on the hill (instance inside `box`,
+ *  [x0, x1, z0, z1]: the Calton clump, crest, shoulder and thinned-wood boxes) that has no tone of its own (the crag's clumps keep theirs)
+ *  goes `desat` of the way to its own grey and leans `olive` toward yellow (red up, blue down by 1.5 times it); `brown` of them, by a
+ *  seed, take the dead-bracken and hawthorn brown `tint` (its luminance the crown's own); and each is `spread` either way darker or
+ *  lighter, so the canopy reads in mixed tones, not even fills. ASSUMED, after R-wv3-d2. */
+export const CALTON_HILL_TONE={box:[240,720,-310,-85] as const,desat:.4,olive:.12,brown:.2,tint:[.5,.34,.16] as const,spread:.15,seed:[91,92] as const} as const;
+export function caltonHillTone(col:THREE.Color,r:number,s:number):THREE.Color{
+ const C=CALTON_HILL_TONE,l=col.r*.2126+col.g*.7152+col.b*.0722;
+ col.setRGB(col.r+(l-col.r)*C.desat,col.g+(l-col.g)*C.desat,col.b+(l-col.b)*C.desat);col.setRGB(col.r*(1+C.olive),col.g,col.b*(1-1.5*C.olive));
+ if(r<C.brown){const t=C.tint,tl=t[0]*.2126+t[1]*.7152+t[2]*.0722,k=(col.r*.2126+col.g*.7152+col.b*.0722)/tl;col.setRGB(t[0]*k,t[1]*k,t[2]*k);}
+ const m=1-C.spread+2*C.spread*s,k=l/Math.max(1e-6,col.r*.2126+col.g*.7152+col.b*.0722);return col.multiplyScalar(k*m);
+}
 /** W13 C4: the lawn band's near part (MEASURED, Node raycast from the d2 eye: x 0-240, y 326-345 meets the park on Calton's west shoulder
  *  over the crag, x 257-301, z -165 to -141, 170-200 m out) is planted with small `full` trees and big shrubs, `size` m tall, on a `step` m
  *  jittered lattice with `gaps` of the cells open, woodland's crown spread (R-wv3-d2: bushes and small trees from the building's roofline up to the obelisk's foot,
@@ -1351,7 +1366,7 @@ q.setFromAxisAngle(up,r*6.283);
     // W21 C3: the birch at the top of the lift and the full yellow lean, a fresh birch green against the crag (BIRCH_SPECIMEN)
     else if(wv){const b=!!t.birch; // W19: the birch a fresh light green (the lime palette entry, lifted high, toward yellow)
      const g=t.group,gs=(k:number)=>g?(g.seed*k)%1:0; // W27 C3: a belt crown takes its specimen group's leaf colour, shaded toward the group's edge (BELT_SPECIMEN)
-     leafColour(b?.1:g?g.seed:hash(t.x,t.z,45),b?.6:g?gs(7.31):hash(t.x,t.z,46),col,t.kind==='tree'&&onLawn(t));if(broadleafOnly(t)&&t.kind!=='scrub')castleCanopyTone(col,b?1:g?gs(3.7):hash(t.x,t.z,81),b?1:g?BELT_SPECIMEN.hue[0]+gs(11.3)*(BELT_SPECIMEN.hue[1]-BELT_SPECIMEN.hue[0]):hash(t.x,t.z,82),form==='tall');if(g)col.multiplyScalar(g.shade);}else col.setRGB(.24+r*.1,.36+r*.12,.14+r*.05,THREE.SRGBColorSpace);if(t.kind!=='tree')col.multiplyScalar(.85);if(t.kind!=='tree'&&options.woodland?.tone)options.woodland.tone(t,col);crowns.setColorAt(i,col);});
+     leafColour(b?.1:g?g.seed:hash(t.x,t.z,45),b?.6:g?gs(7.31):hash(t.x,t.z,46),col,t.kind==='tree'&&onLawn(t));if(broadleafOnly(t)&&t.kind!=='scrub')castleCanopyTone(col,b?1:g?gs(3.7):hash(t.x,t.z,81),b?1:g?BELT_SPECIMEN.hue[0]+gs(11.3)*(BELT_SPECIMEN.hue[1]-BELT_SPECIMEN.hue[0]):hash(t.x,t.z,82),form==='tall');if(g)col.multiplyScalar(g.shade);}else col.setRGB(.24+r*.1,.36+r*.12,.14+r*.05,THREE.SRGBColorSpace);if(t.kind!=='tree')col.multiplyScalar(.85);if(t.kind!=='tree'&&options.woodland?.tone)options.woodland.tone(t,col);if(wv&&!t.tone&&inBox(t,CALTON_HILL_TONE.box))caltonHillTone(col,hash(t.x,t.z,CALTON_HILL_TONE.seed[0]),hash(t.x,t.z,CALTON_HILL_TONE.seed[1])); /* W36 C4 */crowns.setColorAt(i,col);});
    crowns.instanceMatrix.needsUpdate=true;if(crowns.instanceColor)crowns.instanceColor.needsUpdate=true;crowns.name=name;crowns.computeBoundingSphere();
    group.add(crowns);stats.triangles+=list.length*(geo.index?geo.index.count:geo.getAttribute('position').count)/3;stats.drawCalls++;
   };

@@ -636,7 +636,12 @@ export const CALTON_NIGHT = {colour:[1.0,0.84,0.62], gain:1.5, reach:16, floor:.
  *  gaps by night as stray lit specks, d2 x 158-172, y 266-286): the flood lights only the tower, from its drum's foot (`foot` m, MEASURED:
  *  the seat 57.8 m plus the 3 m base) up and within `r` m of its axis (`at`, the OSM drum's centre; the fifth stage's parapet reaches
  *  about 4.2 m); the base is left at the dark hill's level. ASSUMED. */
-export const CALTON_NELSON_FLOOD = {at:[488.2,-273.0] as const, r:4.6, foot:60.8} as const;
+export const CALTON_NELSON_FLOOD = {at:[488.2,-273.0] as const, r:4.6, foot:60.8,
+  /** W36 C4 (both 43b84808 city baselines: by night Nelson "a flat cream cut-out", d2 x 134-156, y 180-262): the tower is lit from one
+   *  side, its drum full where it faces `from` (x, z, a unit bearing: west by north, ASSUMED, about 40 degrees round from d2's eye) and
+   *  `away` of that on its far side, so it rounds across its width; and above `fall` m over its foot it falls on to `top` of its foot's
+   *  light, so the crown is the dimmest. The National Monument is unchanged. ASSUMED. */
+  from:[-.94,-.34] as const, away:.3, fall:[6,24] as const, top:.55} as const;
 const CALTON_FLOOD = `
 // calton-flood-begin
   float nelson = step(477.0,vStationLampWorld.x)*step(vStationLampWorld.x,499.0)*step(-285.0,vStationLampWorld.z)*step(vStationLampWorld.z,-263.0);
@@ -645,7 +650,8 @@ const CALTON_FLOOD = `
   float caltonFoot = mix(53.0,${CALTON_NELSON_FLOOD.foot.toFixed(1)},nelson);
   float caltonUp = max(0.0,vStationLampWorld.y-caltonFoot);
   float caltonFace = 1.0-0.85*abs(normalize(vStationLampNormal).y);
-  totalEmissiveRadiance += uStationLampLevel*max(nelson,national)*vec3(${CALTON_NIGHT.colour.map(c=>c.toFixed(2)).join(",")})*diffuseColor.rgb
+  float nelsonSide = mix(1.0, mix(${CALTON_NELSON_FLOOD.away.toFixed(2)}, 1.0, 0.5+0.5*dot(normalize(vStationLampNormal.xz+vec2(1e-4,0.0)), vec2(${CALTON_NELSON_FLOOD.from.map(v=>v.toFixed(2)).join(",")})))*mix(1.0, ${CALTON_NELSON_FLOOD.top.toFixed(2)}, smoothstep(${CALTON_NELSON_FLOOD.fall.map(v=>v.toFixed(1)).join(",")}, caltonUp)), nelson); // W36: rounded and graded (CALTON_NELSON_FLOOD.from)
+  totalEmissiveRadiance += uStationLampLevel*max(nelson,national)*nelsonSide*vec3(${CALTON_NIGHT.colour.map(c=>c.toFixed(2)).join(",")})*diffuseColor.rgb
     *caltonFace*${CALTON_NIGHT.gain.toFixed(2)}*mix(${CALTON_NIGHT.floor.toFixed(2)},1.0,exp(-caltonUp/${CALTON_NIGHT.reach.toFixed(1)}));
 // calton-flood-end`;
 
