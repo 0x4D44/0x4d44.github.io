@@ -1259,7 +1259,7 @@ export function w38GlassChunk():string{
  *    eye looks down through them and fade to dark glass toward the far, grazing rows;
  *  - and that reflectance takes the night sky's cool `sky` (linear), so the grazing glass reads as dark reflecting glass, not tan sheet.
  *  Night program only (uStationLampLevel), the day program's bytes untouched. ASSUMED, set against those MEASURED numbers. */
-export const WAVERLEY_W38_NIGHT_GLASS={f0:.04,sky:[.002,.003,.007] as const,see:[.2,.4] as const,bar:.45,fold:[.55,1.2] as const,glow:[.003,.045] as const,warm:[1,.93,.82] as const} as const;
+export const WAVERLEY_W38_NIGHT_GLASS={f0:.04,sky:[.002,.003,.007] as const,see:[.2,.4] as const,lit:[.02,.2] as const,bar:.45,fold:[.55,1.2] as const,glow:[.003,.045] as const,warm:[1,.93,.82] as const} as const;
 // Lead pass 2 (scorer HOLD on 20234d49, waverley-w38-roofglass-p1-cmp-score.md: "the night roof a dark flat sheet, the glow gone, the
 // ridge-and-furrow rhythm lost" in every overhead view; asks for an interior glow of ~60-90 luma under each ridge falling to 25-35 at the
 // gutter, bars 15-25 darker than the panes, not lower than BASE overall): the view grade, the glow `gain` and the diffuse grade are
@@ -1279,7 +1279,10 @@ export const WAVERLEY_W38_NIGHT_GLASS={f0:.04,sky:[.002,.003,.007] as const,see:
 // Lead pass 2e (own q4 capture: that slab unchanged, 60 mean, a pale cool grey ruled by dark bars: the floor glow and the sky reflectance
 // on glass seen at a cosine of ~.2-.3 from the bridge's 10.5 m eye): the floor fades in over `see` (cosine .2 -> .4; MEASURED from the
 // frozen cameras, wv-roof-from-north-bridge's slopes are seen at .33-.63, wv-calton-hill-d2's from a 19 m eye steeper), and the sky
-// reflectance a third (.006,.009,.02 -> .002,.003,.007). Earlier passes:
+// reflectance a third (.006,.009,.02 -> .002,.003,.007).
+// Lead pass 2f (own q5 capture: the slab stayed, 82,80,79 where BASE drew 3,5,14: the floor on glass over no lamp at all, seen steeply
+// from 2-5 m): the floor only where the hall below is lit, faded in over `lit` of the raw light map (waverley-night.ts roofLightMap:
+// nothing past 16 m from every lamp), its own sample after the transmission block. Earlier passes:
 // Pass 3b: a harder pool over the lamps (the raw light map x .6-1.4) withdrawn: the own p1 capture showed no change on the near slopes (the
 // raw map is near even there), and its extra light-map sample broke waverley-w11-roof.test.ts's count of the bay closing's taps.
 // pass 2 (own p1 capture: at `see` .08-.5 / `lo` .4 the near slopes moved 49 -> 51, no grade): MEASURED by ray from the frozen
@@ -1311,7 +1314,7 @@ if (abs(vStationLampNormal.x) > 0.10 && uStationLampSnow < 1.0) {
   float w38Ridge = smoothstep(0.0,1.0,1.0-2.0*abs(fract((vStationLampWorld.x-${f(WAVERLEY_ROOF_PROFILE.phase)})/${f(WAVERLEY_ROOF_PROFILE.pitch)})-0.5));
   float w38Cos = abs(dot(normalize(vStationLampNormal),normalize(cameraPosition-vStationLampWorld)));
   float w38Fres = ${f(N.f0)}+${f(1-N.f0)}*pow(1.0-w38Cos,5.0);
-  vec3 w38Floor = vec3(${N.warm.map(v=>f(v/wl)).join(',')})*mix(${f(N.glow[0])},${f(N.glow[1])},w38Ridge)*w38Pane*(1.0-w38Fres)*smoothstep(${f(N.see[0])},${f(N.see[1])},w38Cos);
+  vec3 w38Floor = vec3(${N.warm.map(v=>f(v/wl)).join(',')})*mix(${f(N.glow[0])},${f(N.glow[1])},w38Ridge)*w38Pane*(1.0-w38Fres)*smoothstep(${f(N.see[0])},${f(N.see[1])},w38Cos)*smoothstep(${f(N.lit[0])},${f(N.lit[1])},texture2D(uWaverleyRoofLight,roofLightUv).r);
   vec3 w38Glow = max(totalEmissiveRadiance*w38Split*mix(${f(N.fold[0])},${f(N.fold[1])},w38Ridge),w38Floor);
   totalEmissiveRadiance = mix(totalEmissiveRadiance,w38Glow,uStationLampLevel);
   totalEmissiveRadiance += uStationLampLevel*(1.0-uStationLampSnow)*w38Fres*vec3(${N.sky.map(f).join(',')});

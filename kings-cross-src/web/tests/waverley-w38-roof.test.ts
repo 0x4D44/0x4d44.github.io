@@ -65,16 +65,17 @@ test('W38 S1 night: every pane glows from the hall below, brightest under its ri
   assert.ok(!dayText.includes('waverley-roof-w38-night'),'not in the day program');
   glow.setLevel(1);const fs=compile(mat).fragmentShader;
   assert.ok(fs.indexOf('waverley-roof-w38-night-begin')>fs.indexOf('waverley-roof-w32-edge-end'),'after wave 32');
-  const code=new Glsl('').snippet(plain(between(fs,'waverley-roof-w38-night')));
+  const code=new Glsl('').snippet(plain(between(fs,'waverley-roof-w38-night')).replace('texture2D(uWaverleyRoofLight,roofLightUv).r','w38RawLight'));
   const N=WAVERLEY_W38_NIGHT_GLASS,B=night.WAVERLEY_W29_ROOF_NIGHT_BARS,P=WAVERLEY_ROOF_PROFILE,ridge=P.phase+P.pitch/2+5*P.pitch,gutter=ridge+P.pitch/2;
   // x plan x, z along the ridge; e the emission coming in (wave 29's split already on it); eye looking down onto the slope
-  const run=(x:number,z:number,e:number,{level=1,eye=[x+10,20,z]}:{level?:number;eye?:number[]}={})=>{const was=DERIVATIVES.width;DERIVATIVES.width=.02;
-   const vars:Record<string,unknown>={vStationLampNormal:[.37,.93,0],vStationLampWorld:[x,0,z],cameraPosition:eye,uStationLampLevel:level,uStationLampSnow:0,totalEmissiveRadiance:[e,e,e],diffuseColor:[.5,.5,.5,1]};
+  const run=(x:number,z:number,e:number,{level=1,eye=[x+10,20,z],raw=.5}:{level?:number;eye?:number[];raw?:number}={})=>{const was=DERIVATIVES.width;DERIVATIVES.width=.02;
+   const vars:Record<string,unknown>={vStationLampNormal:[.37,.93,0],vStationLampWorld:[x,0,z],cameraPosition:eye,uStationLampLevel:level,uStationLampSnow:0,w38RawLight:raw,totalEmissiveRadiance:[e,e,e],diffuseColor:[.5,.5,.5,1]};
    try{code({vars:vars as never});}finally{DERIVATIVES.width=was;}return luma(vars.totalEmissiveRadiance as number[]);};
   const pane=.15,bar=.01; // z: mid-pane, on a bar (0.3 m period, 15 px)
   // dark glass coming in (no pool): the floor glow, brightest under the ridge
   const r=run(ridge,pane,0),g=run(gutter,pane,0);
   assert.ok(r>2.5*g&&r>N.glow[1]*.8&&g>N.glow[0]*.8,`ridge ${r.toFixed(4)}, gutter ${g.toFixed(4)}`);
+  assert.equal(run(ridge,pane,0,{raw:0}),0,'no floor over glass with no lamp below');
   assert.ok(run(ridge,bar,0)<r*.6&&run(ridge,bar,0)>r*.35,'a bar darker than its pane, not black');
   // a lamp pool (bright emission in, wave 29's pane share) keeps its light, graded gently
   // a lamp pool (BASE's emission in, wave 29's split on it) keeps its mean over a bar period (the share drawn: 0.05 m capped at 2 px), the pane and bar shares changed
@@ -83,7 +84,7 @@ test('W38 S1 night: every pane glows from the hall below, brightest under its ri
   assert.ok(Math.abs(mean/was-1)<.02,`a pool keeps its mean light: ${mean} against ${was}`);
   assert.ok(run(gutter,pane,pool*B.pane)<keep,'a pool too is brighter under the ridge');
   // grazing glass takes a cool reflection
-  {const vars:Record<string,unknown>={vStationLampNormal:[.37,.93,0],vStationLampWorld:[0,0,0],cameraPosition:[0,.5,20],uStationLampLevel:1,uStationLampSnow:0,totalEmissiveRadiance:[0,0,0],diffuseColor:[.5,.5,.5,1]};
+  {const vars:Record<string,unknown>={vStationLampNormal:[.37,.93,0],vStationLampWorld:[0,0,0],cameraPosition:[0,.5,20],uStationLampLevel:1,uStationLampSnow:0,w38RawLight:.5,totalEmissiveRadiance:[0,0,0],diffuseColor:[.5,.5,.5,1]};
    code({vars:vars as never});const c=vars.totalEmissiveRadiance as number[];assert.ok(c[2]!>c[0]!*.5,'cool at a glance');}
   assert.equal(run(ridge,pane,.3,{level:0}),.3,'level 0');
  }finally{glow.dispose();}
