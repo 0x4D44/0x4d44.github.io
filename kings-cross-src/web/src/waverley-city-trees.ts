@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import {windowNight} from './materials.ts';
 import {w38LeafCalmGlsl} from './waverley-w38-calton.ts';
 import {w39FarCrowns} from './waverley-w39-fabric.ts';
+import {w42GardensGlsl} from './waverley-gardens-w42.ts';
 
 /** A crown of `lobes` smooth blobs round the axis, inside the unit sphere: its outline is lumpy, not one ball. Each lobe's normals
  *  lean out from the crown's centre as well as from its own (CROWN_NORMAL_BLEND), so the lobes shade as one mass. */
@@ -401,7 +402,7 @@ export function leafSprites<M extends THREE.Material>(m:M,tight=false,grow=1):M{
   float leafS = 0.5 * ( length( leafMI[ 0 ].xyz ) + length( leafMI[ 2 ].xyz ) ), leafSy = clamp( length( leafMI[ 1 ].xyz ), 0.8 * leafS, 1.6 * leafS );
   if ( leafCone > 0.5 ) leafSy = ${f(CONIFER.tall)} * length( leafMI[ 1 ].xyz ); // W35 C3: a spray's height
   vec3 leafC0 = leafC;
-  float leafOpenC = 0.0, leafWide = 1.0;
+  float leafOpenC = 0.0, leafWide = 1.0, w42Hung = 0.0; // W42 C3: the birch's hung clumps (waverley-gardens-w42.ts)
   vec3 leafRight = vec3( viewMatrix[ 0 ][ 0 ], viewMatrix[ 1 ][ 0 ], viewMatrix[ 2 ][ 0 ] ), leafUpV = vec3( viewMatrix[ 0 ][ 1 ], viewMatrix[ 1 ][ 1 ], viewMatrix[ 2 ][ 1 ] );
   float leafK = max( leafConeW, ${f(CONE.size)} );
   // W18 C3: a castle-side crown's clumps opened by a seed per tree (CANOPY_OPEN)
@@ -425,7 +426,7 @@ export function leafSprites<M extends THREE.Material>(m:M,tight=false,grow=1):M{
    // W32 C3: an East crown's clumps a little larger, their rims drawn in (EAST_RIM)
    leafK *= mix( 1.0, ${f(EAST_RIM.grow)}, vLeafEast );
    leafK *= ${f(R.grow)};
-${grow!==1?`   leafK *= ${f(grow)}; // W37 C3: the flowering bank's clumps grown into one mass (LEAF_BLOOM.grow)\n   leafWide = max( ${f(BLOOM_BANK.wide)}, ${f(BLOOM_BANK.reach)} / max( leafS, 0.1 ) ); leafC.xz = leafO.xz + ( leafC.xz - leafO.xz ) * leafWide; leafC.y = leafO.y + ( leafC.y - leafO.y ) * mix( 1.0, ${f(BLOOM_BANK.drop)}, step( leafC.y, leafO.y ) ); // W39 C3: the shrubs run into one bank on the ground (BLOOM_BANK)\n`:''}   // W35 C3: the castle side's species (LEAF_SPECIES)
+${grow!==1?`   leafK *= ${f(grow)}; // W37 C3: the flowering bank's clumps grown into one mass (LEAF_BLOOM.grow)\n   leafWide = max( ${f(BLOOM_BANK.wide)}, ${f(BLOOM_BANK.reach)} / max( leafS, 0.1 ) ); leafC.xz = leafO.xz + ( leafC.xz - leafO.xz ) * leafWide; leafC.y = leafO.y + ( leafC.y - leafO.y ) * mix( 1.0, ${f(BLOOM_BANK.drop)}, step( leafC.y, leafO.y ) ); // W39 C3: the shrubs run into one bank on the ground (BLOOM_BANK)\n`:''}${w42GardensGlsl(grow!==1)}   // W35 C3: the castle side's species (LEAF_SPECIES)
    { vec3 leafSp = vec3( 1.0 );
     float leafH = leafHashV( vec3( floor( leafO.xz / ${f(Z.cell)} ) + 0.5, 3.7 ) );
 ${[...Z.kinds].reverse().map(k=>`    if ( leafH < ${f(k.upTo)} ) leafSp = vec3( ${k.tint.map(f).join(', ')} );`).join('\n')}
@@ -441,6 +442,7 @@ ${[...Z.kinds].reverse().map(k=>`    if ( leafH < ${f(k.upTo)} ) leafSp = vec3( 
   vec3 leafVO = ( viewMatrix * leafMI[ 3 ] ).xyz;
   vec2 leafPl = leafV.xy * leafVO.z / min( leafV.z, -0.1 ) - leafVO.xy; // along the eye's ray to the crown's own depth
   vLeafCr = vec3( leafPl / vec2( leafS * leafWide, mix( 0.5 * length( leafMI[ 1 ].xyz ) + 0.55 * leafSy, 1.1 * length( leafMI[ 1 ].xyz ), leafCone ) ), leafS );
+  vLeafCr.y += w42Hung; // W42 C3: a hung birch clump shaded at the height it hangs from
   vLeafTree = step( ${f(Y.from)}, length( leafMI[ 1 ].xyz ) );
   transformed = ( inverse( leafMI ) * vec4( leafP, 1.0 ) ).xyz;
   vLeafW = leafMI[ 3 ].xyz + leafRight * leafPl.x + leafUpV * leafPl.y; vLeafUp = 0.6 * vLeafCr.y; vLeafUV = leafCorner.xy; vLeafSeed = fract( dot( leafC, vec3( 0.1373, 0.2711, 0.4193 ) ) ); }`);
