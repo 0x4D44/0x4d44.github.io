@@ -1133,13 +1133,28 @@ export const WAVERLEY_W38_CUT_VALANCE={depth:1,step:.5,post:8,gap:.7,width:.14,p
  *  shader gives it plain paint at `face`, a crisp butt joint `joint` m wide (at least `minPx` px) at `jointTone` at each panel point, a
  *  thin shadow under the glass (`head` of the depth at `headTone`) and a lit bottom lip (`lip` at `lipTone`), each box-filtered; no grime,
  *  rivets or along-the-member grade. Shading only, no triangles. ASSUMED tones, R-wv1-b2 (plain painted plate). */
-export const WAVERLEY_W39_VALANCE={cls:22,face:.95,joint:.03,minPx:1,jointTone:.55,head:.08,headTone:.7,lip:.07,lipTone:1.12} as const;
+export const WAVERLEY_W39_VALANCE={cls:22,face:.95,joint:.03,minPx:1,jointTone:.55,head:.08,headTone:.7,lip:.07,lipTone:1.12,bend:20,night:[.8,.45] as const} as const;
+/** Wave 39 pass 2 (w39 roof p1 score: "the night valance 38 -> 62, an even grey band with no falloff, the brightest large surface up
+ *  there", wv-platform-signal x 0-970 y 55-200): after dark the valance's paint and glow fall from `night[0]` at its foot, nearest the
+ *  platform lamps below, to `night[1]` under the glass, so it sits near BASE's level and darkens away from the lamps. The ironwork's night
+ *  chunk (waverley-night.ts); by day uStationLampLevel is 0, so nothing changes. ASSUMED. */
+export function w39ValanceNight():string{const V=WAVERLEY_W39_VALANCE,f=(x:number)=>x.toFixed(4);
+ return `// waverley-iron-w39-valance-night-begin
+if (vIronUv.y > ${f(V.cls-.5)}) {
+  float w39Vk = mix(1.0,mix(${f(V.night[0])},${f(V.night[1])},clamp(fract(vIronUv.y)/${f(WAVERLEY_W8_IRON_UV.span)},0.0,1.0)),uStationLampLevel);
+  diffuseColor.rgb *= w39Vk;
+  totalEmissiveRadiance *= w39Vk;
+}
+// waverley-iron-w39-valance-night-end`;}
 function cutValance(b:Batch,c:readonly Pt[],skip:(p:Pt)=>boolean,bottom:number,{depth,step,post,gap,width,panel}:{depth:number;step:number;post:number;gap:number;width:number;panel:number},color:Rgb):void{
- const P=WAVERLEY_ROOF_PROFILE,half=P.pitch/2,cx=c.reduce((s,p)=>s+p[0],0)/c.length,cz=c.reduce((s,p)=>s+p[1],0)/c.length;
+ const P=WAVERLEY_ROOF_PROFILE,half=P.pitch/2,cx=c.reduce((s,p)=>s+p[0],0)/c.length,cz=c.reduce((s,p)=>s+p[1],0)/c.length;let last:V3|null=null;
  // the x where the roof stands at each height that bounds a piece: a fold, the strip's top, the valance's foot on the strip
  const at=(h:number)=>Math.max(0,Math.min(half,half*(h-P.gutter)/P.rise));
  for(let i=0;i<c.length;i++){const a=c[i]!,e=c[(i+1)%c.length]!,len=Math.hypot(e[0]-a[0],e[1]-a[1]),n=Math.max(1,Math.ceil(len/step)),p=(t:number):Pt=>[a[0]+(e[0]-a[0])*t,a[1]+(e[1]-a[1])*t];
-  const nx=-(e[1]-a[1])/len,nz=(e[0]-a[0])/len,m=p(.5),sg=Math.sign(nx*(cx-m[0])+nz*(cz-m[1]))||1,facing:V3=[nx*sg,0,nz*sg];
+  const nx=-(e[1]-a[1])/len,nz=(e[0]-a[0])/len,m=p(.5),sg=Math.sign(nx*(cx-m[0])+nz*(cz-m[1]))||1;let facing:V3=[nx*sg,0,nz*sg];
+  // wave 39 pass 2 (w39 roof p1 score: a tone step inside a panel, wv-platform-signal x ~467): a near-straight run of the outline's edges
+  // keeps one facing, so its flat-shaded pieces light alike; a real corner (over WAVERLEY_W39_VALANCE.bend) takes its own
+  if(last&&facing[0]*last[0]+facing[2]*last[2]>Math.cos(WAVERLEY_W39_VALANCE.bend*Math.PI/180))facing=last;last=facing;
   for(let k=0;k<n;){if(skip(p((k+.5)/n))){k++;continue;}let j=k;while(j<n&&!skip(p((j+.5)/n)))j++;
    const t0=k/n,t1=j/n,ts=[t0,t1];k=j;
    if(Math.abs(e[0]-a[0])>1e-9){const x0=Math.min(p(t0)[0],p(t1)[0]),x1=Math.max(p(t0)[0],p(t1)[0]);

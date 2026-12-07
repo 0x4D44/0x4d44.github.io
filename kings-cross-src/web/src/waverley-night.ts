@@ -41,7 +41,7 @@ import { NORTH_BRIDGE, WAVERLEY_BRIDGE_LAMPS, WAVERLEY_BRIDGE_SHADE, WAVERLEY_RE
 // core (`reach` 2.8, was 3.2), amber (was 1.0,0.5,0.15, pink over the moonlit stone) and the moon's share in it cut further (`moon`
 // 0.8, was 0.5), so each lamp reads as a warm pool falling off into the moonlit stone. ASSUMED, tuned from captures.
 export const WAVERLEY_BRIDGE_PARAPET = { reach: 2.8, gain: 0.16, colour: [1.0, 0.58, 0.22], inner: [-0.25, 1.15], innerReach: 6.4, moon: 0.8, innerGain: 2.5 } as const;// p1 fix pass 2: br6 patches peaked at 127,109,108 (base 51,62,85), too bright and pink
-import { WAVERLEY_W7_IRON_NIGHT ,WAVERLEY_W8_GUIDE, WAVERLEY_W8_GUIDE_MESH, WAVERLEY_W28_TRACKBED, WAVERLEY_W29_PLATFORMS} from './waverley-station-structure.ts';
+import { WAVERLEY_W7_IRON_NIGHT ,w39ValanceNight,WAVERLEY_W8_GUIDE, WAVERLEY_W8_GUIDE_MESH, WAVERLEY_W28_TRACKBED, WAVERLEY_W29_PLATFORMS} from './waverley-station-structure.ts';
 import { WAVERLEY_CLUSTER_POOL, WAVERLEY_TRAY_NIGHT } from './waverley-furniture.ts';
 import { w39PlatformsNight } from './waverley-w39-platforms.ts';
 import { w38FloorNight, w38MoundFill, w38MoundPool, w38PavingNight, w38PoolTint } from './waverley-w38-night.ts';
@@ -1303,7 +1303,8 @@ totalEmissiveRadiance *= w22GableNight;`:''));
   patch('waverley-roof-ironwork',[0,0,0],'1.0',false,`
 // waverley-iron-night-begin
 totalEmissiveRadiance *= mix(1.0,${WAVERLEY_W7_IRON_NIGHT.toFixed(2)},uStationLampLevel);
-// waverley-iron-night-end`);
+// waverley-iron-night-end
+${w39ValanceNight()}`); // wave 39: the valance dimmed after dark (waverley-station-structure.ts)
   // The booking hall (waverley-booking-hall.ts): its glass turns from the well's daylight to the pendants' warm light, the room a little
   // warmer, and the roof lantern glows from inside for views from above.
   // Wave 9: the hall's additions in the night program only (lit), the day program main's text (bookingHallGlassNight(false)).

@@ -1949,7 +1949,7 @@ export function w39GableChunk():string{
  *  tones, where wave 35's slim pale cap is pinned by its test) within `cap` m of each ridge in plan takes a dark capping tone `tone`
  *  (linear albedo), so the ridge reads as R-wv1-a's raised dark cap and not a bright bar. Rails, gutters, vents and sheet keep theirs. Gated by
  *  WAVERLEY_W39_STRIP_DAY, which the strips' night program sets to fade it out as the lamps come on (waverley-night.ts), so the night
- *  output is unchanged. ASSUMED, read off R-wv1-a. */
+ *  output is unchanged. Pass 2: looking west only (see the chunk). ASSUMED, read off R-wv1-a. */
 export const WAVERLEY_W39_RIDGE={cap:.27,tone:.12} as const;
 export function w39RidgeChunk():string{
  const R=WAVERLEY_W39_RIDGE,P=WAVERLEY_ROOF_PROFILE,f=(v:number)=>v.toFixed(4);
@@ -1964,6 +1964,9 @@ export function w39RidgeChunk():string{
   float w39D = abs(fract((vRoofGrateX-${f(P.phase)})/${f(P.pitch)})*${f(P.pitch)}-${f(P.pitch/2)});
   float w39P = max(fwidth(vRoofGrateX),1e-4);
   w39Cap *= 1.0-smoothstep(${f(R.cap)}-0.5*w39P,${f(R.cap)}+0.5*w39P,w39D);
+  // pass 2 (w39 roof p1 score: in wv-calton-hill-d2, looking east, the caps went grey where R-wv3-d2 shows them bright silver): only
+  // where the eye looks west along the roof, as the glass (WAVERLEY_W39_GLASS.west)
+  w39Cap *= smoothstep(${f(WAVERLEY_W39_GLASS.west[0])},${f(WAVERLEY_W39_GLASS.west[1])},-normalize((vec4(-vViewPosition,0.0)*viewMatrix).xyz).x);
   diffuseColor.rgb = mix(diffuseColor.rgb,vec3(${f(R.tone)}),w39Cap*( WAVERLEY_W39_STRIP_DAY ));
 }
 #endif

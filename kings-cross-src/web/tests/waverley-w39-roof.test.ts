@@ -7,7 +7,7 @@ import {readFileSync} from 'node:fs';
 import {addGableFaces,addRoofSheen,addStripGrating,w38RoofNightGlass,WAVERLEY_ROOF_PROFILE,WAVERLEY_ROOF_TONES,
  WAVERLEY_W39_GABLE,WAVERLEY_W39_GLASS,WAVERLEY_W39_NIGHT_BARS,WAVERLEY_W39_RIDGE} from '../src/waverley-roof.ts';
 import {WAVERLEY_STATION_TEXTURES} from '../src/waverley-station-textures.ts';
-import {addIronProfile,WAVERLEY_W39_VALANCE,WAVERLEY_W8_IRON_UV} from '../src/waverley-station-structure.ts';
+import {addIronProfile,w39ValanceNight,WAVERLEY_W39_VALANCE,WAVERLEY_W8_IRON_UV} from '../src/waverley-station-structure.ts';
 import {WAVERLEY_W29_ROOF_NIGHT_BARS} from '../src/waverley-night.ts';
 import {DERIVATIVES,Glsl,toValue} from './glsl.ts';
 
@@ -61,7 +61,7 @@ test('W39 S1: by day the ridge capping is a dark cap, the rails, gutters and she
  assert.ok(fs.indexOf('waverley-roof-w39-ridge-begin')>fs.indexOf('waverley-roof-grate-end'),'after the grating block');
  const code=new Glsl('').snippet(plain(between(fs,'waverley-roof-w39-ridge')).replace(/#ifdef USE_COLOR|#endif/g,''));
  const ridge=P.phase+P.pitch/2+3*P.pitch;
- const run=(tone:number,x:number,day=1)=>withWidth(.01,()=>{const vars:Record<string,unknown>={vColor:[tone,tone,tone],vRoofGrateX:x,diffuseColor:[.6,.6,.6,1],WAVERLEY_W39_STRIP_DAY:day};
+ const run=(tone:number,x:number,day=1,look=1)=>withWidth(.01,()=>{const vars:Record<string,unknown>={vColor:[tone,tone,tone],vRoofGrateX:x,diffuseColor:[.6,.6,.6,1],WAVERLEY_W39_STRIP_DAY:day,vViewPosition:[30*look,0,30*Math.sqrt(1-look*look)],viewMatrix:toValue(new THREE.Matrix4())};
   code({vars:vars as never});return (vars.diffuseColor as number[])[0]!;});
  const cap=WAVERLEY_ROOF_TONES.ridge[0];
  assert.ok(Math.abs(run(cap,ridge)-R.tone)<1e-6&&Math.abs(run(cap,ridge+.2)-R.tone)<1e-6,'the capping dark');
@@ -69,6 +69,7 @@ test('W39 S1: by day the ridge capping is a dark cap, the rails, gutters and she
  assert.equal(run(cap,ridge+.4),.6,'out past the cap');
  assert.equal(run(WAVERLEY_ROOF_TONES.rail[0],ridge),.6,'the rails');assert.equal(run(WAVERLEY_ROOF_TONES.gutter[0],ridge),.6,'the gutters');
  assert.equal(run(cap,ridge,0),.6,'night');
+ assert.equal(run(cap,ridge,1,-.5),.6,'looking east (wv-calton-hill-d2, R-wv3-d2\'s bright caps) the caps keep BASE\'s tone');
  assert.ok(R.tone<.2*.75,'darker than the glass under it (R-wv1-a)');
  // the strips' night program sets the gate from its own lamp level (it is compiled only after dark)
  const nightSrc=readFileSync(new URL('../src/waverley-night.ts',import.meta.url),'utf8');
@@ -106,4 +107,16 @@ test('W39 S2: the valance a plain plate with crisp joints and a lit lip, no grim
  assert.match(fs,/grimeK = mix\(grimeK,1\.0,step\(21\.5000,vIronUv\.y\)\);/);
  assert.match(fs,/along\.paint|vIronUv\.y < 21\.5000\) \{ \/\/ wave 39: not the valance/);
  assert.ok(fs.indexOf('waverley-iron-w39-valance-begin')<fs.indexOf('the gusset plates and the valley trough'),'ahead of the trough\'s classes');
+});
+
+test('W39 pass 2: after dark the valance dims from its foot (nearest the lamps) to its head; by day and on other members nothing changes',()=>{
+ const V=WAVERLEY_W39_VALANCE,text=w39ValanceNight(),code=new Glsl('').snippet(plain(between(text,'waverley-iron-w39-valance-night')));
+ const nightSrc=readFileSync(new URL('../src/waverley-night.ts',import.meta.url),'utf8');assert.match(nightSrc,/\$\{w39ValanceNight\(\)\}/);
+ const run=(cls:number,f:number,level=1)=>{const vars:Record<string,unknown>={vIronUv:[3.3,cls+f*WAVERLEY_W8_IRON_UV.span],uStationLampLevel:level,diffuseColor:[.5,.5,.5,1],totalEmissiveRadiance:[.2,.2,.2]};
+  code({vars:vars as never});return [(vars.diffuseColor as number[])[0]!/.5,(vars.totalEmissiveRadiance as number[])[0]!/.2];};
+ const foot=run(V.cls,0),head=run(V.cls,1);
+ assert.ok(Math.abs(foot[0]!-V.night[0])<1e-6&&Math.abs(head[1]!-V.night[1])<1e-6&&head[0]!<foot[0]!,`foot ${foot}, head ${head}`);
+ // BASE 38 -> r4 62 luma (MEASURED, wv-platform-signal night x 0-970 y 55-200): the mean factor brings it back near BASE
+ assert.ok((V.night[0]+V.night[1])/2*62<46&&(V.night[0]+V.night[1])/2*62>34,'near BASE\'s level');
+ assert.deepEqual(run(V.cls,.5,0),[1,1],'day');assert.deepEqual(run(WAVERLEY_W8_IRON_UV.web,.5),[1,1],'a girder web');
 });
