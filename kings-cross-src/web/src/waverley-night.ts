@@ -6,6 +6,7 @@ import { w36HallDay } from './waverley-w36-hall.ts';
 import { WAVERLEY_W39_WALLS } from './waverley-w39-hall.ts';
 import { parapetNightW34 } from './waverley-bridges-w34.ts';
 import { girderNightW39 } from './waverley-wbridge-w39.ts';
+import { MALL_WINDOW_VERTEX_W40, mallWindowsNightW40 } from './waverley-wbridge-w40.ts';
 import * as THREE from 'three';
 import { surfaceUniforms } from './atmosphere.ts';
 import { FACADE_GLASS, rgb, type WallGrid } from './materials.ts';
@@ -1352,7 +1353,7 @@ float poolDrop = max(0.0,vStepsPool.y-0.3);
 float poolSpread = ${glsl(STEPS_POOL.spread[0])}+${glsl(STEPS_POOL.spread[1])}*poolDrop;
 totalEmissiveRadiance += uStationLampLevel*diffuseColor.rgb*vec3(1.0,0.74,0.46)
   *(${glsl(STEPS_POOL.floor)}+${glsl(STEPS_POOL.peak)}*exp(-poolAlong*poolAlong/(poolSpread*poolSpread))*exp(-poolDrop/${glsl(STEPS_POOL.fall)}));
-// steps-wall-pools-end`,true,{declaration:'attribute vec2 stepsPool;',varying:'varying vec2 vStepsPool;',assignment:'vStepsPool = stepsPool;'},
+// steps-wall-pools-end`,true,{get declaration() {return 'attribute vec2 stepsPool;'+(hasNight() ? '\n'+MALL_WINDOW_VERTEX_W40.declaration : '');},get varying() {return 'varying vec2 vStepsPool;'+(hasNight() ? '\n'+MALL_WINDOW_VERTEX_W40.varying : '');},get assignment() {return 'vStepsPool = stepsPool;'+(hasNight() ? '\n'+MALL_WINDOW_VERTEX_W40.assignment : '');}},// wave 40: the mall windows' place, night program only
     // Wave 14 (F5 night, s1 on 7f37b527: from wv-waverley-steps the walls a flat warm fill, 110-140, with no visible source): the scene's
     // night light on the wall cut further (STEPS_WALL_FILL), so the pools carry it. Night program only.
     {diffuse:`// steps-wall-fill-begin
@@ -1360,8 +1361,8 @@ reflectedLight.directDiffuse *= ${glsl(STEPS_WALL_FILL)};
 reflectedLight.indirectDiffuse *= ${glsl(STEPS_WALL_FILL)};
 if (vStepsPool.x < ${glsl(-STEPS_TREE_FILL.flag/2)}) { float treeFill = (ceil(-vStepsPool.x/4.0)-${glsl(STEPS_TREE_FILL.flag/4)})/${glsl(STEPS_TREE_FILL.steps)}; reflectedLight.directDiffuse *= treeFill; reflectedLight.indirectDiffuse *= treeFill; totalEmissiveRadiance -= uStationLampLevel*diffuseColor.rgb*vec3(1.0,0.74,0.46)*${glsl(STEPS_POOL.floor)}*(1.0-treeFill); }
 if (vStepsPool.x > ${glsl(STEPS_POOL_DIM.flag-1)}) totalEmissiveRadiance -= uStationLampLevel*diffuseColor.rgb*vec3(1.0,0.74,0.46)*${glsl(STEPS_POOL.floor*(1-STEPS_POOL_DIM.floor))};
-${w32StepsSkinGrade()}
-// steps-wall-fill-end`});
+${w32StepsSkinGrade()}${mallWindowsNightW40()}
+// steps-wall-fill-end`}); // wave 40: the mall's lit rooms behind glazing bars (waverley-wbridge-w40.ts)
   // The concourse shopfronts (waverley-station-block.ts): only their glass, the one trim colour bluer than green, is lit from within.
   const shops = scene.getObjectByName('waverley-concourse-units');
   // Wave 14 pass 2: the fit-out in the night program only (lit), the day program main's text.

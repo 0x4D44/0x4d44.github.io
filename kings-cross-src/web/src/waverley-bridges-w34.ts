@@ -72,7 +72,11 @@ export function paintStoneW34(b: Batch, a: Float32Array): void {
 // Wave 39 (F4, both frontage baselines 0cbce0ad: the girder band read "pink-rust streaked", R-wv2-b's tan band plain; waverley-wbridge-w39.ts):
 // the rust patches reach `edge` m up from their line ([base, by patch, wobble]; were 0.2, 0.75, 0.14, most of the plate) and the runs
 // take `runs` of their tint (was 0.85). ASSUMED.
-export const WAVERLEY_WEATHER_W34 = { edge: [0.2, 0.15, 0.05], runs: 0.3, run: [0.46, 0.38, 0.33], rust: [0.66, 0.4, 0.25], joint: 0.012, shade: 0.45, block: 2, tone: 0.07, grain: 0.065 } as const;
+// Wave 40 (F4/F6, both frontage baselines b3b73706: "rust-pink streaks" on the web, Mound y 462-480; waverley-wbridge-w40.ts): the patches
+// no longer climb (`edge` was [0.2, 0.15, 0.05]): the rust stays in the plate's foot, under the new lower flange's paint. ASSUMED.
+// Pass 2 (the flange's lip cut to 0.14 m): the rust's full strength ends `low` m over the plate's foot (was 0.26), its 0.2 m fade under
+// the flange's painted band (WB_FLANGE_W40.top 0.27). ASSUMED.
+export const WAVERLEY_WEATHER_W34 = { low: 0.04, edge: [0.2, 0, 0], runs: 0.3, run: [0.46, 0.38, 0.33], rust: [0.66, 0.4, 0.25], joint: 0.012, shade: 0.45, block: 2, tone: 0.07, grain: 0.065 } as const;
 export function bridgeWeatherW34(length: number): string {
   const W = WAVERLEY_WEATHER_W34, n = (v: number) => v.toFixed(4), v3 = (c: readonly number[]) => `vec3(${c.map(n).join(',')})`;
   const step = length / Math.max(1, Math.round(length / 2.2)), half = step / 2, panel = (half - 0.4) / 2, foot = WAVERLEY_BRIDGE.girder + WAVERLEY_GIRDER_PLATE.drop;
@@ -87,7 +91,7 @@ if (vPaintStone.y < -5.0) {
   float w34Q = fract(sin(w34J*12.9898+4.1)*43758.5453);
   float w34R = fract(sin(w34J*78.233+1.7)*24634.6345);
   float w34Run = smoothstep(0.3,0.8,w34Q)*exp(-w34D*w34D/(0.03+0.16*w34R))*(1.0-smoothstep(0.5+1.5*w34R,1.2+1.5*w34R,-0.8-w34H));
-  float w34Low = w34H+${n(foot - 0.26)};// from the top of the dark line along the plate's foot
+  float w34Low = w34H+${n(foot - W.low)};// from low over the plate's foot (wave 40; was the dark line's top, 0.26)
   float w34Patch = smoothstep(-0.35,0.7,sin(w34S*0.47+1.9*sin(w34S*0.23+0.6)));
   float w34Edge = ${n(W.edge[0]!)}+${n(W.edge[1]!)}*w34Patch+${n(W.edge[2]!)}*sin(w34S*2.3+2.0*sin(w34S*1.3));
   float w34Rust = (0.3+0.7*w34Patch)*(0.82+0.18*sin(w34S*6.7+2.0*sin(w34S*2.9)))*(1.0-smoothstep(0.0,max(w34Edge,0.2),w34Low));
