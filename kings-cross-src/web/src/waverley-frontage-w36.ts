@@ -16,9 +16,10 @@ import {NE_TURRET} from './waverley-frontage-balmoral.ts';
  *    stone in `course` m courses, joints to `joint`, gone where a course falls under `fade` px; its windows' panes (NE_TURRET.windows)
  *    sky glass (`sky`, linear radiance) behind pale sashes (`sash` albedo) with a centre bar and a transom; the cap's lead a neutral dark
  *    lead (`lead`, albedo luma times a warm grey), its sky sheen taken to the same grey.
- *    Pass 2 (the p1 capture: the turret unchanged, as its lead and panes are not the hotel's stone): placed by position alone. */
+ *    Pass 2 (the p1 capture: the turret unchanged, as its lead and panes are not the hotel's stone): placed by position alone.
+ *    Pass 3 (the p2 capture ed3d1308: its lights read near white beside the street windows): `sky` 0.6 of the street glass's. */
 export const BALMORAL_W36={faces:{band:[2.5,3.2] as const,chroma:.62,south:[.78,.79,.86] as const,west:[1.06,.99,.9] as const,calm:.55,ref:.2},
- turret:{r:2.6,course:.62,joint:.78,fade:[3,5] as const,sky:[.1,.122,.15] as const,sash:[.62,.58,.5] as const,bar:.05,lead:[.82,.8,.76] as const}} as const;
+ turret:{r:2.6,course:.62,joint:.78,fade:[3,5] as const,sky:[.06,.073,.09] as const,sash:[.62,.58,.5] as const,bar:.05,lead:[.82,.8,.76] as const}} as const;
 
 /** The same as GLSL: `gate` (a GLSL float) the hotel body's stone; `kind` the program; `P` the street (world y); `edges` the Mound fronts
  *  [west, south] (waverley-frontage-w35.ts); `ne` the North Bridge corner turret's axis; `cornice` its shaft top over P; the paint's `pane`
