@@ -46,6 +46,7 @@ test('W39 S3 3: after dark the faces an even low fill, the pools light the edge 
  assert.ok(edge.indexOf('waverley-w39-strip-night-begin')>edge.indexOf('waverley-w34-edge-night-end'),'after wave 34\'s edge block, which sets the fill');
  const F=WAVERLEY_W39_NIGHT.face;assert.ok(F.fill>0&&F.fill<=.1,'the faces an even low fill, not pools (the p1-cmp score: pools read as smears)');
  assert.ok(!compile('waverley-platform-faces',1).fragmentShader.includes('uW39PoolMap'),'no pool map on the faces');
+ assert.ok(WAVERLEY_W39_NIGHT.face.pipeKeep<=.3&&compile('waverley-platform-faces',1).fragmentShader.includes('float w39Pipe'),'the fill off the painted pipe\'s highlight, so no glossy streak (the p2-cmp score)');
  assert.ok(WAVERLEY_W39_NIGHT.strip.tactile<=.3,'the tactile strip about 1.5-2 times the deck beside it, not 4 times');
  const k=WAVERLEY_W39_NIGHT.strip.keep,blue=WAVERLEY_W38_NIGHT.lamp[2]+(1-WAVERLEY_W38_NIGHT.lamp[2])*k;assert.ok(blue>.8,`the strip's light near white (blue ${blue.toFixed(2)})`);
  assert.ok(WAVERLEY_W39_NIGHT.strip.edge<.6,'the coper takes less, so it stays near 1.2-1.3 times the lit deck (wave 37), not white');

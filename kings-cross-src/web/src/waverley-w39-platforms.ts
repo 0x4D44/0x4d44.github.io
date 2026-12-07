@@ -7,6 +7,8 @@
 // Shader and colour only: no triangles, no draws.
 import * as THREE from 'three';
 import {WAVERLEY_W38_NIGHT} from './waverley-w38-night.ts';
+import {WAVERLEY_LEVELS} from './waverley-mesh.ts';
+import {WAVERLEY_W35_FACE} from './waverley-station-textures.ts';
 
 type Pt=[number,number];
 const f=(x:number)=>x.toFixed(4),v3=(a:readonly number[])=>`vec3(${a.map(f).join(', ')})`;
@@ -134,17 +136,25 @@ ${n?` vec3 w39Up = normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
  * x 840-910 row 745: 111-149 against 35-39). The face pools are dropped for an even low fill `fill` of the faces' albedo in a light `keep`
  * of the way from the lamps' amber to white (the score's ask: L 10-20), and the tactile strip takes `tactile` of the strips' pool light (for
  * about 1.5-2 times the deck beside it, as by day); the coper keeps `edge`. */
-export const WAVERLEY_W39_NIGHT={face:{fill:.07,keep:.5},strip:{soft:.3,core:.3,keep:.55,ring:[1.5,3] as const,edge:.4,tactile:.22}} as const;
+/* Pass 5 (the p2-cmp score, LAND with one ask): on the open west end the fill drew thin glossy streaks along the faces, like polished metal
+ * (wv-waverley-bridge-mound night x 330-1180 y 560-640, wv-north-bridge-side night x 0-640 y 500-600): the fill lit wave 35's painted pipe
+ * run, whose map carries a bright highlight (R-wv1-b's pipe 60-120 against the face's 28-32). The fill keeps `pipeKeep` over the pipe's
+ * band (WAVERLEY_W35_FACE.pipe, `pipeSoft` m eased), so the face reads as matte stone. */
+export const WAVERLEY_W39_NIGHT={face:{fill:.07,keep:.5,pipeKeep:.2,pipeSoft:.025},strip:{soft:.3,core:.3,keep:.55,ring:[1.5,3] as const,edge:.4,tactile:.22}} as const;
 
 const at=(p:string)=>`texture2D(uW39PoolMap,(${p}-uW39PoolRect.xy)*uW39PoolRect.zw).r`;
 const inside=(uv:string)=>`step(0.0,${uv}.x)*step(${uv}.x,1.0)*step(0.0,${uv}.y)*step(${uv}.y,1.0)`;
 
 /** GLSL after lights_fragment_end on the faces' night program (uniform uW39Level): an even low fill (WAVERLEY_W39_NIGHT.face). */
 export function waverleyW39FaceNightGlsl():string{
- const F=WAVERLEY_W39_NIGHT.face,light=WAVERLEY_W38_NIGHT.lamp.map(k=>k+(1-k)*F.keep);
+ const F=WAVERLEY_W39_NIGHT.face,light=WAVERLEY_W38_NIGHT.lamp.map(k=>k+(1-k)*F.keep),P=WAVERLEY_W35_FACE.pipe,top=WAVERLEY_LEVELS.platform-P.at+P.r,low=WAVERLEY_LEVELS.platform-P.at-P.r;
  return `
 // waverley-w39-face-night-begin (WAVERLEY_W39_NIGHT.face)
-totalEmissiveRadiance += uW39Level * ${f(F.fill)} * ${v3(light)} * diffuseColor.rgb;
+{
+ float w39Y = (cameraPosition - vViewPosition * mat3(viewMatrix)).y;
+ float w39Pipe = smoothstep(${f(low-F.pipeSoft)}, ${f(low+F.pipeSoft)}, w39Y) * (1.0 - smoothstep(${f(top-F.pipeSoft)}, ${f(top+F.pipeSoft)}, w39Y));
+ totalEmissiveRadiance += uW39Level * ${f(F.fill)} * mix(1.0, ${f(F.pipeKeep)}, w39Pipe) * ${v3(light)} * diffuseColor.rgb;
+}
 // waverley-w39-face-night-end`;
 }
 /** GLSL after wave 34's edge night block on the coper's and tactile strip's night programs (uniforms as the faces'). */
