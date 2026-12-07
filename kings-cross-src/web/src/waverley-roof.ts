@@ -1814,8 +1814,7 @@ float w35Noise( vec2 p ) {
 }
 #endif
 // waverley-arcade-w35-end
-${w38WallChunk()}
-${w39WallHeadChunk()}`);};
+${w38WallChunk()}`);};
  material.customProgramCacheKey=()=>key+'-waverley-arcade-w35';
 }
 /** The gable-edge wall (WAVERLEY_GABLE_WALL): `wall` textured in plan metres (u along the wall, v the height: waverley-station-textures.ts
@@ -1905,7 +1904,10 @@ export function gableWallBatches(outer:readonly Pt[],tracks:readonly (readonly [
  *    (WAVERLEY_W39_GABLE) as a2's stepped gables do.
  *  Gains only, so no tint; the bars keep their ratio to the panes (W7). Faded with WAVERLEY_SHEEN_DAY, so the night program's output at
  *  full night is unchanged. ASSUMED values, set against those MEASURED numbers. */
-export const WAVERLEY_W39_GLASS={vary:[.8,.93] as const,glare:[.86,.96] as const,far:[70,115] as const,farTone:.8} as const;
+// Pass 2 (own r2 capture: near p50 161 -> 154 only, the bars held at BASE by the glare guard read brighter still, slope to slope hardly
+// visible; far field p50 144 -> 136, the gables hardly apart): `vary` wider about the same mean, the guard on the true glare only (so
+// the bars fall with the panes, keeping their ratio), the far glass darker.
+export const WAVERLEY_W39_GLASS={vary:[.72,.98] as const,glare:[.93,.99] as const,far:[70,115] as const,farTone:.72} as const;
 export function w39GlassChunk():string{
  const G=WAVERLEY_W39_GLASS,P=WAVERLEY_ROOF_PROFILE,f=(v:number)=>v.toFixed(4);
  return `// waverley-roof-w39-glass-begin
@@ -1926,7 +1928,7 @@ export function w39GlassChunk():string{
 /** Wave 39, S1: the far gable heads lit against the slopes behind them (see WAVERLEY_W39_GLASS). By day, on the outward face's displayed
  *  colour past `far[0]` m (to `far[1]`), x `lift`, held under `cap`; the near gables (the arcade wall's, R-wv1-a2's wall tone) untouched.
  *  ASSUMED, set against R-wv1-a2's ~1.5 gable to slope (MEASURED above). */
-export const WAVERLEY_W39_GABLE={far:[70,115] as const,lift:1.12,cap:.86} as const;
+export const WAVERLEY_W39_GABLE={far:[70,115] as const,lift:1.15,cap:.88} as const; // pass 2: 1.12 -> 1.15, cap .86 -> .88
 export function w39GableChunk():string{
  const G=WAVERLEY_W39_GABLE,f=(v:number)=>v.toFixed(4);
  return `// waverley-gable-w39-begin
@@ -1966,7 +1968,7 @@ export function w39RidgeChunk():string{
  *  `levels` m whose period spans `px[1]` px or more (in from `px[0]`; wave 37's caps by day), each `width` m but at least `minPx` px,
  *  at `bar` of the pane, with the panes lifted so each period keeps its mean (the bar's share divided back out): the ruling returns and
  *  the view's mean does not fall. Night program only (inside wave 38's night block, x uStationLampLevel). ASSUMED. */
-export const WAVERLEY_W39_NIGHT_BARS={levels:[.6,1.2,2.4] as const,px:[4,7] as const,width:.06,minPx:1,bar:.45} as const;
+export const WAVERLEY_W39_NIGHT_BARS={levels:[.6,1.2,2.4] as const,px:[4,7] as const,width:.06,minPx:1,bar:.32} as const; // pass 2 (own r2: the ruling showed, faintly): .45 -> .32
 function w39NightBarsChunk():string{
  const B=WAVERLEY_W39_NIGHT_BARS,f=(v:number)=>v.toFixed(4);
  const level=(i:number,period:number)=>`  float w39U${i} = vStationLampWorld.z/${f(period)};
@@ -1989,22 +1991,4 @@ ${B.levels.map((p,i)=>level(i,p)).join('\n')}
   diffuseColor.rgb *= w39Rule; // the lights are summed after this block: the albedo carries the ruling to them
 }
 // waverley-roof-w39-night-bars-end`;
-}
-/** Wave 39, S2 (0cbce0ad s2 baseline: "a dark void strip between the edge truss and the wall head, wv-roof-underside x 880-1050 y 180-290";
- *  MEASURED by casting that view's rays: behind the truss it is the gable wall's station face at y 7.8-8.0, the map's painted cornice band
- *  rendering 41,32,19 in its shade; not a gap). On the station face above wave 35's `top`, a texel darker than `floor` x the wall's
- *  mean stone is lifted to it, so the wall head reads as shaded stone under the glass. No geometry. ASSUMED. */
-export const WAVERLEY_W39_WALL_HEAD={floor:.75} as const;
-export function w39WallHeadChunk():string{
- const A=WAVERLEY_W35_WALL,F=WAVERLEY_GABLE_FACE,W=WAVERLEY_W39_WALL_HEAD,f=(x:number)=>x.toFixed(4);
- return `// waverley-arcade-w39-head-begin
-#ifdef USE_MAP
-{
-  vec3 w39N = ( vec4( normal, 0.0 ) * viewMatrix ).xyz;
-  float w39Y = ( cameraPosition+transpose( mat3( viewMatrix ) )*( -vViewPosition ) ).y;
-  float w39In = step( w39N.x*${f(F.out[0])}+w39N.z*${f(F.out[1])}, -0.001 )*( 1.0-step( 0.5, abs( w39N.y ) ) )*step( ${f(A.top)}, w39Y );
-  diffuseColor.rgb = mix( diffuseColor.rgb, max( diffuseColor.rgb, vec3( ${A.stone.map(v=>f(v*W.floor)).join(', ')} ) ), w39In );
-}
-#endif
-// waverley-arcade-w39-head-end`;
 }
