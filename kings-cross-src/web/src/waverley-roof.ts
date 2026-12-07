@@ -682,6 +682,25 @@ diffuseColor.rgb *= mix( vec3( 1.0 ), vec3( ${WAVERLEY_W31_GABLE_BUFF.map(f).joi
  *  and on the outward face (the world normal along WAVERLEY_GABLE_FACE.out) a plain near-white, so from above the gables read opaque
  *  white (S1) and from below the slope keeps its seams and tone (S2). The infills' two faces are separate triangles, so each is one or
  *  the other whole. */
+/** Wave 38, lead pass 2 (scorer, waverley-w38-roofglass-p1-cmp-score.md: "the gable wall's arcade face and coping are now grey but the
+ *  triangular gable heads stay cream, a two-tone seam R-wv1-a2 does not show", wv-roof-from-north-bridge ~(370,390)-(720,560); MEASURED
+ *  there on 20234d49: the heads 223,220,207, the coping 165,162,156): by day the heads' plain outward face takes `grey` of the way to its
+ *  own luma (WAVERLEY_W38_WALL's tint) and `tone`, on the displayed colour, and the wall's tone eases .82 -> .9, so both sit near ~185.
+ *  Faded with the night's WAVERLEY_GABLE_SKY_DAY, so the night face keeps its tone. ASSUMED. */
+export const WAVERLEY_W38_GABLE={grey:.4,tone:.84} as const;
+function w38GableChunk():string{
+ const G=WAVERLEY_W38_GABLE,t=WAVERLEY_W38_WALL.tint,f=(v:number)=>v.toFixed(4);
+ return `// waverley-gable-w38-begin
+#ifndef WAVERLEY_GABLE_SKY_DAY
+#define WAVERLEY_GABLE_SKY_DAY 1.0
+#endif
+{
+  float w38L = dot( gl_FragColor.rgb, vec3( 0.2126, 0.7152, 0.0722 ) );
+  vec3 w38C = mix( gl_FragColor.rgb, vec3( w38L )*vec3( ${t.map(f).join(', ')} ), ${f(G.grey)} )*${f(G.tone)};
+  gl_FragColor.rgb = mix( gl_FragColor.rgb, w38C, gableOut*( WAVERLEY_GABLE_SKY_DAY ) );
+}
+// waverley-gable-w38-end`;
+}
 export function addGableFaces(material:THREE.MeshLambertMaterial):void{
  const F=WAVERLEY_GABLE_FACE,G=WAVERLEY_GABLE_GLAZING,c=new THREE.Color(F.plain),before=material.onBeforeCompile;
  material.onBeforeCompile=(shader,renderer)=>{before.call(material,shader,renderer);
@@ -733,7 +752,8 @@ float waverleyGableBars( float s, float y ) {
 // the night layer's own glass light (waverley-night.ts WAVERLEY_GABLE_GLASS_NIGHT), matched to the main glazing's underside after dark
 reflectedLight.indirectDiffuse += WAVERLEY_GABLE_GLASS_NIGHT*gableGlass;
 #endif
-// waverley-gable-sky-end`);
+// waverley-gable-sky-end`).replace('#include <colorspace_fragment>',`#include <colorspace_fragment>
+${w38GableChunk()}`);
   shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vGableWorld;')
    .replace('#include <project_vertex>','#include <project_vertex>\nvGableWorld = ( modelMatrix*vec4( transformed, 1.0 ) ).xyz;');};
  material.customProgramCacheKey=()=>'waverley-gable-faces';
@@ -1239,7 +1259,14 @@ export function w38GlassChunk():string{
  *    eye looks down through them and fade to dark glass toward the far, grazing rows;
  *  - and that reflectance takes the night sky's cool `sky` (linear), so the grazing glass reads as dark reflecting glass, not tan sheet.
  *  Night program only (uStationLampLevel), the day program's bytes untouched. ASSUMED, set against those MEASURED numbers. */
-export const WAVERLEY_W38_NIGHT_GLASS={see:[.3,.65] as const,lo:.3,f0:.04,sky:[.006,.009,.02] as const,bar:.3,fold:[.3,1.3] as const,gain:.55} as const;
+export const WAVERLEY_W38_NIGHT_GLASS={f0:.04,sky:[.006,.009,.02] as const,bar:.72,fold:[.85,1.15] as const,glow:[.025,.09] as const,warm:[1,.93,.82] as const} as const;
+// Lead pass 2 (scorer HOLD on 20234d49, waverley-w38-roofglass-p1-cmp-score.md: "the night roof a dark flat sheet, the glow gone, the
+// ridge-and-furrow rhythm lost" in every overhead view; asks for an interior glow of ~60-90 luma under each ridge falling to 25-35 at the
+// gutter, bars 15-25 darker than the panes, not lower than BASE overall): the view grade, the glow `gain` and the diffuse grade are
+// withdrawn; the glow is BASE's x a gentle `fold` (.85 at the gutter to 1.15 at the ridge) with the bars at `bar` of the pane, and under it
+// a floor, an interior glow through every pane of `glow[0]` (linear) at the gutter to `glow[1]` under the ridge (smoothstep) in a warm
+// white `warm` (luma 1), the bars at `bar` of it: the larger of the two per channel, so lamp pools keep their light and no slope falls
+// under the floor. ASSUMED levels, set against the scorer's luma targets on the frozen views. Earlier passes:
 // Pass 3b: a harder pool over the lamps (the raw light map x .6-1.4) withdrawn: the own p1 capture showed no change on the near slopes (the
 // raw map is near even there), and its extra light-map sample broke waverley-w11-roof.test.ts's count of the bay closing's taps.
 // pass 2 (own p1 capture: at `see` .08-.5 / `lo` .4 the near slopes moved 49 -> 51, no grade): MEASURED by ray from the frozen
@@ -1256,7 +1283,7 @@ export const WAVERLEY_W38_NIGHT_GLASS={see:[.3,.65] as const,lo:.3,f0:.04,sky:[.
 // panes carry more glow than wave 29's dark ones): the glow x `gain`, the fold from .3 at the gutter, so the slopes sit darker than
 // BASE between their bright bands under the ridges.
 export function w38RoofNightGlass(bars:{period:number;width:number;maxPx:number;near:readonly [number,number];pane:number;lift:number}):string{
- const N=WAVERLEY_W38_NIGHT_GLASS,B=bars,f=(v:number)=>v.toFixed(4);
+ const N=WAVERLEY_W38_NIGHT_GLASS,B=bars,f=(v:number)=>v.toFixed(4),wl=.2126*N.warm[0]+.7152*N.warm[1]+.0722*N.warm[2];
  return `// waverley-roof-w38-night-begin (wave 38, WAVERLEY_W38_NIGHT_GLASS)
 if (abs(vStationLampNormal.x) > 0.10 && uStationLampSnow < 1.0) {
   float w38U = vStationLampWorld.z/${f(B.period)};
@@ -1266,13 +1293,14 @@ if (abs(vStationLampNormal.x) > 0.10 && uStationLampSnow < 1.0) {
   float w38A = w38U-0.5*w38Fw;
   float w38B = w38U+0.5*w38Fw;
   float w38Bar = mix(w38Wf,clamp(((floor(w38B)*w38Wf+min(fract(w38B),w38Wf))-(floor(w38A)*w38Wf+min(fract(w38A),w38Wf)))/w38Fw,0.0,1.0),w38Near);
-  float w38Split = (1.0-${f(1-N.bar)}*w38Bar)/(${f(B.pane)}+${f(B.lift)}*w38Bar);
-  float w38Fold = mix(${f(N.fold[0])},${f(N.fold[1])},smoothstep(0.0,1.0,1.0-2.0*abs(fract((vStationLampWorld.x-${f(WAVERLEY_ROOF_PROFILE.phase)})/${f(WAVERLEY_ROOF_PROFILE.pitch)})-0.5)));
+  float w38Pane = 1.0-${f(1-N.bar)}*w38Bar;
+  float w38Split = w38Pane/(${f(B.pane)}+${f(B.lift)}*w38Bar);
+  float w38Ridge = smoothstep(0.0,1.0,1.0-2.0*abs(fract((vStationLampWorld.x-${f(WAVERLEY_ROOF_PROFILE.phase)})/${f(WAVERLEY_ROOF_PROFILE.pitch)})-0.5));
   float w38Cos = abs(dot(normalize(vStationLampNormal),normalize(cameraPosition-vStationLampWorld)));
   float w38Fres = ${f(N.f0)}+${f(1-N.f0)}*pow(1.0-w38Cos,5.0);
-  float w38See = mix(${f(N.lo)},1.0,smoothstep(${f(N.see[0])},${f(N.see[1])},w38Cos))*(1.0-w38Fres);
-  totalEmissiveRadiance *= mix(1.0,${f(N.gain)}*w38Split*w38Fold*w38See,uStationLampLevel);
-  diffuseColor.rgb *= mix(1.0,w38Fold*w38See,uStationLampLevel); // pass 4b: the glass's own lit tone graded with its glow
+  vec3 w38Floor = vec3(${N.warm.map(v=>f(v/wl)).join(',')})*mix(${f(N.glow[0])},${f(N.glow[1])},w38Ridge)*w38Pane*(1.0-w38Fres);
+  vec3 w38Glow = max(totalEmissiveRadiance*w38Split*mix(${f(N.fold[0])},${f(N.fold[1])},w38Ridge),w38Floor);
+  totalEmissiveRadiance = mix(totalEmissiveRadiance,w38Glow,uStationLampLevel);
   totalEmissiveRadiance += uStationLampLevel*(1.0-uStationLampSnow)*w38Fres*vec3(${N.sky.map(f).join(',')});
 }
 // waverley-roof-w38-night-end`;
@@ -1656,7 +1684,7 @@ export const WAVERLEY_W35_WALL={bay:3,across:3.111,height:8.4,half:1.05,spring:6
  *  Pass 3 (own p2 capture: at diffuse tone .7 the sunlit coping fell only 221 -> 199, the tone map's shoulder, while the shaded arch
  *  faces fell 91 -> 65, its toe): the grey stays on the diffuse colour, the tone, streaks, drip and mottling go on the displayed colour
  *  after the output colour space, so lit and shaded faces darken alike. */
-export const WAVERLEY_W38_WALL={grey:.6,tint:[1.02,1,.96] as const,tone:.82,streak:.3,period:.8,drip:.15,coping:.12} as const; // pass 2 (own p1 capture: at grey .45 / tone .84 the coping read 221 -> 209 and still cream, 209,203,191, the wall to glass ~1.3 against a2's 1.16)
+export const WAVERLEY_W38_WALL={grey:.6,tint:[1.02,1,.96] as const,tone:.9,streak:.3,period:.8,drip:.15,coping:.12} as const; // pass 2 (own p1 capture: at grey .45 / tone .84 the coping read 221 -> 209 and still cream, 209,203,191, the wall to glass ~1.3 against a2's 1.16)
 const WAVERLEY_W38_WALL_DIR=(()=>{const [a,b]=WAVERLEY_GABLE_WALL.ends as [Pt,Pt],L=Math.hypot(b[0]-a[0],b[1]-a[1]);return [(b[0]-a[0])/L,(b[1]-a[1])/L] as const;})();
 export function w38WallChunk():string{
  const W=WAVERLEY_W38_WALL,F=WAVERLEY_GABLE_FACE,f=(x:number)=>x.toFixed(4),D=WAVERLEY_W38_WALL_DIR;
