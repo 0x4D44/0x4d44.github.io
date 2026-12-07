@@ -1259,7 +1259,7 @@ export function w38GlassChunk():string{
  *    eye looks down through them and fade to dark glass toward the far, grazing rows;
  *  - and that reflectance takes the night sky's cool `sky` (linear), so the grazing glass reads as dark reflecting glass, not tan sheet.
  *  Night program only (uStationLampLevel), the day program's bytes untouched. ASSUMED, set against those MEASURED numbers. */
-export const WAVERLEY_W38_NIGHT_GLASS={f0:.04,sky:[.002,.003,.007] as const,see:[.2,.4] as const,lit:[.02,.2] as const,bar:.45,fold:[.55,1.2] as const,glow:[.003,.045] as const,warm:[1,.93,.82] as const} as const;
+export const WAVERLEY_W38_NIGHT_GLASS={f0:.04,sky:[.002,.003,.007] as const,see:[.3,.5] as const,lit:[.02,.2] as const,bar:.45,fold:[.55,1.2] as const,glow:[.003,.045] as const,warm:[1,.93,.82] as const} as const;
 // Lead pass 2 (scorer HOLD on 20234d49, waverley-w38-roofglass-p1-cmp-score.md: "the night roof a dark flat sheet, the glow gone, the
 // ridge-and-furrow rhythm lost" in every overhead view; asks for an interior glow of ~60-90 luma under each ridge falling to 25-35 at the
 // gutter, bars 15-25 darker than the panes, not lower than BASE overall): the view grade, the glow `gain` and the diffuse grade are
@@ -1282,7 +1282,10 @@ export const WAVERLEY_W38_NIGHT_GLASS={f0:.04,sky:[.002,.003,.007] as const,see:
 // reflectance a third (.006,.009,.02 -> .002,.003,.007).
 // Lead pass 2f (own q5 capture: the slab stayed, 82,80,79 where BASE drew 3,5,14: the floor on glass over no lamp at all, seen steeply
 // from 2-5 m): the floor only where the hall below is lit, faded in over `lit` of the raw light map (waverley-night.ts roofLightMap:
-// nothing past 16 m from every lamp), its own sample after the transmission block. Earlier passes:
+// nothing past 16 m from every lamp), its own sample after the transmission block.
+// Lead pass 2g (own q6 capture: wv-waverley-bridge-east's near roof, over lamps, still a flat pale sheet, 23 -> 48 mean; computed from
+// its frozen camera (-57.4, 10.5, 70) those slopes are seen at a cosine of ~.17-.33, against wv-calton-hill-d2's ~.4-.6 and
+// wv-roof-from-north-bridge's .33-.63): `see` .2-.4 -> .3-.5, so glass seen at a glance from deck level reflects and does not glow. Earlier passes:
 // Pass 3b: a harder pool over the lamps (the raw light map x .6-1.4) withdrawn: the own p1 capture showed no change on the near slopes (the
 // raw map is near even there), and its extra light-map sample broke waverley-w11-roof.test.ts's count of the bay closing's taps.
 // pass 2 (own p1 capture: at `see` .08-.5 / `lo` .4 the near slopes moved 49 -> 51, no grade): MEASURED by ray from the frozen

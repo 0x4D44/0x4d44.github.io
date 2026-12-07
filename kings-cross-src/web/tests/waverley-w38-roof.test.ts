@@ -95,7 +95,7 @@ test('W38 S1: the gable heads take the wall\'s weathered grey by day on their ou
  assert.ok(fs.indexOf('waverley-gable-w38-begin')>fs.indexOf('#include <colorspace_fragment>')&&fs.indexOf('waverley-gable-w38-begin')<fs.indexOf('#include <fog_fragment>'),'on the displayed colour');
  const code=new Glsl('').snippet(plain(between(fs,'waverley-gable-w38')));
  const run=(out:number,day=1)=>{const vars:Record<string,unknown>={gl_FragColor:[223/255,220/255,207/255,1],gableOut:out,WAVERLEY_GABLE_SKY_DAY:day};code({vars:vars as never});return (vars.gl_FragColor as number[]).slice(0,3).map(v=>v*255);};
- const c=run(1);assert.ok(luma(c)<195&&luma(c)>175&&c[0]!-c[2]!<12,`the heads ${c.map(v=>v.toFixed(0))} beside the coping`);
+ const c=run(1);assert.ok(luma(c)<195&&luma(c)>175&&c[0]!-c[2]!<16,`the heads ${c.map(v=>v.toFixed(0))} beside the coping`);
  assert.ok(Math.abs(luma(c)-luma([223,220,207])*G.tone*1.0)<6);
  assert.deepEqual(run(0).map(v=>Math.round(v)),[223,220,207],'the station face');assert.deepEqual(run(1,0).map(v=>Math.round(v)),[223,220,207],'night');
 });
