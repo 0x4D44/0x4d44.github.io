@@ -1,6 +1,6 @@
 // Waverley wave 37, city (C3; both city baselines on af54d1be): the flowering shrubs closed into one bank, the castle view's tall
-// tree leafy down its bole, the birch's crown down to its trunk, and the Scott view's bank filled between its mapped rows
-// (web/src/waverley-city-trees.ts LEAF_BLOOM.grow, LEAF_MASS.skirt, CANOPY_CLUMPS.tall; waverley-city-ground.ts BIRCH_SPECIMEN,
+// tree leafy down its bole, the Scott view's bank filled between its mapped rows
+// (web/src/waverley-city-trees.ts LEAF_BLOOM.grow, LEAF_MASS.skirt, CANOPY_CLUMPS.tall; waverley-city-ground.ts
 // EAST_BANK_FILL).
 import test,{after} from 'node:test';
 import assert from 'node:assert/strict';
@@ -44,16 +44,6 @@ test('W37 C3: sparse white trusses on the bank\'s upper face, by day, in the blo
  const fs=program(mesh('waverley-bloom-shrubs').material as THREE.Material).fragmentShader;
  assert.ok(fs.includes('W37 C3: sparse white trusses')&&fs.includes('* bloomDay;'),'by day');
  assert.ok(!program(mesh('waverley-tree-crowns').material as THREE.Material).fragmentShader.includes('trussK'));
-});
-
-test('W37 C3: the birch\'s leaves come down past its trunk\'s top',()=>{
- const t=trees.find(q=>q.birch)!;assert.ok(t);
- const trunkTop=t.y-.4+(t.height-t.height*G.crownDepth('tree')*1.2+.4);
- let found=false;each(mesh('waverley-garden-crowns'),(p,s)=>{if(Math.hypot(p.x-t.x,p.z-t.z)>.01)return;found=true;
-  // the lowest clump's centre (spriteCrownGeometry: about -.31 of the half-height) under the trunk's top by half a metre (af54d1be:
-  // 0.3 m over it), its clump reaching on down past it (own capture t1: the trunk runs up into the leaves, castle view x 711-720)
-  assert.ok(p.y-.31*s.y<=trunkTop-.5,`lowest clump centre ${(p.y-.31*s.y-t.y).toFixed(2)} m against the trunk top ${(trunkTop-t.y).toFixed(2)} m`);});
- assert.ok(found);
 });
 
 test('W37 C3: the Scott view\'s bank filled between its mapped rows, clear of the monument',()=>{

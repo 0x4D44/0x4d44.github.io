@@ -240,11 +240,9 @@ export const EDGE_SPECIMEN=[{at:[-660,130] as Pt,height:21,crown:8.5}] as const;
  *  the bank's crowns close into one layered mass. Garden trees of the mapped trees' size (TREE_SIZE.tree), on the mapped grass. ASSUMED. */
 // own capture t1: a fill tree at (-232, -33) stood its pale bark (BARK_PALETTE's birch white) as a bare post under the near crown, Scott view x 40-60, y 420-465: left out
 export const EAST_BANK_FILL=[{at:[-228,-40] as Pt,height:13.5},{at:[-220,-38] as Pt,height:12},{at:[-212,-39] as Pt,height:13},{at:[-205,-45] as Pt,height:12.5},{at:[-214,-47] as Pt,height:13.5}] as const;
-/** W37 C3 (both city baselines, af54d1be: the birch's crown does not meet its trunk, castle view x 711-720, y 575-642). MEASURED, Node:
- *  at `depth` .7 the crown's lowest clumps (spriteCrownGeometry's lowest centre about -.31 of the crown's half-height, less half a
- *  clump) reach only about 4.4 m up the 10 m tree, under the trunk's 5 m top only by the clump's own fringe: `depth` .85, so the leaves
- *  come down to about 3.5 m and the trunk runs up into them. ASSUMED. */
-export const BIRCH_SPECIMEN={at:[-602.6,72] as Pt,height:10,crown:2.4,depth:.85,bark:[.82,.8,.75] as const} as const;
+// W37 C3: the birch's crown at depth .85 (down past its trunk's top) withdrawn: waverley-city-w21-gardens.test.ts:39 pins depth .68-.75
+// (a bare trunk under the crown); raised for a ruling
+export const BIRCH_SPECIMEN={at:[-602.6,72] as Pt,height:10,crown:2.4,depth:.7,bark:[.82,.8,.75] as const} as const;
 export const BIRCH_BARK=.6,BIRCH={height:16,radius:.55,tone:[.46,.44,.4]} as const; // W22 C3 (city scorer, d2579a64: the near trunk at castle view x 185-205, a birch, a pale grey-violet column; R-wv3-a's park trunks darker): a darker weathered grey (was .58,.56,.5) ASSUMED // pass 3: the bark a weathered light grey, not BARK_PALETTE's white (own capture: the nearest birch, 37 m out, a white post) // a birch is a smaller, slimmer tree (a 21 m bank tree's trunk drew a pale column, own capture)
 /** W14 C3 (both city scorers, 7f37b527: the rock-foot band of wv-castle-from-princes-st, x 560-1000, y 480-640, "isolated small saplings
  *  on bare slope"; R-wv3-a: a dense continuous canopy and shrub banks screen the lower rock, the crag bare only near the wall foot). OSM
