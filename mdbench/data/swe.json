@@ -225,7 +225,7 @@
    "title": "Kernel demand paging",
    "description": "Design paged and non-paged memory for a hobby operating-system kernel, starting from what the code can support today.",
    "tags": [],
-   "note": "The top four seats score within 3 points of each other; their order is within judge noise. The four seats added on 19 Nov ran this exercise on the Windows host; every other seat, the anchors included, ran it on the Mac. The four seats added on 19 Nov (GPT-6.2 Astra xhigh, GPT-6.2 Sol ultra, Opus 4.8 high and GPT-5 high) were judged in a separate panel with four of the published seats as anchors; their scores sit on the same scale (anchors moved by at most 1.8 points) but they have no panel rank. In the separate panel, GPT-6.2 Astra xhigh and GPT-6.2 Sol ultra score within 3 points of each other; their order is within judge noise. The three seats added on 25 Nov (GPT-5.6 Sol high, GPT-5.3-Codex high and GPT-4.1) were judged in a separate panel with four of the published seats as anchors; their scores sit on the same scale (anchors moved by at most 0.8 points) but they have no panel rank. In the separate panel these seats score within 3 points of the next, so their order is within judge noise: Opus 4.5 high, o3 high and GPT-4.1. The one seat added on 1 Dec (Gemini 4 Neon high) was judged in a separate panel with four of the published seats as anchors; its score sits on the same scale (anchors moved by at most 1.6 points) but it has no panel rank. The one seat added on 4 Dec (Gemini 4 Carbon high) was judged in a separate panel with four of the published seats as anchors; its score sits on the same scale (anchors moved by at most 1.5 points) but it has no panel rank."
+   "note": "The top four seats score within 3 points of each other; their order is within judge noise. The four seats added on 19 Nov ran this exercise on the Windows host; every other seat, the anchors included, ran it on the Mac. The four seats added on 19 Nov (GPT-6.2 Astra xhigh, GPT-6.2 Sol ultra, Opus 4.8 high and GPT-5 high) were judged in a separate panel with four of the published seats as anchors; their scores sit on the same scale (anchors moved by at most 1.8 points) but they have no panel rank. In the separate panel, GPT-6.2 Astra xhigh and GPT-6.2 Sol ultra score within 3 points of each other; their order is within judge noise. The three seats added on 25 Nov (GPT-5.6 Sol high, GPT-5.3-Codex high and GPT-4.1) were judged in a separate panel with four of the published seats as anchors; their scores sit on the same scale (anchors moved by at most 0.8 points) but they have no panel rank. In the separate panel these seats score within 3 points of the next, so their order is within judge noise: Opus 4.5 high, o3 high and GPT-4.1. The one seat added on 1 Dec (Gemini 4 Neon high) was judged in a separate panel with four of the published seats as anchors; its score sits on the same scale (anchors moved by at most 1.6 points) but it has no panel rank. The one seat added on 4 Dec (Gemini 4 Carbon high) was judged in a separate panel with four of the published seats as anchors; its score sits on the same scale (anchors moved by at most 1.5 points) but it has no panel rank. The three seats added on 6 Dec (Opus 5 high, Opus 4.6 high and Opus 4.7 high) were judged in a separate panel with four of the published seats as anchors; their scores sit on the same scale (anchors moved by at most 1.3 points) but they have no panel rank."
   },
   {
    "id": "COD-01",
@@ -1378,6 +1378,66 @@
    },
    "flags": [
     "resumed",
+    "separate_panel"
+   ]
+  },
+  {
+   "seat": "opus-4.6-high",
+   "task": "DES-02",
+   "run": 1,
+   "date": "2026-12-06",
+   "metrics": {
+    "score": 41.0,
+    "rubric": 42.5,
+    "score_claude": 41.0,
+    "score_gpt": 41.0,
+    "judge_sd": 0.8,
+    "bonus": 0.0,
+    "cost_usd": 4.103,
+    "wall_min": 19.6,
+    "gates_ok": true
+   },
+   "flags": [
+    "separate_panel"
+   ]
+  },
+  {
+   "seat": "opus-5-high",
+   "task": "DES-02",
+   "run": 1,
+   "date": "2026-12-06",
+   "metrics": {
+    "score": 61.5,
+    "rubric": 61.6,
+    "score_claude": 63.3,
+    "score_gpt": 59.7,
+    "judge_sd": 2.0,
+    "bonus": 0.5,
+    "cost_usd": 14.819,
+    "wall_min": 33.8,
+    "gates_ok": true
+   },
+   "flags": [
+    "separate_panel"
+   ]
+  },
+  {
+   "seat": "opus-4.7-high",
+   "task": "DES-02",
+   "run": 1,
+   "date": "2026-12-06",
+   "metrics": {
+    "score": 35.7,
+    "rubric": 36.9,
+    "score_claude": 36.0,
+    "score_gpt": 35.3,
+    "judge_sd": 0.7,
+    "bonus": 0.0,
+    "cost_usd": 5.593,
+    "wall_min": 13.0,
+    "gates_ok": true
+   },
+   "flags": [
     "separate_panel"
    ]
   },
