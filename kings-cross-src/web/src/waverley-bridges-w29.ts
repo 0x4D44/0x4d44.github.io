@@ -16,7 +16,11 @@ import { northRibLight } from './waverley-bridges-w32.ts';
 // x 610-870 y 340-380): a cover strap at every segment joint (`strapEvery` 1, about 2.2 m; was every plate joint, 4.5 m), wider (`half`
 // 0.2, about 3.6 px a strap on the right span; was 0.15) and darker (was 0x9c9483), and the alternate plates a clearer step (was
 // 0xcbc2a8), so the web reads as plates and stiffeners. ASSUMED sizes and tones.
-export const NORTH_RIB_PLATES = { segments: 2, strapEvery: 1, alt: 0xc7bea4, strap: 0x857e6f, half: 0.2, proud: 0.04 } as const;
+// Wave 36 (F3, both frontage baselines a0968d69, gap: the ribs chequered cream and brown, wv-north-bridge-west x 600-870 y 338-378 and
+// x 932-1125 y 308-365; R-wv1-a: a continuous pale plate under its red edge): the alternate plates a bare step off the web (was 0xc7bea4)
+// and the straps a soft joint line (was 0x857e6f), each held inside the w29/w30 pins (alternate over 0.7 of the web, straps under 0.7 of
+// the alternate plates). ASSUMED tones.
+export const NORTH_RIB_PLATES = { segments: 2, strapEvery: 1, alt: 0xe0d8c0, strap: 0xb9b19d, half: 0.2, proud: 0.04 } as const;
 
 /** Lay the plates on one outer rib whose faces were drawn from vertex `from` (12 four-vertex faces a segment, the web at profile edge
  *  `face`), its cross-sections `sections` (12 profile points each). West webs only (profile edge 9). */

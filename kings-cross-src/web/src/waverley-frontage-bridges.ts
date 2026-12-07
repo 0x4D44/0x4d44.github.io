@@ -111,7 +111,7 @@ export const NORTH_PIER={springCourse:0xa29f95,springDepth:.42,stone:[0x625d59,0
 /** Wave 8 (F3, frontage baseline 8b85c035: the frieze read as a bright uniform cream-on-teal diamond strip; R-wv1-a has dark panels with
  *  lower-contrast ornament): the band a darker panel, framed by a stile `stile` m wide at each bay's ends in `stileColour`, and the
  *  lozenges a muted grey-green a step over the panel, not cream (tones ASSUMED, read off R-wv1-a). */
-export const NORTH_IRONWORK={low:-.86,high:-.36,lozenge:.3,band:0x2a343b,lozengeColour:0x4b5758,stile:.1,stileColour:0x4a5658} as const;
+export const NORTH_IRONWORK={low:-.86,high:-.36,lozenge:.06,band:0x2f3538,lozengeColour:0x4b5758,stile:.1,stileColour:0x4a5658} as const;
 /** Wave 6 (F3, R-wv1-a): the arcade's voids (the plate one girder in) darker, and a grey-green plate filling each bay over its arch head. */
 export const NORTH_ARCADE={void:0x2b312f,fill:0x7a898a,
  /** the fill and the deck fascia over it take this extra sun (the bridgeSun lean, as Waverley Bridge's elevations): from
@@ -132,7 +132,8 @@ export const NORTH_ARCADE={void:0x2b312f,fill:0x7a898a,
  *  line 0.04 m inside it, so both hold about a pixel at the near parapet (~25 px a metre); the red drawn on its two long faces only, as
  *  its ends and edges lie inside the frame. Each layer stands 0.02 m proud of the one behind it (pass 1's 0.004 m fought in depth on
  *  the far parapet, red speckling through the cream). ASSUMED widths, depths and tone, read off R-wv2-a2. */
-export const NORTH_PARAPET={frame:0x6f9ad0,panel:0xd6d6cf,border:0x3b2c2c,red:0x7a2a24,lean:.3} as const;
+// w36: waverley-bridges-w36.ts
+export const NORTH_PARAPET={frame:0x7d97b5,panel:0xd6d6cf,border:0x3b2c2c,red:0x7a2a24,lean:.3} as const;
 /** Wave 10 (F3, frontage baseline 9ae434f3: no projecting course where the arches spring, the piers' springing hidden under the station
  *  roof from wv-north-bridge-west): an impost course carried across each pier at the spandrel arcade's springing line (`drop` m under the
  *  deck soffit, the arcade's springDrop), `depth` m deep, `proud` m past the shaft's rustication (to the pier's 0.8 m footprint), a pale dressed tone lit by `lean`
@@ -148,7 +149,7 @@ export const NORTH_IMPOST={drop:.87,depth:.38,proud:.094,colour:0xb3ada0,lean:.3
 // `lean` of extra sun as the fill beside it, aimed at about 40-60 sRGB luma from the frozen view (was 0x17191a, unlit; ASSUMED, tuned)
 // fix 2 (night: BASE's warm glow through the east span read as black holes): the plate is inside the North Bridge wash (archEnd), so with
 // a real albedo the night program's street and arch wash light it warm again; no new night code
-export const NORTH_ARCADE_BACK={inset:.38,colour:0x3e4a58,lean:.38} as const;
+export const NORTH_ARCADE_BACK={inset:.38,colour:0x434a52,lean:.38} as const;
 const NORTH_PAINT={web:C(BRIDGE_COLOURS.cream),flange:C(0x713c37),steel:C(0x46596a),soffit:C(0x747a80),underside:C(0x83878a),arcade:C(BRIDGE_COLOURS.cream),spandrel:C(NORTH_ARCADE.void),fascia:C(NORTH_ARCADE.fascia),
  moulding:C(0xb6bfc0),coping:C(0xeee8d6),rail:C(NORTH_PARAPET.frame),panel:C(NORTH_PARAPET.panel),border:C(NORTH_PARAPET.border),red:C(NORTH_PARAPET.red),
  stone:NORTH_PIER.stone.map(C),dressing:C(NORTH_PIER.dressing),
@@ -827,9 +828,9 @@ function northDeckEdges(b:Batch,f:Frame,deck:Deck,parapet:boolean):void{
      // cream lozenges a bay, front faces only (NORTH_IRONWORK)
      const I=NORTH_IRONWORK,fo=outwardOf(f,side),at=(s:number,o:number,y:number):V3=>{const [x,z]=f.at(s,side+sign*o/f.width(s));return [x,deck([x,z])+y,z];};
      b.poly([at(a,.105,I.low),at(c,.105,I.low),at(c,.105,I.high),at(a,.105,I.high)],undefined,{facing:fo,color:C(I.band)});
-     const ym=(I.low+I.high)/2,hy=(I.high-I.low)/2-.04;
+     const ym=I.high-.1;
      for(const k of [.25,.75]){const m=a+(c-a)*k,hs=(c-a)*I.lozenge/2;
-      b.poly([at(m,.112,ym-hy),at(m+hs,.112,ym),at(m,.112,ym+hy),at(m-hs,.112,ym)],undefined,{facing:fo,color:C(I.lozengeColour)});}
+      b.poly([at(m,.112,ym-hs),at(m+hs,.112,ym),at(m,.112,ym+hs),at(m-hs,.112,ym)],undefined,{facing:fo,color:C(I.lozengeColour)});}
      // wave 8: the panel's stiles at the bay's ends (NORTH_IRONWORK.stile)
      for(const e of [a,c-I.stile])b.poly([at(e,.111,I.low),at(e+I.stile,.111,I.low),at(e+I.stile,.111,I.high),at(e,.111,I.high)],undefined,{facing:fo,color:C(I.stileColour)});
      leanOut(b,from,fo,NORTH_ARCADE.lean);}// wave 6: lit as the fill; wave 4: the deck fascia over the arcade grey-green as the spandrel (R-wv1-a), not navy
