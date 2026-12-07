@@ -121,6 +121,23 @@ function slopedWall(batch:Batch,p0:Pt,p1:Pt,u:Pt,g0:number,g1:number,color:Rgb,s
  if(end)batch.poly([P(q1,-1,lo1),P(q1,1,lo1),P(q1,1,hi1),P(q1,-1,hi1)],[[0,0],[2*b,0],[2*b,hi1-lo1],[0,hi1-lo1]],{facing:[u[0],0,u[1]],color});
 }
 
+/** W38 C4 (both 37a7706a city baselines: "the churchyard wall tile repeats", wv-calton-hill-panorama x 130-520, y 483-600; R-wv3-c3's
+ *  burial-ground wall, right edge: a weathered rubble wall in warm brown-greys, darker and greener toward its foot): over the wall's
+ *  ashlar map each vertex's colour takes a smooth tone along the wall (value noise on a `cell` m lattice, `tone` low to high, so it runs
+ *  continuously through the piece joints: no per-piece patches), a warm-to-cool hue drift (`warm`, on its own lattice), and darkens to
+ *  `foot` toward its foot (over `rise` m of the wall's height). MEASURED on BASE: the wall 91 against the lawn behind it 72 (x 345-400, y 550-568; x 400-500, y 520-540); the tones keep the wall about its own mean, so it stays lighter than the lawn. Vertex colours only: same faces. ASSUMED amounts. */
+export const BURIAL_WALL_TONE={cell:6,tone:[.78,1.12] as const,warm:[1.06,.99,.88] as const,warmCell:11,foot:.72,rise:1.8} as const;
+function wallNoise(x:number,z:number,S:number,seed:number):number{
+ const gx=Math.floor(x/S),gz=Math.floor(z/S),fx=x/S-gx,fz=z/S-gz,sx=fx*fx*(3-2*fx),sz=fz*fz*(3-2*fz),h=(a:number,b:number)=>hash(a,b,seed);
+ return (h(gx,gz)*(1-sx)+h(gx+1,gz)*sx)*(1-sz)+(h(gx,gz+1)*(1-sx)+h(gx+1,gz+1)*sx)*sz;
+}
+/** BURIAL_WALL_TONE on the wall vertices `stone` took from colour index `from`. */
+export function burialWallTone(stone:Batch,from:number,heightAt:(x:number,z:number)=>number):void{
+ const T=BURIAL_WALL_TONE,P=stone.positions,C=stone.colors;
+ for(let i=from;i<C.length;i+=3){const x=P[i],y=P[i+1],z=P[i+2],t=T.tone[0]+(T.tone[1]-T.tone[0])*wallNoise(x,z,T.cell,61),w=wallNoise(x,z,T.warmCell,62),
+  up=Math.min(1,Math.max(0,(y-heightAt(x,z)+BURIAL_COPE.sink)/(T.rise+BURIAL_COPE.sink))),foot=T.foot+(1-T.foot)*up*up*(3-2*up);
+  for(let c=0;c<3;c++)C[i+c]*=t*foot*(1+(T.warm[c]-1)*(2*w-1));}
+}
 /** The burial ground: walls and stones into `stone` (plain ashlar, coloured), the grass into its own batch. `blocks`: drawn outlines to keep clear of. */
 /** W25 C6 (both city baselines, 023634bf: checker tiling in the burial-ground grass, panorama x 170-500, y 480-570: each 3 m cell took
  *  its own hashed tone): the tone is a smooth value noise on a `patchCell` m lattice, sampled at the cell's centre, so neighbouring cells
@@ -146,7 +163,7 @@ export function buildBurialGround(stone:Batch,heightAt:(x:number,z:number)=>numb
  for(const line of BURIAL_WALLS)for(let i=0;i+1<line.length;i++){const a=line[i],b=line[i+1],len=Math.hypot(b[0]-a[0],b[1]-a[1]);if(len<.1)continue;const n=Math.max(1,Math.ceil(len/W.step)),u:Pt=[(b[0]-a[0])/len,(b[1]-a[1])/len];
   for(let k=0;k<n;k++){const p0:Pt=[a[0]+(b[0]-a[0])*k/n,a[1]+(b[1]-a[1])*k/n],p1:Pt=[a[0]+(b[0]-a[0])*(k+1)/n,a[1]+(b[1]-a[1])*(k+1)/n];
    if(!BURIAL_COPE.sloped){const c:Pt=[(p0[0]+p1[0])/2,(p0[1]+p1[1])/2],g=heightAt(...c);box(stone,c,u,len/n/2+.02,W.thick/2,g-.4,g+W.height,color,k===0||k===n-1);continue;} // a run's inner joints are shut in by the next piece
-   slopedWall(stone,p0,p1,u,heightAt(...p0),heightAt(...p1),color,k===0,k===n-1);}}
+   const c0=stone.colors.length;slopedWall(stone,p0,p1,u,heightAt(...p0),heightAt(...p1),color,k===0,k===n-1);burialWallTone(stone,c0,heightAt);}}
  // the stones
  let stones=0;const S=BURIAL.spacing,kinds:Record<string,number>={};const kind=(k:string)=>{kinds[k]=(kinds[k]??0)+1;};
  for(const [pi,plot] of BURIAL_PLOTS.entries()){const xs=plot.map(p=>p[0]),zs=plot.map(p=>p[1]);

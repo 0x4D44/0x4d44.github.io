@@ -49,6 +49,7 @@ import { concourseCarvingNight } from './waverley-station-block.ts';
 import { bookingHallFrame, bookingHallLamps, bookingHallNightDomeTexture, bookingHallPendants, WAVERLEY_HALL, WAVERLEY_HALL_PAINT, WAVERLEY_W27_WALLS } from './waverley-booking-hall.ts';
 import { WAVERLEY_ROOF_PROFILE, WAVERLEY_ROOF_TONES, WAVERLEY_STATION_SOLID, WAVERLEY_W25_RIDGE_LOUVRE, WAVERLEY_W29_UNDERSIDE_SKY } from './waverley-roof.ts';
 import { waverleyW30CutDay, waverleyW35NightDeck } from './waverley-w30-sun.ts';
+import { w38CaltonNight } from './waverley-w38-calton.ts';
 
 /** The share of the roof underside's daylight glow left at full night (waverley-underside-night). ASSUMED: dark glass, a trace of sky. */
 export const WAVERLEY_UNDERSIDE_NIGHT_GLOW = .1;
@@ -671,7 +672,11 @@ export const CALTON_NELSON_FLOOD = {at:[488.2,-273.0] as const, r:4.6, foot:60.8
    *  `away` of that on its far side, so it rounds across its width; and above `fall` m over its foot it falls on to `top` of its foot's
    *  light, so the crown is the dimmest (own capture c1: at -.94, -.34 and a .55 top d2 saw the lit side nearly whole, still a cream
    *  cut-out). The National Monument is unchanged. ASSUMED. */
-  from:[-.6,-.8] as const, away:.3, fall:[4,20] as const, top:.45} as const;
+  /** W38 C4 (both 37a7706a city baselines: by night Nelson still "a flat bright cream cut-out", d2 x 134-156, y 185-262, beside an unlit
+   *  obelisk; MEASURED on BASE: the tower's columns x 137-153 median luma about 80 by night against about 50 at noon): the tower's flood
+   *  `gain` of CALTON_NIGHT's (the National Monument keeps the whole), its fall up the shaft sooner and deeper (`fall` [4,20] to [3,16],
+   *  `top` .45 to .35) and its far side darker (`away` .3 to .22), so it reads graded and rounded, below its noon value. ASSUMED. */
+  from:[-.6,-.8] as const, away:.22, fall:[3,16] as const, top:.35, gain:.6} as const;
 const CALTON_FLOOD = `
 // calton-flood-begin
   float nelson = step(477.0,vStationLampWorld.x)*step(vStationLampWorld.x,499.0)*step(-285.0,vStationLampWorld.z)*step(vStationLampWorld.z,-263.0);
@@ -681,6 +686,7 @@ const CALTON_FLOOD = `
   float caltonUp = max(0.0,vStationLampWorld.y-caltonFoot);
   float caltonFace = 1.0-0.85*abs(normalize(vStationLampNormal).y);
   float nelsonSide = mix(1.0, mix(${CALTON_NELSON_FLOOD.away.toFixed(2)}, 1.0, 0.5+0.5*dot(normalize(vStationLampNormal.xz+vec2(1e-4,0.0)), vec2(${CALTON_NELSON_FLOOD.from.map(v=>v.toFixed(2)).join(",")})))*mix(1.0, ${CALTON_NELSON_FLOOD.top.toFixed(2)}, smoothstep(${CALTON_NELSON_FLOOD.fall.map(v=>v.toFixed(1)).join(",")}, caltonUp)), nelson); // W36: rounded and graded (CALTON_NELSON_FLOOD.from)
+  nelsonSide *= mix(1.0, ${CALTON_NELSON_FLOOD.gain.toFixed(2)}, nelson); // W38: the tower's own gain (CALTON_NELSON_FLOOD.gain)
   totalEmissiveRadiance += uStationLampLevel*max(nelson,national)*nelsonSide*vec3(${CALTON_NIGHT.colour.map(c=>c.toFixed(2)).join(",")})*diffuseColor.rgb
     *caltonFace*${CALTON_NIGHT.gain.toFixed(2)}*mix(${CALTON_NIGHT.floor.toFixed(2)},1.0,exp(-caltonUp/${CALTON_NIGHT.reach.toFixed(1)}));
 // calton-flood-end`;
@@ -1126,6 +1132,8 @@ reflectedLight.directDiffuse *= mix(1.0,0.45,uStationLampLevel);
       .replace('#include <lights_fragment_end>',`#include <lights_fragment_end>${w38FloorNight()}`);};
     m.customProgramCacheKey=()=>key.call(m)+(hasNight()?'-w38-floor-night':'');nightPrograms.push(m);m.needsUpdate=true;
     undo.push(()=>{m.onBeforeCompile=before;m.customProgramCacheKey=key;m.needsUpdate=true;});}}
+  // Wave 38 (waverley-w38-calton.ts WAVERLEY_W38_CALTON_NIGHT): Calton Hill's near crowns and turf a little moon and sky light after dark. Their own program after dark only.
+  w38CaltonNight(scene, level, hasNight, nightPrograms, undo);
   // Wave 34 (station baselines dc25aa63, both: "copers glow blue against the dark deck", wv-platform-signal x 170-380, y 450-800, MEASURED
   // 72,88,127 against the deck's 36,35,40; "yellow tactile strips turn grey-green"): the edges and the warning strip take the paving's own
   // night light in place of the whole sky's: its ambient cut, its warm fill and lift for their paint glow. Their own program after dark only.

@@ -179,6 +179,11 @@ export function outlookDistance(x:number,z:number,L:Landuse=WAVERLEY_LANDUSE):nu
  *  takes the mapped trees' lobed crown (CROWN_LOBES, 60 faces) in their draw, not the one icosahedron of a mass seen from afar. ASSUMED
  *  reach: about 160 massed crowns, +6,400 faces. */
 export const CLOSE_CROWN={reach:26} as const;
+/** W38 C4 (both 37a7706a city baselines: "a ball bush with no stem", wv-calton-hill-panorama x 177-340, y 523-640): MEASURED (Node,
+ *  instance centres projected from the frozen panorama eye) a gorse bush 8.6 m off the eye (361.2, -293.3), 1.4 m across, drawn 160 px
+ *  wide, a round ball standing on the slope's brow against the burial ground below. No gorse within `clear` m (plan) of the frozen panorama
+ *  eye `eye` (the camera sidecar's position): the brow is turf, as R-wv3-c2's. ASSUMED. */
+export const PANORAMA_FEET={eye:[365,-301] as const,clear:12} as const;
 /** ASSUMED (R-wv3-a): West Princes Street Gardens' bank under Castle Rock is one continuous canopy that hides the foot of the rock. Its lawn
  *  ring (the OSM grass holding GARDEN_BANK.at) is filled on a GARDEN_BANK.step lattice with no gaps wherever the ground is at least
  *  GARDEN_BANK.minSlope degrees and rises to the south (the castle bank, not the flat lawns nor Princes Street's bank across the railway), with
@@ -450,7 +455,9 @@ export const CALTON_CREST={box:[385,525,-305,-248] as const,step:8,gaps:.1,peak:
 /** W36 pass 2 (landing scorer, waverley-w36-calton-p1-cmp-score.md: "dark brown-grey blots" on the summit lawn, d2 x 0-230, y 300-335,
  *  where R-wv3-d2's dead bracken is light straw): they were the gorse on the gentle ground (kind scrub), greyed and darkened by the
  *  spread; it keeps its own tones now (own capture c5: the blots gone). The hanging wood's straw keeps its crown's luminance. ASSUMED. */
-export const CALTON_HILL_TONE={box:[240,720,-310,-85] as const,desat:.7,olive:.18,brown:.3,tint:[.418,.42,.2] as const,spread:.2,redCap:.97,seed:[91,92] as const,eye:[365,-301] as const,near:[50,90] as const} as const;
+/** W38 C4 (both 37a7706a city baselines: d2's hillside, x 0-390, y 235-400, still "evenly spaced bright crowns"; R-wv3-d2's scrub
+ *  in light and shade, crown by crown): `spread` .2 to .32, each crown up to a third darker or lighter about the same mean. ASSUMED. */
+export const CALTON_HILL_TONE={box:[240,720,-310,-85] as const,desat:.7,olive:.18,brown:.3,tint:[.418,.42,.2] as const,spread:.32,redCap:.97,seed:[91,92] as const,eye:[365,-301] as const,near:[50,90] as const} as const;
 /** The weight of CALTON_HILL_TONE at (x, z): 0 near the panorama eye, 1 from `near[1]` m off it. */
 export function caltonHillWeight(x:number,z:number):number{const C=CALTON_HILL_TONE,t=Math.min(1,Math.max(0,(Math.hypot(x-C.eye[0],z-C.eye[1])-C.near[0])/(C.near[1]-C.near[0])));return t*t*(3-2*t);}
 export function caltonHillTone(col:THREE.Color,r:number,s:number,scrubby=true,w=1):THREE.Color{
@@ -677,7 +684,8 @@ export function placeTrees(ground:Pick<Terrain,'heightAt'>,footprints:Footprints
   for(const t of keep)if(t.hanging&&inBox(t,H.box)&&outlookGround(t.x,t.z)===undefined){ /* a viewing place keeps its outlook (OUTLOOK): none grown there */const k=lerp(H.grow,hash(t.x,t.z,H.seed+1)),h=Math.min(TREE_SIZE.wood[1],t.height*k);t.crown=Math.min(t.crown*h/t.height,footprints.clearance(t.x,t.z,t.crown*h/t.height));t.height=h;}
   out.length=0;out.push(...keep);}
  // W26 C4: no massed tree on the Salisbury Crags' face (onSalisburyFace: the blue-grey speckles in wv-calton-hill-d2, x 1215-1260)
- if(LANDUSE===WAVERLEY_LANDUSE)return out.filter(t=>t.kind==='tree'||!onSalisburyFace(t.x,t.z,t.y));
+ // W38 C4: no gorse bush at the panorama eye's feet (PANORAMA_FEET)
+ if(LANDUSE===WAVERLEY_LANDUSE)return out.filter(t=>(t.kind==='tree'||!onSalisburyFace(t.x,t.z,t.y))&&!(t.kind==='scrub'&&Math.hypot(t.x-PANORAMA_FEET.eye[0],t.z-PANORAMA_FEET.eye[1])<PANORAMA_FEET.clear));
  return out;
 }
 
