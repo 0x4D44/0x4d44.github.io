@@ -2,7 +2,9 @@
 //  2. Night panorama: "the near trees and slope are almost pure black" (wv-calton-hill-panorama x 500-1280, y 450-800; MEASURED on BASE:
 //     the crowns' median luma 0-1, the slope's 6, the sky's 15). A little moon and sky light on the hill's own crowns and turf, so the
 //     forms read and stay darker than the sky.
-// Night program only (the day programs' bytes are main's). Shader only: no triangles, no draws.
+//  3. Day panorama: "the near crowns are speckled and faceted" (x 945-1280, y 450-800): on the hill near the eye the crowns' boughs and
+//     leaf sprays (waverley-city-trees.ts LEAF_MASS) are calmer (WAVERLEY_W38_LEAF_CALM).
+// The fill is in the night programs only (the day programs' bytes are main's). Shader only: no triangles, no draws.
 import * as THREE from 'three';
 
 const f=(x:number)=>x.toFixed(4);
@@ -51,4 +53,15 @@ export function w38CaltonNight(scene:THREE.Object3D,level:{value:number},hasNigh
   m.needsUpdate=true;
   undo.push(()=>{m.onBeforeCompile=before;m.customProgramCacheKey=key;m.needsUpdate=true;});
  }
+}
+
+/** W38 C3/C5 (both 37a7706a city baselines: "speckled, faceted near crowns", wv-calton-hill-panorama x 945-1280, y 450-800, 18-60 m off
+ *  its eye): on the hill (WAVERLEY_W38_CALTON_NIGHT.box) within `near` m of the eye (full calm inside near[0], none past near[1]: d2's
+ *  hillside, 300 m off, keeps its look, and the gardens' crowns are off the hill), the crowns' boughs' bump and tone and their leaf sprays'
+ *  tilt and tone (LEAF_MASS) are `calm` as strong, so the near crowns read as soft masses of leaves, not flecks and facets. ASSUMED. */
+export const WAVERLEY_W38_LEAF_CALM={calm:.45,near:[60,110] as const} as const;
+/** The calm factor (1 off the hill or far off) at the world point `at` (a vec3 expression). */
+export function w38LeafCalmGlsl(at:string):string{
+ const [x0,x1,z0,z1]=WAVERLEY_W38_CALTON_NIGHT.box,e=WAVERLEY_W38_CALTON_NIGHT.edge,L=WAVERLEY_W38_LEAF_CALM;
+ return `mix( 1.0, ${f(L.calm)}, smoothstep( ${f(x0)}, ${f(x0+e)}, ${at}.x ) * ( 1.0 - smoothstep( ${f(x1-e)}, ${f(x1)}, ${at}.x ) ) * smoothstep( ${f(z0)}, ${f(z0+e)}, ${at}.z ) * ( 1.0 - smoothstep( ${f(z1-e)}, ${f(z1)}, ${at}.z ) ) * ( 1.0 - smoothstep( ${f(L.near[0])}, ${f(L.near[1])}, length( ${at} - cameraPosition ) ) ) )`;
 }

@@ -8,7 +8,8 @@ import * as THREE from 'three';
 import {buildWaverleyCityLandmarks} from '../src/waverley-city.ts';
 import {CALTON_NELSON_FLOOD,createWaverleyGlow} from '../src/waverley-night.ts';
 import {lightWaverleyNight} from '../src/station-weather.ts';
-import {w38CaltonNightGlsl,WAVERLEY_W38_CALTON_NIGHT} from '../src/waverley-w38-calton.ts';
+import {w38CaltonNightGlsl,w38LeafCalmGlsl,WAVERLEY_W38_CALTON_NIGHT,WAVERLEY_W38_LEAF_CALM} from '../src/waverley-w38-calton.ts';
+import {leafSprites,LEAF_MASS} from '../src/waverley-city-trees.ts';
 import {placeTrees,Footprints,PANORAMA_FEET} from '../src/waverley-city-ground.ts';
 import {unpackWaverleyScene} from '../../core/waverley-data.ts';
 import sceneFile from '../src/data/waverley-scene.json' with {type:'json'};
@@ -76,4 +77,14 @@ test('W38 C4: the burial-ground wall varies in tone along its length and darkens
  const cope:number[]=[];for(let i=0;i<P.length;i+=3)if(Math.abs(P[i+1]!-2.4)<1e-6)cope.push(i);let joints=0;
  for(const i of cope)for(const j of cope)if(j>i&&Math.hypot(P[i]!-P[j]!,P[i+2]!-P[j+2]!)<.1){joints++;assert.ok(Math.abs(l(i)-l(j))<.03,`a step at a joint: ${l(i).toFixed(3)} / ${l(j).toFixed(3)}`);}
  assert.ok(joints>20,`${joints} joints`);
+});
+
+test('W38 C3/C5: the panorama\'s near crowns\' boughs and sprays calmer, on the hill near the eye only',()=>{
+ const calm=(cam:readonly number[],at:readonly number[])=>{const vars:Record<string,unknown>={cameraPosition:[...cam],vLeafW:[...at],k:0};new Glsl('').run(`k = ${w38LeafCalmGlsl('vLeafW')};`,{vars:vars as never});return vars.k as number;};
+ const eye=[365,45.4,-301];
+ assert.ok(Math.abs(calm(eye,[320,38,-285])-WAVERLEY_W38_LEAF_CALM.calm)<1e-9,'a near crown on the hill calm');
+ assert.equal(calm(eye,[-300,20,100]),1,'the gardens unchanged');
+ assert.equal(calm([122,19,-54],[480,60,-270]),1,'d2\'s hillside unchanged');
+ const m=new THREE.MeshLambertMaterial();leafSprites(m);const src=shaderOf(m);
+ assert.ok(src.includes('float leafCalm = ')&&(src.match(/leafKs \* leafCalm/g)?.length??0)>=2+2*LEAF_MASS.sprays.length,'the boughs and every spray scaled');
 });

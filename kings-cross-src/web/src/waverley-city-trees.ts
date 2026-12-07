@@ -3,6 +3,7 @@
 // fresh and dark greens side by side, the odd copper beech; mature trunks); deterministic per tree from a seed in [0, 1).
 import * as THREE from 'three';
 import {windowNight} from './materials.ts';
+import {w38LeafCalmGlsl} from './waverley-w38-calton.ts';
 
 /** A crown of `lobes` smooth blobs round the axis, inside the unit sphere: its outline is lumpy, not one ball. Each lobe's normals
  *  lean out from the crown's centre as well as from its own (CROWN_NORMAL_BLEND), so the lobes shade as one mass. */
@@ -540,15 +541,16 @@ vec4 leafCell( vec3 p, out vec3 id ) { // W34 C3: from the nearest cell's centre
   { float leafM1 = max( length( dFdx( vLeafW ) ), 1e-4 );
    vec3 leafP3 = vLeafW + vec3( viewMatrix[ 0 ][ 2 ], viewMatrix[ 1 ][ 2 ], viewMatrix[ 2 ][ 2 ] ) * leafNz * vLeafCr.z;
    vec3 leafId = vec3( 0.5 );
+   float leafCalm = ${w38LeafCalmGlsl('vLeafW')}; // W38: the panorama's near crowns calmer (waverley-w38-calton.ts WAVERLEY_W38_LEAF_CALM)
    float leafKs = smoothstep( ${f(A.px[0])}, ${f(A.px[1])}, ${f(A.bough.cell)} / leafM1 );
    vec4 leafCl = leafCell( leafP3 / ${f(A.bough.cell)}, leafId );
-   normal = normalize( normal + ${f(A.bough.bump)} * leafKs * ( mat3( viewMatrix ) * leafCl.xyz ) );
-   diffuseColor.rgb *= mix( 1.0, mix( ${f(A.bough.lit)}, ${f(A.bough.dark)}, smoothstep( 0.25, 0.8, leafCl.w ) ) * ( 1.0 + ${f(A.bough.top)} * leafCl.y ), leafKs );
+   normal = normalize( normal + ${f(A.bough.bump)} * leafKs * leafCalm * ( mat3( viewMatrix ) * leafCl.xyz ) );
+   diffuseColor.rgb *= mix( 1.0, mix( ${f(A.bough.lit)}, ${f(A.bough.dark)}, smoothstep( 0.25, 0.8, leafCl.w ) ) * ( 1.0 + ${f(A.bough.top)} * leafCl.y ), leafKs * leafCalm );
 ${A.sprays.map((c,i)=>`   leafKs = smoothstep( ${f((c<.2?A.finePx:A.px)[0])}, ${f((c<.2?A.finePx:A.px)[1])}, ${f(c)} / leafM1 );
    if ( leafKs > 0.0 ) {
     leafCl = leafCell( ( leafP3 + 0.4 * leafCl.xyz ) * vec3( 1.0, 1.4, 1.0 ) / ${f(c)}, leafId );
-    normal = normalize( normal + ${f(A.tilt*A.amp[i])} * leafKs * ( leafId - 0.5 ) );
-    diffuseColor.rgb *= mix( 1.0, mix( ${f(A.tone[0])}, ${f(A.tone[1])}, leafId.y ), leafKs * ${f(A.amp[i])} );
+    normal = normalize( normal + ${f(A.tilt*A.amp[i])} * leafKs * leafCalm * ( leafId - 0.5 ) );
+    diffuseColor.rgb *= mix( 1.0, mix( ${f(A.tone[0])}, ${f(A.tone[1])}, leafId.y ), leafKs * leafCalm * ${f(A.amp[i])} );
    }
 `).join('')}   leafBumpK = min( leafBumpK, ${f(K.bump)} ); }
   }`);};
