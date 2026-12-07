@@ -21,7 +21,7 @@ export {CITY_HAZE,cityHazeGrade} from './waverley-city-ground.ts';
 import {Streets,shopBand,shopTexture,SHOP_BAND} from './waverley-city-shops.ts';
 import {buildBurialGround,burialGrassMaterial} from './waverley-city-burial.ts';
 import {salisburyCover} from './waverley-salisbury.ts';
-import {CRAG_JOINTS,caltonCragBreakup,caltonCrag,sahWalls,nelsonMonument,nationalColumns,castleWalls,castleBattery,CASTLE_BATTERY,obelisk,stGilesCrown,governorsHouse,stoneShell,stonePyramid,crocketedPinnacle,scottArches,scottFaces,scottStatue,SCOTT_FACES,SCOTT_GABLES,MONUMENT_OMIT_IDS,GOVERNORS_HOUSE,CASTLE_CRAG,CALTON_CRAG,NATIONAL_FORM,cragJointTexture,cragMapScale,CALTON_BUSH,caltonBushGlsl} from './waverley-city-monuments.ts';
+import {CRAG_JOINTS,caltonCragBreakup,caltonCrag,sahWalls,nelsonMonument,nationalColumns,castleWalls,castleBattery,CASTLE_BATTERY,obelisk,stGilesCrown,governorsHouse,stoneShell,stonePyramid,crocketedPinnacle,scottArches,scottFaces,scottStatue,canopiedNiche,SCOTT_FACES,SCOTT_GABLES,MONUMENT_OMIT_IDS,GOVERNORS_HOUSE,CASTLE_CRAG,CALTON_CRAG,NATIONAL_FORM,cragJointTexture,cragMapScale,CALTON_BUSH,caltonBushGlsl} from './waverley-city-monuments.ts';
 import {CRAG_RELIEF,cragReliefGlsl,cragReliefNormal,cragReliefTexture} from './waverley-w35-crag.ts';
 import {castleVegGlsl,castleVegVertex,castleVegVertexSet,castleVegWeights} from './waverley-w39-castle.ts';
 import type {CragClump,WallRun} from './waverley-city-monuments.ts';
@@ -31,6 +31,7 @@ import {PARK_AIR} from './waverley-backdrop.ts';
 import {WAVERLEY_STEPS_ROOF_ID} from './waverley-station.ts';
 import sceneFile from './data/waverley-scene.json' with {type:'json'};
 import data from './data/waverley-city.json' with {type:'json'};
+import {scottW40Upper,scottW40Niches} from './waverley-scott-w40.ts';
 /** Grey-buff, not tan (lead, round 2). Each tint below is the target albedo over its texture's average colour, channel by channel, so
  *  the texture's warm cast cancels: the target hue is OSM's building:colour for Edinburgh sandstone (#9d9592 on the Political Martyrs'
  *  Monument, way/239888879). Brightness is ASSUMED. Round 5: that hue's red over blue read as a mauve cast across the city (scorer, round
@@ -3009,7 +3010,7 @@ ${facing.foot!==undefined&&facing.tip!==undefined?`float scottLift = mix( 1.0, m
 `:''}${facing.foot!==undefined&&facing.tip!==undefined?`float scottUp = scottDay * clamp( 1.0 - scottN.x, 0.0, 1.0 ) * ( 1.0 - clamp( scottN.y, 0.0, 1.0 ) );
 diffuseColor.rgb *= mix( vec3( 1.0 ), vec3( ${F.even.map(f).join(', ')} ) * ( ${f(S.lift)} * scottLift ) / max( scottSoot( vScottW ), vec3( 0.01 ) ), ${f(F.evenness)} * scottUp );
 `:''}vec3 scottSky = mix( vec3( 1.0 ), vec3( ${F.bounce.map(v=>f(v*F.west)).join(', ')} )${facing.foot!==undefined&&facing.tip!==undefined?` * ( ${f(SCOTT_UPPER.up)} / scottLift )`:''}, scottDay * clamp( 1.0 - scottN.x, 0.0, 1.0 ) * ( 1.0 - clamp( scottN.y, 0.0, 1.0 ) ) );`:''))
-   .replace('#include <emissivemap_fragment>',(facing&&facing.base!==undefined?scottW28(facing.base,facing.gables)+(facing.axis?scottW29Weather()+scottW30(facing.axis,facing.base,facing.from,facing.to)+scottW32Tone()+scottW33(facing.axis,facing.base,facing.foot!==undefined&&facing.tip!==undefined)+scottW34(facing.base)+scottW37(facing.base,facing.from,facing.to):''):'')+'#include <emissivemap_fragment>')
+   .replace('#include <emissivemap_fragment>',(facing&&facing.base!==undefined?scottW28(facing.base,facing.gables)+(facing.axis?scottW29Weather()+scottW30(facing.axis,facing.base,facing.from,facing.to)+scottW32Tone()+scottW33(facing.axis,facing.base,facing.foot!==undefined&&facing.tip!==undefined)+scottW34(facing.base)+scottW37(facing.base,facing.from,facing.to)+scottW40Upper(facing.base,{top:SCOTT_W33.top,lit:SCOTT_FACES.lit,arris:SCOTT_W26.arris,cornice:SCOTT_W26.cornice,coping:SCOTT_W26.coping,transom:SCOTT_W26.transom.tone,mark:SCOTT_W34.mark}):''):'')+'#include <emissivemap_fragment>')
    .replace('#include <lights_fragment_end>',`#include <lights_fragment_end>\nreflectedLight.directDiffuse *= mix( ${f(S.sunDay)}, ${f(S.sun)}, clamp( uScottNight, 0.0, 1.0 ) );\nreflectedLight.indirectDiffuse *= mix( ${f(S.sky)}, 1.0, clamp( uScottNight, 0.0, 1.0 ) );${facing?'\nreflectedLight.indirectDiffuse *= scottSky;':''}${upper?`\nreflectedLight.indirectDiffuse *= mix( ${f(SCOTT_W26.day.sky)}, 1.0, clamp( uScottNight, 0.0, 1.0 ) );`:''}${upper?.base!==undefined?`\nreflectedLight.directDiffuse *= mix( ${f(SCOTT_W28.sun)}, 1.0, clamp( uScottNight, 0.0, 1.0 ) );`:''}${facing&&upper?.base!==undefined&&upper.axis?scottW29Light(upper.axis,upper.base)+scottW30Light(upper.axis,upper.base):''}`);};
  m.customProgramCacheKey=()=>`${key}+${SCOTT_SOOT_KEY}`;
  return m;
@@ -3035,6 +3036,7 @@ export function buildWaverleyCityLandmarks(ground:Pick<Terrain,'rangeUnder'|'hei
  // figures, in the monument's own stone (its sun, soot and night flood)
  scottFaces(scott,data.scott.parts.filter(p=>p.id!==SCOTT_SPIRE&&!p.minHeight&&areaOfRing(ringOf(p.ring))>4&&(p.roofShape==='flat'||(p.roofShape==='pyramidal'&&p.roofHeight>0)))
   .map(p=>({ring:ringOf(p.ring),minHeight:p.minHeight,top:p.height-(p.roofShape==='pyramidal'?p.roofHeight:0),inward:p.roofShape==='pyramidal'&&p.roofHeight>0,lining:piers.some(r=>r.length===p.ring.length&&centre(r)[0]===centre(ringOf(p.ring))[0])?spirePart.minHeight:undefined})),sb,centre(ringOf(spirePart.ring)),scott);
+ scottW40Niches(scott,data.scott.parts.map(p=>({id:p.id,ring:ringOf(p.ring)})),sb,centre(ringOf(spirePart.ring)),canopiedNiche); // W40: the near pier's niches (waverley-scott-w40.ts)
  // Steell's statue, in the monument's stone (W15 pass 2: the pale monuments' mesh took no flood, navy at night) at SCOTT_FACES.marble
  {const pl=data.scott.parts.find(p=>p.id==='way/445166835');if(pl)scottStatue(scott,centre(ringOf(spirePart.ring)),sb+pl.height,[...SCOTT_FACES.marble] as [number,number,number]);}
  const P=SCOTT_PINNACLES,LIT:[number,number,number]=[SCOTT_FACES.lit,SCOTT_FACES.lit,SCOTT_FACES.lit];

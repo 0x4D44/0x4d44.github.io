@@ -26,12 +26,13 @@ test('W37 C2: by day the posts\' lit edge a thin arris, the cornices unlifted, t
  assert.ok(!frag({from:1,to:2}).includes('float qd')&&!frag({from:21.11,to:38,fade:46,tip:50,foot:21.11,axis:[1,2]}).includes('float qd'),'other callers as before');
 });
 
-test('W37 C2: the needle crocketed up its height at 4 px or more; 24,600 triangles',()=>{
+test('W37 C2: the needle crocketed up its height at 4 px or more; 24,654 triangles (W40 re-pin)',()=>{
  const W=w37();assert.ok(W.needle.crockets.length>=7&&W.needle.crocket>=.45,'crockets');
  const b=buildWaverleyCityLandmarks({heightAt:()=>0,rangeUnder:()=>({min:0,max:0,mean:0})});
  try{const g=(b.group.getObjectByName('waverley-scott-monument') as THREE.Mesh).geometry,p=g.getAttribute('position'),c=g.getAttribute('color');
   const y0=SCOTT_TIERS.at(-1)!.top,top=61.11,e=W.needle.crocket/2;
   for(const k of W.needle.crockets){const apex=y0+(top-y0)*k+e*3.5;let n=0;for(let i=0;i<p.count;i++)if(Math.abs(p.getY(i)-apex)<1e-4&&Math.abs(c.getX(i)-SCOTT_FACES.lit)<1e-6)n++;
    assert.ok(n>=4*4,`${n} crocket apex vertices at ${apex.toFixed(2)} m`);}
-  assert.ok(g.index!.count/3<=24600,`${g.index!.count/3} triangles`);}finally{b.dispose();}
+  // W40 re-pin (deliberate, the same exact cap): 24,600 to 24,654 for the W40 near-pier niche (54), waverley-scott-w40.ts
+  assert.ok(g.index!.count/3<=24654,`${g.index!.count/3} triangles`);}finally{b.dispose();}
 });

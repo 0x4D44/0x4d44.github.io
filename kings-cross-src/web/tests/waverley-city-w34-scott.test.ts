@@ -32,5 +32,6 @@ test('W34 C2: every corner shaft has its outer arris marked, and the lancets\' h
   assert.ok(n(SCOTT_W26.arris,1)>=24*4,`${n(SCOTT_W26.arris,1)} arris`);assert.ok(n(SCOTT_W26.arris,0)>n(SCOTT_W26.arris,1)*2,'one arris in four');
   assert.ok(n(SCOTT_FACES.lit,3)>=4*4*3*4,`${n(SCOTT_FACES.lit,3)} head`);assert.ok(n(SCOTT_FACES.lit,1)>=4*4*(2*4+6),`${n(SCOTT_FACES.lit,1)} tracery`);
   // W37 re-pin (deliberate, the same exact cap): 24,568 to 24,600 for the W37 needle crockets (SCOTT_W37.needle: two more to each arris)
-  assert.ok(g.index!.count/3<=24600,`${g.index!.count/3} triangles`);}finally{b.dispose();}
+  // W40 re-pin (deliberate, the same exact cap): 24,600 to 24,654 for the W40 near-pier niche (54), waverley-scott-w40.ts
+  assert.ok(g.index!.count/3<=24654,`${g.index!.count/3} triangles`);}finally{b.dispose();}
 });
