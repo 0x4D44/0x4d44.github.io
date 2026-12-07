@@ -1119,7 +1119,7 @@ function roofScreen(b:Batch,a:Pt,c:Pt,bottom:number,piece:number,color:Rgb,skip:
  *  platforms under the bridge see; from inside the roof the edge stays as W33 framed it). Paint `paint` (the fascia grey). Runs are
  *  found in `step` m along the edge, by the cut screens' own test. Between the strip and the valance's foot, a strut `width` m wide every
  *  `post` m where that gap is `gap` m or more, so strip, struts and valance read as the fold's end frame. ASSUMED sizes, R-wv1-b2 (no photo shows this edge). */
-export const WAVERLEY_W38_CUT_VALANCE={depth:1,step:.5,paint:0xa9afb4,post:4,gap:.3,width:.14} as const;
+export const WAVERLEY_W38_CUT_VALANCE={depth:1,step:.5,paint:0xa9afb4,post:8,gap:.7,width:.14} as const;
 function cutValance(b:Batch,c:readonly Pt[],skip:(p:Pt)=>boolean,bottom:number,{depth,step,post,gap,width}:{depth:number;step:number;post:number;gap:number;width:number},color:Rgb):void{
  const P=WAVERLEY_ROOF_PROFILE,half=P.pitch/2,cx=c.reduce((s,p)=>s+p[0],0)/c.length,cz=c.reduce((s,p)=>s+p[1],0)/c.length;
  // the x where the roof stands at each height that bounds a piece: a fold, the strip's top, the valance's foot on the strip

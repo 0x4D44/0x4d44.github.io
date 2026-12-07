@@ -58,7 +58,9 @@ test('W35 S2: every gutter girder at the gable wall runs into the wall, and no f
   const past=end-z1;assert.ok(past>.7&&past<1.3,`x ${x} runs on ${past}`);
   let m=-Infinity;for(let i=0;i<q.length;i+=3)if(Math.abs(Math.abs(q[i]!-x)-S.chordWidth/2)<1e-3&&Math.abs(q[i+2]!-end)<1)m=Math.max(m,q[i+2]!);
   assert.ok(Math.abs(m-end)<1e-3,`the girder at x ${x} is drawn to ${m}, wanted ${end}`);}
- assert.equal(waverleyStructureBatches(plan,{detail:true}).ironwork.triangles,57616,'no more steel than wave 34 (MEASURED)');
+ // Re-pinned wave 38 (MEASURED, 57616 -> 57668): the cut edges' valance and struts (WAVERLEY_W38_CUT_VALANCE, 52 triangles) are new steel
+ // in this draw; the girders' run-on into the wall still adds none.
+ assert.equal(waverleyStructureBatches(plan,{detail:true}).ironwork.triangles,57616+52,'no more steel than wave 34 plus wave 38\'s cut valance (MEASURED)');
  let corbels=0;for(let i=1;i<relief.length;i+=3)if(Math.abs(relief[i]!-WAVERLEY_W35_CORBEL.profile[0][1])<1e-9)corbels++;
  assert.equal(corbels%4,0);assert.ok(corbels>=8*4,`corbels under the girders: ${corbels}`);
  assert.equal(n,14,'every girder along the wall, x -48 to 108');
