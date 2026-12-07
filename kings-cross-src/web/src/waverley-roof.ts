@@ -14,6 +14,7 @@ import type {Pt} from '../../core/geo.ts';
 import {Batch} from './materials.ts';
 import {WAVERLEY_GABLE_FACE,WAVERLEY_STATION_TEXTURES} from './waverley-station-textures.ts';
 import type {Rgb,V3} from './materials.ts';
+import {w40GlassChunk,w40NightGlowChunk,w40StripChunk} from './waverley-roof-w40.ts';
 export interface RidgeRoofProfile {gutter:number;rise:number;pitch:number;phase:number}
 export const WAVERLEY_ROOF_PROFILE={gutter:8,rise:2.4,pitch:12,phase:0} as const;
 /** The opaque strips of each pitch, half-widths in plan (m) either side of a furrow and of a ridge: the gutter walkway with its flashing,
@@ -1327,7 +1328,8 @@ if (abs(vStationLampNormal.x) > 0.10 && uStationLampSnow < 1.0) {
   totalEmissiveRadiance += uStationLampLevel*(1.0-uStationLampSnow)*w38Fres*vec3(${N.sky.map(f).join(',')});
 }
 // waverley-roof-w38-night-end
-${w39NightBarsChunk()}`;
+${w39NightBarsChunk()}
+${w40NightGlowChunk()}`;
 }
 /** Add the sky sheen to the top cassettes' Lambert program, after the lights (and the roof shade) are summed. */
 export function addRoofSheen(material:THREE.MeshLambertMaterial):void{
@@ -1448,7 +1450,8 @@ ${w33SkyChunk()}
 ${w35ShineChunk()}
 ${w37SlopeChunk()}`).replace('#include <colorspace_fragment>',`#include <colorspace_fragment>
 ${w38GlassChunk()}
-${w39GlassChunk()}`);
+${w39GlassChunk()}
+${w40GlassChunk()}`);
  };
  material.customProgramCacheKey=()=>key+'-waverley-roof-sheen';
 }
@@ -1536,7 +1539,8 @@ ${w35RidgeChunk()}
 }
 #endif
 // waverley-roof-grate-end
-${w39RidgeChunk()}`);
+${w39RidgeChunk()}
+${w40StripChunk()}`);
  };
  material.customProgramCacheKey=()=>key+'-waverley-roof-grate';
 }
@@ -1977,7 +1981,7 @@ export function w39RidgeChunk():string{
  *  `levels` m whose period spans `px[1]` px or more (in from `px[0]`; wave 37's caps by day), each `width` m but at least `minPx` px,
  *  at `bar` of the pane, with the panes lifted so each period keeps its mean (the bar's share divided back out): the ruling returns and
  *  the view's mean does not fall. Night program only (inside wave 38's night block, x uStationLampLevel). ASSUMED. */
-export const WAVERLEY_W39_NIGHT_BARS={levels:[.6,1.2,2.4] as const,px:[4,7] as const,width:.06,minPx:1,bar:.32} as const; // pass 2 (own r2: the ruling showed, faintly): .45 -> .32
+export const WAVERLEY_W39_NIGHT_BARS={levels:[.6,1.2,2.4] as const,px:[4,7] as const,width:.06,minPx:1,bar:.12} as const; // pass 2 (own r2: the ruling showed, faintly): .45 -> .32; wave 40 (both b3b73706 baselines: "weak bar ruling" at night): .32 -> .2, the bars dark against wave 40's ridge glow; w40 p1 score (no visible dimming): .2 -> .12
 function w39NightBarsChunk():string{
  const B=WAVERLEY_W39_NIGHT_BARS,f=(v:number)=>v.toFixed(4);
  const level=(i:number,period:number)=>`  float w39U${i} = vStationLampWorld.z/${f(period)};
