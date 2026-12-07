@@ -786,6 +786,9 @@ export const FABRIC_BOUNCE={share:.3,keep:6} as const;
  *  metres: the Old Town (OLD_TOWN_Z, OLD_TOWN_SLOPE), eased over `ease` m at each edge, and only east of `west` m, so no wall the Castle
  *  view sees changes (its frame's east edge runs x -600 + .66 (z - 30), past -300 for every z under 480). ASSUMED share. */
 export const OLD_TOWN_BOUNCE={share:.35,ease:20,west:-270} as const;
+/** Own capture p1: the moon's key light took the bounce too, lifting the Old Town's shaded walls 8-10 luma by night: the Old Town's
+ *  share (and OLD_TOWN_SLATE) is gated on the key light being the sun (CASTLE_BASALT.sunGate, as CASTLE_DAY_LIFT), so night is BASE's. */
+const sunGateGlsl=`smoothstep( 0.50, 1.50, dot( directionalLights[ 0 ].color, vec3( 0.3333 ) ) )`;
 /** OLD_TOWN_BOUNCE's place weight at world (x, z), as its shader computes it. */
 export const oldTownBounceAt=(x:number,z:number):number=>{const B=OLD_TOWN_BOUNCE,S=OLD_TOWN_SLOPE,e=B.ease,ss=(a:number,c:number,v:number)=>{const t=Math.max(0,Math.min(1,(v-a)/(c-a)));return t*t*(3-2*t);};
  return ss(B.west-e,B.west+e,x)*Math.max(ss(OLD_TOWN_Z-e,OLD_TOWN_Z+e,z),ss(S.z-e/2,S.z+e/2,z)*ss(S.x[0]-e,S.x[0]+e,x)*(1-ss(S.x[1]-e,S.x[1]+e,x)));};
@@ -801,7 +804,7 @@ export function fabricBounce<M extends THREE.Material>(m:M):M{
  { float bounceOut = ( 1.0 - step( ${x0}, vBounceW.x ) * step( vBounceW.x, ${x1} ) * step( ${z0}, vBounceW.z ) * step( vBounceW.z, ${z1} ) )
    * ( 1.0 - step( ${g[0]}, vBounceW.x ) * step( vBounceW.x, ${g[1]} ) * step( ${g[2]}, vBounceW.z ) * step( vBounceW.z, ${g[3]} ) );
   float bounceAway = 1.0 - clamp( dot( normal, directionalLights[ 0 ].direction ) * 2.0, 0.0, 1.0 );
-  float bounceOld = ${oldTownBounceGlsl('vBounceW')};
+  float bounceOld = ${oldTownBounceGlsl('vBounceW')} * ${sunGateGlsl};
   reflectedLight.indirectDiffuse += bounceOut * bounceAway * ( ${FABRIC_BOUNCE.share.toFixed(3)} + ${OLD_TOWN_BOUNCE.share.toFixed(3)} * bounceOld ) * directionalLights[ 0 ].color * BRDF_Lambert( diffuseColor.rgb ); }
 #endif`);};
  m.customProgramCacheKey=()=>`${key}+waverley-fabric-bounce`;
@@ -812,10 +815,19 @@ export function fabricBounce<M extends THREE.Material>(m:M):M{
  *  m from the eye the city's slates ease toward the map's own mean (its smallest mip), `keep` of the texture left by `far` m, so the
  *  roof keeps its tone and loses the speckle; near roofs keep every slate. ASSUMED distances. */
 export const SLATE_FAR={near:90,far:200,keep:.35} as const;
+/** W36 C5 (both a0968d69 city baselines, C5 gap 3: wv-overview's "near-black roofs", x 0-1280, y 460-800). MEASURED, luma medians of the
+ *  slate-blue against the stone-warm pixels: R-wv3-c3's Old Town (x 0-440, y 170-290) roofs 99 over walls 113, .88; own capture p1's
+ *  panorama (x 120-500, y 385-470) 56 over 84, .67, and its overview 64 over 102, .63. By day the Old Town's slates (OLD_TOWN_BOUNCE's
+ *  place) take `lift` of their colour, about a sixth brighter on screen, toward the photo's ratio; night keeps BASE's. ASSUMED lift. */
+export const OLD_TOWN_SLATE={lift:1.4} as const;
 export function slateFar<M extends THREE.Material>(m:M):M{
  const before=m.onBeforeCompile,key=m.customProgramCacheKey(),S=SLATE_FAR;
  m.onBeforeCompile=(sh,r)=>{before.call(m,sh,r);
-  sh.fragmentShader=sh.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
+  sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vSlateW;').replace('#include <worldpos_vertex>','#include <worldpos_vertex>\n vSlateW = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;');
+  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vSlateW;').replace('#include <map_fragment>',`#include <map_fragment>
+#if NUM_DIR_LIGHTS > 0
+ diffuseColor.rgb *= 1.0 + ${(OLD_TOWN_SLATE.lift-1).toFixed(3)} * ${oldTownBounceGlsl('vSlateW')} * ${sunGateGlsl};
+#endif
 #ifdef USE_MAP
  { float slateFarK = ${(1-S.keep).toFixed(3)} * smoothstep( ${S.near.toFixed(1)}, ${S.far.toFixed(1)}, length( vViewPosition ) );
   vec3 slateMean = texture2D( map, vMapUv, 12.0 ).rgb;

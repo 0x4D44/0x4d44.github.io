@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import {buildWaverleyCity,MID_ROOFS,MID_CORNICE,MID_BALUSTRADE,OLD_TOWN_BOUNCE,oldTownBounceAt,oldTownBounceGlsl,SLATE_FAR,FABRIC_BOUNCE,inOldTown} from '../src/waverley-city.ts';
+import {buildWaverleyCity,MID_ROOFS,MID_CORNICE,MID_BALUSTRADE,OLD_TOWN_BOUNCE,oldTownBounceAt,oldTownBounceGlsl,SLATE_FAR,OLD_TOWN_SLATE,FABRIC_BOUNCE,inOldTown} from '../src/waverley-city.ts';
 import {buildWaverleyScene} from '../src/waverley-scene.ts';
 import {createTerrain} from '../../core/terrain.ts';
 import type {TerrainFile} from '../../core/terrain.ts';
@@ -23,10 +23,13 @@ test('W36 C5: the Old Town\'s shaded walls take more of the sun\'s bounce, by pl
  for(let z=100;z<=480;z+=20)for(let x=-900;x<=-600+.66*(z-30);x+=10)assert.equal(oldTownBounceAt(x,z),0,`none at ${x}, ${z} in the Castle view`);
  const s=buildWaverleyScene({lighting:false});try{
   for(const name of ['walls','ashlar']){const f=program(mesh(s.parts.buildings,name).material as THREE.Material).fragmentShader;
-   assert.ok(f.includes(oldTownBounceGlsl('vBounceW'))&&f.includes(OLD_TOWN_BOUNCE.share.toFixed(3)),name);}
+   assert.ok(f.includes(oldTownBounceGlsl('vBounceW'))&&f.includes(OLD_TOWN_BOUNCE.share.toFixed(3)),name);
+   assert.match(f,/bounceOld = [^;]*directionalLights\[ 0 \]\.color/,`${name}: by day only (the key light the sun)`);}
   const tops=program(mesh(s.parts.buildings,'tops').material as THREE.Material).fragmentShader;
   assert.doesNotMatch(tops,/bounceOld/,'the slates take no bounce');
-  assert.ok(tops.includes('slateFarK')&&tops.includes(SLATE_FAR.near.toFixed(1)),'the far slates ease to the map\'s mean');}finally{s.dispose();}
+  assert.ok(tops.includes('slateFarK')&&tops.includes(SLATE_FAR.near.toFixed(1)),'the far slates ease to the map\'s mean');
+  assert.ok(tops.includes(`${(OLD_TOWN_SLATE.lift-1).toFixed(3)} * ${oldTownBounceGlsl('vSlateW')} * smoothstep`),'the Old Town\'s slates lifted by day, by place');}finally{s.dispose();}
+ assert.ok(OLD_TOWN_SLATE.lift>1&&OLD_TOWN_SLATE.lift<=1.6,'a lift, not a repaint');
  assert.ok(SLATE_FAR.near>=80&&SLATE_FAR.keep>0&&SLATE_FAR.keep<1,'near roofs keep every slate; far ones some texture');
 });
 
