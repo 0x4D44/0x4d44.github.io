@@ -113,7 +113,9 @@ test('W9 night-only: the hall\'s day programs are main 06b3b692\'s, byte for byt
  // with this same dump (common.md: night-only changes must not alter day shader bytes).
  // Re-pinned wave 34 (deliberate, the same exact hash): the room's day program alone, which was 8c3af09e935ccced, gains the day fill on
  // its ceiling and the globes' day light (waverley-night.ts w34HallDay; station baselines dc25aa63 S5: crushed to black, globes unlit).
- const main:Record<string,string>={'waverley-booking-hall':'d34c2d23d1474bd6','waverley-booking-hall-glass':'d594e37573b58e38','waverley-booking-hall-eye':'d594e37573b58e38'};
+ // Re-pinned wave 36 (deliberate, the same exact hash): the room's day program alone, which was d34c2d23d1474bd6, gains the globes'
+ // day pools on the ceiling round them (waverley-w36-hall.ts w36HallDay; station baselines a0968d69 S5 1: the globes light nothing).
+ const main:Record<string,string>={'waverley-booking-hall':'f5027657788e4a1d','waverley-booking-hall-glass':'d594e37573b58e38','waverley-booking-hall-eye':'d594e37573b58e38'};
  const program=(name:string,level:number):string=>{
   const m=(nightScene.getObjectByName(name) as THREE.Mesh).material as THREE.Material,glow=createWaverleyGlow(nightScene);glow.setLevel(level);
   const sh={vertexShader:THREE.ShaderLib.lambert.vertexShader,fragmentShader:THREE.ShaderLib.lambert.fragmentShader,uniforms:{}} as unknown as THREE.WebGLProgramParametersWithUniforms;

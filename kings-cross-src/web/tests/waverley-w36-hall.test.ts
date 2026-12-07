@@ -1,12 +1,11 @@
 // Wave 36, S5 (station baselines a0968d69, both scorers, wv-booking-hall): the globes light the ceiling round them by day; no hoop of
-// glass and stubs over the drum's near rim, no lit sliver on the ring's step; the windows' panes vary and glow a little after dark.
+// glass and stubs over the drum's near rim, no lit sliver on the ring's step; the windows' panes vary.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import {rgb} from '../src/materials.ts';
 import {WAVERLEY_BLOCK_HEIGHT} from '../src/waverley-station-block.ts';
-import {bookingHallBatches,bookingHallFrame,WAVERLEY_HALL,WAVERLEY_HALL_GLASS,WAVERLEY_HALL_PAINT} from '../src/waverley-booking-hall.ts';
-import {bookingHallGlassNight,WAVERLEY_HALL_NIGHT} from '../src/waverley-night.ts';
+import {bookingHallBatches,bookingHallFrame,WAVERLEY_HALL,WAVERLEY_HALL_PAINT} from '../src/waverley-booking-hall.ts';
 import {w36GlobeCentres,w36HallDay,w36PaneTone,WAVERLEY_W36_HALL_DAY,WAVERLEY_W36_WINDOW} from '../src/waverley-w36-hall.ts';
 import {WAVERLEY_LEVELS} from '../src/waverley-mesh.ts';
 import {Glsl} from './glsl.ts';
@@ -22,7 +21,9 @@ test('W36 S5: by day each globe lights the ceiling round it, graded with distanc
  const far=w36GlobeCentres(0).reduce((best,[x,,z])=>Math.min(best,Math.hypot(x-c[0]-0,z-c[1])),Infinity);
  assert.ok(g(over)>.01,`over a globe ${over}`);
  const mid=light(P.coffer,[c[0],H.height,c[1]],0);assert.ok(far>3&&g(mid)<.05*g(over),`the hall's middle (${far.toFixed(1)} m off) ${mid}`);
- const half=light(P.coffer,[gx+1.2,H.height,gz],0);assert.ok(g(half)<.8*g(over)&&g(half)>.2*g(over),`graded: ${g(half)} of ${g(over)}`);
+ // 1.2 m off it in plan, away from its neighbours (the first lamp is a corner of the dome compartment's ring of 16)
+ const {u,n:nn}=bookingHallFrame(),half=light(P.coffer,[gx-1.2*(u[0]+nn[0]),H.height,gz-1.2*(u[1]+nn[1])],0);
+ assert.ok(g(half)<.6*g(over)&&g(half)>.15*g(over),`graded: ${g(half)} of ${g(over)}`);
  assert.ok(over[0]!>over[1]!&&over[1]!>over[2]!,'warm');
  assert.deepEqual(light(P.pendant,[gx,gy,gz],0),[0,0,0],'not on a globe');
  assert.deepEqual(light(P.coffer,[gx,H.height,gz],1),[0,0,0],'none after dark');
@@ -53,13 +54,11 @@ test('W36 S5: the coffered ring\'s step is in the ceiling\'s dark, not the frame
  assert.ok(step>=64,`${step} step vertices`);assert.equal(pale,0);
 });
 
-test('W36 S5: the dim window\'s panes take several tones, none over its paint; after dark the windows glow, by night only',()=>{
+test('W36 S5: the dim window\'s panes take several tones, none over its paint, no two neighbours alike',()=>{
  const tones=new Set<number>();for(let c=0;c<4;c++)for(let r=0;r<6;r++)tones.add(w36PaneTone(c,r));
  assert.ok(tones.size>=4&&Math.max(...tones)<=1&&Math.min(...tones)>=.45,`${[...tones]}`);
  // neighbours differ
  for(let c=0;c<4;c++)for(let r=0;r+1<6;r++)assert.notEqual(w36PaneTone(c,r),w36PaneTone(c,r+1),`${c},${r}`);
- assert.ok(WAVERLEY_W36_WINDOW.night>4*WAVERLEY_HALL_NIGHT.window&&WAVERLEY_W36_WINDOW.night<.5);
- assert.match(bookingHallGlassNight(true),new RegExp(`hallWin\\*\\(${WAVERLEY_W36_WINDOW.night.toFixed(3)}\\)`));
- assert.doesNotMatch(bookingHallGlassNight(false),new RegExp(`\\(${WAVERLEY_W36_WINDOW.night.toFixed(3)}\\)`),'the day text is unchanged');
- assert.ok(WAVERLEY_HALL_GLASS.window.length===2);
+ for(let c=0;c+1<4;c++)for(let r=0;r<6;r++)assert.notEqual(w36PaneTone(c,r),w36PaneTone(c+1,r),`${c},${r}`);
+ assert.ok(WAVERLEY_W36_WINDOW.tones.every(t=>t<=1),'none over the paint');
 });

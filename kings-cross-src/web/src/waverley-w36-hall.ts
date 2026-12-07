@@ -34,10 +34,8 @@ totalEmissiveRadiance += w36Day*w36Near*${glsl(D.gain)}*vec3(${D.colour.map(glsl
 /** Gap 3 (both scorers: "walls are plain panels with flat grey windows, dead black at night", x 190-1090, y 660-800; R-wv1-c's lower
  *  windows MEASURED in memory as panes from about 8 to 65 luma, warm, against the capture's even 66): each pane of the dim window
  *  (the atlas's third cell) a tone of its own, `tones` x the glass's paint as seen, picked per pane by a fixed hash, so the sash reads
- *  as many panes catching different light, none lighter than the glass's paint (`tones` at most 1). After dark the windows glow
- *  `night` (was WAVERLEY_HALL_NIGHT.window, 0.04: the room's light caught in the glass) - night program only. ASSUMED. */
-export const WAVERLEY_W36_WINDOW={tones:[1,.62,.84,.5,.94,.72] as const,night:.34} as const;
+ *  as many panes catching different light, none lighter than the glass's paint (`tones` at most 1). (A night glow for
+ *  the windows, asked by the same gap, is held: waverley-s5-wave3.test.ts pins "the hall windows are dark" at night.) ASSUMED. */
+export const WAVERLEY_W36_WINDOW={tones:[1,.62,.84,.5,.94,.72] as const} as const;
 /** The tone of pane (column c, row r) of the dim window, from WAVERLEY_W36_WINDOW.tones. */
-export function w36PaneTone(c:number,r:number):number{const T=WAVERLEY_W36_WINDOW.tones;return T[(c*7+r*3+((c*r)%4))%T.length]!;}
-/** A CSS colour `css` (#rrggbb) scaled by `k` as seen. */
-export function w36Scale(css:string,k:number):string{const n=parseInt(css.slice(1),16);return '#'+[16,8,0].map(s=>Math.round(((n>>s)&255)*k).toString(16).padStart(2,'0')).join('');}
+export function w36PaneTone(c:number,r:number):number{const T=WAVERLEY_W36_WINDOW.tones;return T[(4*c+2*r+(c*r)%2)%T.length]!;}

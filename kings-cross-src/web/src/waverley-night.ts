@@ -2,7 +2,7 @@
 // geometry and materials only.
 import { cragReliefNight } from './waverley-w35-crag.ts';
 import { waverleyW36MoundFall, waverleyW36NightGlsl } from './waverley-w36-tracks.ts';
-import { w36HallDay, WAVERLEY_W36_WINDOW } from './waverley-w36-hall.ts';
+import { w36HallDay } from './waverley-w36-hall.ts';
 import { parapetNightW34 } from './waverley-bridges-w34.ts';
 import * as THREE from 'three';
 import { surfaceUniforms } from './atmosphere.ts';
@@ -721,7 +721,7 @@ float hallWin = (1.0-hallDome)*(1.0-step(0.3,abs(vStationLampNormal.y)));
 float hallGlow = hallDome*mix(${glsl(N.dome[0])},${glsl(N.dome[1])},smoothstep(${glsl(N.domeReach[0])},${glsl(N.domeReach[1])},hallR))
   + (1.0-hallDome)*(1.0-hallWin)*${w9?`max(mix(${glsl(N.laylight[0])},${glsl(N.laylightFloor)},smoothstep(${glsl(N.laylightReach[0])},${glsl(N.laylightReach[1])},hallLay)),
       ${glsl(N.lampLay)}*(1.0-smoothstep(0.0,${glsl(N.lampLayReach)},hallLampLay)))`:`mix(${glsl(N.laylight[0])},${glsl(N.laylight[1])},smoothstep(${glsl(N.laylightReach[0])},${glsl(N.laylightReach[1])},hallLay))`}
-  + hallWin*${w9?glsl(WAVERLEY_W36_WINDOW.night):glsl(N.window)}; // wave 36: the windows' night glow (WAVERLEY_W36_WINDOW.night), night program only
+  + hallWin*${glsl(N.window)};
 totalEmissiveRadiance = mix(totalEmissiveRadiance,vec3(${N.glassColour.map(glsl).join(',')})*diffuseColor.rgb*hallGlow,uStationLampLevel);
 // booking-hall-night-end`;
 }
