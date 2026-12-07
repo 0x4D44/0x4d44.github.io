@@ -1812,7 +1812,7 @@ if (trimZone > 0.0 && trimHeight > ${BALMORAL_NIGHT_27.lead.dome[0].toFixed(2)} 
   diffuseColor.rgb = mix(diffuseColor.rgb,dot(diffuseColor.rgb,vec3(0.2126,0.7152,0.0722))*vec3(${BALMORAL_NIGHT_36.dome.map(v=>v.toFixed(3)).join(',')}),n36Dome);
 }
 // balmoral-night-36-end
-${balmoralNight37(rgb(BALMORAL_COLOURS.pane))}
+${balmoralNight37(rgb(BALMORAL_COLOURS.pane),corners?{colour:rgb(BALMORAL_COLOURS.lead),ne:corners.ne,from:BALMORAL_LEVELS.cornice+1}:undefined)}
 // waverley-bridge-parapet-begin
 // Wave 6 (F4 night): Waverley Bridge's outward parapet and cornice stone (bridgeSun's stone lean, waverley-frontage-bridges.ts) faintly
 // lit warm in patches round its deck lamps (WAVERLEY_BRIDGE_LAMPS), nothing between them (p1 score: an even 0.09 wash read mauve-pink

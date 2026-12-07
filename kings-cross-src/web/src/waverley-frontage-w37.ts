@@ -16,7 +16,7 @@
  *  - `shop` (F1 s1/s2: the east end's ground floor one continuous arcade, x 350-960 y 660-715; R-wv2-a2: shopfronts at the corner): the
  *    Princes Street front's ground storey in the bays wholly within `reach` m of the North Bridge corner (`shopBays`) drawn as shopfronts: display glass
  *    `glass` m (from the stallriser's top to its head) `half` m either side of the bay's centre, two mullions, a dark stallriser, and a
- *    painted fascia `fascia` m with a dressed moulding (`dress` albedo) over it to the old arch's head, in one of `paint` (albedo) per bay; the glass shows a dim interior (`shopLight`,
+ *    plain painted fascia `fascia` m with a dressed moulding (`dress` albedo) over it to the old arch's head, in one of `paint` (albedo) per bay; the glass shows a dim interior (`shopLight`,
  *    linear radiance) low and the street's `sky` high and in the transom lights over a bar at `transom` m. The piers between keep the
  *    rusticated stone. Pass 1 (the b1 capture: at a dim interior alone the glass read as flat brown shutters): the sky and the transom.
  *    Pass 3 (the b3 capture: the reach cut the last bay, half shop half arch): chosen whole bays, by the facade's own geometry.
@@ -27,7 +27,7 @@ export const BALMORAL_W37={chroma:.62,
  street:{lift:1.55,knee:[.16,.42] as const,tint:[1.03,1.0,.95] as const},
  mound:{front:1.1,ret:.88,red:[1.03,.99,.97] as const},
  shop:{reach:22,half:1.62,glass:[.62,3.15] as const,fascia:[3.3,4.05] as const,moulding:[4.05,4.4] as const,dress:[.3,.255,.2] as const,stall:[.035,.03,.028] as const,
-  paint:[[.025,.05,.035],[.03,.03,.034],[.07,.02,.018],[.02,.03,.06]] as const,sign:[.55,.5,.4] as const,mullion:.05,transom:2.55,sky:[.1,.12,.145] as const,shopLight:[.1,.075,.045] as const},
+  paint:[[.025,.05,.035],[.03,.03,.034],[.07,.02,.018],[.02,.03,.06]] as const,mullion:.05,transom:2.55,sky:[.1,.12,.145] as const,shopLight:[.1,.075,.045] as const},
  cap:{seams:24,seam:.62,fade:[2,4] as const,foot:.7,dark:.82}} as const;
 
 /** The same as GLSL: `gate` (a GLSL float) the hotel's stone; `kind` the program; `P` the street (world y); `ne` the North Bridge corner
@@ -80,7 +80,7 @@ ${shop37(o,'day')}`:''}${kind==='paint'?`
 
 /** The shopfronts (BALMORAL_W37.shop) as GLSL for the facade's day program (in balmoralStone37) or, `night`, its night program
  *  (waverley-night.ts, after the stone grade): there gated on the lamps' level, the glass lit as shops (`BALMORAL_NIGHT_37.shop`, linear
- *  radiance, the transom lights `transom` of it) and the fascias lit (`fascia` of their paint, the lettering `sign`). Needs vMapUv, vNormal,
+ *  radiance, the transom lights `transom` of it) and the fascias lit (`fascia` of their paint). Needs vMapUv, vNormal,
  *  viewMatrix, diffuseColor and totalEmissiveRadiance. */
 export function shop37(o:{tile:{bay:number;below:number;cornice:number};shops?:readonly number[]},mode:'day'|'night'):string{
  const S=BALMORAL_W37.shop,N=BALMORAL_NIGHT_37,T=o.tile,f=(v:number)=>v.toFixed(4),v3=(c:readonly number[])=>`vec3(${c.map(v=>v.toFixed(5)).join(',')})`;
@@ -95,7 +95,7 @@ export function shop37(o:{tile:{bay:number;below:number;cornice:number};shops?:r
   float qPu = max(fwidth(vMapUv.x)*${f(T.bay)},0.001);
   float qPy = max(fwidth(vMapUv.y)*${f(T.below+T.cornice)},0.001);
   float qBay = floor(vMapUv.x);
-  float qShop = smoothstep(0.25,0.5,-qN.z)*min(1.0,0.0${(o.shops??[]).map(k=>`+step(abs(qBay-${k.toFixed(1)}),0.25)`).join('')})*step(0.0,qY)*step(qY,${f(S.moulding[1])})*${gate};
+  float qShop = (1.0-smoothstep(0.5,0.7,abs(qN.y)))*min(1.0,0.0${(o.shops??[]).map(k=>`+step(abs(qBay-${k.toFixed(1)}),0.25)`).join('')})*step(0.0,qY)*step(qY,${f(S.moulding[1])})*${gate};
   if (qShop > 0.0) {
    float qA = abs(qU);
    float qIn = clamp(0.5-(qA-${f(S.half)})/qPu,0.0,1.0);
@@ -108,11 +108,9 @@ export function shop37(o:{tile:{bay:number;below:number;cornice:number};shops?:r
    float qId = qBay;
    float qR = fract(sin(qId*12.9898+3.1)*43758.55);
    vec3 qPaint = mix(mix(${v3(S.paint[0])},${v3(S.paint[1])},step(0.3,qR)),mix(${v3(S.paint[2])},${v3(S.paint[3])},step(0.8,qR)),step(0.55,qR));
-   // the sign's lettering: a pale band of short strokes along the fascia's middle
-   float qLet = step(abs(qY-${f((S.fascia[0]+S.fascia[1])/2)}),0.11)*step(qA,0.95)*step(0.35,fract(qU*3.1+qR*7.0))*step(0.5,fract(qR*5.0));
    vec3 qCol = mix(diffuseColor.rgb,${v3(S.stall)},max(max(qSt,qHd),qGl*(1.0-qMu)));
    qCol = mix(qCol,${v3(S.stall)},qMu);
-   qCol = mix(qCol,mix(qPaint,${v3(S.sign)},qLet*(1.0-step(${f(.06)},qPy))),qFa);
+   qCol = mix(qCol,qPaint,qFa);
    qCol = mix(qCol,${v3(S.dress)},qMo);
    diffuseColor.rgb = mix(diffuseColor.rgb,qCol,qShop);
 ${mode==='day'?`
@@ -126,7 +124,7 @@ ${mode==='day'?`
    float qUp = clamp((qY-${f(S.glass[0])})/${f(S.glass[1]-S.glass[0])},0.0,1.0);
    vec3 qGlass = ${v3(N.shop)}*(0.7+0.6*qR)*mix(1.0,${f(N.transom)},max(smoothstep(0.5,1.0,qUp),step(${f(S.transom)},qY)));
    totalEmissiveRadiance *= 1.0-max(max(qSt,qHd),max(max(qFa,qMu),qGl))*qShop;
-   totalEmissiveRadiance += (qGlass*qGl*(1.0-qMu)+mix(qPaint*${f(N.fascia)},${v3(S.sign)}*${f(N.sign)},qLet)*qFa)*qShop;
+   totalEmissiveRadiance += (qGlass*qGl*(1.0-qMu)+qPaint*${f(N.fascia)}*qFa)*qShop;
   }
  }
 // balmoral-shop-37-night-end`}`;
@@ -138,9 +136,11 @@ ${mode==='day'?`
  *  warmth and brightness between `dim` and 1 of `room` (linear radiance, a little under the floors' rooms). ASSUMED, tuned from captures.
  *  Pass 4 (the b4 capture: the shopfronts by day only, the night's arcade unbroken): `shop`, `transom`, `fascia` and `sign` light them after
  *  dark (shop37). Pass 5 (the b5 capture f2e89c51: the shop glass near white and the fascias pastel beside the cream rooms above):
- *  `shop` about half, `fascia` 1 (was 2.5), `sign` 0.22 (was 0.35). */
+ *  `shop` about half, `fascia` 1 (was 2.5), `sign` 0.22 (was 0.35).
+ *  Landing fixes (the p1 LAND score): the fascias plain painted bands, no lettering (no brand-like marks); the corner turret's cap after dark
+ *  a neutral dark lead, `cap` (linear, times its own luma), as it is by day (it stayed the night's pale blue-grey). */
 export const BALMORAL_NIGHT_37={code:[.02,.48] as const,share:.55,room:[.42,.3,.14] as const,cool:[.34,.3,.22] as const,dim:.55,
- shop:[.3,.2,.09] as const,transom:.6,fascia:1.0,sign:.22} as const;
+ shop:[.3,.2,.09] as const,transom:.6,fascia:1.0,cap:[.5,.47,.43] as const} as const;
 /** Numbers each window's run of `pane` vertices in [from, to) over `above` (world y) in `a` (paintStone, 2 per vertex): a window is a run of
  *  consecutive pane vertices within 2.5 m of the run's first. */
 export function markAtticPanes(a:Float32Array,positions:ArrayLike<number>,colors:ArrayLike<number>,from:number,to:number,pane:readonly number[],above:number):number{
@@ -155,7 +155,7 @@ export function markAtticPanes(a:Float32Array,positions:ArrayLike<number>,colors
 }
 /** BALMORAL_NIGHT_37 as GLSL for the paint's night program (waverley-night.ts): needs trimZone, trimHeight, vPaintStone, vColor and
  *  uStationLampLevel. */
-export function balmoralNight37(pane:readonly number[]):string{
+export function balmoralNight37(pane:readonly number[],lead?:{colour:readonly number[];ne:readonly number[];from:number}):string{
  const N=BALMORAL_NIGHT_37,v3=(c:readonly number[])=>`vec3(${c.map(v=>v.toFixed(5)).join(',')})`;
  return `
 // balmoral-night-37-begin
@@ -164,7 +164,13 @@ if (trimZone > 0.0 && abs(vPaintStone.x) < 0.001 && vPaintStone.y > ${N.code[0].
   float n37On = step(n37K,${N.share.toFixed(3)})*uStationLampLevel;
   vec3 n37Room = mix(${v3(N.room)},${v3(N.cool)},step(0.8,fract(vPaintStone.y*91.7)))*mix(${N.dim.toFixed(3)},1.0,fract(vPaintStone.y*17.3));
   totalEmissiveRadiance = max(totalEmissiveRadiance,n37Room*n37On);
-}
+}${lead?`
+// the corner turret's cap the day's dark lead after dark too (BALMORAL_NIGHT_37.cap): neutral, under the stone, not the night's blue-grey
+if (trimZone > 0.0 && trimHeight > ${lead.from.toFixed(2)} && length(vStationLampWorld.xz-vec2(${lead.ne[0]!.toFixed(3)},${lead.ne[1]!.toFixed(3)})) < 2.6 && length(vColor.rgb-${v3(lead.colour)}) < 0.003) {
+  vec3 n37Cap = ${v3(N.cap)}*uStationLampLevel+vec3(1.0-uStationLampLevel);
+  totalEmissiveRadiance = mix(totalEmissiveRadiance,dot(totalEmissiveRadiance,vec3(0.2126,0.7152,0.0722))*n37Cap,uStationLampLevel);
+  diffuseColor.rgb = mix(diffuseColor.rgb,dot(diffuseColor.rgb,vec3(0.2126,0.7152,0.0722))*n37Cap,uStationLampLevel);
+}`:''}
 // balmoral-night-37-end`;
 }
 

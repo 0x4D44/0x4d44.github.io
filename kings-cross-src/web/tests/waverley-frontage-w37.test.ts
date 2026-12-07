@@ -55,6 +55,7 @@ test('wave 37 F1: shopfronts in the Princes Street ground storey by the North Br
  assert.ok(luma(run('facade',stone,[0,0,-1],at,{uv:uvAt(.5,.3)})[0])<.05,'a dark stallriser');
  const fascia=run('facade',stone,[0,0,-1],at,{uv:uvAt(.5+1.3/T.bay,(S.fascia[0]+S.fascia[1])/2),em:[.1,.12,.15]});
  assert.ok(luma(fascia[0])<.08&&luma(fascia[1])===0,'a painted fascia over it, no sky in it');
+ for(const u of [.2,.4,.6,.8])assert.deepEqual(run('facade',stone,[0,0,-1],at,{uv:uvAt(.5+(u-.5)*2.6/T.bay,(S.fascia[0]+S.fascia[1])/2)})[0],fascia[0],'a plain painted band, no lettering');
  assert.deepEqual(run('facade',stone,[0,0,-1],at,{uv:uvAt(.5+(S.half+.2)/T.bay,1.8)})[0].map(v=>+v.toFixed(5)),run('facade',stone,[0,0,-1],far)[0].map(v=>+v.toFixed(5)),'the pier between is the wall');
  for(const [where,n,p,y] of [['another bay',[0,0,-1],at,1.8],['upstairs',[0,0,-1],at,6],['the east front',[1,0,0],[ne[0]!,P+2,ne[1]!+8],1.8]] as const){
   const em=[.1,.12,.15],[,e]=run('facade',[.02,.02,.02],n,p,{uv:uvAt(.5,y,where==='another bay'?5:3),em});
@@ -115,6 +116,13 @@ test('wave 37 night: the attic panes numbered by window, and after dark about ha
   assert.deepEqual(run(rgb(BALMORAL_COLOURS.stone),on),cool,'stone kept');
   assert.deepEqual(run(pane,0),cool,'an unnumbered pane kept');
   assert.deepEqual(run(pane,1),cool,'a stack kept');
+  // the corner turret's cap: the day's dark neutral lead, not the night's blue-grey
+  const capRun=(x:number,z:number,h:number,col=lead)=>{const blue=[.03,.035,.06],vars:Record<string,Value>={trimZone:1,trimHeight:h,vColor:[...col],diffuseColor:[...blue,1],vPaintStone:[0,0],uStationLampLevel:1,totalEmissiveRadiance:[...blue],vStationLampWorld:[x,P+h,z]};
+   new Glsl('').run(code,{vars});return [vars.totalEmissiveRadiance as number[],(vars.diffuseColor as number[]).slice(0,3)] as const;};
+  const [e,d]=capRun(ne[0]!+1.5,ne[1]!,T.cornice+4);
+  assert.ok(e[2]!<e[0]!&&d[2]!<d[0]!&&luma(e)<.6*luma([.03,.035,.06]),`the cap dark neutral lead (${e.map(v=>v.toFixed(4))})`);
+  assert.deepEqual(capRun(ne[0]!+12,ne[1]!,T.cornice+4)[0],[.03,.035,.06],'other lead kept');
+  assert.deepEqual(capRun(ne[0]!+1.5,ne[1]!,T.cornice+4,rgb(BALMORAL_COLOURS.stone))[0],[.03,.035,.06],'its stone kept');
  }finally{glow.setLevel(0);glow.dispose();undo();}
 });
 
@@ -129,6 +137,8 @@ test('wave 37 night: the shopfronts lit within after dark, their signs lit, fram
   const g=run(.5+.9/T.bay,1.5);
   assert.ok(luma(g)>.1&&g[0]!>1.5*g[2]!,`the glass lit warm (${g.map(v=>v.toFixed(3))})`);
   assert.ok(luma(run(.5,.3))<.005,'the stallriser dark');
+  const fy=(B.shop.fascia[0]+B.shop.fascia[1])/2;
+  assert.deepEqual(run(.5-.5/T.bay,fy),run(.5+.31/T.bay,fy),'the fascia lit plain, no lettering');
   assert.deepEqual(run(.5+.9/T.bay,1.5,bay-3),wall,'not in another bay');
   assert.deepEqual(run(.5+.9/T.bay,1.5,bay,0),wall,'not before dark');
  }finally{glow.setLevel(0);glow.dispose();undo();}
