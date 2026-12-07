@@ -109,12 +109,17 @@ vec3 castleVeg( vec3 rock, vec3 w, vec3 n, float k ) {
  *  and spreading up the wall (`sharp[1]` by `spread` m over `foot`), from `low` between two lamps to `high` on one, and the whole
  *  wash `fall` of itself at the coping (`foot` to `foot`+`spread`), so the wall reads lit from its lamps and stays under its noon
  *  value. Night only (the castle wash, waverley-night.ts). */
-export const CASTLE_WALL_POOLS={spacing:15,sharp:[2.6,.8] as [number,number],foot:57,spread:11,low:.42,high:.95,fall:.72,zone:[74,80] as [number,number]} as const;
+/** Rebase fix (the full suite: waverley-city-monuments-r7.test.ts, the round-7 ruling, wants the curtain at 62 m over 1.35x the summit
+ *  copings at 92 m; at x -640, z 355, between two lamps, the pools left 0.087 against 0.147): the pools fill in over `fill` m above the
+ *  foot, the gap between two lamps rising from `low` to the full wash, so they lie on the wall's lower courses, under the lamps, and the
+ *  wall over them keeps wave 38's own fall (no extra `fall`), which carries the foot-to-head grade. */
+export const CASTLE_WALL_POOLS={spacing:15,sharp:[2.6,.8] as [number,number],foot:57,spread:11,fill:4.5,low:.45,high:1,zone:[74,80] as [number,number]} as const;
 export function castleWallPools():string{
  const P=CASTLE_WALL_POOLS,f=(v:number)=>v.toFixed(3);
  return `
   // castle-wall-pools (W39 C1, waverley-w39-castle.ts CASTLE_WALL_POOLS): the curtain's flood in pools from its lamps, falling up the wall
   { float wpUp = smoothstep( ${f(P.foot)}, ${f(P.foot+P.spread)}, vStationLampWorld.y );
    float wpLamp = pow( 0.5 + 0.5*cos( 6.2832*( vStationLampWorld.x + 0.35*vStationLampWorld.z )/${f(P.spacing)} ), mix( ${f(P.sharp[0])}, ${f(P.sharp[1])}, wpUp ) );
-   castleFall *= mix( 1.0, mix( ${f(P.low)}, ${f(P.high)}, wpLamp )*mix( 1.0, ${f(P.fall)}, wpUp ), 1.0 - smoothstep( ${f(P.zone[0])}, ${f(P.zone[1])}, vStationLampWorld.y ) ); }`;
+   float wpFill = smoothstep( ${f(P.foot)}, ${f(P.foot+P.fill)}, vStationLampWorld.y );
+   castleFall *= mix( 1.0, mix( mix( ${f(P.low)}, 1.0, wpFill ), mix( ${f(P.high)}, 1.0, wpFill ), wpLamp ), 1.0 - smoothstep( ${f(P.zone[0])}, ${f(P.zone[1])}, vStationLampWorld.y ) ); }`;
 }
