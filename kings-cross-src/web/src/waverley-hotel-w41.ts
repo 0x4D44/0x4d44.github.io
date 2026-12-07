@@ -30,7 +30,7 @@ export const BALMORAL_W41={chroma:.62,ease:.5,band:[8.6,16.45,23.5] as const,
  low:{gain:1.18,tint:[1.0,1.0,.97] as const},
  up:{gain:1.65,k:1.12,tint:[1.0,1.0,.97] as const},
  south:{u0:16,period:3,pav:2,bay:1.06,recess:.97,reveal:{share:.15,k:.8},cheek:.14,lit:1.15,from:8.2,to:25.5,reach:[-1.5,3.0] as const},
- fin:{proud:.6,wide:.35,foot:8.5,head:23.9,lit:3.1,tint:[1.0,.95,.82] as const},// pass 2b: p7 MEASURED the cheeks at 2.6 a cool grey beside the warm face (~118 against ~110)
+ fin:{proud:.6,wide:.35,foot:8.5,head:23.3,lit:3.1,tint:[1.0,.95,.82] as const},// pass 2b: p7 MEASURED the cheeks at 2.6 a cool grey beside the warm face (~118 against ~110)
  gable:{from:[25.8,26.4] as const,to:[38.5,39.5] as const,grey:[.8,.86] as const,gain:1.2,tint:[1.0,1.0,.9] as const}} as const;
 /** Pass 4 (the p4 capture: the lit upper storeys under gables MEASURED lit 128 hue 24.5 against the storeys' 159, where R-wv2-b's attic
  *  and gables x 300-560 y 300-400 read lit 157 hue 33, 0.88 of its top storeys): on the Mound's west face over the cornice (`gable.from`
@@ -38,7 +38,8 @@ export const BALMORAL_W41={chroma:.62,ease:.5,band:[8.6,16.45,23.5] as const,
  *  (linear) toward the photo's ratio and hue, so the roofline does not stand grey-pink over the lifted walls. */
 /** Pass 3 (the p2/p3 captures: the bays' shading alone barely read, the face at ~79 degrees to the Mound's eye, a bay ~8 px): at each
  *  projecting bay's west end (BALMORAL_W41.south) its cheek in the hotel's stone, `fin.proud` m out of the wall and `fin.wide` along it,
- *  from the balcony slab (`fin.foot` m over the street) to the frieze (`fin.head`), so from the Mound each bay reads by its lit cheek seen
+ *  from the balcony slab (`fin.foot` m over the street) to the frieze band's foot (`fin.head`; 23.9 broke waverley-balmoral-w12's
+ *  no-walling-strip-under-the-cornice check at cornice - 1.6), so from the Mound each bay reads by its lit cheek seen
  *  near face-on (~4 px) across the courses, as R-wv2-b's do. Three faces each (west, front, top; the east and foot unseen), 6 triangles. ASSUMED sizes. */
 export function southCheeksW41(b:Batch,south:ReturnType<typeof southEdgeW41>,o:{P:number;bay:number;stone:Rgb}):number{
  const S=BALMORAL_W41.south,F=BALMORAL_W41.fin,{a,d}=south,n:[number,number]=[d[1],-d[0]];let k=0;
