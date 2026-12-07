@@ -95,8 +95,9 @@ export const GORSE_PATCH={patch:42,greenAt:[.58,.68],grassMix:.85,green:[.12,.17
  *  .84-1.1 to .7-1.16, and the woods darker and more of them (`farWoodAt` .68 to .6, `woodMix` .55 to .8), so under the haze the flank
  *  reads as fields, woods and folds. ASSUMED. Pass 3 (own capture c2: the panorama's far hill moved only from luma s.d. 7.9 to 8.6 under
  *  the haze, which leaves about .4 of the surface): `farTone` .5-1.22, `woodMix` .9; and by day the haze itself thinner over the darker
- *  fields (`veil`, a share of its amount over the field noise) and the woods (`veilWood` less), so the breakup survives it. */
-export const BACKDROP_BREAKUP={bush:[.06,.1,.04],bushCell:22,bushAt:.66,gorseAt:.6,gorseLift:1.22,steep:[.97,.86],band:[55,3.5],bandAt:[.5,.74],farPatch:240,farFine:80,farTone:[.5,1.22],veil:[.8,1.03],veilWood:.12,farWood:110,farWoodAt:.6,soft:.22,bushMix:.72,woodMix:.9} as const;
+ *  fields (`veil`, a share of its amount over the field noise) and the woods (`veilWood` less), so the breakup survives it.
+ *  Landing pass 2 (w39 p1 scorer: the far hill "faint grey-blue streaks"): `veil` .8-1.03 to .66-1.05, `veilWood` .12 to .22. */
+export const BACKDROP_BREAKUP={bush:[.06,.1,.04],bushCell:22,bushAt:.66,gorseAt:.6,gorseLift:1.22,steep:[.97,.86],band:[55,3.5],bandAt:[.5,.74],farPatch:240,farFine:80,farTone:[.5,1.22],veil:[.66,1.05],veilWood:.22,farWood:110,farWoodAt:.6,soft:.22,bushMix:.72,woodMix:.9} as const;
 export const PARK_AIR={depth:.6,cap:.38,shade:.85} as const, // W16 C6: cap .45 to .38 (the d2 ridge at the right a blue-grey olive, 116,132,137; R-wv3-d2: darker green)
  FAR_AIR={depth:.3,cap:.6,shade:.85} as const, // W26 C6: cap .55 to .6 (FAR_COLOURS)
 FOG_RELAX=[1200,2000] as const;

@@ -29,9 +29,14 @@ test('W39 C6: the crag\'s vertices carry green on part of the rock, not all of i
  assert.ok(castleVegAt(-640,35,300,.9)>castleVegAt(-640,60,300,.1),'a low ledge greener than a high sheer face');
  for(const name of ['waverley-castle-crag','waverley-ground-cover']){const sh=compile(scene.group,name);
   assert.match(sh.vertexShader,/vCastleVeg = castleVeg;/,name);assert.match(sh.fragmentShader,/W39 C6: grass and scrub on the rock/,name);}
- // the turf is R-wv3-a's lit ledge grass (MEASURED in memory: hue 73 deg, luma about 1.05x the rock beside it), not wave 37's olive
- assert.ok(Math.abs(hue(CASTLE_VEG.grass)-73)<=3,`grass hue ${hue(CASTLE_VEG.grass).toFixed(1)}`);
- const rock=luma([92,92,86]);assert.ok(luma([...CASTLE_VEG.grass])>=rock&&luma([...CASTLE_VEG.grass])<=1.15*rock,'grass luma near the rock\'s');
+ // the turf is R-wv3-a's crag vegetation (the w39 p1 landing scorer, MEASURED: ~(175,187,130), hue 73 deg, saturation .30, about 1.25x
+ // the rock beside it), not wave 37's olive nor pass 1's chartreuse (92,100,60), saturation .4, which rendered at .53
+ const G=CASTLE_VEG.grass,sat=(c:readonly number[])=>(Math.max(...c)-Math.min(...c))/Math.max(...c);
+ assert.ok(Math.abs(hue(G)-73)<=3,`grass hue ${hue(G).toFixed(1)}`);assert.ok(sat(G)<=.32,`grass saturation ${sat(G).toFixed(2)}`);
+ const rock=luma([92,92,86]);assert.ok(luma([...G])>=1.1*rock&&luma([...G])<=1.3*rock,'grass luma about 1.2x the rock\'s');
+ assert.ok(sat(CASTLE_VEG.dead)<sat(G)&&hue(CASTLE_VEG.dead)<55,'dead grass brown-grey');
+ // no turf on a face steeper than about 35 deg from level (the scorer: patches climbing near-vertical faces)
+ assert.ok(CASTLE_VEG.flat[0]>=Math.cos(45*Math.PI/180)&&CASTLE_VEG.flat[1]>=Math.cos(30*Math.PI/180)-.01,`flat ${CASTLE_VEG.flat}`);
 });
 
 test('W39 C6: the far hills\' fields broken at two sizes and a wider tone spread',()=>{
@@ -39,7 +44,7 @@ test('W39 C6: the far hills\' fields broken at two sizes and a wider tone spread
  assert.ok(sh.fragmentShader.includes(BACKDROP_BREAKUP.farFine.toFixed(3)),'the finer field size in the program');
  // by day the haze thinner over the darker fields and woods, never by night (gated on airNight)
  assert.match(sh.fragmentShader,/airAmount \*= mix\( 1\.0, bkFarVeil, clamp\( \( airNight/,'the uneven veil');
- assert.ok(BACKDROP_BREAKUP.veil[0]<1&&BACKDROP_BREAKUP.veil[0]>=.7,`veil ${BACKDROP_BREAKUP.veil}`);
+ assert.ok(BACKDROP_BREAKUP.veil[0]<1&&BACKDROP_BREAKUP.veil[0]>=.6,`veil ${BACKDROP_BREAKUP.veil}`);
  // 0cbce0ad: .84-1.1 (a smooth slab under the haze)
  assert.ok(BACKDROP_BREAKUP.farTone[1]-BACKDROP_BREAKUP.farTone[0]>=.4,`spread ${BACKDROP_BREAKUP.farTone}`);
 });
