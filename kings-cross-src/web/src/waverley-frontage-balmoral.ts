@@ -662,10 +662,14 @@ export function balmoralFacadeTexture():THREE.CanvasTexture|null{
    g.beginPath();g.arc(cx,sp,r*.45,Math.PI,0);g.stroke();}
   win(L.bay/2,5.3,1.5,1.9);// mezzanine (HES)
   g.fillStyle=LIGHT;g.fillRect(0,Y(8.6),W,.4*ky);g.fillStyle=SHADE;g.fillRect(0,Y(8.2),W,.12*ky);// first-floor balcony band
-  win(L.bay/2,9.2,1.5,2.6,false,'triangle');win(L.bay/2,13.0,1.45,2.4,false,'segment');win(L.bay/2,16.7,1.4,2.2,false,'hood');win(L.bay/2,20.3,1.35,2.0,true);
+  // wave 39 (F1, both frontage baselines 0cbce0ad: the Mound's window rows near-identical, x 20-425 y 230-400; R-wv2-b: a broad first
+  // floor, the storeys smaller upward to a small attic): the first floor 1.7 m wide (was 1.5), the second 1.5 by 2.45 (1.45 by 2.4), the
+  // third 1.4 by 2.1 (2.2), the top 1.32 by 1.9 (1.35 by 2.0). The sizes stay inside the night grid's one lit rectangle (station-weather.ts
+  // BALMORAL_WINDOWS: sill 0.2 m, head 0.3 m, sides 0.1 m), so the lit glass still fits each window (ASSUMED sizes)
+  win(L.bay/2,9.2,1.7,2.6,false,'triangle');win(L.bay/2,13.0,1.5,2.45,false,'segment');win(L.bay/2,16.7,1.4,2.1,false,'hood');win(L.bay/2,20.3,1.32,1.9,true);
   // wave 9 (F1, R-wv2-a2): the fourth-floor windows round-headed under a keystone, and the sill courses (BALMORAL_SILL_COURSES) in the
   // pale dressing with a shadow line under each (ASSUMED)
-  g.fillStyle=LIGHT;g.fillRect(L.bay/2*kx-.17*kx,Y(22.65),.34*kx,.6*ky);
+  g.fillStyle=LIGHT;g.fillRect(L.bay/2*kx-.17*kx,Y(22.5),.34*kx,.6*ky);// wave 39: on the lower arch's crown (22.2 m)
   for(const y of BALMORAL_SILL_COURSES){g.fillStyle=LIGHT;g.fillRect(0,Y(y+.22),W,.22*ky);g.fillStyle='rgba(30,24,20,.55)';g.fillRect(0,Y(y),W,.14*ky);}
   g.fillStyle=SHADE;g.fillRect(0,Y(23.6),W,.25*ky);g.fillStyle=LIGHT;g.fillRect(0,Y(24.1),W,.5*ky);// frieze under the main cornice
  });

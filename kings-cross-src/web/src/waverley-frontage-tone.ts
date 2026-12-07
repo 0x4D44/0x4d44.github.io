@@ -289,7 +289,7 @@ export function frontagePaint25(P:number,lead:readonly number[]):string{
 // pass 2 (the p1 capture: the soot still faint at native size, the walls' median (127,114,97), under R-wv2-b's (146,129,108)): heavier
 // again (top .95 from 9.5 m, course .7, streaks .65) and the clean stone lifted 1.32.
 export const BALMORAL_W25_FACADE={soot:{top:[.95,9.5] as const,course:[.7,1.6] as const,streaks:.65,bands:[8.2,12.78,16.48,20.08,23.6] as const,streak:.8,along:5,lift:1.32},
- reveal:{head:.8,jamb:.46,shade:.1,windows:[[5.3,1.5,1.9],[9.2,1.5,2.6],[13.0,1.45,2.4],[16.7,1.4,2.2],[20.3,1.35,2.0]] as readonly (readonly [number,number,number])[]}} as const;
+ reveal:{head:.8,jamb:.46,shade:.1,windows:[[5.3,1.5,1.9],[9.2,1.7,2.6],[13.0,1.5,2.45],[16.7,1.4,2.1],[20.3,1.32,1.9]]/* wave 39: the facade texture's sizes (balmoralFacadeTexture) */ as readonly (readonly [number,number,number])[]}} as const;
 /** BALMORAL_W25_FACADE as GLSL for the facade's day program: `below` and `cornice` the texture's span (m), `bay` its width (m). */
 export function balmoralFacade25(below:number,cornice:number,bay:number):string{
  const F=BALMORAL_W25_FACADE,S=F.soot,R=F.reveal,f=(v:number)=>v.toFixed(4),span=below+cornice;
@@ -977,7 +977,7 @@ ${kind==='paint'?'#endif\n':''}#endif
  *    (`stone` albedo, `course` and `block` m, joints to `joint`). The cone's form is pending a ruling and is not touched.
  *  - `lead` (F6, s1: the lead flat blue): the lead's blue taken down (linear). */
 export const BALMORAL_W34={hue:{even:.85,street:[150,136,117] as const,mound:[150,130,102] as const,dark:.78},
- glass:{windows:[[.6,2.4,3.7,1],[5.3,1.5,1.9,0],[9.2,1.5,2.6,0],[13.0,1.45,2.4,0],[16.7,1.4,2.2,0],[20.3,1.35,2.0,1]] as readonly (readonly [number,number,number,number])[],
+ glass:{windows:[[.6,2.4,3.7,1],[5.3,1.5,1.9,0],[9.2,1.7,2.6,0],[13.0,1.5,2.45,0],[16.7,1.4,2.1,0],[20.3,1.32,1.9,1]]/* wave 39: the facade texture's sizes (balmoralFacadeTexture) */ as readonly (readonly [number,number,number,number])[],
   sky:[.1,.122,.15] as const,vary:[.3,1.1] as const,ground:.55,blind:.25,cream:[.15,.135,.11] as const,sash:[.8,.75,.66] as const,jamb:.3,reach:.4,pane:.28,mound:{sky:[.75,.7,.62] as const,sash:[.62,1.6] as const,wall:{knee:.75,south:.46,keep:.4},wide:[1.5,1.17] as const}},
  bow:{stone:[.2,.168,.124] as const,course:.62,block:1.7,joint:.72},lead:[1.06,1.0,.84] as const} as const;
 /** BALMORAL_W34 as GLSL for a Lambert fragment program after balmoralStone32: `gate` (a GLSL float) limits it to the hotel's stone; `P` the

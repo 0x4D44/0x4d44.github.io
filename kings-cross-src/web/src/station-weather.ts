@@ -74,7 +74,7 @@ export function addWaverleyLights(group: THREE.Group): void {
 /**
  * The Balmoral's windows (waverley-frontage-balmoral.ts `balmoralFacadeTexture`): the facade's map is a bay (4.2 m) to a unit along the wall and 43.5 m up it, from 18 m under the street to the main
  * cornice 25.5 m over it, with one window to a bay in each storey: the arched ground floor, a mezzanine, the first-floor band at 8.2 to 8.6 m, then windows with their sills at 9.2, 13.0, 16.7 and
- * 20.3 m over the street, 2.6, 2.4, 2.2 and 2.0 m tall and 1.5 to 1.35 m wide, and the plain storeys of the station side under the street. The grid is those four storeys, in cells 3.65 m tall that begin
+ * 20.3 m over the street, 2.6, 2.45, 2.1 and 1.9 m tall and 1.7 to 1.32 m wide (wave 39), and the plain storeys of the station side under the street. The grid is those four storeys, in cells 3.65 m tall that begin
  * at 8.7 m over the street (`shift`: 26.7 m from the map's foot, in cells), so each window is wholly in a cell of its own, the glass a rectangle (`rect`) every one of the four lies within 0.2 m of; the
  * ground floor, the mezzanine, the station side and the frieze are not lit (`rows`: the cells 0 to 3). The legacy grid lights a third of the windows; the detailed scene supplies a higher room share,
  * irregularly across the bays with warm, cool and dark rooms. Floors have 12 in a hundred dark and a tenth of rooms cool white. ASSUMED: the share, the dark floors and the cool tenth, and the grid, which holds the texture's rows as
