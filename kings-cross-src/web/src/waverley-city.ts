@@ -2681,7 +2681,23 @@ export const SCOTT_W33={plain:[.03,.05],slope:[.04,.07],low:[12,15],top:[21,21.1
  *    (The tracery is marked one `mark`, its heads three: the canopies' rakes, the same stone, lit too, read as diagonal struts.)
  *    (`slope`: the planes' normal's rise, the pinnacles' steep spires with their shafts.)
  *  ASSUMED, measured on wv-scott-monument; no triangles. */
-export const SCOTT_W34={mark:.0005,shaft:.18,edge:1.35,at:[.3,.7],plane:.6,planes:[.76,.79,1.03,1.05],slope:[.1,.14],cornice:1.6,head:[1.7,1.55,1.35],headAt:[.5,.85],tracery:1.45,recess:.6} as const;
+export const SCOTT_W34={mark:.0005,shaft:.18,edge:1.35,at:[.75,.95],plane:.6,planes:[.76,.79,1.03,1.05],slope:[.1,.14],cornice:1,head:[1.7,1.55,1.35],headAt:[.5,.85],tracery:1.45,recess:.6} as const;
+/** W37 C2 (af54d1be city baselines, both scorers, on wv-scott-monument against R-wv3-b):
+ *  - gap 1, the upper stages "three stacked framed boxes with pale corner posts and string courses" (x 597-668 y 225-425): SCOTT_W34's
+ *    lit edge on each corner shaft eased in over the outer quarter of its width only (`at` .3-.7 to .75-.95: a thin warm arris, the
+ *    shaft near black), the walks' cornices `cornice` 1.6 to 1 (their own tone, no lift), and by day over the canopy walk the
+ *    walks' copings (SCOTT_W26.coping) `coping` times.
+ *  - gap 5, the stone "browner than wv3-b's soot black": MEASURED, the monument's stone (sky and trees out) on af54d1be x 575-735
+ *    y 140-620 hue 32, saturation .15 (the upper stages .13, the near pier .18), median luma 52 against the sunlit lawn's 100 (.52);
+ *    R-wv3-b's monument in the same frame hue 32, saturation .10 (the upper stages .06), 73 against its lawn's 118 (.62). So by day
+ *    the stone's albedo drawn `grey[0]` of the way to its own luma at the base, rising to `grey[1]` over the stages (SCOTT_W25's
+ *    from-to): the value kept, the brown taken out.
+ *  - gap 2, the needle "a short thin finial" (x 612-658 y 140-225): its arris crockets (were SCOTT_GABLET.spireCrockets, five at 0.3 m,
+ *    3 px) at `needle.crockets` of its height, `needle.crocket` m: a crocketed spirelet at native size. Its length stays pinned
+ *    (waverley-city-calton.test.ts, the tiers' exact heights).
+ *  - gap 4, the statue "a pale chair-like block" (x 613-628 y 572-598): SCOTT_STATUE's blocks re-cut (waverley-city-monuments.ts).
+ *  Day only (gated on uScottNight; the floodlit night as before). ASSUMED, measured on wv-scott-monument against R-wv3-b. */
+export const SCOTT_W37={coping:.6,grey:[.35,.55] as const,needle:{crockets:[.08,.2,.32,.44,.56,.68,.8] as const,crocket:.5}} as const;
 /** W20 C2 (318381d5 baselines, both city scorers: from wv-scott-monument the buttresses end in plain prisms and thin spikes, the plinth,
  *  x 635-690 y 595-625, a plain dark box; R-wv3-b's buttresses rise off a stepped platform, every pinnacle crocketed and finialled):
  *  (pass 2: the slim shafts' and lesser pinnacles' crockets withdrawn, invisible from the frozen view, the w20 p1 landing scorer) each buttress base (the `baseHeight` m OSM blocks under `baseMax` m2) stands in `steps`, each
@@ -2930,6 +2946,14 @@ function scottW33(axis:readonly [number,number],base:number,evened:boolean):stri
  diffuseColor.rgb *= mix( 1.0, ${f(W.nicheDark)}, gday * ( 1.0 - smoothstep( 0.01, 0.02, abs( vColor.g - ${f(W.niche)} ) ) ) * step( gh, ${f(W.nicheTop)} ) ); }
 #endif
 `;}
+/** W37 C2: by day the copings over the walk darker and the stone's brown taken out (SCOTT_W37). Needs vScottW. */
+function scottW37(base:number,from:number,to:number):string{const W=SCOTT_W37,f=(v:number)=>v.toFixed(3);
+ return `#ifdef USE_COLOR
+{ float qd = 1.0 - clamp( uScottNight, 0.0, 1.0 );
+ diffuseColor.rgb *= mix( 1.0, ${f(W.coping)}, qd * smoothstep( ${f(base+SCOTT_W33.top[0])}, ${f(base+SCOTT_W33.top[1])}, vScottW.y ) * ( 1.0 - smoothstep( 0.010, 0.020, abs( vColor.g - ${f(SCOTT_W26.coping)} ) ) ) );
+ diffuseColor.rgb = mix( diffuseColor.rgb, vec3( dot( diffuseColor.rgb, vec3( 0.299, 0.587, 0.114 ) ) ), qd * mix( ${f(W.grey[0])}, ${f(W.grey[1])}, smoothstep( ${f(from)}, ${f(to)}, vScottW.y ) ) ); }
+#endif
+`;}
 /** W34 C2: by day over the walk the shafts and planes sooted, their thin edges and the lancets' heads lit (SCOTT_W34). Needs vScottW, vScottN. */
 function scottW34(base:number):string{const W=SCOTT_W34,f=(v:number)=>v.toFixed(3),is=(v:number)=>`( 1.0 - smoothstep( 0.010, 0.020, abs( vColor.g - ${f(v)} ) ) )`;
  return `#ifdef USE_COLOR
@@ -2973,7 +2997,7 @@ ${facing.foot!==undefined&&facing.tip!==undefined?`float scottLift = mix( 1.0, m
 `:''}${facing.foot!==undefined&&facing.tip!==undefined?`float scottUp = scottDay * clamp( 1.0 - scottN.x, 0.0, 1.0 ) * ( 1.0 - clamp( scottN.y, 0.0, 1.0 ) );
 diffuseColor.rgb *= mix( vec3( 1.0 ), vec3( ${F.even.map(f).join(', ')} ) * ( ${f(S.lift)} * scottLift ) / max( scottSoot( vScottW ), vec3( 0.01 ) ), ${f(F.evenness)} * scottUp );
 `:''}vec3 scottSky = mix( vec3( 1.0 ), vec3( ${F.bounce.map(v=>f(v*F.west)).join(', ')} )${facing.foot!==undefined&&facing.tip!==undefined?` * ( ${f(SCOTT_UPPER.up)} / scottLift )`:''}, scottDay * clamp( 1.0 - scottN.x, 0.0, 1.0 ) * ( 1.0 - clamp( scottN.y, 0.0, 1.0 ) ) );`:''))
-   .replace('#include <emissivemap_fragment>',(facing&&facing.base!==undefined?scottW28(facing.base,facing.gables)+(facing.axis?scottW29Weather()+scottW30(facing.axis,facing.base,facing.from,facing.to)+scottW32Tone()+scottW33(facing.axis,facing.base,facing.foot!==undefined&&facing.tip!==undefined)+scottW34(facing.base):''):'')+'#include <emissivemap_fragment>')
+   .replace('#include <emissivemap_fragment>',(facing&&facing.base!==undefined?scottW28(facing.base,facing.gables)+(facing.axis?scottW29Weather()+scottW30(facing.axis,facing.base,facing.from,facing.to)+scottW32Tone()+scottW33(facing.axis,facing.base,facing.foot!==undefined&&facing.tip!==undefined)+scottW34(facing.base)+scottW37(facing.base,facing.from,facing.to):''):'')+'#include <emissivemap_fragment>')
    .replace('#include <lights_fragment_end>',`#include <lights_fragment_end>\nreflectedLight.directDiffuse *= mix( ${f(S.sunDay)}, ${f(S.sun)}, clamp( uScottNight, 0.0, 1.0 ) );\nreflectedLight.indirectDiffuse *= mix( ${f(S.sky)}, 1.0, clamp( uScottNight, 0.0, 1.0 ) );${facing?'\nreflectedLight.indirectDiffuse *= scottSky;':''}${upper?`\nreflectedLight.indirectDiffuse *= mix( ${f(SCOTT_W26.day.sky)}, 1.0, clamp( uScottNight, 0.0, 1.0 ) );`:''}${upper?.base!==undefined?`\nreflectedLight.directDiffuse *= mix( ${f(SCOTT_W28.sun)}, 1.0, clamp( uScottNight, 0.0, 1.0 ) );`:''}${facing&&upper?.base!==undefined&&upper.axis?scottW29Light(upper.axis,upper.base)+scottW30Light(upper.axis,upper.base):''}`);};
  m.customProgramCacheKey=()=>`${key}+${SCOTT_SOOT_KEY}`;
  return m;
@@ -3224,9 +3248,9 @@ gablets(ring,sb+t.top);pinnacles(below,y,ring,k<SCOTT_TIERS.length-1);if(k<SCOTT
   stonePyramid(scott,at(T.scale),sb+y,sb+p.height);
   {const c0=centre(at(T.scale)),box=(e:number):Pt[]=>[[c0[0]-e,c0[1]-e],[c0[0]+e,c0[1]-e],[c0[0]+e,c0[1]+e],[c0[0]-e,c0[1]+e]];
    for(const [d,w,h]of T.collars)stoneShell(scott,box(w/2),sb+p.height-d,sb+p.height-d+h,LIT);}
-  // crockets up the top pyramid's four arrises (SCOTT_GABLET.spireCrockets), on its plan rectangle's corners
-  {const R=rectangleOf(at(T.scale)),v=[-R.u[1],R.u[0]],e=SCOTT_GABLET.crocket/2;
-   for(const [sa,sz]of [[1,1],[1,-1],[-1,1],[-1,-1]])for(const f of SCOTT_GABLET.spireCrockets){const k=1-f,x=R.c[0]+(R.u[0]*sa*R.L+v[0]*sz*R.W)*k,z=R.c[1]+(R.u[1]*sa*R.L+v[1]*sz*R.W)*k,yy=sb+y+(p.height-y)*f;
+  // crockets up the top pyramid's four arrises (SCOTT_W37.needle; were SCOTT_GABLET.spireCrockets), on its plan rectangle's corners
+  {const R=rectangleOf(at(T.scale)),v=[-R.u[1],R.u[0]],e=SCOTT_W37.needle.crocket/2; // W37: SCOTT_W37.needle
+   for(const [sa,sz]of [[1,1],[1,-1],[-1,1],[-1,-1]])for(const f of SCOTT_W37.needle.crockets){const k=1-f,x=R.c[0]+(R.u[0]*sa*R.L+v[0]*sz*R.W)*k,z=R.c[1]+(R.u[1]*sa*R.L+v[1]*sz*R.W)*k,yy=sb+y+(p.height-y)*f;
     stonePyramid(scott,[[x-e,z-e],[x+e,z-e],[x+e,z+e],[x-e,z+e]],yy-.1,yy+e*3.5,LIT);}}
  }
  const stone=scottSoot(material('stone').clone() as THREE.MeshLambertMaterial,{from:sb+spirePart.minHeight,to:sb+SCOTT_TIERS[1].top,fade:sb+SCOTT_TIERS[2].top,tip:sb+SCOTT_TIERS.at(-1)!.top,foot:sb+spirePart.height-spirePart.roofHeight,axis:centre(ringOf(spirePart.ring)),base:sb,gables:SCOTT_GABLES.map(g=>({...g}))});
