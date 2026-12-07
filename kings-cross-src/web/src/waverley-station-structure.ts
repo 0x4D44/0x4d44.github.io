@@ -26,6 +26,7 @@ import type {Frame,StripChain,TrackSegment} from './furniture.ts';
 import {WAVERLEY_LEVELS,cleanRing} from './waverley-mesh.ts';
 import type {WaverleyFurniturePlan} from './waverley-furniture.ts';
 import {w36SetBack} from './waverley-w36-kiosks.ts';
+import {w40LeafCorners,WAVERLEY_W40_CAPITAL,WAVERLEY_W40_COLUMN} from './waverley-columns-w40.ts';
 import {footprintRuns,gableEdgePath,roofHeight,waverleyCutVerge,WAVERLEY_GABLE_WALL,WAVERLEY_W33_VERGE,WAVERLEY_ROOF_PROFILE} from './waverley-roof.ts';
 
 export const WAVERLEY_STRUCTURE={
@@ -58,7 +59,9 @@ export const WAVERLEY_STRUCTURE={
   *  point, R-wv1-b3), panels square to the girder's depth (ASSUMED, R-wv1-b3). */
  chordWidth:.3,chordDepth:.18,latticeWidth:.12,latticeDepth:.08,
  /** Column: pedestal 0.66 m across and 1.2 m tall, shaft 0.34 m across, capital flaring to 0.84 m over 0.6 m, abacus 0.15 m (ASSUMED, R-wv1-b against the 0.915 m platform). */
- pedestalRadius:.33,pedestalHeight:1.2,shaftRadius:.17,capitalRadius:.42,capitalHeight:.6,abacus:.15,
+ pedestalRadius:.33,pedestalHeight:1.2,shaftRadius:WAVERLEY_W40_COLUMN.shaftRadius,capitalRadius:.42,capitalHeight:WAVERLEY_W40_COLUMN.capitalHeight,abacus:WAVERLEY_W40_COLUMN.abacus,
+ /** Wave 40 (waverley-columns-w40.ts, MEASURED ratios off R-wv1-b): shaft 0.17 -> 0.13, capital 0.6 -> 0.42 and abacus 0.15 -> 0.1 m. pedestalRadius,
+  *  capitalRadius and the clearances built on them stay (they place the columns and keep things off them; now with room to spare). */
  /** 12 flutes, their bottoms at 0.88 of the shaft radius; 8 capital leaves 0.16 m wide reaching 0.08 m past the bell, their tips 0.75 of
   *  the way up it. ASSUMED counts and sizes, read off R-wv1-b's gilt Corinthian heads (no published figure). */
  flutes:12,fluteDepth:.88,leaves:8,leafWidth:.16,leafOut:.08,leafTip:.75,
@@ -553,7 +556,8 @@ export const WAVERLEY_W24_STEEL={lip:.2,lipTone:1.14,heel:.235,heelTone:.84,fade
 // the milky glass adds speckle): no far lift at all; the rafters' paling fades out from `far[0]` to `far[1]` m, so far off every member is
 // BASE's. Item 4 is not closed by this item.
 export const WAVERLEY_W25_STEEL={far:[28,70] as const,brace:1.14,seam:{half:.07,tone:.55},along:{paint:.5,x:[.75,.9] as const,k:1.45}} as const;
-export const WAVERLEY_W24_KNEE={foot:.55,reach:1.25,width:.1,depth:.16,margin:.3,near:.5} as const;
+// wave 40: foot .55 -> .78 (waverley-columns-w40.ts kneeFoot): the head is 0.23 m shorter, so each brace keeps its place
+export const WAVERLEY_W24_KNEE={foot:WAVERLEY_W40_COLUMN.kneeFoot,reach:1.25,width:.1,depth:.16,margin:.3,near:.5} as const;
 /** The knee braces (WAVERLEY_W24_KNEE): [foot, end] a brace, world metres, the foot on the column's axis. */
 export function waverleyKneeBraces(plan:Pick<WaverleyStationPlan,'columns'|'gutters'>):[V3,V3][]{
  const S=WAVERLEY_STRUCTURE,K=WAVERLEY_W24_KNEE,underGirder=S.platformGirderTop-S.platformGirderDepth;
@@ -780,7 +784,9 @@ function frustum(b:Batch,x:number,z:number,r0:number,r1:number,y0:number,y1:numb
  *  base shades as a turned casting with lit and shadowed mouldings, not as eight flat facets. Sizes ASSUMED, read off R-wv1-b against the
  *  0.915 m platform; the widest point stays the old plinth's (pedestalRadius + plinthOut), so every clearance holds. */
 export const WAVERLEY_W14_PEDESTAL={
- profile:[[0,.41,'p'],[.16,.41,'g'],[.27,.355,'p'],[.36,.29,'p'],[.82,.27,'g'],[.9,.325,'p'],[.95,.265,'p'],[1.16,.4,'g'],[1.2,.4,'p']] as readonly (readonly [number,number,'p'|'g'])[],
+ // wave 40 (waverley-columns-w40.ts; s2 b3b73706: "the green bases bulky octagons"): every radius times pedestalScale (0.75), the shaft's own
+ // ratio, so the die and plinth keep their measure against the slimmer shaft; heights kept. Was [.41,.41,.355,.29,.27,.325,.265,.4,.4].
+ profile:([[0,.41,'p'],[.16,.41,'g'],[.27,.355,'p'],[.36,.29,'p'],[.82,.27,'g'],[.9,.325,'p'],[.95,.265,'p'],[1.16,.4,'g'],[1.2,.4,'p']] as const).map(([y,r,k])=>[y,r*WAVERLEY_W40_COLUMN.pedestalScale,k] as const) as readonly (readonly [number,number,'p'|'g'])[],
  /** a gilt roundel (a hexagon `boss` m across the flats, `proud` m off the die) on every second face of the die, `at` m over the deck */
  boss:.08,proud:.012,at:.6, // wave 26 p2 (w26 p1 cmp score: the bosses straddled the new panels' frames): .11 -> .08, inside WAVERLEY_W26_PEDESTAL.panel
 } as const;
@@ -849,8 +855,11 @@ export const WAVERLEY_W6_CAPITAL={
   *  faces hollowed 0.05 -> 0.08 m, so its corners no longer stand out as flat gilt plates; each volute a round scroll (`radius` 0.085 m,
   *  a fan of `turns` pieces, its eye the dark gilt and its rim the mid) on a short stalk from the upper leaves, its centre `eye` m out
   *  along the diagonal and `rise` m up, under the abacus's corner. ASSUMED, read off R-wv1-b, b3. */
- bell:[.18,.25] as const,lowLeaf:{base:.1,mid:.19,tip:.3,out:.36,half:.1},highLeaf:{base:.12,mid:.39,tip:.52,out:.38,half:.11},
- volute:{at:.27,top:.6,reach:.5,radius:.085,eye:.4,rise:.5,turns:7},abacus:{half:.37,hollow:.08},
+ /** Wave 40 (waverley-columns-w40.ts WAVERLEY_W40_CAPITAL; both b3b73706 scorers: "spiky gold crystals rather than acanthus"): a flaring
+  *  bell on the slimmer shaft, its leaves lying on it with short curled tips; was bell [.18,.25], leaves out .36/.38 at .3/.52, volutes
+  *  .085 round an eye .4 out, abacus half .37 (the wave-14 figures above). */
+ bell:WAVERLEY_W40_CAPITAL.bell,lowLeaf:WAVERLEY_W40_CAPITAL.lowLeaf,highLeaf:WAVERLEY_W40_CAPITAL.highLeaf,
+ volute:WAVERLEY_W40_CAPITAL.volute,abacus:WAVERLEY_W40_CAPITAL.abacus,
  gilt:{bright:0xf7d36a,mid:0xdcab3c,dark:0x7c5a1c},
 } as const;
 /** Wave 15 (station baseline 55ec11cb, S2 item 1, both scorers: in wv-roof-underside, x 530-625, y 140-235, and wv-platform-5-west,
@@ -898,14 +907,17 @@ export function waverleyCapital():Batch{
   tri([[r0*Math.cos(a0),0,r0*Math.sin(a0)],[r0*Math.cos(a1),0,r0*Math.sin(a1)],[r1*Math.cos(a1),H,r1*Math.sin(a1)],[r1*Math.cos(a0),H,r1*Math.sin(a0)]],[M.bellTone,M.bellTone,M.bellTone,M.bellTone].map(k=>mid.map(c=>c*k) as Rgb),m,.2,[bellUv(0,0),bellUv(1,0),bellUv(1,1),bellUv(0,1)]);}
  // Two rows of leaves, eight each, the upper row between the lower: a blade from the bell, creased along its rib, bending out at the
  // middle and curling over at the tip (five triangles: bright rib and tip, mid edges, dark root).
- const leaf=(a:number,L:{base:number;mid:number;tip:number;out:number;half:number},rise:number):void=>{
-  const ca=Math.cos(a),sa=Math.sin(a),at=(r:number,y:number,o:number):V3=>[ca*r-sa*o,y,sa*r+ca*o],r0=K.bell[0]+(K.bell[1]-K.bell[0])*L.base/H+.01;
-  const rm=K.bell[0]+(K.bell[1]-K.bell[0])*L.mid/H,bl=at(r0,L.base-rise,-L.half*.6),br=at(r0,L.base-rise,L.half*.6),ml=at(rm+.03,L.mid,-L.half),mr=at(rm+.03,L.mid,L.half),mc=at(rm+.08,L.mid+.02,0),t=at(L.out,L.tip,0);
+ // Wave 40 (waverley-columns-w40.ts w40LeafCorners): each leaf lies on the bell with a soft fold and a short tip curling out over its
+ // shoulders; gilt on the face (bright shoulders and fold), the mid gilt at its root and on the curl, the bell's dark ground between.
+ const bellAt=(y:number):number=>K.bell[0]+(K.bell[1]-K.bell[0])*y/H;
+ const leaf=(a:number,L:{base:number;mid:number;tip:number;out:number;half:number}):void=>{
+  const ca=Math.cos(a),sa=Math.sin(a),at=([r,y,o]:readonly [number,number,number]):V3=>[ca*r-sa*o,y,sa*r+ca*o],Q=w40LeafCorners(L,bellAt);
+  const bl=at(Q.bl),br=at(Q.br),ml=at(Q.ml),mr=at(Q.mr),mc=at(Q.mc),t=at(Q.t);
   const vm=(L.mid-L.base)/(L.tip-L.base),U={bl:leafUv(.2,0),br:leafUv(.8,0),ml:leafUv(0,vm),mr:leafUv(1,vm),mc:leafUv(.5,vm),t:leafUv(.5,1)};
-  tri([bl,br,mc],[dark,dark,bright],a,.6,[U.bl,U.br,U.mc]);tri([bl,mc,ml],[dark,bright,mid],a,.6,[U.bl,U.mc,U.ml]);tri([br,mr,mc],[dark,mid,bright],a,.6,[U.br,U.mr,U.mc]);
-  tri([ml,mc,t],[mid,bright,bright],a,1,[U.ml,U.mc,U.t]);tri([mc,mr,t],[bright,mid,bright],a,1,[U.mc,U.mr,U.t]);
+  tri([bl,br,mc],[mid,mid,bright],a,.6,[U.bl,U.br,U.mc]);tri([bl,mc,ml],[mid,bright,bright],a,.6,[U.bl,U.mc,U.ml]);tri([br,mr,mc],[mid,bright,bright],a,.6,[U.br,U.mr,U.mc]);
+  tri([ml,mc,t],[bright,bright,mid],a,1,[U.ml,U.mc,U.t]);tri([mc,mr,t],[bright,bright,mid],a,1,[U.mc,U.mr,U.t]);
  };
- for(let k=0;k<8;k++){leaf((k+.5)/8*Math.PI*2,K.lowLeaf,K.lowLeaf.base);leaf(k/8*Math.PI*2,K.highLeaf,K.lowLeaf.base);}
+ for(let k=0;k<8;k++){leaf((k+.5)/8*Math.PI*2,K.lowLeaf);leaf(k/8*Math.PI*2,K.highLeaf);}
  // A volute under each corner of the abacus: a ribbon rising from the upper leaves out along the diagonal, rolling over and down into a
  // scroll (most of a turn), its broad face square to the diagonal's side so the scroll shows from along the platform.
  const V=K.volute;
