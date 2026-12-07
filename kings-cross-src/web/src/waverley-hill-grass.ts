@@ -63,7 +63,7 @@ float lawnBlade( vec2 q ) { return 0.5 * tuftNoise( q / 0.11 ) + 0.5 * tuftNoise
  float hgCos = - dot( hgD, hgN ) / max( hgN.y, 0.2 );
  float hgSee = smoothstep( ${f(H.cos[0])}, ${f(H.cos[1])}, hgCos );
  float hgOn = smoothstep( ${f(x0-H.edge)}, ${f(x0)}, vCrispW.x ) * ( 1.0 - smoothstep( ${f(x1)}, ${f(x1+H.edge)}, vCrispW.x ) ) * smoothstep( ${f(z0-H.edge)}, ${f(z0)}, vCrispW.z ) * ( 1.0 - smoothstep( ${f(z1)}, ${f(z1+H.edge)}, vCrispW.z ) );
- float hgNear = hgOn * ( 1.0 - smoothstep( ${f(H.near.all[0])}, ${f(H.near.all[1])}, length( vCrispW.xz - vec2( ${f(H.near.at[0])}, ${f(H.near.at[1])} ) ) ) ) * ( 1.0 - smoothstep( ${f(H.green[0])}, ${f(H.green[1])}, crispGreen( diffuseColor.rgb ) ) ); // W37 pass 3: HILL_GRASS.near
+ float hgNear = hgOn * ( 1.0 - smoothstep( ${f(H.near.all[0])}, ${f(H.near.all[1])}, length( vCrispW.xz - vec2( ${f(H.near.at[0])}, ${f(H.near.at[1])} ) ) ) ); // W37 pass 3: HILL_GRASS.near (own capture g5: the strip's paint sits at the green gate's foot, so the reach takes no colour test)
  hgOn *= hgSee * ( 1.0 - smoothstep( ${f(H.fade[0])}, ${f(H.fade[1])}, hgDist ) ) * max( smoothstep( ${f(H.green[0])}, ${f(H.green[1])}, crispGreen( diffuseColor.rgb ) ), hgNear );
  // W37 pass 3: bare paint near the eye on ground too oblique for the relief (past the bank's crest) takes the turf's own tone
  { vec2 qn = vCrispW.xz - vec2( 360.0, -295.0 );
