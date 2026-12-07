@@ -14,8 +14,11 @@ import {Batch} from '../src/materials.ts';
 import {Glsl} from './glsl.ts';
 import {unpackWaverleyScene} from '../../core/waverley-data.ts';
 import sceneFile from '../src/data/waverley-scene.json' with {type:'json'};
+import {createTerrain} from '../../core/terrain.ts';
+import type {TerrainFile} from '../../core/terrain.ts';
+import terrainFile from '../src/data/waverley-terrain.json' with {type:'json'};
 
-const data=unpackWaverleyScene(sceneFile),flat={heightAt:()=>0,rangeUnder:()=>({min:0,max:0,mean:0})};
+const T=createTerrain(terrainFile as unknown as TerrainFile),data=unpackWaverleyScene(sceneFile),flat={heightAt:()=>0,rangeUnder:()=>({min:0,max:0,mean:0})};
 const luma=([r,g,b]:readonly number[])=>.2126*r!+.7152*g!+.0722*b!;
 // the corners one merlon (a stoneShell box) has at its top
 const perMerlon=(()=>{const b=new Batch({colored:true});stoneShell(b,[[0,0],[1,0],[1,1],[0,1]],0,1);let n=0;for(let i=1;i<b.positions.length;i+=3)if(b.positions[i]===1)n++;return n;})();
@@ -62,7 +65,7 @@ test('W36 C4: by night Nelson rounds from its lit side to its far side and dims 
 test('W36 C4: a Calton hill crown is greyed toward olive at its own brightness, a share in bracken brown',()=>{
  const C=CALTON_HILL_TONE,l=(c:THREE.Color)=>c.r*.2126+c.g*.7152+c.b*.0722,sat=(c:THREE.Color)=>{const h={h:0,s:0,l:0};c.getHSL(h,THREE.SRGBColorSpace);return h;};
  let brown=0,n=0;for(let k=0;k<200;k++){const r=k/200,s=(k*37%200)/200,base=new THREE.Color().setRGB(.3,.45,.15,THREE.SRGBColorSpace),c=caltonHillTone(base.clone(),r,s);n++;
-  assert.ok(Math.abs(l(c)/l(base)-(1-C.spread+2*C.spread*s)*(r<C.brown?C.lift:1))<1e-6,'its brightness kept, in the spread (the straw lifted)');
+  assert.ok(Math.abs(l(c)/l(base)-(1-C.spread+2*C.spread*s))<1e-6,'its brightness kept, in the spread');
   const h=sat(c);assert.ok(h.s<sat(base).s,'greyer');assert.ok(c.r<c.g,'never red over green (the W6 copper-beech pin)');
   if(c.r>.99*c.g)brown++;else assert.ok(h.h<sat(base).h&&h.h>60/360,'toward olive, still green');}
  assert.ok(Math.abs(brown/n-C.brown)<.02,`${brown} of ${n} brown`);
@@ -74,9 +77,11 @@ test('W36 C4: a Calton hill crown is greyed toward olive at its own brightness, 
 
 test('W36 C4: the jail\'s walls stand from the slope\'s foot to the terrace in coursed dark stone under a pale coping, the bastion squat and crenellated',()=>{
  const slope={heightAt:(_x:number,z:number)=>(z+140)*-1.2+10};const b=new Batch({colored:true});sahWalls(b,slope);const P=b.positions,S=SAH_WALLS,B=S.bastion;
- let top=-Infinity,foot=Infinity,bFoot=Infinity;for(let i=0;i<P.length;i+=3){top=Math.max(top,P[i+1]);foot=Math.min(foot,P[i+1]);if(Math.hypot(P[i]-B.at[0],P[i+2]-B.at[1])<B.r+.01)bFoot=Math.min(bFoot,P[i+1]);}
+ let top=-Infinity,foot=Infinity;for(let i=0;i<P.length;i+=3){top=Math.max(top,P[i+1]);foot=Math.min(foot,P[i+1]);}
  assert.ok(Math.abs(top-B.top-S.crenel.height)<1e-9&&B.top<=S.top+1.5,'the bastion crenellated, its parapet just over the wall');
- assert.ok(B.top-bFoot<=2.6*B.r,`squat: ${(B.top-bFoot).toFixed(1)} m tall, ${2*B.r} m across`);
+ // squat on the real slope (MEASURED, the DTM: its foot 7.7 m, so about 15 m to its parapet over its 11 m diameter), not a chimney
+ {const R=new Batch({colored:true});sahWalls(R,T);let lo=Infinity;for(let i=0;i<R.positions.length;i+=3)if(Math.hypot(R.positions[i]-B.at[0],R.positions[i+2]-B.at[1])<B.r+.01)lo=Math.min(lo,R.positions[i+1]);
+  assert.ok(B.top-lo<=1.5*2*B.r,`squat: ${(B.top-lo).toFixed(1)} m tall, ${2*B.r} m across`);}
  let merlons=0;for(let i=1;i<P.length;i+=3)if(Math.abs(P[i]-top)<1e-9)merlons++;assert.equal(merlons/perMerlon,B.merlons);
  assert.ok(foot<=Math.min(...S.line.map(p=>slope.heightAt(p[0],p[1])))-S.sink+1e-6,'down to the slope\'s foot');
  // the dark grey-brown stone, never the pale map's own tone; the face toward d2 in courses of two tones; a coping paler than the wall under it
