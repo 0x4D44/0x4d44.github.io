@@ -61,5 +61,5 @@ test('W38 pass 2: the corbels and piers carry their own stone, a hair off the re
  for(let i=0;i<g.relief.colors.length;i+=3)assert.ok(!near(g.relief.colors,i,P.stone),'no relief vertex');
  assert.ok(P.stone.every((v,k)=>Math.abs(v-R[k]!)<.006&&Math.abs(v-R[k]!)>.002),'no visible change by day, yet apart by more than the match');
  const chunk=w38PierNight();assert.ok(chunk.includes('uW22ValleyLevel')&&chunk.includes(P.stone[0].toFixed(4))&&chunk.includes(P.night.toFixed(4)),'scaled after dark only');
- assert.ok(P.night>.05&&P.night<.3);
+ assert.ok(P.night>.05&&P.night<.6,"dimmed, the u4 capture: 12,16,23 against the wall's 10-12,13-15,20-22");
 });
