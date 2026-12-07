@@ -5,6 +5,7 @@ import { rgb } from './materials.ts';
 import type { Batch, V3 } from './materials.ts';
 import { northRibEdges } from './waverley-bridges-w31.ts';
 import { northRibLight } from './waverley-bridges-w32.ts';
+import { markNorthRibW39 } from './waverley-bridges-w39.ts';
 
 /** Wave 29 (F3, frontage baseline 47e0174d s2 gap 2: the right span's arch ribs plain grey bands, wv-north-bridge-west x 930-1120
  *  y 305-370, with no plate or rivet detail; R-wv1-a: a riveted plate rib, its web in plates butted at cover-plate joints): each outer
@@ -40,6 +41,7 @@ export function northRibPlates(b: Batch, from: number, sections: readonly V3[][]
     const p = (q: V3, k: number): V3 => [q[0] + out[0] * P.proud + along[0] * k, q[1], q[2] + out[2] * P.proud + along[2] * k];
     b.poly([p(low, -P.half), p(low, P.half), p(top, P.half), p(top, -P.half)], undefined, { facing: out, color: strap });
   }
+  markNorthRibW39(b, from, sections, n, straps);// wave 39: the web and straps marked for their rivets (waverley-bridges-w39.ts)
   northRibLight(b, from, n, straps);// wave 32: the web lit pale, the flange edges a step over the top (waverley-bridges-w32.ts)
 }
 

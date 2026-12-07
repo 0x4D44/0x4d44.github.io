@@ -25,6 +25,7 @@ import { registerLights } from '../../core/light-sources.ts';
 import { roadLight } from './light-source-adapters.ts';
 import { createStreetLights, headOf } from './streetlights.ts';
 import { northBridgeSpots, northBridgeStandards, seatOnDeck, standardsNight } from './waverley-bridge-lamps.ts';
+import { northBridgeDeckPools } from './waverley-northbridge-w40.ts';
 import type { StreetLights } from './streetlights.ts';
 
 /**
@@ -227,12 +228,13 @@ export async function loadWaverleyLamps(drawn: (x: number, z: number) => number,
   // conforming pools/strips rather than almost invisible panorama road pools.
   const rowSpots=surface&&surfaceRoot?await approachSpots(surfaceRoot,surface,spots):[];
   const approachSet=new Set(rowSpots);
+  const nbPool=northBridgeDeckPools([...spots,...rowSpots],surfaceRoot?.getObjectByName('waverley-frontage')?.userData.frontage?.northBridge?.frame);// wave 40: North Bridge's deck pools each under its own lamp (waverley-northbridge-w40.ts)
   const princesStreet = (s: LampSpot) => s.x>20&&s.x<80&&s.z>-180&&s.z<-140;
   const layer=createStreetLights(spots,nightEffects?{postAt:s=>!standardSpots.has(s),...urbanLampOptions(surface),roughReflections:true,lightFog:true,softFog:true,waverleyStreetFog:true,lowPressureSodium:s=>approachSet.has(s),sourceCoreAt:s=>!approachSet.has(s),fogHaloSpread:18,
     // Princes Street's narrow footway lies almost at eye level in the frozen
     // Balmoral view. A 16 m pool covered the whole road as one horizontal band.
     // Keep a local soft pool under each head, independently of its wet streak.
-    poolRadiusAt:s=>princesStreet(s)?3.2:castleViewPool(s)?CASTLE_VIEW_POOLS.radius:8,poolAt:s=>Math.hypot(s.x,s.z)<250||castleViewPool(s),reflectionAt:s=>Math.hypot(s.x,s.z)<200}:{postAt:s=>!standardSpots.has(s)});
+    poolRadiusAt:s=>nbPool(s,princesStreet(s)?3.2:castleViewPool(s)?CASTLE_VIEW_POOLS.radius:8),poolAt:s=>Math.hypot(s.x,s.z)<250||castleViewPool(s),reflectionAt:s=>Math.hypot(s.x,s.z)<200}:{postAt:s=>!standardSpots.has(s)});
   if(standards)layer.group.add(standards);
   // The western Market Street receivers project 119–132 m from their heads
   // in the North Bridge camera. Keep these urban runs finite and road-clipped,
@@ -241,7 +243,7 @@ export async function loadWaverleyLamps(drawn: (x: number, z: number) => number,
   // Applying its 140m road-axis run at the near junction sent a diagonal
   // reflection to the frozen view's left edge, away from its visible head.
   // The junction keeps the ordinary eye/source mirror optics instead.
-  const rows=rowSpots.length?createStreetLights(rowSpots,{...urbanLampOptions(surface),roughReflections:true,lightFog:true,softFog:true,waverleyStreetFog:true,poolAt:s=>!WAVERLEY_BRIDGE_SPOTS.has(s),reflectionRoad:s=>s.x<-60&&s.z>100&&(s.x>-210||Math.sin(s.yaw)>0),reflectionReach:160,reflectionTail:s=>s.x<0&&s.z>100?64:0,lowPressureSodium:true,fogHaloSpread:20,postAt:s=>!spots.includes(s),coreSize:3.2,haloSize:5.5,poolCeiling:.32}):undefined;
+  const rows=rowSpots.length?createStreetLights(rowSpots,{...urbanLampOptions(surface),roughReflections:true,lightFog:true,softFog:true,waverleyStreetFog:true,poolAt:s=>!WAVERLEY_BRIDGE_SPOTS.has(s),poolRadiusAt:s=>nbPool(s,8),reflectionRoad:s=>s.x<-60&&s.z>100&&(s.x>-210||Math.sin(s.yaw)>0),reflectionReach:160,reflectionTail:s=>s.x<0&&s.z>100?64:0,lowPressureSodium:true,fogHaloSpread:20,postAt:s=>!spots.includes(s),coreSize:3.2,haloSize:5.5,poolCeiling:.32}):undefined;
   if(rows){rows.group.name='waverley-approach-lamps';rows.group.visible=false;layer.group.add(rows.group);}
   const streetSet = new Set(spots);
   const sources = spots.map((spot, i) => {
