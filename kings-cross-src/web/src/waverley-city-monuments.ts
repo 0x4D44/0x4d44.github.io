@@ -468,9 +468,12 @@ export function governorsHouse(b:Batch,house:{outer:Pt[]}|undefined,height:numbe
  *  (it stands in the shade toward d2, lit by the cool sky); the courses `courseTone` .82 to .72 and the foot `foot` .7 to .55 so they read
  *  at native size; the coping `coping.tone` 1.3 to 1.45 and flush (`out` .25 to 0: its open underside showed as the dark band), the
  *  wall's faces stopping under it; and the bastion's stone shaded round its curve by `bastion.round`, its colour times 1 + round x the
- *  bearing's cosine to the sun's (`bastion.sun`, x, z: the frozen noon sun's, MEASURED in the capture sidecar), so it reads as a drum. */
-export const SAH_WALLS={line:[[372,-133],[418,-133],[421,-126.5],[464,-127]] as readonly Pt[],thick:1.2,top:21,sink:1,stone:[.257,.278,.353] as const,foot:.55,head:1.05,
- course:1.8,courseTone:.72,jitter:.06,bastion:{at:[466,-131] as Pt,r:5.5,top:22.2,batter:.95,n:10,merlons:10,stone:[.255,.253,.3] as const,round:.22,sun:[.51,.86] as const},coping:{out:0,h:.45,tone:1.45},
+ *  bearing's cosine to the sun's (`bastion.sun`, x, z: the frozen noon sun's, MEASURED in the capture sidecar), so it reads as a drum.
+ *  Own capture c7 (0735f1ce): from d2 the last run (421 to 464) is seen end-on and drew over the whole drum (both project to x 491-526),
+ *  so the 'flat-faced box' was that wall; the runs step down by `step` m (the last 4, ASSUMED; wv3-d2 shows them stepped in tiers) and
+ *  the drum stands clear over it. */
+export const SAH_WALLS={line:[[372,-133],[418,-133],[421,-126.5],[464,-127]] as readonly Pt[],thick:1.2,top:21,step:[0,0,-4] as readonly number[],sink:1,stone:[.257,.278,.353] as const,foot:.55,head:1.05,
+ course:1.8,courseTone:.72,jitter:.06,bastion:{at:[466,-131] as Pt,r:5.5,top:22.2,batter:.95,n:10,merlons:10,stone:[.252,.253,.3] as const,round:.35,sun:[.51,.86] as const},coping:{out:0,h:.45,tone:1.45},
  crenel:{merlon:1.3,gap:1.3,height:.9,depth:.6}} as const;
 /** The SAH_WALLS tone at height t (0 foot, 1 top) of course k. */
 const sahTone=(t:number,k:number):number=>{const S=SAH_WALLS,h=((Math.imul(k+7,0x9e3779b1)>>>0)%1000)/1000;return (S.foot+(S.head-S.foot)*Math.min(1,Math.max(0,t)))*(k%2?S.courseTone:1)*(1-S.jitter+2*S.jitter*h);};
@@ -482,12 +485,12 @@ export function sahWalls(b:Batch,ground:Pick<Terrain,'heightAt'>):void{
  for(let i=0;i+1<L.length;i++){const a=L[i],q=L[i+1],len=Math.hypot(q[0]-a[0],q[1]-a[1]),u:Pt=[(q[0]-a[0])/len,(q[1]-a[1])/len],o:Pt=[-u[1],u[0]],h=S.thick/2,lo=lows[i];
   // o: the face toward d2 (south, +z); its courses, then the back, the ends and the coping
   const P=(p:Pt,s:number,y:number):V3=>[p[0]+o[0]*s,y,p[1]+o[1]*s],gt=(y:number)=>(y-base)/(S.top-base);
-  const top=S.top-C.h; // the faces stop under the flush coping
+  const T=S.top+S.step[i],top=T-C.h; // the faces stop under the flush coping
   for(let y=lo,k=0;y<top-1e-6;y+=S.course,k++){const y1=Math.min(top,y+S.course),c=stone(sahTone(gt(y),k));
    b.poly([P(a,h,y),P(q,h,y),P(q,h,y1),P(a,h,y1)],uv(len,y1-y),{facing:[o[0],0,o[1]],color:c});}
   b.poly([P(q,-h,lo),P(a,-h,lo),P(a,-h,top),P(q,-h,top)],uv(len,top-lo),{facing:[-o[0],0,-o[1]],color:stone(sahTone(.5,0))});
   for(const [p,d] of [[a,-1],[q,1]] as const)b.poly([P(p,-h*d,lo),P(p,h*d,lo),P(p,h*d,top),P(p,-h*d,top)],uv(S.thick,top-lo),{facing:[u[0]*d,0,u[1]*d],color:stone(sahTone(.5,1))});
-  const w=h+C.out,e=C.out;stoneShell(b,[[a[0]-u[0]*e-o[0]*w,a[1]-u[1]*e-o[1]*w],[q[0]+u[0]*e-o[0]*w,q[1]+u[1]*e-o[1]*w],[q[0]+u[0]*e+o[0]*w,q[1]+u[1]*e+o[1]*w],[a[0]-u[0]*e+o[0]*w,a[1]-u[1]*e+o[1]*w]],S.top-C.h,S.top+.05,stone(S.head*C.tone));}
+  const w=h+C.out,e=C.out;stoneShell(b,[[a[0]-u[0]*e-o[0]*w,a[1]-u[1]*e-o[1]*w],[q[0]+u[0]*e-o[0]*w,q[1]+u[1]*e-o[1]*w],[q[0]+u[0]*e+o[0]*w,q[1]+u[1]*e+o[1]*w],[a[0]-u[0]*e+o[0]*w,a[1]-u[1]*e+o[1]*w]],T-C.h,T+.05,stone(S.head*C.tone));}
  // the bastion: two coursed bands to the parapet, the coped parapet, its merlons
  const B=S.bastion,c=B.at,foot=Math.min(...circle(c,B.r,8).map(p=>ground.heightAt(p[0],p[1])))-S.sink,R=B.r*B.batter+C.out,mid=(foot+B.top-C.h)/2,gt=(y:number)=>(y-base)/(S.top-base);
  // the bastion's own stone, shaded round its curve by each vertex's bearing to the sun (SAH_WALLS.bastion.round)
