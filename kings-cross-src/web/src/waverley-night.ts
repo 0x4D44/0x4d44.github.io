@@ -371,7 +371,7 @@ export const WAVERLEY_W22_ROOF_NIGHT_GRADE = { fold: [.72, 1.12] as const } as c
  *  strips' material (strips and rails) within `reach` m (plan) of a ridge takes `tint` (linear) on its diffuse colour, so the moon's blue
  *  on the pale metal comes back to a dark neutral grey, a little under the lit glass beside it. Night program only (the strips' day
  *  program is untouched; this block sits beside wave 22's valley glow). ASSUMED tint, set against those numbers. */
-export const WAVERLEY_W37_RIDGE_NIGHT = { reach: .75, tint: [.8, .42, .14] as const } as const;
+export const WAVERLEY_W37_RIDGE_NIGHT = { reach: .75, tint: [.7, .45, .2] as const } as const; // pass 2 (own r1 capture: at .8/.42/.14 the ridges read brown in wv-calton-hill-d2)
 export function w37RidgeNight(): string {
   const R = WAVERLEY_W37_RIDGE_NIGHT, P = WAVERLEY_ROOF_PROFILE;
   return `// waverley-roof-w37-ridge-night-begin

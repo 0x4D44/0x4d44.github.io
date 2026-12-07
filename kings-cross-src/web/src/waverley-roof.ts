@@ -194,10 +194,12 @@ export const WAVERLEY_W22_ROOF_KIT={
  *  wave 35's deck at 9.15 never showed): the deck at `y`, the near ridge's height and a little over, reaching `reach` m [east and north of
  *  the cabin's middle, south and west past its faces], with a fascia down to the glass on every side and a handrail and knee rail round all four edges on posts
  *  about `post` m apart; the cabin (WAVERLEY_W22_ROOF_KIT.cabin, still footed in the furrow) 1.25 m taller so it stands its full 2.2 m
- *  on the deck, its lid under the 12.8 m height the wave 35 test holds. ASSUMED. */
+ *  on the deck, its lid under the 12.8 m height the wave 35 test holds. ASSUMED.
+ *  Pass 2 (own r1 capture: the deck and its south fascia read as a big pale slab, x 830-900 y 495-530, and pale blue at night): the deck
+ *  and fascia darker (deck .37 -> .26, side .28 -> .19), the south reach 2.4 -> 1.2 m. */
 export const WAVERLEY_W35_ROOF_KIT={
  ridge:{at:[78,90,102] as const,height:.5,bar:.06,post:3,tone:grey(.72),clear:.7},
- hut:{reach:[4.8,4,2.4,.8] as const,y:10.45,post:2,rail:1,bar:.05,deck:grey(.37),side:grey(.28),railTone:grey(.7),frame:grey(.18),slat:grey(.6)},
+ hut:{reach:[4.8,4,1.2,.8] as const,y:10.45,post:2,rail:1,bar:.05,deck:grey(.26),side:grey(.19),railTone:grey(.7),frame:grey(.18),slat:grey(.6)},
 } as const;
 /** The roof's height (y) at east coordinate x: gutter at each furrow, ridge midway, straight slopes. */
 export function roofHeight(x:number,profile:RidgeRoofProfile=WAVERLEY_ROOF_PROFILE):number{
@@ -1153,7 +1155,9 @@ function w35ShineChunk():string{
  *    gutter band, `cross.width` m but at least `cross.minPx` px deep, at `cross.tone`, in place of wave 35's two (divided back out).
  *  Gains only, so no tint. The night program at full night is unchanged (WAVERLEY_SHEEN_DAY). ASSUMED values, read off R-wv1-a; no
  *  published section or reflectance. */
-export const WAVERLEY_W37_SLOPE={keep:.35,shine:1.12,fold:[.9,1.1] as const,
+// Pass 2 (own r1 capture: the patch fell 191 -> 161 luma but the slope beside it stayed 154, so nothing shone, x 590-880 y 495-535):
+// `shine` 1.12 -> 1.4, the furrow-to-ridge grade wider.
+export const WAVERLEY_W37_SLOPE={keep:.35,shine:1.4,fold:[.86,1.14] as const,
  cap:{levels:[.3,.6,1.2] as const,px:[5,9] as const,width:.04,minPx:1,lit:1.3,shade:.55},
  cross:{first:1.2,every:1,last:4.3,width:.08,minPx:1.5,tone:.45}} as const;
 function w37SlopeChunk():string{
