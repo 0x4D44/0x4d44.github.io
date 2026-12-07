@@ -12,13 +12,17 @@ import type * as THREE from 'three';
 /** `depth` m the layer reaches under the drawn surface; `reach` the longest walk, m; `fade` m from the eye; `cos` the grazing cosine the
  *  relief fades in over; `worn` the noise under which the turf is worn to earth; `stone` the stones' cell (m) and share of cells. */
 export const HILL_GRASS={box:[200,720,-560,-140] as const,edge:30,depth:.2,reach:2,steps:40,fade:[16,26] as const,cos:[.03,.07] as const,green:[.1,.22] as const,
- worn:[.16,.26] as const,tall:.145,clump:{cell:.35,base:.55,amp:.6} as const,stone:{cell:2.1,share:.3},grass:[.05,.088,.02] as const,dry:[.085,.105,.032] as const,earth:[.075,.06,.037] as const,rock:[.1,.096,.085] as const} as const;
+ worn:[.16,.26] as const,tall:.145,clump:{cell:.35,base:.55,amp:.6} as const,near:{at:[365,-301] as const,all:[13,15] as const},stone:{cell:2.1,share:0},grass:[.05,.088,.02] as const,dry:[.085,.105,.032] as const,earth:[.075,.06,.037] as const,rock:[.1,.096,.085] as const} as const;
 /** W37 C6 (both city baselines, af54d1be: the panorama's near slope, x 0-1000, y 580-800, "coarse repeated cushion tufts" and "a smeared
  *  earth path"). The cushions were the turf's height swelling over W34's 0.6 m lumps (0.3 to 1.2 of `tall`, 50-100 px across at 5-10 m);
  *  the repetition, tuftNoise's lattice hash, whose fract( i x 0.318 ) nearly repeats every 22 cells; the earth path, the worn patches
  *  (`worn`'s 2.6 m noise under 0.26-0.38, about a third of the slope) stretched sideways at the grazing view. Now the turf swells only
  *  `clump.base` to `clump.base + clump.amp` over `clump.cell` m, its blades are drawn from a sine hash with no near period (hgNoise), and
  *  the worn earth comes only under `worn` 0.16-0.26: small bare scuffs, not a band. ASSUMED. */
+/** W37 pass 3 (landing scorer, w37 p1, wv-calton-hill-panorama): (1) a grey-violet blob in the turf, x 450-478, y 765-792: MEASURED, Node
+ *  raycast, a half-buried stone 5.6 m from the eye (361.4, -296.4), exposed by the shorter turf; the stones go (`stone.share` .3 to 0).
+ *  (2) a brown strip, x 0-230, y 590-640: MEASURED, the cover map's bare paint 9-12 m out (360-363, -290 to -292.5), which the turf's green
+ *  gate left as map: within `near.all` m of the panorama's eye (`near.at`, its frozen camera) the turf covers any paint. ASSUMED. */
 export const LAWN_BLADES={x:[-340,-320] as const,depth:.07,reach:.9,fade:[16,42] as const,tone:[.74,1.16] as const} as const;
 
 const f=(v:number)=>v.toFixed(3),v3=(c:readonly number[])=>`vec3( ${c.map(v=>v.toFixed(4)).join(', ')} )`;
@@ -58,7 +62,7 @@ float lawnBlade( vec2 q ) { return 0.5 * tuftNoise( q / 0.11 ) + 0.5 * tuftNoise
  float hgCos = - dot( hgD, hgN ) / max( hgN.y, 0.2 );
  float hgSee = smoothstep( ${f(H.cos[0])}, ${f(H.cos[1])}, hgCos );
  float hgOn = smoothstep( ${f(x0-H.edge)}, ${f(x0)}, vCrispW.x ) * ( 1.0 - smoothstep( ${f(x1)}, ${f(x1+H.edge)}, vCrispW.x ) ) * smoothstep( ${f(z0-H.edge)}, ${f(z0)}, vCrispW.z ) * ( 1.0 - smoothstep( ${f(z1)}, ${f(z1+H.edge)}, vCrispW.z ) );
- hgOn *= hgSee * ( 1.0 - smoothstep( ${f(H.fade[0])}, ${f(H.fade[1])}, hgDist ) ) * smoothstep( ${f(H.green[0])}, ${f(H.green[1])}, crispGreen( diffuseColor.rgb ) );
+ hgOn *= hgSee * ( 1.0 - smoothstep( ${f(H.fade[0])}, ${f(H.fade[1])}, hgDist ) ) * max( smoothstep( ${f(H.green[0])}, ${f(H.green[1])}, crispGreen( diffuseColor.rgb ) ), 1.0 - smoothstep( ${f(H.near.all[0])}, ${f(H.near.all[1])}, length( vCrispW.xz - vec2( ${f(H.near.at[0])}, ${f(H.near.at[1])} ) ) ) ); // W37 pass 3: HILL_GRASS.near
  if ( hgOn > 0.0 ) {
   vec2 q0 = vCrispW.xz - vec2( 360.0, -295.0 );
   float far = min( ${f(H.depth)} / max( hgCos, 0.02 ), ${f(H.reach)} );

@@ -970,12 +970,12 @@ export const gardenPathSegments=(L:Landuse=WAVERLEY_LANDUSE):[number,number,numb
  *  across the street from the eye, the kerb's `face` m vertical face (shaded, `faceTone` of the kerb: the noon sun is behind it) drawn
  *  where it stands in the view, `face` x the distance over the eye's height; flagged footways (`footway`, sRGB, as STREET_PAINT.footway;
  *  joints every `flags` m in stretcher bond, `joint` darker, faded out as a pixel spans `flagFade` m) out to `foot` m beyond the far kerb and on the near side to `back` m
- *  behind the eye (the building line); white lane lines `line.width` m wide: down the middle a tram reservation `median.half` m either side (`median.tone`, setts) edged in
+ *  behind the eye (the building line); white lane lines `line.width` m wide: down the middle a tram reservation `median.half` m either side (`median.tone`, setts in courses) edged in
  *  solid lines, and a lane line each side at `line.lanes` m (each mapped carriageway's centre) dashed `line.lane` (mark, period), every edge box-filtered over the pixel's span (no beading); the tarmac grained `grain` on its cells;
  *  and the surface lit as one even sheet (`even` of the way to the vertical). ASSUMED widths, tones and markings (UK diagram 1004/1005
  *  style); the street is not Network Rail data. */
 export const PRINCES_ROAD={a:[-565,43] as Pt,b:[-962,164] as Pt,eye:[-600,30] as Pt,reach:90,fade:25,back:4,half:8.55,kerb:.3,face:.12,faceTone:.55,gutter:{width:.4,tone:.8},foot:5,
- tarmac:[.3,.305,.315] as const,median:{half:1.55,tone:[.37,.355,.33] as const,cell:.14},kerbTone:[.48,.475,.45] as const,footway:[.38,.375,.365] as const,flags:[.9,.6] as const,flagFade:.12,
+ tarmac:[.3,.305,.315] as const,median:{half:1.55,tone:[.37,.355,.33] as const,sett:.2,course:.1,joint:.3},kerbTone:[.48,.475,.45] as const,footway:[.38,.375,.365] as const,flags:[.9,.6] as const,flagFade:.12,
  line:{width:.15,tone:[.78,.78,.75] as const,lanes:5.05,lane:[3,12] as const},grain:{cells:[.18,.6,5] as const,amp:[.06,.06,.1] as const},joint:.14,even:.9} as const;
 /** The street's frame: its unit direction along `a` to `b`, the normal (toward the eye's side), and where the eye falls along it. */
 export const princesRoadFrame=()=>{const R=PRINCES_ROAD,l=Math.hypot(R.b[0]-R.a[0],R.b[1]-R.a[1]),t:Pt=[(R.b[0]-R.a[0])/l,(R.b[1]-R.a[1])/l];let n:Pt=[-t[1],t[0]];
@@ -1007,7 +1007,12 @@ const princesRoadGlsl=()=>{const R=PRINCES_ROAD,{t,n,eyeV,eyeU}=princesRoadFrame
    float dashL = prBand( mod( prV, ${f(R.line.lane[1])} ), 0.0, ${f(R.line.lane[0])}, wv ) + prBand( mod( prV, ${f(R.line.lane[1])} ) - ${f(R.line.lane[1])}, 0.0, ${f(R.line.lane[0])}, wv );
    // the tram reservation down the middle, where the lamp standards stand (MEASURED, Node raycast: their feet at u 1.2 and -0.7), edged in solid white
    float med = prBand( prU, ${f(-R.median.half)}, ${f(R.median.half)}, wu );
-   tar = mix( tar, ${lin(R.median.tone)} * ( 1.0 + 0.1 * ( 2.0 * tuftNoise( vec2( prU, prV ) / ${f(R.median.cell)} + 6.3 ) - 1.0 ) * ( 1.0 - smoothstep( ${f(R.median.cell*.3)}, ${f(R.median.cell)}, prPx ) ) ) * ( 0.94 + 0.06 * prG ), med );
+   // W37 pass 3 (landing scorer: the strip "flat tan"): setts median.sett m long in courses median.course m wide, each course's
+   // joints offset half a sett; the joints across the street median.joint darker while a pixel spans under a sett, the setts' tone varied over the course
+   float stC = floor( prU / ${f(R.median.course)} ), stV = prV + 0.5 * ${f(R.median.sett)} * mod( stC, 2.0 );
+   float stJ = ( prBand( mod( stV, ${f(R.median.sett)} ), 0.0, 0.025, wv ) + prBand( mod( stV, ${f(R.median.sett)} ) - ${f(R.median.sett)}, 0.0, 0.025, wv ) ) * ( 1.0 - smoothstep( ${f(R.median.sett*.35)}, ${f(R.median.sett*.7)}, wv ) );
+   float stT = 1.0 + 0.12 * ( 2.0 * tuftNoise( vec2( prU / 0.3, prV / 0.5 ) + 6.3 ) - 1.0 ) * ( 1.0 - smoothstep( 0.4, 1.2, prPx ) ) + 0.06 * ( 2.0 * tuftNoise( vec2( prU, prV ) / 2.5 + 1.1 ) - 1.0 );
+   tar = mix( tar, ${lin(R.median.tone)} * stT * ( 1.0 - ${f(R.median.joint)} * clamp( stJ, 0.0, 1.0 ) ) * ( 0.94 + 0.06 * prG ), med );
    float lines = prBand( abs( prU ), ${f(R.median.half-R.line.width)}, ${f(R.median.half)}, wu ) + ( prBand( prU, ${f(R.line.lanes-R.line.width/2)}, ${f(R.line.lanes+R.line.width/2)}, wu ) + prBand( prU, ${f(-R.line.lanes-R.line.width/2)}, ${f(-R.line.lanes+R.line.width/2)}, wu ) ) * min( dashL, 1.0 );
    tar = mix( tar, ${lin(R.line.tone)} * ( 0.92 + 0.08 * prG ), clamp( lines, 0.0, 1.0 ) );
    // the flags: faint joints near the eye

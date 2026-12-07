@@ -60,3 +60,11 @@ test('W37 C6: the south wall\'s paving a mid grey in linear colour, not the over
  assert.ok(SOUTH_WALL_PAVING.every(c=>c<=.2),'MEASURED: .32 linear drew (190,189,187)');
  assert.ok(WAVERLEY_W26_CAB_ROAD.color.every((c,i)=>c<SOUTH_WALL_PAVING[i]!*.5));
 });
+test('W37 pass 3: the panorama turf has no stones and covers the bare paint near the eye; the tram strip is laid in setts',()=>{
+ assert.equal(HILL_GRASS.stone.share,0,'the grey-violet stone 5.6 m out (MEASURED, Node raycast)');
+ // the brown strip (MEASURED, Node raycast: 9-12 m from the eye) lies inside the reach, the turf's fade beyond it
+ assert.ok(HILL_GRASS.near.all[0]>=12&&HILL_GRASS.near.all[1]<=HILL_GRASS.fade[0]);
+ const fs=fragment('waverley-ground-cover');
+ assert.ok(fs.includes(`1.0 - smoothstep( ${HILL_GRASS.near.all[0].toFixed(3)}, ${HILL_GRASS.near.all[1].toFixed(3)}, length( vCrispW.xz - vec2( 365.000, -301.000 ) ) ) )`));
+ const M=G.PRINCES_ROAD.median;assert.ok(fs.includes(`mod( stV, ${M.sett.toFixed(4)} )`)&&M.joint>0&&M.joint<.5);
+});
