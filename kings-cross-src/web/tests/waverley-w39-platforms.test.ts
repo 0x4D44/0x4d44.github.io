@@ -6,7 +6,6 @@ import * as THREE from 'three';
 import {buildWaverleyScene} from '../src/waverley-scene.ts';
 import {createWaverleyGlow} from '../src/waverley-night.ts';
 import {WAVERLEY_W34_DECK} from '../src/waverley-w30-sun.ts';
-import {WAVERLEY_LEVELS} from '../src/waverley-mesh.ts';
 import {WAVERLEY_W38_NIGHT} from '../src/waverley-w38-night.ts';
 import {WAVERLEY_W39_GRIT,WAVERLEY_W39_NIGHT,WAVERLEY_W39_RAMPS,afterW34EdgeNight} from '../src/waverley-w39-platforms.ts';
 
@@ -39,13 +38,15 @@ test('W39 S3 2: every Mound ramp its own tone, tread, repairs and toe',()=>{
  assert.ok(t.fragmentShader.includes('uniform vec4 uW39RampAt['),'declared');
 });
 
-test('W39 S3 3: after dark the pools light the face tops and the edge strips, the strip in a near-white light; day programs untouched',()=>{
+test('W39 S3 3: after dark the faces an even low fill, the pools light the edge strips, the strip in a near-white light; day programs untouched',()=>{
  for(const name of ['waverley-platform-faces','waverley-platform-edges','waverley-platform-tactile']){
   assert.ok(!compile(name,0).fragmentShader.includes('w39'),`${name} by day`);
-  const s=compile(name,1);assert.ok(s.fragmentShader.includes('waverley-w39-')&&'uW39PoolMap' in s.uniforms,`${name} after dark`);}
+  const s=compile(name,1);assert.ok(s.fragmentShader.includes('waverley-w39-')&&'uW39Level' in s.uniforms,`${name} after dark`);}
  const edge=compile('waverley-platform-tactile',1).fragmentShader;
  assert.ok(edge.indexOf('waverley-w39-strip-night-begin')>edge.indexOf('waverley-w34-edge-night-end'),'after wave 34\'s edge block, which sets the fill');
- const F=WAVERLEY_W39_NIGHT.face;assert.ok(F.top<F.low&&F.low<WAVERLEY_LEVELS.platform-WAVERLEY_LEVELS.rail,'the face top lit, its foot dark');
+ const F=WAVERLEY_W39_NIGHT.face;assert.ok(F.fill>0&&F.fill<=.1,'the faces an even low fill, not pools (the p1-cmp score: pools read as smears)');
+ assert.ok(!compile('waverley-platform-faces',1).fragmentShader.includes('uW39PoolMap'),'no pool map on the faces');
+ assert.ok(WAVERLEY_W39_NIGHT.strip.tactile<=.3,'the tactile strip about 1.5-2 times the deck beside it, not 4 times');
  const k=WAVERLEY_W39_NIGHT.strip.keep,blue=WAVERLEY_W38_NIGHT.lamp[2]+(1-WAVERLEY_W38_NIGHT.lamp[2])*k;assert.ok(blue>.8,`the strip's light near white (blue ${blue.toFixed(2)})`);
  assert.ok(WAVERLEY_W39_NIGHT.strip.edge<.6,'the coper takes less, so it stays near 1.2-1.3 times the lit deck (wave 37), not white');
  assert.equal(afterW34EdgeNight('void main() {}','x'),'void main() {}');

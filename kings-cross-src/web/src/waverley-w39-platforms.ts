@@ -6,7 +6,6 @@
 //     their colour" (wv-platform-11-east night x 650-1000, y 470-800): the lamp pools light the face tops and the edge strips.
 // Shader and colour only: no triangles, no draws.
 import * as THREE from 'three';
-import {WAVERLEY_LEVELS} from './waverley-mesh.ts';
 import {WAVERLEY_W38_NIGHT} from './waverley-w38-night.ts';
 
 type Pt=[number,number];
@@ -26,8 +25,8 @@ export const WAVERLEY_W39_GRIT={base:.008,span:2.6,r:.33,dark:.34,deep:.2,light:
  *  [min, max]); at the toe a band `toe` m deep, dark (a drain channel) or pale (a concrete apron) by ramp, `toeTone`. ASSUMED, read off
  *  R-wv2-b (the ends' dark centres differ in tone and wear, some with a paler worn middle). */
 /* Pass 2 (own capture p1: the ramps still near copies at native size): the spread, the tread and the toe stronger. */
-export const WAVERLEY_W39_RAMPS={tone:[.72,1.6] as const,warm:.07,tread:.55,treadShare:.6,treadLift:.3,patch:[1.3,.9] as const,patchShare:.45,
- patchTone:[.75,1.25] as const,toe:.6,toeTone:[.5,1.7] as const,max:24} as const;
+export const WAVERLEY_W39_RAMPS={tone:[.65,1.75] as const,warm:.07,tread:.55,treadShare:.6,treadLift:.3,patch:[1.3,.9] as const,patchShare:.45,
+ patchTone:[.75,1.25] as const,toe:.6,toeTone:[.4,2] as const,max:24} as const;
 
 /** The ramps' frames for the shader: per ramp (top middle x, z; downhill unit x, z) and (half width, length, seed, 0). */
 export function waverleyW39RampFrames(ramps:readonly (readonly [Pt,Pt,Pt,Pt])[]):{at:THREE.Vector4[];size:THREE.Vector4[]}{
@@ -130,24 +129,22 @@ ${n?` vec3 w39Up = normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
 /* Pass 3 (own capture p2, MEASURED wv-platform-11-east night: the strip 32 -> 68 luma, hue 33 -> 40 degrees against noon's 44, good; the coper
  * 33 -> 64 against the deck's 33, 1.9 times, near white, where wave 37 set 1.2-1.3; the faces' median unchanged at 3-12 in wv-platform-5-west
  * x 128-512, only the lip caught it): the coper takes `edge` of the strips' light; the faces `gain` 0.9 -> 1.6, lit further down (`low`). */
-export const WAVERLEY_W39_NIGHT={face:{gain:1.6,in:[1.5,3,4.5] as const,top:.15,low:.88},strip:{soft:.3,core:.3,keep:.55,ring:[1.5,3] as const,edge:.4}} as const;
+/* Pass 4 (the p1-cmp score on 585306f39, HOLD): the face pools read as smears lit where the deck above has none, often brighter than it
+ * (wv-platform-signal x 645-850 y 480-520: face 100 against the deck edge's 35-49); the tactile strip about 4 times the deck (wv-platform-11-east
+ * x 840-910 row 745: 111-149 against 35-39). The face pools are dropped for an even low fill `fill` of the faces' albedo in a light `keep`
+ * of the way from the lamps' amber to white (the score's ask: L 10-20), and the tactile strip takes `tactile` of the strips' pool light (for
+ * about 1.5-2 times the deck beside it, as by day); the coper keeps `edge`. */
+export const WAVERLEY_W39_NIGHT={face:{fill:.07,keep:.5},strip:{soft:.3,core:.3,keep:.55,ring:[1.5,3] as const,edge:.4,tactile:.22}} as const;
 
 const at=(p:string)=>`texture2D(uW39PoolMap,(${p}-uW39PoolRect.xy)*uW39PoolRect.zw).r`;
 const inside=(uv:string)=>`step(0.0,${uv}.x)*step(${uv}.x,1.0)*step(0.0,${uv}.y)*step(${uv}.y,1.0)`;
 
-/** GLSL after lights_fragment_end on the faces' night program (uniforms uW39Level, uW39PoolMap, uW39PoolRect). */
+/** GLSL after lights_fragment_end on the faces' night program (uniform uW39Level): an even low fill (WAVERLEY_W39_NIGHT.face). */
 export function waverleyW39FaceNightGlsl():string{
- const F=WAVERLEY_W39_NIGHT.face,deck=WAVERLEY_LEVELS.platform;
+ const F=WAVERLEY_W39_NIGHT.face,light=WAVERLEY_W38_NIGHT.lamp.map(k=>k+(1-k)*F.keep);
  return `
 // waverley-w39-face-night-begin (WAVERLEY_W39_NIGHT.face)
-{
- vec3 w39W = cameraPosition - vViewPosition * mat3(viewMatrix);
- vec2 w39Uv = (w39W.xz - uW39PoolRect.xy) * uW39PoolRect.zw;
- vec2 w39In = normalize((vec4(vNormal, 0.0) * viewMatrix).xz + vec2(1e-5));
- float w39Top = smoothstep(${f(deck-F.low)}, ${f(deck-F.top)}, w39W.y);
- float w39Pool = ${F.in.map(d=>at(`(w39W.xz - ${f(d)} * w39In)`)).reduce((x,y)=>`max(${x}, ${y})`)};
- totalEmissiveRadiance += uW39Level * ${f(F.gain)} * w39Top * w39Pool * ${inside('w39Uv')} * ${v3(WAVERLEY_W38_NIGHT.lamp)} * diffuseColor.rgb;
-}
+totalEmissiveRadiance += uW39Level * ${f(F.fill)} * ${v3(light)} * diffuseColor.rgb;
 // waverley-w39-face-night-end`;
 }
 /** GLSL after wave 34's edge night block on the coper's and tactile strip's night programs (uniforms as the faces'). */
@@ -175,15 +172,15 @@ export function afterW34EdgeNight(text:string,add:string):string{
 export function w39PlatformsNight(scene:THREE.Object3D,level:{value:number},hasNight:()=>boolean,nightPrograms:THREE.Material[],undo:(()=>void)[],
  pools:{map:THREE.Texture;rect:THREE.Vector4}|undefined):void{
  if(!pools)return;
- for(const [name,glsl] of [['waverley-platform-faces',waverleyW39FaceNightGlsl],['waverley-platform-edges',()=>waverleyW39StripNightGlsl(WAVERLEY_W39_NIGHT.strip.edge)],['waverley-platform-tactile',waverleyW39StripNightGlsl]] as const){
+ for(const [name,glsl] of [['waverley-platform-faces',waverleyW39FaceNightGlsl],['waverley-platform-edges',()=>waverleyW39StripNightGlsl(WAVERLEY_W39_NIGHT.strip.edge)],['waverley-platform-tactile',()=>waverleyW39StripNightGlsl(WAVERLEY_W39_NIGHT.strip.tactile)]] as const){
   const m=(scene.getObjectByName(name) as THREE.Mesh|undefined)?.material as THREE.MeshLambertMaterial|undefined;
   if(!m?.isMeshLambertMaterial)continue;
   const before=m.onBeforeCompile,key=m.customProgramCacheKey,face=name==='waverley-platform-faces';
   m.onBeforeCompile=(shader,renderer)=>{
    before.call(m,shader,renderer);
    if(!hasNight())return;
-   Object.assign(shader.uniforms,{uW39Level:level,uW39PoolMap:{value:pools.map},uW39PoolRect:{value:pools.rect}});
-   shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nuniform float uW39Level;\nuniform sampler2D uW39PoolMap;\nuniform vec4 uW39PoolRect;');
+   Object.assign(shader.uniforms,face?{uW39Level:level}:{uW39Level:level,uW39PoolMap:{value:pools.map},uW39PoolRect:{value:pools.rect}});
+   shader.fragmentShader=shader.fragmentShader.replace('#include <common>',`#include <common>\nuniform float uW39Level;${face?'':'\nuniform sampler2D uW39PoolMap;\nuniform vec4 uW39PoolRect;'}`);
    shader.fragmentShader=face?shader.fragmentShader.replace('#include <lights_fragment_end>',`#include <lights_fragment_end>${glsl()}`):afterW34EdgeNight(shader.fragmentShader,glsl());
   };
   m.customProgramCacheKey=()=>key.call(m)+(hasNight()?'-w39-platforms-night':'');

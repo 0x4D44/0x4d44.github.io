@@ -376,7 +376,8 @@ function waverleyW30AddPaving(text:string):string{
  *  day, so it keeps its contrast with the deck. `stain`: spills, one to a `cell` m in `share`, up to `r` m, `dark` darker;
  *  `gum`: trodden spots, the same terms. `streak`: scuffs drawn out along the platform, [along, across] m, `dark`. Everything darkens or
  *  stays, so the deck is never paler. Each fades out by pixel footprint. ASSUMED sizes. No loops, textures or triangles. */
-export const WAVERLEY_W35_DECK={along:[.9681,-.2504] as const,patch:{cell:[4.6,2] as const,share:.36,tone:[.78,.88] as const,soft:.05},
+export const WAVERLEY_W35_DECK={along:[.9681,-.2504] as const,patch:{cell:[4.6,2] as const,share:.36,tone:[.82,.92] as const,soft:.02}, // wave 39 pass 4 (w39 platforms p1-cmp score: a soft dark patch left, wv-platform-signal x 670-900 y 640-700): repairs lighter, crisper (were [.78,.88], soft .05)
+
  stain:{cell:1.15,share:.4,r:.16,dark:.22},gum:{cell:.34,share:.45,r:.026,dark:.3},streak:{size:[3.2,.16] as const,dark:.09},
  /** after dark: the linear tone in place of the flags', about their mean there so the floor's night level holds (ASSUMED from the map's factors) */
  night:[.29,.315,.383] as const} as const;
