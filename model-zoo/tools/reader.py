@@ -142,7 +142,7 @@ def pack(out_dir):
         if r.get("ok") and len(r["text"].split()) >= 40:
             rows.append({"id": r["id"], "text": cut(r["text"]), "y": 1, "model": r["model"], "domain": r["domain"],
                          "split": "unseen" if r["model"] in HELD_OUT else r["split"]})
-    for name, sp in (("attacked.jsonl", "attack"), ("attacked-train.jsonl", "train")):
+    for name, sp in (("attacked.jsonl", "attack"), ("attacked-train.jsonl", "train"), ("attacked-train2.jsonl", "train")):
         ap = os.path.join(DIR, name)
         for r in (detect.jl(ap) if os.path.exists(ap) else []):
             if r.get("ok") and len(r["text"].split()) >= 40:
@@ -165,6 +165,15 @@ HUMANIZE2 = {
                "opinion here and there, no tidy ending. Keep the content and the length. Reply with only the text.\n\n{text}")}
 REWRITERS = ("gpt-4o-mini", "claude-haiku-5-5")   # the test attack; training uses others, so the test rewriters stay unseen
 TRAIN_REWRITERS = ("gpt-4.1", "claude-sonnet-4-6")
+# Informal styles for training (READER_ATTACK_SET=train2), one per text; the "casual" test prompt above stays unseen.
+CASUAL_TRAIN = {
+    "spoken": ("Say the text below the way you would explain it out loud to a friend, written down as spoken: loose, "
+               "repetitive in places, with asides. Keep the content and the length. Reply with only the text.\n\n{text}"),
+    "forum": ("Rewrite the text below as a reply someone posted on a forum: first person, a bit opinionated, uneven "
+              "paragraphs, no summary at the end. Keep the content and the length. Reply with only the post.\n\n{text}"),
+    "draft": ("Rewrite the text below as a rough first draft by someone in a hurry: some clumsy sentences, a repeated "
+              "word, a thought left half-finished. Keep the content and the length. Reply with only the draft.\n\n{text}")}
+TRAIN2_REWRITERS = ("gpt-4.1", "claude-haiku-4-5-20251001")
 
 
 def attack():
@@ -174,9 +183,11 @@ def attack():
     from concurrent.futures import ThreadPoolExecutor
     which = os.environ.get("READER_ATTACK_SET")
     training = which == "train"
-    prompts = HUMANIZE2 if which == "test2" else {"": HUMANIZE}
+    prompts = HUMANIZE2 if which == "test2" else CASUAL_TRAIN if which == "train2" else {"": HUMANIZE}
     ok = [r for r in detect.jl(os.path.join(DIR, "mirrors.jsonl")) if r.get("ok")]
-    if training:
+    if which == "train2":
+        src, rewriters, name = [r for r in ok if r["split"] == "train" and r["model"] not in HELD_OUT], TRAIN2_REWRITERS, "attacked-train2.jsonl"
+    elif training:
         src, rewriters, name = [r for r in ok if r["split"] == "train" and r["model"] not in HELD_OUT], TRAIN_REWRITERS, "attacked-train.jsonl"
     else:
         src, rewriters, name = [r for r in ok if r["split"] == "test" or r["model"] in HELD_OUT], REWRITERS, "attacked2.jsonl" if which == "test2" else "attacked.jsonl"
@@ -193,7 +204,8 @@ def attack():
                "cost": run.cost(w, res.get("usage", {})) if res["ok"] else 0.0}
         with lock:
             jl_write(p, [rec], "a")
-    jobs = [(w, r, k) for r in src for w in rewriters for k in prompts if f"atk{k}-{w}:{r['id']}" not in have]
+    jobs = [(w, r, k) for r in src for w in rewriters for k in prompts
+            if f"atk{k}-{w}:{r['id']}" not in have and (which != "train2" or k == sorted(prompts)[h("sty:" + w + r["id"]) % len(prompts)])]
     with ThreadPoolExecutor(8) as ex:
         list(ex.map(one, jobs))
     rs = detect.jl(p)
