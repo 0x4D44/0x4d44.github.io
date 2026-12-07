@@ -20,15 +20,18 @@ const program=(m:THREE.Material)=>{const sh={vertexShader:THREE.ShaderLib.lamber
 const mesh=(name:string)=>{const m=scene.group.getObjectByName(name) as THREE.Mesh|undefined;assert.ok(m,name);return m;};
 const f=(v:number)=>v.toFixed(3);
 
-test('W39 C3: a far castle-side crown opens some of its clumps and shades its far side by day',()=>{
+test('W39 C3: a far castle-side crown is cut open toward its rim, through all its clumps',()=>{
  const C=X(Tr).CROWN_GAPS as typeof Tr.CROWN_GAPS|undefined;assert.ok(C,'CROWN_GAPS');
- assert.ok(C.share>.2&&C.share<.6&&C.size>=.4&&C.size<.8&&C.back>.4&&C.back<.8,'CROWN_GAPS');
+ // gaps of about 10-15 px at the castle view's 150-250 m (focal ~1545 px), the middle closed, at most under half the rim open
+ assert.ok(C.cell>=1.2&&C.cell<=2.5&&C.from>=.3&&C.from<.8&&C.cut>.2&&C.cut<.5&&C.soft>0,'CROWN_GAPS');
  for(const name of ['waverley-tree-crowns','waverley-wood-crowns','waverley-garden-crowns']){const sh=program(mesh(name).material as THREE.Material);
-  // the far castle-side crowns only (the near ones keep W19's spread), never the tall narrow form, never the centre clump
-  assert.ok(sh.vertexShader.includes(`float leafGap = vLeafCastle * ( 1.0 - leafNearC ) * step( leafCorner.z, ${f(Tr.LEAF_SPRITES.first-.01)} ) * ( 1.0 - vLeafTall );`),name);
-  assert.ok(sh.vertexShader.includes(`leafK *= mix( 1.0, ${f(C.size)}, leafGap * step(`),`${name}: the clumps drawn smaller`);
-  assert.ok(sh.vertexShader.includes('vLeafCastle = 0.0; vLeafBack = 0.0;'),`${name}: a conifer's sprays keep their tone`);
-  assert.ok(sh.fragmentShader.includes(`diffuseColor.rgb *= mix( 1.0, ${f(C.back)}, vLeafBack * ( 1.0 - clamp( uLeafNight, 0.0, 1.0 ) ) );`),`${name}: by day only`);}
+  // the far castle-side crowns only (the near ones keep W19's spread), never the tall narrow form, never a conifer
+  assert.ok(sh.vertexShader.includes('vLeafGap = vLeafCastle * ( 1.0 - leafNearC ) * ( 1.0 - vLeafTall );'),name);
+  assert.ok(sh.vertexShader.includes('vLeafCastle = 0.0; vLeafGap = 0.0;'),`${name}: not a conifer`);
+  const fs=sh.fragmentShader,cut=fs.indexOf('W39 C3: a far castle-side crown\'s gaps');
+  // by the crown's own place (vLeafW, one for every clump at a pixel), so a gap goes through the whole crown
+  assert.ok(cut>0&&fs.includes(`leafNoise( vLeafW / ${f(C.cell)} + 3.9 )`)&&fs.includes(`smoothstep( ${f(C.from)}, 1.0, length( vLeafCr.xy ) )`),name);
+  assert.ok(cut<fs.indexOf('if ( leafAlpha <= 0.0 ) discard; }'),`${name}: before the discard, a soft edge`);}
  // the clumps keep their places (a spread floated clumps over the right cliff, w19 p1)
  assert.equal(Tr.CANOPY_CLUMPS.spread,1);
 });
