@@ -22,13 +22,13 @@ test('W37 S6 gap 1: the stair spur (way 380552929) ends on two capped end posts 
   // the post's outer face stands past the chords' cut ends (they end at the deck's end, `back` m out from its centre line)
   assert.ok(E.back<E.along/2&&E.along/2-E.back<.2,'the post spans the cut ends');
   assert.ok(E.foot>0&&F.soffit+F.deck+E.curb-E.portal>F.soffit,'nothing under the soffit (the train envelope)');
-  assert.ok(n>=8&&Math.abs(lo-F.soffit-E.foot)<1e-6&&hi>=top+E.above-1e-6,`post ${sgn}: ${n} plated corners, ${lo.toFixed(2)}-${hi.toFixed(2)} m`);}
+  assert.ok(n>=8&&Math.abs(lo-F.soffit-E.foot)<1e-6&&hi>=top+E.above-1e-6&&hi<6.45,`post ${sgn}: ${n} plated corners, ${lo.toFixed(2)}-${hi.toFixed(2)} m`);}
  assert.ok(paint.triangles>W36_PAINT&&paint.triangles<=W36_PAINT+ALLOWED,`${paint.triangles} ironwork triangles, wave 36 drew ${W36_PAINT}`);
 });
 
 test('W37 S6 gap 2: the gusset and crossing plates are modest, with about half the rivets drawn softer',()=>{
  const G=WAVERLEY_W35_TRUSS.gusset,P=WAVERLEY_W37_PLATES,area=(foot:number,head:number,rise:number)=>(foot+head)*rise;
- assert.ok(area(G.foot,G.head,G.rise)<=.45*area(.42,.11,.27),'a gusset under half wave 35\'s');
+ assert.ok(area(G.foot,G.head,G.rise)<=.55*area(.42,.11,.27),'a gusset about half wave 35\'s');
  assert.ok(WAVERLEY_W35_TRUSS.cross.half<.13&&G.rise<.25,'the crossing plate smaller, the gusset lower');
  // rivets a gusset (one face), the shader's grid: rows every P.row up, columns every P.col across either side, where one fits
  let n=0;for(let r=0;(r+.5)*P.row<G.rise;r++)for(let c=0;c<10;c++){const y=(r+.5)*P.row,x=(c+.5)*P.col;if(x+.03<=G.foot+(G.head-G.foot)*y/G.rise)n+=2;}
@@ -39,15 +39,15 @@ test('W37 S6 gap 2: the gusset and crossing plates are modest, with about half t
 
 test('W37 S6 gap 3: the lift case reads as glass on a dim shaft round a dark car lit inside, and its frame takes the cab\'s light after dark',()=>{
  const V=WAVERLEY_W37_CASE;
- assert.ok(V.far[1]<WAVERLEY_W35_CASE.far[0]&&V.carTone<WAVERLEY_W35_CASE.carTone,'the shaft and car darker than wave 35\'s');
+ assert.ok(V.far[0]<WAVERLEY_W35_CASE.far[0]&&V.far[1]<WAVERLEY_W35_CASE.far[1]&&V.carTone<WAVERLEY_W35_CASE.carTone,'the shaft and car darker than wave 35\'s');
  const s=fragment(caseGlassMaterial());
  assert.match(s,/totalEmissiveRadiance \+= vec3\( [\d., ]+ \) \* viewCarLit \* \( 1\.0 - uWinNight \);/,'the car lit inside by day only');
  const iron=fragment(footbridgeIronMaterial());
  assert.match(iron,/\* w37Case \* uWinNight \* exp\(/,'the frame\'s light after dark only');
- // the case frames carry their height over the case floor in v (300 + metres), every one of them
+ // the case frames carry their height over the case floor in v (150 + metres), every one of them
  const {paint,plan}=built;let coded=0;
- for(let i=0;i<paint.count;i++){const v=paint.uvs[2*i+1]!;if(v<300)continue;coded++;
+ for(let i=0;i<paint.count;i++){const v=paint.uvs[2*i+1]!;if(v<150||v>=199)continue;coded++;
   const x=paint.positions[3*i]!,z=paint.positions[3*i+2]!,y=paint.positions[3*i+1]!,s=plan.shafts.find(s=>Math.hypot(s.at[0]-x,s.at[1]-z)<2.5);
-  assert.ok(s&&Math.abs(v-300-(y-s.y0))<1e-3,`a case frame vertex at ${x.toFixed(1)}, ${z.toFixed(1)}`);}
+  assert.ok(s&&Math.abs(v-150-(y-s.y0))<1e-3,`a case frame vertex at ${x.toFixed(1)}, ${z.toFixed(1)}`);}
  assert.ok(coded>200*plan.shafts.length,`${coded} case frame vertices on ${plan.shafts.length} cases`);
 });

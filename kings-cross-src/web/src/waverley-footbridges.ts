@@ -237,8 +237,8 @@ export const WAVERLEY_W35_TRUSS={gusset:{foot:WAVERLEY_W37_PLATES.gusset.foot,he
 /** v codes the ironwork's shader reads over the truss members' (2-99): the gussets (lower, upper; plus the height off the chord), the crossing
  *  plates (plus the height up the plate) and the covered walkway's roof (plus 10 x the fraction across it); the .005 keeps an interpolated v off the integer below. */
 const W35_CODE={lower:101.005,upper:103.005,cross:105.005,roof:200.005} as const;
-/** Wave 37: v code of the lift cases' frame (plus metres over the case floor), above every truss and roof code. */
-const W37_CASE_CODE=300;
+/** Wave 37: v code of the lift cases' frame (plus metres over the case floor, under 9 m), between the plate codes and the roof's. */
+const W37_CASE_CODE=150;
 /** A lattice girder along a plan line a-b, bottom y0, depth h: two chords, a vertical at each panel point, both diagonals of each panel, and the
  *  riveted plates (WAVERLEY_W35_TRUSS). `out`: which side of a-b is the bridge's outside (+1: the left normal, -dz, dx). */
 function lattice(b:Batch,a:Pt,p:Pt,y0:number,h:number,color:Rgb,out:number):void{
@@ -259,11 +259,12 @@ function lattice(b:Batch,a:Pt,p:Pt,y0:number,h:number,color:Rgb,out:number):void
 /** Wave 37, S6 (both af54d1be station baselines, gap 1: "the truss's near end is an unexplained open frame with black corner blocks",
  *  wv-footbridge-p11 x 20-145, y 95-275: the stair spur's lattice ends in the air, its chords' cut ends dark). Where a deck run ends free (a
  *  spur's tail at a stair head, no lift case), each girder ends on an end post, R-wv1-d's built-up post: a plated member `along` m along the
- *  bridge by `across` m (covering the end vertical, 0.126 m along), from `foot` m over the soffit (nothing under it: the train envelope) to `above` m over the girder's top, set `back` m in so its outer face stands just
+ *  bridge by `across` m (covering the end vertical, 0.126 m along), from `foot` m over the soffit (nothing under it: the train envelope) to `above` m over the girder's top (under it: the cap
+ *  plate's top stays 0.03 m over the chord's, still under the roof's gutter girders at 6.45 m), set `back` m in so its outer face stands just
  *  past the chords' cut ends; a cap plate `cap` (half-sizes) on it; and the portal between the two posts, a U-frame at deck level (the bridge is
  *  half-through, its top 1.3 m over the deck, so no head beam: a plated end cross girder `portal` m deep (its foot clear of the soffit), its top `curb` m over the deck,
  *  closing the deck's cut edge), each post held to it by a knee plate `knee` m up and in. Sizes ASSUMED, usual riveted practice, R-wv1-d. */
-export const WAVERLEY_W37_END={along:.3,across:.32,back:.08,foot:.03,above:.06,cap:[.2,.035,.2] as const,portal:.3,curb:.03,knee:.45} as const;
+export const WAVERLEY_W37_END={along:.3,across:.32,back:.08,foot:.03,above:-.04,cap:[.2,.035,.2] as const,portal:.3,curb:.03,knee:.45} as const;
 /** The end post pair and portal at plan point `e`, the run's direction `d` pointing out of the bridge there, girders `half` m either side. */
 function endPortal(b:Batch,e:Pt,d:Pt,half:number,color:Rgb):void{
  const E=WAVERLEY_W37_END,top=F.soffit+F.girder,deck=F.soffit+F.deck,along:V3=[d[0],0,d[1]],nl:Pt=[d[1],-d[0]];
@@ -668,15 +669,14 @@ float w35Noise( vec2 p ) { vec2 i = floor( p ); vec2 q = fract( p ); q = q * q *
 // a rivet head lit from above: p from its centre, up the face in y
 float w35Rivet( vec2 p ) { float shade = 1.0 - smoothstep( ${f(W.rivet*.7)}, ${f(W.rivet*1.15)}, length( p - vec2( 0.0, ${f(-W.rivet*.6)} ) ) ); float head = 1.0 - smoothstep( ${f(W.rivet*.6)}, ${f(W.rivet)}, length( p ) ); return mix( mix( 1.0, ${f(W.rivetShade)}, shade ), ${f(W.rivetLift)}, head ); }`).replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
 // wave 37: the lift case's frame takes the lit cab's light after dark (WAVERLEY_W37_CASE.frameGlow), most at the cab's height
-float w37Case = step( ${f(W37_CASE_CODE)}, vW30Truss.y );
+float w37Case = step( ${f(W37_CASE_CODE)}, vW30Truss.y ) * step( vW30Truss.y, ${f(W37_CASE_CODE+40)} );
 float w37H = vW30Truss.y - ${f(W37_CASE_CODE)};
 totalEmissiveRadiance += vec3( ${WAVERLEY_CASE_INTERIOR.glow.map(f).join(', ')} ) * ${f(C37.frameGlow)} * w37Case * uWinNight * exp( - abs( w37H - ${f(C37.frameAt)} ) * ${f(C37.frameFall)} );
 float w35Pu = fwidth( vW30Truss.x );
 float w35Pv = fwidth( vW30Truss.y );
 if ( vW30Truss.y >= 2.0 ) {
   float w30Tone = 1.0;
-  if ( vW30Truss.y >= ${f(W37_CASE_CODE)} ) {
-  } else if ( vW30Truss.y >= ${f(W35_CODE.roof)} ) {
+  if ( vW30Truss.y >= ${f(W35_CODE.roof)} ) {
     vec2 rp = vec2( vW30Truss.x, vW30Truss.y - ${f(W35_CODE.roof)} );
     float pu = max( w35Pu, 0.004 );
     float pv = max( w35Pv, 0.004 );
@@ -697,6 +697,7 @@ if ( vW30Truss.y >= 2.0 ) {
     float gutter = ( 1.0 - smoothstep( ${f(R.gutter)} - pv, ${f(R.gutter)} + pv, edge ) ) * smoothstep( 0.1, 0.1 + pv, edge );
     w30Tone = mix( w30Tone, ${f(R.gutterTone)}, gutter );
     diffuseColor.rgb *= mix( vec3( 1.0 ), vec3( 1.06, 0.99, 0.9 ), stain * 0.8 );
+  } else if ( vW30Truss.y >= ${f(W37_CASE_CODE)} ) {
   } else if ( vW30Truss.y >= 100.0 ) {
     float code = floor( vW30Truss.y );
     vec2 gp = vec2( vW30Truss.x - 0.5, vW30Truss.y - code );
@@ -911,11 +912,14 @@ export const WAVERLEY_W35_CASE={half:F.shaftHalf-.06,car:.82,carIn:.3,carTop:2.5
 /** Wave 37, S6 (both af54d1be station baselines, gap 3: "the lift is pale flat panes round a ghostly box", wv-footbridge-p11 x 70-340, y 315-660;
  *  "at night its glow stops at a hard edge", x 100-320, y 480-575). By day: the shaft behind the glass darker (`far`, wave 35's 0.5-0.95),
  *  so the panes read as glass onto a dim shaft and not a pale fill; the car a solid dark body (`carTone`, `carSide`) with its lit
- *  interior seen through its door panes (`carLit`, linear, the light a lift car keeps on all day), and the roof's sheen on the panes graded
+ *  interior seen through its door panes (`carLit`, linear, the light a lift car keeps on all day, graded `carLitGrade` from the pane's
+ *  foot to its head under the car's ceiling light; pass 2, own fb1 capture: one flat white 0.42 read as cut-out cards), and the roof's sheen on the panes graded
  *  from `sheen[0]` at the dado to `sheen[1]` at the head. After dark: the car's lit panes `paneGlow` (1.3 before) against `frameGlow0`
  *  round them (0.4-0.45), a softer step; and the cab's light caught on the case's own frame, dado and posts (`frameGlow` of the cab's
- *  colour at `frameAt` m up, falling `frameFall` a metre either way), so the glow does not stop dead at the glass's edge. ASSUMED. */
-export const WAVERLEY_W37_CASE={far:[.26,.5] as const,carTone:.1,carSide:.07,carLit:[.42,.38,.3] as const,sheen:[.06,.2] as const,paneGlow:1.15,frameGlow0:.55,frameGlow:.45,frameAt:1.6,frameFall:.7} as const;
+ *  colour at `frameAt` m up, falling `frameFall` a metre either way), so the glow does not stop dead at the glass's edge. ASSUMED.
+ *  Pass 2 (own fb1 capture, day lift glass median 118, p90 175, base 148/199: still pale; night frame lit orange to its head at 0.45, 0.7):
+ *  `far` 0.26-0.5 -> 0.14-0.3, `sheen` 0.06-0.2 -> 0.04-0.13, `frameGlow` 0.12 falling 1.4 a metre. */
+export const WAVERLEY_W37_CASE={far:[.14,.3] as const,carTone:.1,carSide:.07,carLit:[.2,.18,.14] as const,carLitGrade:[.55,1.15] as const,sheen:[.04,.13] as const,paneGlow:1.15,frameGlow0:.55,frameGlow:.12,frameAt:1.6,frameFall:1.4} as const;
 export function caseGlassMaterial():THREE.MeshLambertMaterial{
  const m=paintMaterial(material('whiteSteel')),before=m.onBeforeCompile,key=m.customProgramCacheKey(),I=WAVERLEY_CASE_INTERIOR,V=WAVERLEY_W35_CASE,V37=WAVERLEY_W37_CASE,f=(v:number)=>v.toFixed(3);
  m.onBeforeCompile=(shader,renderer)=>{
@@ -966,7 +970,7 @@ viewTone = mix( vec3( 0.62 ), viewTone, viewNear );
 float viewSheen = mix( ${f(V37.sheen[0])}, ${f(V37.sheen[1])}, smoothstep( 1.1, viewH, vCaseUv.y ) ) + 0.3 * pow( 1.0 - viewIn / length( viewRay ), 4.0 );
 diffuseColor.rgb *= viewTone + viewSheen;
 float viewGlow = mix( 1.0, mix( ${f(V37.frameGlow0)}, mix( ${f(V37.frameGlow0)}, ${f(V37.paneGlow)}, carPane ), carFace ), viewNear );
-float viewCarLit = carPane * carFace * viewNear;
+float viewCarLit = carPane * carFace * viewNear * mix( ${f(V37.carLitGrade[0])}, ${f(V37.carLitGrade[1])}, smoothstep( 1.2, 2.3, viewCy ) );
 // waverley-case-view-end
 totalEmissiveRadiance += vec3( ${V37.carLit.map(f).join(', ')} ) * viewCarLit * ( 1.0 - uWinNight ); // wave 37: the car lit inside by day
 // waverley-case-interior-begin
