@@ -15,7 +15,7 @@ const luma=(c:readonly number[])=>.2126*c[0]!+.7152*c[1]!+.0722*c[2]!;
 
 test('W38 station night: each new block in its night program only, the day text unchanged',()=>{
  for(const [name,mark] of [['waverley-platform-surfaces','waverley-w38-paving-night-begin'],['waverley-columns-and-furniture','waverley-w38-floor-night-begin'],
-  ['waverley-ground','smoothstep(-230.0000, -70.0000, tbnWorld.x)'],['waverley-ballast','uW38PoolMap'],['waverley-sleepers','uW38PoolMap']] as const){
+  ['waverley-ground',`smoothstep(${WAVERLEY_W38_NIGHT.mound.from.toFixed(4)}, ${WAVERLEY_W38_NIGHT.mound.to.toFixed(4)}, tbnWorld.x)`],['waverley-ballast','uW38PoolMap'],['waverley-sleepers','uW38PoolMap']] as const){
   const m=mat(name);
   glow.setLevel(0);const day=compile(m),dayKey=m.customProgramCacheKey();
   glow.setLevel(1);const night=compile(m),nightKey=m.customProgramCacheKey();
