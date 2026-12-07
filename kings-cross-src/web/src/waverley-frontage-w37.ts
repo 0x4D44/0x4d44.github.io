@@ -14,11 +14,12 @@
  *    front 0.15 hue 34, return 0.19 hue 28. The front's chroma times `front`, the return's times `ret`, both about their own luma, the front
  *    turned `red` (pass 1: at 1.25 alone the front went yellower, saturation 0.18 hue 37).
  *  - `shop` (F1 s1/s2: the east end's ground floor one continuous arcade, x 350-960 y 660-715; R-wv2-a2: shopfronts at the corner): the
- *    Princes Street front's ground storey within `reach` m of the North Bridge corner drawn as shopfronts, bay by bay: display glass
+ *    Princes Street front's ground storey in the bays wholly within `reach` m of the North Bridge corner (`shopBays`) drawn as shopfronts: display glass
  *    `glass` m (from the stallriser's top to its head) `half` m either side of the bay's centre, two mullions, a dark stallriser, and a
  *    painted fascia `fascia` m with a dressed moulding (`dress` albedo) over it to the old arch's head, in one of `paint` (albedo) per bay; the glass shows a dim interior (`shopLight`,
  *    linear radiance) low and the street's `sky` high and in the transom lights over a bar at `transom` m. The piers between keep the
  *    rusticated stone. Pass 1 (the b1 capture: at a dim interior alone the glass read as flat brown shutters): the sky and the transom.
+ *    Pass 3 (the b3 capture: the reach cut the last bay, half shop half arch): chosen whole bays, by the facade's own geometry.
  *  - `cap` (F6 s1/s2: the corner turret's lead cap flat blue-grey, east end x 393-448 y 258-330; R-wv2-a2 dark lead): standing seams every
  *    `seams` round the cap's axis (`seam` of the lead in the joint, gone where a bay falls under `fade` px), darker toward its foot (`foot`)
  *    and `dark` overall. */
@@ -32,7 +33,7 @@ export const BALMORAL_W37={chroma:.62,
 /** The same as GLSL: `gate` (a GLSL float) the hotel's stone; `kind` the program; `P` the street (world y); `ne` the North Bridge corner
  *  turret's axis (the corner the shops start at); `tile` the facade texture's bay, foot and cornice (m); `lead` the paint's lead colour
  *  (linear); `cornice` the shaft top over P. */
-export function balmoralStone37(gate:string,kind:'paint'|'facade'|'tower',o:{P:number;ne:readonly number[];tile:{bay:number;below:number;cornice:number};lead:readonly number[]}):string{
+export function balmoralStone37(gate:string,kind:'paint'|'facade'|'tower',o:{P:number;ne:readonly number[];tile:{bay:number;below:number;cornice:number};lead:readonly number[];shops?:readonly number[]}):string{
  const B=BALMORAL_W37,S=B.shop,C=B.cap,f=(v:number)=>v.toFixed(4),v3=(c:readonly number[])=>`vec3(${c.map(v=>v.toFixed(5)).join(',')})`;
  const T=o.tile;
  return `
@@ -63,7 +64,8 @@ ${kind==='paint'?'#ifdef USE_COLOR\n':'#ifdef USE_MAP\n'} {
   float qU = (fract(vMapUv.x)-0.5)*${f(T.bay)};
   float qPu = max(fwidth(vMapUv.x)*${f(T.bay)},0.001);
   float qPy = max(fwidth(vMapUv.y)*${f(T.below+T.cornice)},0.001);
-  float qShop = smoothstep(0.6,0.85,-qN.z)*step(length(qW.xz-vec2(${f(o.ne[0]!)},${f(o.ne[1]!)})),${f(S.reach)})*step(0.0,qY)*step(qY,${f(S.moulding[1])})*qDay;
+  float qBay = floor(vMapUv.x);
+  float qShop = smoothstep(0.6,0.85,-qN.z)*min(1.0,0.0${(o.shops??[]).map(k=>`+step(abs(qBay-${k.toFixed(1)}),0.25)`).join('')})*step(0.0,qY)*step(qY,${f(S.moulding[1])})*qDay;
   if (qShop > 0.0) {
    float qA = abs(qU);
    float qIn = clamp(0.5-(qA-${f(S.half)})/qPu,0.0,1.0);
@@ -73,7 +75,7 @@ ${kind==='paint'?'#ifdef USE_COLOR\n':'#ifdef USE_MAP\n'} {
    float qFa = qIn*clamp(0.5-(${f(S.fascia[0])}-qY)/qPy,0.0,1.0)*clamp(0.5-(qY-${f(S.fascia[1])})/qPy,0.0,1.0);
    float qMo = qIn*step(${f(S.moulding[0])},qY);
    float qMu = max(clamp(0.5-(abs(qA-${f(S.half/3)})-${f(S.mullion)})/qPu,0.0,1.0),clamp(0.5-(abs(qY-${f(S.transom)})-${f(S.mullion)})/qPy,0.0,1.0))*qGl;
-   float qId = floor(vMapUv.x);
+   float qId = qBay;
    float qR = fract(sin(qId*12.9898+3.1)*43758.55);
    vec3 qPaint = mix(mix(${v3(S.paint[0])},${v3(S.paint[1])},step(0.3,qR)),mix(${v3(S.paint[2])},${v3(S.paint[3])},step(0.8,qR)),step(0.55,qR));
    // the sign's lettering: a pale band of short strokes along the fascia's middle
@@ -109,7 +111,7 @@ ${kind==='paint'?'#ifdef USE_COLOR\n':'#ifdef USE_MAP\n'} {
 
 /** Wave 37 night (both frontage baselines af54d1be night: every attic and gable window dark above the lit floors, Mound x 65-385 y 135-215;
  *  east end x 65-385): the hotel's attic panes (its `pane` colour, over the cornice) numbered by window in the paint's `paintStone.y`
- *  (`code` in (0, 0.5), a share no other rule reads: stacks are 1, the tower 2), and after dark `share` of them lit as rooms, each its own
+ *  (`code` in (0, 0.5) on x 0, a share no other rule reads: stacks are 1, the tower 2, the bridges' courses ride on x > 0), and after dark `share` of them lit as rooms, each its own
  *  warmth and brightness between `dim` and 1 of `room` (linear radiance, a little under the floors' rooms). ASSUMED, tuned from captures. */
 export const BALMORAL_NIGHT_37={code:[.02,.48] as const,share:.55,room:[.42,.3,.14] as const,cool:[.34,.3,.22] as const,dim:.55} as const;
 /** Numbers each window's run of `pane` vertices in [from, to) over `above` (world y) in `a` (paintStone, 2 per vertex): a window is a run of
@@ -130,11 +132,31 @@ export function balmoralNight37(pane:readonly number[]):string{
  const N=BALMORAL_NIGHT_37,v3=(c:readonly number[])=>`vec3(${c.map(v=>v.toFixed(5)).join(',')})`;
  return `
 // balmoral-night-37-begin
-if (trimZone > 0.0 && vPaintStone.y > ${N.code[0].toFixed(3)} && vPaintStone.y < 0.5 && length(vColor.rgb-${v3(pane)}) < 0.003) {
+if (trimZone > 0.0 && abs(vPaintStone.x) < 0.001 && vPaintStone.y > ${N.code[0].toFixed(3)} && vPaintStone.y < 0.5 && length(vColor.rgb-${v3(pane)}) < 0.003) {
   float n37K = fract(vPaintStone.y*53.17);
   float n37On = step(n37K,${N.share.toFixed(3)})*uStationLampLevel;
   vec3 n37Room = mix(${v3(N.room)},${v3(N.cool)},step(0.8,fract(vPaintStone.y*91.7)))*mix(${N.dim.toFixed(3)},1.0,fract(vPaintStone.y*17.3));
   totalEmissiveRadiance = max(totalEmissiveRadiance,n37Room*n37On);
 }
 // balmoral-night-37-end`;
+}
+
+/** The facade tile's bays (floor of u) whose north-facing ground-storey walls lie wholly within BALMORAL_W37.shop.reach m (in plan) of
+ *  `ne`: the shopfronts' bays, whole. `facade` the hotel's facade batch (positions, normals, uvs, indices), `P` the street. Each north-facing
+ *  triangle reaching into the ground storey is mapped u to plan along its widest u span (u runs with the wall), and each bay it covers
+ *  measured at both its ends; of those, the longest run of neighbours. */
+export function shopBays(facade:{positions:readonly number[];normals:readonly number[];uvs:readonly number[];indices:readonly number[]},P:number,ne:readonly number[]):number[]{
+ const far=new Map<number,number>(),X=facade.positions,U=facade.uvs;
+ for(let t=0;t<facade.indices.length;t+=3){
+  const v=[facade.indices[t]!,facade.indices[t+1]!,facade.indices[t+2]!];
+  if(v.some(i=>facade.normals[3*i+2]!>-.6)||Math.min(...v.map(i=>X[3*i+1]!))-P>4.5||Math.max(...v.map(i=>X[3*i+1]!))-P<0)continue;
+  const s=[...v].sort((a,b)=>U[2*a]!-U[2*b]!),a=s[0]!,b=s[2]!,du=U[2*b]!-U[2*a]!;if(du<1e-6)continue;
+  const at=(u:number)=>{const k=(u-U[2*a]!)/du;return Math.hypot(X[3*a]!+k*(X[3*b]!-X[3*a]!)-ne[0]!,X[3*a+2]!+k*(X[3*b+2]!-X[3*a+2]!)-ne[1]!);};
+  for(let k=Math.floor(U[2*a]!);k<U[2*b]!;k++)far.set(k,Math.max(far.get(k)??0,at(Math.max(k,U[2*a]!)),at(Math.min(k+1,U[2*b]!))));
+ }
+ const near=[...far].filter(([,d])=>d<=BALMORAL_W37.shop.reach).map(([k])=>k).sort((a,b)=>a-b);
+ // the longest run of neighbouring bays: the Princes Street front itself, not a bow's north-facing flank on the North Bridge front
+ let best:number[]=[],run:number[]=[];
+ for(const k of near){run=run.length&&k===run.at(-1)!+1?[...run,k]:[k];if(run.length>best.length)best=run;}
+ return best;
 }

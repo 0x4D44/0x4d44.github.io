@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import {rgb} from '../src/materials.ts';
 import {BALMORAL_COLOURS,BALMORAL_LEVELS} from '../src/waverley-frontage-balmoral.ts';
 import {WAVERLEY_REAR_COLUMN_NIGHT} from '../src/waverley-frontage-bridges.ts';
-import {BALMORAL_NIGHT_37,BALMORAL_W37 as B,balmoralStone37} from '../src/waverley-frontage-w37.ts';
+import {BALMORAL_NIGHT_37,BALMORAL_W37 as B,balmoralStone37,shopBays} from '../src/waverley-frontage-w37.ts';
 import {lightWaverleyNight} from '../src/station-weather.ts';
 import {createWaverleyGlow} from '../src/waverley-night.ts';
 import {buildWaverleyScene} from '../src/waverley-scene.ts';
@@ -17,7 +17,7 @@ const built=buildWaverleyScene({lighting:false});after(()=>built.dispose());
 const frontage=built.group.getObjectByName('waverley-frontage')!.userData.frontage,P=frontage.P as number;
 const ne=(frontage.hotel as {corners:{ne:number[]}}).corners.ne,lead=rgb(BALMORAL_COLOURS.lead);
 const luma=(c:readonly number[])=>.2126*c[0]!+.7152*c[1]!+.0722*c[2]!;
-const o={P,ne,tile:BALMORAL_LEVELS,lead};
+const o={P,ne,tile:BALMORAL_LEVELS,lead,shops:[3,4]};
 const T=BALMORAL_LEVELS,span=T.below+T.cornice;
 const code=(kind:'paint'|'facade'|'tower')=>balmoralStone37('1.0',kind,o).split('// balmoral-stone-37-begin')[1]!.split('// balmoral-stone-37-end')[0]!.replace(/^\s*#.*$/gm,'').replaceAll('hemisphereLights[0].skyColor','sky');
 /** the block on one fragment at world `at`, normal n, albedo `albedo`; `uv` the facade tile's (bay index + fraction, height share) */
@@ -49,17 +49,28 @@ test('wave 37 F6: the Mound\'s front richer and its return calmer about their ow
 });
 
 test('wave 37 F1: shopfronts in the Princes Street ground storey by the North Bridge corner; the arcade further on, upstairs and the east front kept',()=>{
- const S=B.shop,at=[ne[0]!-8,P+2,ne[1]!],uvAt=(u:number,y:number)=>[3+u,(y+T.below)/span],stone=[.2,.16,.12];
+ const S=B.shop,at=[ne[0]!-8,P+2,ne[1]!],uvAt=(u:number,y:number,bay=3)=>[bay+u,(y+T.below)/span],stone=[.2,.16,.12];
  const glass=run('facade',stone,[0,0,-1],at,{uv:uvAt(.5+.9/T.bay,1.8),em:[.1,.12,.15]});
  assert.ok(luma(glass[0])<.05&&luma(glass[1])>.02&&glass[1][0]!>glass[1][2]!,'display glass: dark, a warm interior');
  assert.ok(luma(run('facade',stone,[0,0,-1],at,{uv:uvAt(.5,.3)})[0])<.05,'a dark stallriser');
  const fascia=run('facade',stone,[0,0,-1],at,{uv:uvAt(.5+1.3/T.bay,(S.fascia[0]+S.fascia[1])/2),em:[.1,.12,.15]});
  assert.ok(luma(fascia[0])<.08&&luma(fascia[1])===0,'a painted fascia over it, no sky in it');
  assert.deepEqual(run('facade',stone,[0,0,-1],at,{uv:uvAt(.5+(S.half+.2)/T.bay,1.8)})[0].map(v=>+v.toFixed(5)),run('facade',stone,[0,0,-1],far)[0].map(v=>+v.toFixed(5)),'the pier between is the wall');
- for(const [where,n,p,y] of [['beyond the reach',[0,0,-1],[ne[0]!-S.reach-2,P+2,ne[1]!],1.8],['upstairs',[0,0,-1],at,6],['the east front',[1,0,0],[ne[0]!,P+2,ne[1]!+8],1.8]] as const){
-  const em=[.1,.12,.15],[,e]=run('facade',[.02,.02,.02],n,p,{uv:uvAt(.5,y),em});
+ for(const [where,n,p,y] of [['another bay',[0,0,-1],at,1.8],['upstairs',[0,0,-1],at,6],['the east front',[1,0,0],[ne[0]!,P+2,ne[1]!+8],1.8]] as const){
+  const em=[.1,.12,.15],[,e]=run('facade',[.02,.02,.02],n,p,{uv:uvAt(.5,y,where==='another bay'?5:3),em});
   assert.deepEqual(e,em,`${where}: no shopfront`);
  }
+});
+
+test('wave 37 F1: the shop bays whole bays of the Princes Street front by the North Bridge corner, in one run',()=>{
+ const g=(built.group.getObjectByName('waverley-balmoral-facade') as THREE.Mesh).geometry;
+ const f={positions:[...g.getAttribute('position').array],normals:[...g.getAttribute('normal').array],uvs:[...g.getAttribute('uv').array],indices:[...g.index!.array]};
+ const k=shopBays(f,P,ne);
+ assert.ok(k.length>=4&&k.length<=8,`${k.length} bays (${k})`);
+ k.forEach((v,i)=>i&&assert.equal(v,k[i-1]!+1,'one run'));
+ // every north-facing ground-storey vertex of those bays within the reach
+ for(let i=0;i<f.uvs.length/2;i++){const u=f.uvs[2*i]!,y=f.positions[3*i+1]!-P;
+  if(f.normals[3*i+2]!<-.6&&y>=0&&y<=4.5&&u>k[0]!+.01&&u<k.at(-1)!+.99)assert.ok(Math.hypot(f.positions[3*i]!-ne[0]!,f.positions[3*i+2]!-ne[1]!)<=B.shop.reach+1e-6,'within the reach');}
 });
 
 test('wave 37 F6: the corner turret\'s cap in standing seams, darker toward its foot; other lead kept',()=>{
@@ -84,7 +95,8 @@ test('wave 37: in the day programs only, last in each',()=>{
 test('wave 37 night: the attic panes numbered by window, and after dark about half of them lit as rooms, each its own; nothing else',()=>{
  const g=(built.group.getObjectByName('waverley-frontage-structure') as THREE.Mesh).geometry,a=g.getAttribute('paintStone'),c=g.getAttribute('color'),y=g.getAttribute('position');
  const pane=rgb(BALMORAL_COLOURS.pane),codes=new Set<number>();
- for(let i=0;i<a.count;i++){const v=a.getY(i);if(v>0&&v<.5){codes.add(+v.toFixed(5));
+ // the bridges' masonry carries course heights in y with its course in x (0.4 m at x 0.75): the numbers ride on x 0
+ for(let i=0;i<a.count;i++){const v=a.getY(i);if(v>0&&v<.5&&a.getX(i)===0){codes.add(+v.toFixed(5));
   assert.ok(Math.abs(c.getX(i)-pane[0]!)+Math.abs(c.getY(i)-pane[1]!)+Math.abs(c.getZ(i)-pane[2]!)<.003&&y.getY(i)>P+T.cornice,'only attic panes are numbered');}}
  assert.ok(codes.size>40,`windows numbered (${codes.size})`);
  const undo=lightWaverleyNight(built.group,.6),glow=createWaverleyGlow(built.group);glow.setLevel(1);

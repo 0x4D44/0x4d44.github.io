@@ -15,7 +15,7 @@ import type {ClockDial} from './clocks.ts';
 import {BALMORAL_BOW_SLATE,GABLE_SCROLL_W27,BALMORAL_DIAL_OFFSET,BALMORAL_DIAL_SKY,BALMORAL_COLOURS,BALMORAL_LEVELS,balmoralBody,balmoralPaintSoot,balmoralPaintWest,balmoralStreetTint,balmoralWeathering,balmoralFacadeTexture,balmoralTower,balmoralTowerTexture,towerFrame} from './waverley-frontage-balmoral.ts';
 import {balmoralStone35} from './waverley-frontage-w35.ts';
 import {balmoralStone36} from './waverley-frontage-w36.ts';
-import {balmoralStone37,markAtticPanes} from './waverley-frontage-w37.ts';
+import {balmoralStone37,markAtticPanes,shopBays} from './waverley-frontage-w37.ts';
 import {bridgeWeatherW34} from './waverley-bridges-w34.ts';
 import {markNorthW36,northBridgeW36,paintStoneW36} from './waverley-bridges-w36.ts';
 import {NORTH_BRIDGE,NORTH_IRONWORK,NORTH_PARAPET} from './waverley-frontage-bridges.ts';
@@ -126,7 +126,7 @@ totalEmissiveRadiance += uWbDeckNight*vec3(${D.colour.join(',')})*diffuseColor.r
  // wave 22 (waverley-frontage-tone.ts BALMORAL_W22): by day the hotel's slate graded up the roof, its attic stone darker with height, and
  // North Bridge's pier shafts a sooted grey; the hotel's plan box bounds the slate rule
  const w36={P,edges:hotel.attic,ne:hotel.corners.ne,cornice:BALMORAL_LEVELS.cornice,pane:rgb(BALMORAL_COLOURS.pane),lead:rgb(BALMORAL_COLOURS.lead)};// wave 36 (waverley-frontage-w36.ts)
- const w37={P,ne:hotel.corners.ne,tile:BALMORAL_LEVELS,lead:rgb(BALMORAL_COLOURS.lead)};// wave 37 (waverley-frontage-w37.ts)
+ const w37={P,ne:hotel.corners.ne,tile:BALMORAL_LEVELS,lead:rgb(BALMORAL_COLOURS.lead),shops:shopBays(facade,P,hotel.corners.ne)};// wave 37 (waverley-frontage-w37.ts)
  const bodyBox=[Math.min(...body.map(p=>p[0])),Math.min(...body.map(p=>p[1])),Math.max(...body.map(p=>p[0])),Math.max(...body.map(p=>p[1]))] as const;
  const paint22=frontagePaint22(P,bodyBox,[rgb(BALMORAL_COLOURS.slate),rgb(BALMORAL_BOW_SLATE.colour)],NORTH_PIER.fine,rgb(NORTH_PIER.dressing));
  // wave 5 (F4): Waverley Bridge's outward faces take extra sun as if leaned up by `bridgeSun` (waverley-frontage-bridges.ts lean), from the
