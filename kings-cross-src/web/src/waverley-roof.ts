@@ -1259,7 +1259,7 @@ export function w38GlassChunk():string{
  *    eye looks down through them and fade to dark glass toward the far, grazing rows;
  *  - and that reflectance takes the night sky's cool `sky` (linear), so the grazing glass reads as dark reflecting glass, not tan sheet.
  *  Night program only (uStationLampLevel), the day program's bytes untouched. ASSUMED, set against those MEASURED numbers. */
-export const WAVERLEY_W38_NIGHT_GLASS={f0:.04,sky:[.006,.009,.02] as const,bar:.6,fold:[.85,1.15] as const,glow:[.003,.03] as const,warm:[1,.93,.82] as const} as const;
+export const WAVERLEY_W38_NIGHT_GLASS={f0:.04,sky:[.006,.009,.02] as const,bar:.45,fold:[.55,1.2] as const,glow:[.003,.045] as const,warm:[1,.93,.82] as const} as const;
 // Lead pass 2 (scorer HOLD on 20234d49, waverley-w38-roofglass-p1-cmp-score.md: "the night roof a dark flat sheet, the glow gone, the
 // ridge-and-furrow rhythm lost" in every overhead view; asks for an interior glow of ~60-90 luma under each ridge falling to 25-35 at the
 // gutter, bars 15-25 darker than the panes, not lower than BASE overall): the view grade, the glow `gain` and the diffuse grade are
@@ -1270,7 +1270,9 @@ export const WAVERLEY_W38_NIGHT_GLASS={f0:.04,sky:[.006,.009,.02] as const,bar:.
 // Lead pass 2b (own q1 capture: far too bright, wv-roof-from-north-bridge's near panes ~122 luma with bars only 9 under them, and every
 // overhead view's roof 2-4x BASE, wv-waverley-bridge-east 23 -> 84 mean; the display runs ~2.4x the floor's linear level there): the
 // floor .003 -> .03 (linear; ~30 to ~75 luma on the display), the bars at .6 of the pane, and BASE's glow re-split mean-preserving (its
-// mean over a bar period kept, the pane and bar shares changed), so the lamp pools do not jump. Earlier passes:
+// mean over a bar period kept, the pane and bar shares changed), so the lamp pools do not jump.
+// Lead pass 2c (own q2 capture, wv-roof-from-north-bridge near slope x 780: 61 under the ridge to 45 by the gutter, bars 8 under their
+// panes): BASE's glow folded .55 -> 1.2 (was .85 -> 1.15), the bars at .45 of the pane, the floor under the ridge .045. Earlier passes:
 // Pass 3b: a harder pool over the lamps (the raw light map x .6-1.4) withdrawn: the own p1 capture showed no change on the near slopes (the
 // raw map is near even there), and its extra light-map sample broke waverley-w11-roof.test.ts's count of the bay closing's taps.
 // pass 2 (own p1 capture: at `see` .08-.5 / `lo` .4 the near slopes moved 49 -> 51, no grade): MEASURED by ray from the frozen
