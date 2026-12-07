@@ -1259,14 +1259,18 @@ export function w38GlassChunk():string{
  *    eye looks down through them and fade to dark glass toward the far, grazing rows;
  *  - and that reflectance takes the night sky's cool `sky` (linear), so the grazing glass reads as dark reflecting glass, not tan sheet.
  *  Night program only (uStationLampLevel), the day program's bytes untouched. ASSUMED, set against those MEASURED numbers. */
-export const WAVERLEY_W38_NIGHT_GLASS={f0:.04,sky:[.006,.009,.02] as const,bar:.72,fold:[.85,1.15] as const,glow:[.025,.09] as const,warm:[1,.93,.82] as const} as const;
+export const WAVERLEY_W38_NIGHT_GLASS={f0:.04,sky:[.006,.009,.02] as const,bar:.6,fold:[.85,1.15] as const,glow:[.003,.03] as const,warm:[1,.93,.82] as const} as const;
 // Lead pass 2 (scorer HOLD on 20234d49, waverley-w38-roofglass-p1-cmp-score.md: "the night roof a dark flat sheet, the glow gone, the
 // ridge-and-furrow rhythm lost" in every overhead view; asks for an interior glow of ~60-90 luma under each ridge falling to 25-35 at the
 // gutter, bars 15-25 darker than the panes, not lower than BASE overall): the view grade, the glow `gain` and the diffuse grade are
 // withdrawn; the glow is BASE's x a gentle `fold` (.85 at the gutter to 1.15 at the ridge) with the bars at `bar` of the pane, and under it
 // a floor, an interior glow through every pane of `glow[0]` (linear) at the gutter to `glow[1]` under the ridge (smoothstep) in a warm
 // white `warm` (luma 1), the bars at `bar` of it: the larger of the two per channel, so lamp pools keep their light and no slope falls
-// under the floor. ASSUMED levels, set against the scorer's luma targets on the frozen views. Earlier passes:
+// under the floor. ASSUMED levels, set against the scorer's luma targets on the frozen views.
+// Lead pass 2b (own q1 capture: far too bright, wv-roof-from-north-bridge's near panes ~122 luma with bars only 9 under them, and every
+// overhead view's roof 2-4x BASE, wv-waverley-bridge-east 23 -> 84 mean; the display runs ~2.4x the floor's linear level there): the
+// floor .003 -> .03 (linear; ~30 to ~75 luma on the display), the bars at .6 of the pane, and BASE's glow re-split mean-preserving (its
+// mean over a bar period kept, the pane and bar shares changed), so the lamp pools do not jump. Earlier passes:
 // Pass 3b: a harder pool over the lamps (the raw light map x .6-1.4) withdrawn: the own p1 capture showed no change on the near slopes (the
 // raw map is near even there), and its extra light-map sample broke waverley-w11-roof.test.ts's count of the bay closing's taps.
 // pass 2 (own p1 capture: at `see` .08-.5 / `lo` .4 the near slopes moved 49 -> 51, no grade): MEASURED by ray from the frozen
@@ -1294,7 +1298,7 @@ if (abs(vStationLampNormal.x) > 0.10 && uStationLampSnow < 1.0) {
   float w38B = w38U+0.5*w38Fw;
   float w38Bar = mix(w38Wf,clamp(((floor(w38B)*w38Wf+min(fract(w38B),w38Wf))-(floor(w38A)*w38Wf+min(fract(w38A),w38Wf)))/w38Fw,0.0,1.0),w38Near);
   float w38Pane = 1.0-${f(1-N.bar)}*w38Bar;
-  float w38Split = w38Pane/(${f(B.pane)}+${f(B.lift)}*w38Bar);
+  float w38Split = w38Pane/(${f(B.pane)}+${f(B.lift)}*w38Bar)*${f((B.pane+B.lift*B.width/B.period)/(1-(1-N.bar)*B.width/B.period))};
   float w38Ridge = smoothstep(0.0,1.0,1.0-2.0*abs(fract((vStationLampWorld.x-${f(WAVERLEY_ROOF_PROFILE.phase)})/${f(WAVERLEY_ROOF_PROFILE.pitch)})-0.5));
   float w38Cos = abs(dot(normalize(vStationLampNormal),normalize(cameraPosition-vStationLampWorld)));
   float w38Fres = ${f(N.f0)}+${f(1-N.f0)}*pow(1.0-w38Cos,5.0);
