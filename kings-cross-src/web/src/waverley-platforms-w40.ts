@@ -19,7 +19,10 @@ const f=(x:number)=>x.toFixed(4),v3=(a:readonly number[])=>`vec3(${a.map(f).join
  *  against the deck's 145 (0.37-0.71), and the sloping ramps catch about `slope` of the deck's light per unit albedo (103 against 145 at
  *  0.45 x 1.69 albedo). `luma`: the ramp-to-deck luma range wanted; the ramps' albedo against the deck's is wave 37's asphalt
  *  (WAVERLEY_W37_DECK.ramp.tone) times wave 39's per-ramp tone (WAVERLEY_W39_RAMPS.tone, set for this in wave 40). */
-export const WAVERLEY_W40_RAMPS={luma:[.74,.97] as const,slope:.63} as const;
+/* Pass 4 (the p1-cmp score: R-wv2-b read in the scorer's boxes puts every ramp at about 0.6-0.7 of the deck, deck 140-150 and ramp 90-100;
+ * my earlier boxes caught the pale flank copers): `luma` [.74, .97] -> [.6, .72]; `slope` .63 -> .76, refit on own capture p3 (MEASURED: the
+ * palest ramp 143 against 145 at 0.45 x about 2.85 albedo). */
+export const WAVERLEY_W40_RAMPS={luma:[.6,.72] as const,slope:.76} as const;
 /** The ramps' luma against the deck's at each end of the per-ramp tone (gamma 2.2 on the albedo ratio, times the slope's light). */
 export function waverleyW40RampLuma():[number,number]{
  const k=WAVERLEY_W37_DECK.ramp.tone*WAVERLEY_W40_RAMPS.slope;
@@ -42,7 +45,13 @@ export const WAVERLEY_W40_TACTILE={gain:1.6,keep:.85,sat:1.25} as const;
  * beds and block tops (WAVERLEY_W35/W7, sRGB 100-163) into glossy streaks, wv-north-bridge-side night x 0-380 y 470-640 p90 25 -> 68, above
  * the dark deck there): the fill lights the albedo with its luma capped at `cap` (linear, about the courses' darker blocks), so no bed or
  * block top stands out, and `fill` .55 -> .35. */
-export const WAVERLEY_W40_FACE={fill:.35,cap:.15} as const;
+/* Pass 4 (the p1-cmp score, HOLD on this item; the p2 and p3 captures alike, MEASURED by the scorer: a pale smeared band brightest just under
+ * the coper lip and a streak along the pipe, above the deck: wv-roof-underside night x 640-1150 y 600-650 face 48 against the deck's 27,
+ * wv-north-bridge-side x 0-380 y 560-610 30-48 against the ballast's 20-27; the score's ask: a flat low warm grey, about 15-25 luma, darker
+ * in the top 0.15-0.2 m under the lip, nothing on the pipe): the fill no longer lights the map (whose pale beds, block tops and painted
+ * pipe highlight made the streaks) but a flat warm grey `grey` (linear, ASSUMED, the courses' mean a shade darker) times `fill`; `top`
+ * m under the deck it eases to `topKeep` over `soft` m (the coper's shadow); none on the pipe's band. */
+export const WAVERLEY_W40_FACE={fill:.25,grey:[.12,.11,.098] as const,top:.18,soft:.05,topKeep:.35,pipeKeep:0} as const;
 
 const LUMA='vec3(0.2126, 0.7152, 0.0722)';
 /** GLSL after wave 39's strip night block on the tactile strip's night program (uniform uW40Level). */
@@ -65,14 +74,14 @@ export function waverleyW40TactileNightGlsl():string{
 }
 /** GLSL after wave 39's face night block on the faces' night program (uniform uW40Level). */
 export function waverleyW40FaceNightGlsl():string{
- const F=WAVERLEY_W39_NIGHT.face,light=WAVERLEY_W38_NIGHT.lamp.map(k=>k+(1-k)*F.keep),P=WAVERLEY_W35_FACE.pipe,top=WAVERLEY_LEVELS.platform-P.at+P.r,low=WAVERLEY_LEVELS.platform-P.at-P.r;
+ const F=WAVERLEY_W39_NIGHT.face,W=WAVERLEY_W40_FACE,light=WAVERLEY_W38_NIGHT.lamp.map(k=>k+(1-k)*F.keep),P=WAVERLEY_W35_FACE.pipe,top=WAVERLEY_LEVELS.platform-P.at+P.r,low=WAVERLEY_LEVELS.platform-P.at-P.r;
  return `
 // waverley-w40-face-night-begin (WAVERLEY_W40_FACE)
 {
  float w40Y = (cameraPosition - vViewPosition * mat3(viewMatrix)).y;
  float w40Pipe = smoothstep(${f(low-F.pipeSoft)}, ${f(low+F.pipeSoft)}, w40Y) * (1.0 - smoothstep(${f(top-F.pipeSoft)}, ${f(top+F.pipeSoft)}, w40Y));
- vec3 w40A = diffuseColor.rgb * min(1.0, ${f(WAVERLEY_W40_FACE.cap)} / max(dot(diffuseColor.rgb, ${LUMA}), 1e-4));
- totalEmissiveRadiance += uW40Level * ${f(WAVERLEY_W40_FACE.fill)} * mix(1.0, ${f(F.pipeKeep)}, w40Pipe) * ${v3(light)} * w40A;
+ float w40Top = mix(1.0, ${f(W.topKeep)}, smoothstep(${f(WAVERLEY_LEVELS.platform-W.top-W.soft)}, ${f(WAVERLEY_LEVELS.platform-W.top)}, w40Y));
+ totalEmissiveRadiance += uW40Level * ${f(W.fill)} * w40Top * mix(1.0, ${f(W.pipeKeep)}, w40Pipe) * ${v3(light)} * ${v3(W.grey)};
 }
 // waverley-w40-face-night-end`;
 }

@@ -31,8 +31,11 @@ export const WAVERLEY_W39_GRIT={base:.008,span:2.6,r:.33,dark:.34,deep:.2,light:
  * [.65, 1.75] -> [1.8, 3.2] over wave 37's .45 asphalt, so every ramp reads 0.74-0.97 of the deck's luma (WAVERLEY_W40_RAMPS, MEASURED
  * on R-wv2-b); the toe [.4, 2] -> [.7, 1.2] and the tread .3 -> .15, so no toe band near black or a tread brighter than the deck. */
 /* Wave 40 pass 2 (own capture p1, MEASURED wv-waverley-bridge-mound: the ramps 149, 113, 123 against the deck's 145; the palest 1.03 times): tone's top 3.2 -> 2.9. */
-export const WAVERLEY_W39_RAMPS={tone:[1.8,2.9] as const,warm:.07,tread:.55,treadShare:.6,treadLift:.15,patch:[1.3,.9] as const,patchShare:.45,
- patchTone:[.75,1.25] as const,toe:.6,toeTone:[.7,1.2] as const,max:24} as const;
+/* Wave 40 pass 4 (the p1-cmp score: the ramps overshoot, the left one 1.0 of its deck, MEASURED by the scorer; R-wv2-b about 0.6-0.7, the
+ * same for all, the foot darker than the deck's edge; the left ramp's squared patches blotchy): tone [1.8, 2.9] -> [1, 1.3] (0.62-0.69 of
+ * the deck by WAVERLEY_W40_RAMPS), the toe [.7, 1.2] -> [.7, .85] (darker on every ramp), no patches (patchShare .45 -> 0). */
+export const WAVERLEY_W39_RAMPS={tone:[1,1.3] as const,warm:.07,tread:.55,treadShare:.6,treadLift:.15,patch:[1.3,.9] as const,patchShare:0,
+ patchTone:[.75,1.25] as const,toe:.6,toeTone:[.7,.85] as const,max:24} as const;
 
 /** The ramps' frames for the shader: per ramp (top middle x, z; downhill unit x, z) and (half width, length, seed, 0). */
 export function waverleyW39RampFrames(ramps:readonly (readonly [Pt,Pt,Pt,Pt])[]):{at:THREE.Vector4[];size:THREE.Vector4[]}{

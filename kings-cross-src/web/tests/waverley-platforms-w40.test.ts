@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import {buildWaverleyScene} from '../src/waverley-scene.ts';
 import {createWaverleyGlow} from '../src/waverley-night.ts';
 import {WAVERLEY_W38_NIGHT} from '../src/waverley-w38-night.ts';
-import {WAVERLEY_W39_NIGHT} from '../src/waverley-w39-platforms.ts';
+import {WAVERLEY_W39_RAMPS} from '../src/waverley-w39-platforms.ts';
 import {WAVERLEY_W40_FACE,WAVERLEY_W40_RAMPS,WAVERLEY_W40_TACTILE,afterMark,waverleyW40RampLuma,waverleyW40TactileNightGlsl} from '../src/waverley-platforms-w40.ts';
 import {Glsl} from './glsl.ts';
 
@@ -23,7 +23,8 @@ const srgb=(c:readonly number[])=>c.map(x=>x<=.0031308?12.92*x:1.055*Math.pow(x,
 test('W40 S3 1: every Mound ramp pale concrete at the photo\'s ramp-to-deck ratio, not a near-black slab',()=>{
  const [lo,hi]=waverleyW40RampLuma(),R=WAVERLEY_W40_RAMPS;
  assert.ok(lo>=R.luma[0]-.01&&hi<=R.luma[1]+.01,`ramp/deck luma ${lo.toFixed(2)}-${hi.toFixed(2)} within R-wv2-b's ${R.luma.join('-')}`);
- assert.ok(R.luma[0]>=.7&&R.luma[1]<1,'pale concrete, a shade under the deck (R-wv2-b MEASURED 0.75-0.95)');
+ assert.ok(R.luma[0]>=.55&&R.luma[1]<=.75,'concrete clearly darker than the deck, not near black (R-wv2-b, the p1-cmp score: 0.6-0.7)');
+ assert.ok(WAVERLEY_W39_RAMPS.patchShare===0&&WAVERLEY_W39_RAMPS.toeTone[1]<1,'no blotchy patches; every foot darker than the deck');
 });
 
 test('W40 S3 2: after dark the tactile strip keeps its own buff-yellow hue, a little above the lit deck; day programs untouched',()=>{
@@ -46,8 +47,10 @@ test('W40 S3 3: after dark the faces an even dark grey fill, no pools, off the p
  assert.ok(fs.indexOf('waverley-w40-face-night-begin')>fs.indexOf('waverley-w39-face-night-end')&&fs.indexOf('waverley-w39-face-night-end')>0,'after wave 39\'s face block');
  assert.ok('uW40Level' in s.uniforms&&!fs.includes('uW39PoolMap'),'even: no pool map on the faces');
  assert.ok(fs.includes('float w40Pipe'),'eased off the painted pipe (wave 39 pass 5: glossy streaks)');
- const fill=WAVERLEY_W39_NIGHT.face.fill+WAVERLEY_W40_FACE.fill;
- assert.ok(fs.includes('min(1.0, '+WAVERLEY_W40_FACE.cap.toFixed(4))&&WAVERLEY_W40_FACE.cap<=.2,'the lit albedo capped, so the pale mortar beds do not streak (pass 3)');
- assert.ok(fill>=.35&&fill<=.5,`the faces' fill ${fill.toFixed(2)} of their albedo: dark grey, not black, under the deck`);
+  const W=WAVERLEY_W40_FACE,block=fs.slice(fs.indexOf('waverley-w40-face-night-begin'),fs.indexOf('waverley-w40-face-night-end'));
+ assert.ok(!block.includes('diffuseColor'),'a flat warm grey, not the map: its pale beds and painted pipe highlight streaked (the p1-cmp score)');
+ const k=W.fill*luma(W.grey);assert.ok(k>=.02&&k<=.04,`the fill ${k.toFixed(3)}: about 15-25 luma, under the deck and the ballast`);
+ assert.ok(W.topKeep<=.5&&W.top>=.15&&W.top<=.2&&W.pipeKeep<=.2,'darker in the top 0.15-0.2 m under the lip; nothing on the pipe');
+ assert.ok(W.grey[0]>=W.grey[1]&&W.grey[1]>=W.grey[2],'warm');
  assert.equal(afterMark('void main() {}','// x-end','y'),'void main() {}');
 });
