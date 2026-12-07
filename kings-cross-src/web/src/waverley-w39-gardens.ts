@@ -14,7 +14,7 @@ type Pt=[number,number];
  *  the fronts show at x 170-330, y 340-560 and x 390-560, y 480-580; trees here (ground 14.1-14.3 m, clear of every footprint by a crown)
  *  stand at view x 200-500, their crowns' right edges left of x 530 (the monument stands at x 575-735). Park limes and sycamores of the
  *  mapped trees' size (TREE_SIZE.tree), seated as a mapped tree is. Positions and heights ASSUMED. */
-export const WAVERLEY_W39_BANK_BACK=[{at:[-222,-58] as Pt,height:14},{at:[-210,-60] as Pt,height:13.5},{at:[-200,-55] as Pt,height:14.5},{at:[-193,-60] as Pt,height:13}] as const;
+export const WAVERLEY_W39_BANK_BACK=[{at:[-222,-58] as Pt,height:14},{at:[-210,-60] as Pt,height:13.5},{at:[-200,-55] as Pt,height:14},{at:[-193,-60] as Pt,height:13}] as const;
 
 /** The trees' shade on the East gardens' ground by day (the frozen views' sun: 21 June, 12:00 BST). `box` [x0, x1, z0, z1] (world, m):
  *  East Princes Street Gardens (waverley-city-trees.ts EAST_OPEN's box), baked at `texel` m. Each tree (not a shrub) over `from` m tall
