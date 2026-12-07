@@ -12,10 +12,12 @@ import type {TerrainFile} from '../../core/terrain.ts';
 import terrainFile from '../src/data/waverley-terrain.json' with {type:'json'};
 import {unpackWaverleyScene} from '../../core/waverley-data.ts';
 import sceneFile from '../src/data/waverley-scene.json' with {type:'json'};
+import {CITY_TEXTURES} from '../src/materials.ts';
 import {Glsl,DERIVATIVES} from './glsl.ts';
 
 const age=new Glsl(`vec3 age( vec2 vMapUv, vec3 vFabricAge, vec3 sampled ) { vec4 diffuseColor = vec4( sampled, 1.0 ); vec4 sampledDiffuseColor = vec4( sampled, 1.0 );${FACADE_AGE_GLSL.replace(/#.*\n/g,'')} return diffuseColor.rgb; }`);
-const run=(u:number,v:number,a:readonly number[],w:number)=>{const was=DERIVATIVES.width;DERIVATIVES.width=w;try{return age.call('age',[[u,v],[...a],[.5,.45,.36]],{vars:{}}) as number[];}finally{DERIVATIVES.width=was;}};
+// W39 (lead ruling, the ageTop units fix): `a`'s top is given in storeys, and the walls carry it in raw UV (the 3.6 m tile's metres), so it is passed as the geometry stores it
+const run=(u:number,v:number,a:readonly number[],w:number)=>{const was=DERIVATIVES.width;DERIVATIVES.width=w;try{return age.call('age',[[u,v],[a[0]!*CITY_TEXTURES.stone.tile[1],a[1]!,a[2]!],[.5,.45,.36]],{vars:{}}) as number[];}finally{DERIVATIVES.width=was;}};
 const lum=(c:readonly number[])=>.2126*c[0]+.7152*c[1]+.0722*c[2];
 const NEAR=.002,FAR=.5,S=STRING_COURSES;
 // a face id picking each dressing (scS = fract(z * 5.13))

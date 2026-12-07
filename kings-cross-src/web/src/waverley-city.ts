@@ -1905,7 +1905,7 @@ ${pick}
   diffuseColor.rgb *= 1.0 - ${n(A.glassSoot)} * ageA * ageIn * ( 1.0 - ageRep );
   float ageBlank = step( fract( sin( ageC.x * 3.77 + vFabricAge.z * 61.3 ) * 43758.5453 ), ${n(A.blank)} ) * step( 0.5, ageC.x - 2.0 * floor( ageC.x * 0.5 ) );
   diffuseColor.rgb *= mix( vec3( 1.0 ), vec3( ${new THREE.Color(CITY_TEXTURES.stone.average).toArray().map(n).join(', ')} ) / max( sampledDiffuseColor.rgb, vec3( 0.02 ) ), ageOn * ageIn * ageBlank * ageFar );
-  float ageTop = vFabricAge.x - ageU.y;
+  float ageTop = vFabricAge.x / ${n(CITY_TEXTURES.stone.tile[1])} - ageU.y; // W39 (lead ruling): fabricAge.x is the face's top in raw UV (the 3.6 m tile's metres), ageU in tiles, so the top in storeys is over the tile, as ATTIC_GLSL reads it; unscaled the head's cornice, soot and drips sat 3.6 times too high and never drew
 ${STRING_COURSES_GLSL}
   float ageCor = 1.0 - smoothstep( 0.0, ${n(A.under)}, ageTop );
   float ageS = fract( sin( floor( ageU.x * ${A.streak.toFixed(1)} ) * 17.17 + vFabricAge.z * 53.1 ) * 43758.5453 );
