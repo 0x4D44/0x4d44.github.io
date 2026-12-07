@@ -676,7 +676,10 @@ export const CALTON_NELSON_FLOOD = {at:[488.2,-273.0] as const, r:4.6, foot:60.8
    *  obelisk; MEASURED on BASE: the tower's columns x 137-153 median luma about 80 by night against about 50 at noon): the tower's flood
    *  `gain` of CALTON_NIGHT's (the National Monument keeps the whole), its fall up the shaft sooner and deeper (`fall` [4,20] to [3,16],
    *  `top` .45 to .35) and its far side darker (`away` .3 to .22), so it reads graded and rounded, below its noon value. ASSUMED. */
-  from:[-.6,-.8] as const, away:.22, fall:[3,16] as const, top:.35, gain:.6} as const;
+  /** W38 landing fix (the w38 calton p1 landing scorer: the lit body a touch lower, the shadow side darker): `gain` .6 to .56, `fall`
+   *  [3,16] to [2,14], `top` .35 to .3, `away` .22 to .21. The far side can go no darker: waverley-city-w36-calton.test.ts holds it over
+   *  .2 of the lit side; the lit foot stays over the round-7 floor (waverley-city-monuments-r7.test.ts, .15 at 64.2 m: about .163). */
+  from:[-.6,-.8] as const, away:.21, fall:[2,14] as const, top:.3, gain:.56} as const;
 const CALTON_FLOOD = `
 // calton-flood-begin
   float nelson = step(477.0,vStationLampWorld.x)*step(vStationLampWorld.x,499.0)*step(-285.0,vStationLampWorld.z)*step(vStationLampWorld.z,-263.0);

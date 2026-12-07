@@ -67,3 +67,35 @@ export function w38LeafCalmGlsl(at:string):string{
  const [x0,x1,z0,z1]=WAVERLEY_W38_CALTON_NIGHT.box,e=WAVERLEY_W38_CALTON_NIGHT.edge,L=WAVERLEY_W38_LEAF_CALM;
  return `mix( 1.0, ${f(L.calm)}, smoothstep( ${f(x0)}, ${f(x0+e)}, ${at}.x ) * ( 1.0 - smoothstep( ${f(x1-e)}, ${f(x1)}, ${at}.x ) ) * smoothstep( ${f(z0)}, ${f(z0+e)}, ${at}.z ) * ( 1.0 - smoothstep( ${f(z1-e)}, ${f(z1)}, ${at}.z ) ) * ( 1.0 - smoothstep( ${f(L.near[0])}, ${f(L.near[1])}, length( ${at} - cameraPosition ) ) ) )`;
 }
+
+/** W38 landing fix (the w38 calton p1 landing scorer: with the gorse ball gone, a "smooth, untextured, uniform bright-green strip with hard
+ *  straight edges beside the road", wv-calton-hill-panorama x 170-410, y 530-600, smoother than the grainy ground round it). MEASURED (Node
+ *  raycast): the ground cover's green paint on the Regent Road bank outside the burial ground's east wall, x 305-320, z -220 to -180,
+ *  105-130 m off the eye (past the hill grass's relief), at 89 luma (80,99,54) beside the burial lawn's grainy 71 (67,78,46). Inside `box`
+ *  ([x0, x1, z0, z1], eased over `edge` m) the cover's green paint takes the burial lawn's rough-cut grain (waverley-city-burial.ts
+ *  BURIAL_TURF: three noise octaves, `cells` m, `tone` low to high, `sat`, a straw `dry` share) and is `gain` as bright, so it sits between
+ *  the lawn and the near turf. ASSUMED. */
+export const WAVERLEY_W38_VERGE={box:[296,330,-232,-172] as const,edge:6,cells:[7,2.2,.8] as const,tone:[.7,1.28] as const,sat:.72,dry:[1.12,1,.5] as const,dryMix:.6,gain:.82} as const;
+/** Wraps the ground cover's program (after waverley-hill-grass.ts hillGrass: needs groundCrisp's tuftNoise, crispGreen and vCrispW). */
+export function w38Verge<M extends THREE.Material>(m:M):M{
+ const before=m.onBeforeCompile,key=m.customProgramCacheKey(),V=WAVERLEY_W38_VERGE,[x0,x1,z0,z1]=V.box,e=V.edge;
+ m.onBeforeCompile=(sh,r)=>{before.call(m,sh,r);
+  sh.fragmentShader=sh.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+// waverley-w38-verge-begin (WAVERLEY_W38_VERGE)
+#if defined( WAVERLEY_CRISP_LAWN )
+{ float vgOn = smoothstep( ${f(x0)}, ${f(x0+e)}, vCrispW.x ) * ( 1.0 - smoothstep( ${f(x1-e)}, ${f(x1)}, vCrispW.x ) ) * smoothstep( ${f(z0)}, ${f(z0+e)}, vCrispW.z ) * ( 1.0 - smoothstep( ${f(z1-e)}, ${f(z1)}, vCrispW.z ) )
+   * smoothstep( 0.1, 0.22, crispGreen( diffuseColor.rgb ) );
+ if ( vgOn > 0.0 ) {
+  float vgA = tuftNoise( vCrispW.xz / ${f(V.cells[0])} );
+  float vgB = tuftNoise( vCrispW.xz / ${f(V.cells[1])} + 5.3 );
+  float vgC = tuftNoise( vCrispW.xz / ${f(V.cells[2])} + 9.7 );
+  float vgL = dot( diffuseColor.rgb, vec3( 0.2126, 0.7152, 0.0722 ) );
+  vec3 vgG = mix( vec3( vgL ), diffuseColor.rgb, ${f(V.sat)} );
+  vgG = mix( vgG, vgL * vec3( ${V.dry.map(f).join(', ')} ), ${f(V.dryMix)} * smoothstep( 0.3, 0.75, 0.6 * vgA + 0.4 * vgB ) );
+  diffuseColor.rgb = mix( diffuseColor.rgb, ${f(V.gain)} * vgG * mix( ${f(V.tone[0])}, ${f(V.tone[1])}, 0.35 * vgA + 0.35 * vgB + 0.3 * vgC ), vgOn );
+ } }
+#endif
+// waverley-w38-verge-end`);};
+ m.customProgramCacheKey=()=>`${key}+w38-verge`;
+ return m;
+}

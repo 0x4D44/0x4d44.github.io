@@ -89,3 +89,16 @@ test('W38 C3/C5: the panorama\'s near crowns\' boughs and sprays calmer, on the 
  const m=new THREE.MeshLambertMaterial();leafSprites(m);const src=shaderOf(m);
  assert.ok(src.includes('float leafCalm = ')&&(src.match(/leafKs \* leafCalm/g)?.length??0)>=2+2*LEAF_MASS.sprays.length,'the boughs and every spray scaled');
 });
+
+test('W38 landing fix: the Regent Road bank\'s green paint takes the burial lawn\'s grain and a duller tone; off the bank unchanged',()=>{
+ const built=buildWaverleyScene({lighting:false});
+ try{const m=(built.group.getObjectByName('waverley-ground-cover') as THREE.Mesh).material as THREE.Material,src=shaderOf(m),start=src.indexOf('// waverley-w38-verge-begin');
+  assert.ok(start>=0,'in the cover\'s program');const body=src.slice(src.indexOf('\n',start),src.indexOf('// waverley-w38-verge-end',start)).replace(/^\s*#.*$/gm,'');
+  const run=(at:readonly number[],c:readonly number[],n=.5)=>{const vars={vCrispW:[...at],diffuseColor:[...c,1]};new Glsl('').run(body,{vars,fns:{tuftNoise:()=>n,crispGreen:(v)=>{const [r,g,b]=v as number[];return (g!-.5*(r!+b!))/(.2126*r!+.7152*g!+.0722*b!+.02);}}});return (vars.diffuseColor as number[]).slice(0,3);};
+  const green=[.08,.13,.04],on=run([312,23,-200],green),lo=run([312,23,-200],green,.1),hi=run([312,23,-200],green,.9);
+  assert.ok(luma(on)<.95*luma(green),`duller: ${luma(on).toFixed(4)} against ${luma(green).toFixed(4)}`);
+  assert.ok(luma(hi)>1.3*luma(lo),'grained by the noise');
+  assert.deepEqual(run([360,43,-290],green),green,'the near slope unchanged');
+  assert.deepEqual(run([312,23,-200],[.1,.1,.1]),[.1,.1,.1],'the road paint unchanged');
+ }finally{built.dispose();}
+});

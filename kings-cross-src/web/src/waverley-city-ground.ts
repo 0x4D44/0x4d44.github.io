@@ -11,6 +11,7 @@
 // Trees: the mapped tree nodes, plus woods and scrub (FILL_STEP) filled on a jittered lattice (spacings ASSUMED). Tree sizes are
 // ASSUMED (no OSM height on these nodes): 8 to 14 m, crowns about 0.6 of the height across, as the mature limes, elms and
 // sycamores of R-wv3-a. No tree stands in a building or on the railway; a crown is narrowed to clear the nearest wall.
+import {w38Verge} from './waverley-w38-calton.ts';
 import {onSalisburyFace} from './waverley-salisbury.ts';
 import {hillGrass} from './waverley-hill-grass.ts'; // W34 C6/C3
 import * as THREE from 'three';
@@ -1398,7 +1399,7 @@ export function buildWaverleyCityGround(ground:Terrain,footprints:Footprints,LAN
  const trees=placeTrees(ground,footprints,LANDUSE,options.fillStep,options.woodland),drawn=options.crowns?.length?[...trees,...options.crowns]:trees;
  const map=paintGround(ground,slopeAt,LANDUSE,options.rockTones,options.waterPaint,options.gardens,options.canvasWidth,options.open,trees);
  const cover=new THREE.MeshLambertMaterial({map,color:map?0xffffff:GROUND_COLOURS.paving});
- if(LANDUSE===WAVERLEY_LANDUSE)hillGrass(groundCrisp(cover)); // W8 C3: crisp path edges and mown stripes near the eye
+ if(LANDUSE===WAVERLEY_LANDUSE)w38Verge(hillGrass(groundCrisp(cover))); // W38: the Regent Road bank's green paint takes the burial lawn's grain (WAVERLEY_W38_VERGE) // W8 C3: crisp path edges and mown stripes near the eye
  // Urban carriageways down to 5.5 m are traffic-cleared. Worn park paths keep
  // a readable compacted line; the narrow lanes keep their default retention.
  const snowMask=snowLanduseMask({...LANDUSE,water:LANDUSE.areas.water,
