@@ -9,6 +9,7 @@ import type {WaverleyScene as WaverleyData} from '../../core/waverley-data.ts';
 import {Batch,material,cityMaterial,windowNight,FACADE_GLASS,CITY_TEXTURES} from './materials.ts';
 import type {Rgb,MaterialName} from './materials.ts';
 import {centre,cleanRing,fillSurface,meshAdder,walls} from './waverley-mesh.ts';
+import {WAVERLEY_W39_WALLS_GLSL} from './waverley-w39-fabric.ts';
 import {cityHeight,tinyBlock,LIDAR_HEIGHTS} from './waverley-city-heights.ts';
 import {roofPlan,roofSurface,roofPeak,withCreases,chimney,CHIMNEY,dormer,rectangleOf,crowSteps,ROOF_ASSUMED,gablet,DORMER,ringInset,ringRoof} from './waverley-city-roofs.ts';
 import type {RoofVariety,RoofPlan,Gablet} from './waverley-city-roofs.ts';
@@ -2029,7 +2030,7 @@ export function facadeWindowMaterial<M extends THREE.Material>(m:M):M{
  m.defines={...m.defines,FABRIC_LOT:''};
  m.onBeforeCompile=(sh,r)=>{before.call(m,sh,r);
   sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute vec3 fabricLot;\nvarying vec3 vFabricLot;\nattribute vec3 fabricAge;\nvarying vec3 vFabricAge;\nattribute float fabricAttic;\nvarying float vFabricAttic;').replace('#include <begin_vertex>','#include <begin_vertex>\n vFabricLot = fabricLot;\n vFabricAge = fabricAge;\n vFabricAttic = fabricAttic;');
-  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vFabricLot;\nvarying vec3 vFabricAge;\nvarying float vFabricAttic;').replace('#include <map_fragment>',`${FACADE_WINDOWS_GLSL}${WINDOW_GROUPS_GLSL}#include <map_fragment>${FACADE_GLASS_TONE_GLSL}${FACADE_AGE_GLSL}${ATTIC_GLSL}`)
+  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vFabricLot;\nvarying vec3 vFabricAge;\nvarying float vFabricAttic;').replace('#include <map_fragment>',`${FACADE_WINDOWS_GLSL}${WINDOW_GROUPS_GLSL}#include <map_fragment>${FACADE_GLASS_TONE_GLSL}${FACADE_AGE_GLSL}${ATTIC_GLSL}${WAVERLEY_W39_WALLS_GLSL}`) // W39 C5 (waverley-w39-fabric.ts)
    .replace('#include <lights_fragment_begin>','#ifdef FABRIC_LOT\n totalEmissiveRadiance *= 1.0 - fabAtticSlate; // W29 (ATTIC): no lit window in the slate band\n#endif\n#include <lights_fragment_begin>');};
  m.customProgramCacheKey=()=>`${key}+waverley-facade-windows`;
  return m;

@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import {windowNight} from './materials.ts';
 import {w38LeafCalmGlsl} from './waverley-w38-calton.ts';
+import {w39FarCrowns} from './waverley-w39-fabric.ts';
 
 /** A crown of `lobes` smooth blobs round the axis, inside the unit sphere: its outline is lumpy, not one ball. Each lobe's normals
  *  lean out from the crown's centre as well as from its own (CROWN_NORMAL_BLEND), so the lobes shade as one mass. */
@@ -555,7 +556,7 @@ ${A.sprays.map((c,i)=>`   leafKs = smoothstep( ${f((c<.2?A.finePx:A.px)[0])}, ${
 `).join('')}   leafBumpK = min( leafBumpK, ${f(K.bump)} ); }
   }`);};
  m.customProgramCacheKey=()=>`${key}+${LEAF_SPRITES_KEY}${tight?'-tight':''}${grow!==1?`-grow${grow}`:''}`;
- return m;
+ return w39FarCrowns(m); // W39 C5: the far crowns dulled (waverley-w39-fabric.ts)
 }
 /** W32 C3: a flowering shrub's blossom (waverley-city-ground.ts SHRUB_BLOOM), in its own draw's program: trusses on a `cell` m world
  *  lattice (two octaves), the clump's leaves covered where the noise passes `cut` (eased over `soft`), so at most about `area` of the
