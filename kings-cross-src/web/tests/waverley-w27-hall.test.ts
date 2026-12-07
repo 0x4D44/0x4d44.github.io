@@ -3,6 +3,7 @@
 // elbows and copyless streamers on the putti, and the lift panes shaded with a soft cab edge after dark.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {WAVERLEY_W39_WALLS} from '../src/waverley-w39-hall.ts';
 import {rgb} from '../src/materials.ts';
 import {WAVERLEY_BLOCK_HEIGHT} from '../src/waverley-station-block.ts';
 import {bookingHallBatches,bookingHallFriezeParts,WAVERLEY_HALL,WAVERLEY_HALL_PAINT,WAVERLEY_W26_DOME,WAVERLEY_W27_PUTTI,WAVERLEY_W27_WALLS} from '../src/waverley-booking-hall.ts';
@@ -31,7 +32,10 @@ test('W27 S5 3: the hall\'s walls a lighter, browner paint than wave 26\'s; the 
  assert.ok(count(K.wallPanel)>=4*3*3*2&&count(K.wall)>=8,'the walls and their panel fields in the new paint');
  assert.ok(count(P.wallPanel)>0&&count(P.pilaster)>0,'the drum\'s pilasters keep wave 26\'s paint');
  // Twelve over twelve: three bars across and four up besides the meeting rail.
+ // Re-pinned wave 39 (deliberate; station baselines 0cbce0ad s1/s2 S5: "grid windows", c shows small dark panes): the dim window draws
+ // WAVERLEY_W39_WALLS' twenty over twenty (four bars across, six up); wave 27's twelve over twelve stays its record here, same bars.
  assert.ok(K.cols.length===3&&K.rows.length===4&&K.bars<18,'many-paned windows, the bars a little lighter');
+ assert.ok(WAVERLEY_W39_WALLS.cols.length>K.cols.length&&WAVERLEY_W39_WALLS.rows.length>K.rows.length,'more panes than wave 27\'s, not fewer');
 });
 
 test('W27 S5 1: a round elbow on every bent arm; the streamers drawn without their hard darker copy',()=>{

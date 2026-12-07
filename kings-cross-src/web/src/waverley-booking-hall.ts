@@ -10,6 +10,7 @@ import type {Pt} from '../../core/geo.ts';
 import {Batch,rgb} from './materials.ts';
 import type {Rgb,V3} from './materials.ts';
 import {w36PaneTone} from './waverley-w36-hall.ts';
+import {w39CofferRibs,WAVERLEY_W39_HALL,WAVERLEY_W39_WALLS} from './waverley-w39-hall.ts';
 import {WAVERLEY_W38_HALL} from './waverley-w38-hall.ts';
 
 export const WAVERLEY_BOOKING_HALL_ID='way/1251687158';
@@ -69,10 +70,11 @@ export const WAVERLEY_HALL={
  /** Upper-storey windows 1.3 x 1.7 m from 4.4 m; ground-floor openings to the shops 3.4 m tall (ASSUMED, R-wv1-c's lower edge). */
  window:[1.3,1.7,4.4] as const,opening:3.4,
  /** Wall panels (wave 7, R-wv1-c): a 0.1 m moulding round each, beside the windows at their height and beside the openings from 1.3 to
-  *  3.5 m (ASSUMED). */
- panelMould:.1,panelLow:[1.3,3.5] as const,
- /** Wave 8: the sunk groove inside each panel's moulding, 0.035 m wide (ASSUMED). */
- panelGroove:.035,
+  *  3.5 m (ASSUMED).
+  *  Wave 39 (WAVERLEY_W39_WALLS): 0.2 m (was 0.1, about 2 px in the frozen view, read as an outline, not a raised frame). */
+ panelMould:.2,panelLow:[1.3,3.5] as const,
+ /** Wave 8: the sunk groove inside each panel's moulding, 0.035 m wide (ASSUMED). Wave 39: 0.05 m (0.035 drew under a pixel). */
+ panelGroove:.05,
  /** `pendantDrop` is where the night's light pools are modelled, 2.4 m under the ceiling at each outer bay's middle (waverley-night.ts:
   *  the laylights' downlight); the opal globes are 0.4 m across (ASSUMED, R-wv1-c / c2). Wave 7 pass 2 (w7 hall p1 score: pass 1's 32
   *  bowl-and-globe pendants at the laylight corners hung in a low double row in front of the windows, where R-wv1-c has about ten small
@@ -600,10 +602,11 @@ export function bookingHallBatches(base:number,roof:number):BookingHallBatches{
    const e0=Math.max(G[k],H.pilasterWidth/2)+H.pilasterWidth/2+.12,e1=Math.min(G[k+1],w.len-H.pilasterWidth/2)-H.pilasterWidth/2-.12;
    // Wave 8 (S5 item 4: "flat wall panels ... no moulded frames"): a dark sunk groove inside the moulding, then the field (panelGroove).
    // Wave 38 (WAVERLEY_W38_HALL): the moulding four mitred strips, its foot in the pilaster's darker paint, so it reads raised by tone.
-   const panel=(x0:number,x1:number,y0:number,y1:number):void=>{if(x1-x0<.4)return;const m=H.panelMould,q=m+H.panelGroove;
+   const side=rgb(WAVERLEY_W39_WALLS.side),panel=(x0:number,x1:number,y0:number,y1:number):void=>{if(x1-x0<.4)return;const m=H.panelMould,q=m+H.panelGroove;
     const strip=(pts:[number,number][],color:Rgb):void=>face(interior,pts.map(([a,y])=>W(a,.03,y)),inn,color);
     strip([[x0,y1],[x1,y1],[x1-m,y1-m],[x0+m,y1-m]],K.panel);strip([[x0,y0],[x1,y0],[x1-m,y0+m],[x0+m,y0+m]],K.pilaster);
-    strip([[x0,y0],[x0+m,y0+m],[x0+m,y1-m],[x0,y1]],K.panel);strip([[x1,y0],[x1,y1],[x1-m,y1-m],[x1-m,y0+m]],K.panel);
+    // Wave 39 (WAVERLEY_W39_WALLS.side): the sides a step under the lit top, so the top corners' mitres read too.
+    strip([[x0,y0],[x0+m,y0+m],[x0+m,y1-m],[x0,y1]],side);strip([[x1,y0],[x1,y1],[x1-m,y1-m],[x1-m,y0+m]],side);
     rect(x0+m,x1-m,y0+m,y1-m,.04,C.flute);rect(x0+q,x1-q,y0+q,y1-q,.045,K.wallPanel);};
    const fr=Array.from({length:count},(_,i)=>m+(i-(count-1)/2)*bw/count),wf=ww/2+.12+.12,[pl0,pl1]=H.panelLow;
    for(let i=0;i<=count;i++)panel(i===0?e0:fr[i-1]!+wf,i===count?e1:fr[i]!-wf,wy,wy+wh);
@@ -667,7 +670,14 @@ export function bookingHallBatches(base:number,roof:number):BookingHallBatches{
    for(const [k,dy,color]of [[1,.007,C.stencilShade],[-1,.004,C.stencilLight]] as const)face(interior,pts.map(p=>[p[0]+k*d*dx/l,p[1]+dy,p[2]+k*d*dz/l] as V3),down,color);
    face(interior,pts,down,C.stencil);};
   for(let k=0,NR=H.ringSegments;k<NR;k++){const a=k/NR*Math.PI*2,b=(k+1)/NR*Math.PI*2;orn([at(O.fillet[0],a),at(O.fillet[0],b),at(O.fillet[1],b),at(O.fillet[1],a)]);}
-  for(let k=0,n=O.lozenges;k<n;k++){const th=(k+.5)/n*Math.PI*2,w=O.lozenge[1]/2/O.chain,[r0,r1]=[O.chain-O.lozenge[0]/2,O.chain+O.lozenge[0]/2];orn([at(r0,th),at(O.chain,th+w),at(r1,th),at(O.chain,th-w)]);}
+  // Wave 39 (WAVERLEY_W39_HALL): the lozenge chain left out; the field coffered by ribs instead, each in relief as the rest (a ray's lit
+  // copy shifted across it, towards its quadrant's diagonal).
+  if(!WAVERLEY_W39_HALL.coffers)for(let k=0,n=O.lozenges;k<n;k++){const th=(k+.5)/n*Math.PI*2,w=O.lozenge[1]/2/O.chain,[r0,r1]=[O.chain-O.lozenge[0]/2,O.chain+O.lozenge[0]/2];orn([at(r0,th),at(O.chain,th+w),at(r1,th),at(O.chain,th-w)]);}
+  else for(const {pts,lit}of w39CofferRibs()){const q=pts.map(([s,t])=>pl(s,t));
+   if(!lit){orn(q);continue;}
+   const d=H.spandrelRelief,dir=D(lit[0],lit[1]);
+   for(const [k,dy,color]of [[-1,.007,C.stencilShade],[1,.004,C.stencilLight]] as const)face(interior,q.map(p=>[p[0]+k*d*dir[0],p[1]+dy,p[2]+k*d*dir[2]] as V3),down,color);
+   face(interior,q,down,C.stencil);}
   const [q0,q1]=O.square;
   for(const [sx,sz]of [[1,1],[-1,1],[1,-1],[-1,-1]]){
    orn([pl(sx*q0,sz*q0),pl(sx*q1,sz*q1),pl(0,sz*q1),pl(0,sz*q0)]);orn([pl(sx*q0,sz*q0),pl(sx*q1,sz*q1),pl(sx*q1,0),pl(sx*q0,0)]);
@@ -874,7 +884,7 @@ export function bookingHallBatches(base:number,roof:number):BookingHallBatches{
 // Null in Node, where the material keeps its colour.
 /** The atlas's glass shades, as CSS colours (ASSUMED from R-wv1-c, against a white daylight emissive in waverley-station.ts). */
 export const WAVERLEY_HALL_GLASS={
- domeRim:'#b9cad3',domeEye:'#f1f6f7',laylight:['#f6ec88','#cdbd70'],scroll:'#1f1912',window:WAVERLEY_W38_HALL.glass,sash:'#4a3929',
+ domeRim:'#b9cad3',domeEye:'#f1f6f7',laylight:['#f6ec88','#cdbd70'],scroll:'#1f1912',window:WAVERLEY_W39_WALLS.glass,sash:'#4a3929',
  /** Wave 14 pass 2: the dim window's sash and glazing bars darker and heavier (block p1 cmp score, "blocks S5" 3); the guard keeps `sash`. */
  windowSash:'#20160e',
  /** The window cell's guard columns (wave 14): main's window, ['#a9b4b9','#8794a0'] glass and 6 px bars, kept at the cell's two edges
@@ -886,7 +896,8 @@ export const WAVERLEY_HALL_GLASS={
   *  they read dim behind dark frames"): `window` dimmed from ['#565e63','#4e575e'] and the dim window's bars 18 px (were 14). The night
   *  glow takes the pane's colour, so it dims by the same ~9%. Pass 2 (w15 block p1 cmp score, S5 4: "still blue-grey; cut about another
   *  25% and warm it"): ['#403f3c','#3c3b38'], was ['#4d555b','#495259']. ASSUMED.
-  *  Wave 38 (WAVERLEY_W38_HALL.glass): warm amber-brown, lighter at the head, as R-wv1-c's lower windows (was ['#403f3c','#3c3b38']). */
+  *  Wave 38 (WAVERLEY_W38_HALL.glass): warm amber-brown, lighter at the head, as R-wv1-c's lower windows (was ['#403f3c','#3c3b38']).
+  *  Wave 39 (WAVERLEY_W39_WALLS.glass): 0.92 of wave 38's, small dark panes. */
  eye:['#ffffff','#f7fafb'],drum:'#ffffff',
  /** Wave 6 (station baseline f3cf4cb2: the lace read as heavy black filigree over white, and the eye's dark rings made it darker than
   *  the dome, where R-wv1-c has light glass with fine pale tracery and the lantern brightest): the ironwork painted a pale warm grey,
@@ -1049,7 +1060,7 @@ export function bookingHallGlassTexture():THREE.CanvasTexture|null{
   g.strokeStyle=sash;g.lineWidth=22;g.strokeRect(11,11,490,490);g.lineWidth=12;g.beginPath();g.moveTo(0,256);g.lineTo(512,256);g.stroke();
   g.lineWidth=bars;for(const f of cols){g.beginPath();g.moveTo(512*f,0);g.lineTo(512*f,512);g.stroke();}for(const f of rows){g.beginPath();g.moveTo(0,512*f);g.lineTo(512,512*f);g.stroke();}
   g.restore();};
- sashCell(GL.windowGuard,6,0,512);sashCell(GL.window,WAVERLEY_W27_WALLS.bars,BOOKING_HALL_WINDOW_GUARD,512-2*BOOKING_HALL_WINDOW_GUARD,GL.windowSash,WAVERLEY_W27_WALLS.cols,WAVERLEY_W27_WALLS.rows);// wave 27: twelve over twelve
+ sashCell(GL.windowGuard,6,0,512);sashCell(GL.window,WAVERLEY_W27_WALLS.bars,BOOKING_HALL_WINDOW_GUARD,512-2*BOOKING_HALL_WINDOW_GUARD,GL.windowSash,WAVERLEY_W39_WALLS.cols,WAVERLEY_W39_WALLS.rows);// wave 27: twelve over twelve; wave 39: twenty over twenty
  // 4. The eye.
  const eye=g.createLinearGradient(0,1024,0,0);eye.addColorStop(0,GL.eye[1]);eye.addColorStop(1,GL.eye[0]);g.fillStyle=eye;g.fillRect(1536,0,512,1024);
  // The eye's drum wall (v 0.02-0.1, canvas y 922-1004; a segment 0.128 m wide by 0.6 m high on 512 x 82 px): lozenge leading one

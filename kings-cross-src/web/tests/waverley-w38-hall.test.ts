@@ -10,6 +10,7 @@ import {rgb} from '../src/materials.ts';
 import {concourseUnitBatches,WAVERLEY_BLOCK_HEIGHT,WAVERLEY_CONCOURSE_UNIT,WAVERLEY_CONCOURSE_UNIT_IDS} from '../src/waverley-station-block.ts';
 import {bookingHallBatches,bookingHallFrame,WAVERLEY_HALL,WAVERLEY_HALL_GLASS,WAVERLEY_HALL_PAINT,WAVERLEY_W27_WALLS} from '../src/waverley-booking-hall.ts';
 import {WAVERLEY_W38_HALL} from '../src/waverley-w38-hall.ts';
+import {WAVERLEY_W39_WALLS} from '../src/waverley-w39-hall.ts';
 
 const {interior}=bookingHallBatches(0,WAVERLEY_BLOCK_HEIGHT);
 const same=(v:number,hex:number):boolean=>{const c=rgb(hex);return [0,1,2].every(i=>Math.abs(interior.colors[v*3+i]!-c[i]!)<1e-6);};
@@ -29,7 +30,9 @@ test('W38 S5 3: no ornament at the ceiling\'s corner paterae; the ring, chain an
 
 test('W38 S5 2: the dim window glass warm amber-brown, lighter at the head, within the wave 14/15 limits',()=>{
  const [top,foot]=WAVERLEY_HALL_GLASS.window.map(css) as [number,number];
- assert.deepEqual(WAVERLEY_HALL_GLASS.window,WAVERLEY_W38_HALL.glass);
+ // Re-pinned wave 39 (deliberate; station baselines 0cbce0ad s1/s2 S5: "small dark panes as in c"): the glass is WAVERLEY_W39_WALLS'
+ // (0.92 of wave 38's); the same hue, saturation, grade and luma limits below hold it.
+ assert.deepEqual(WAVERLEY_HALL_GLASS.window,WAVERLEY_W39_WALLS.glass);
  for(const c of [top,foot]){const [h,s]=hsv(c);assert.ok(h>=35&&h<=50&&s>=.45,`0x${c.toString(16)}: hue ${h.toFixed(0)}, saturation ${s.toFixed(2)}`);}
  assert.ok(lum(top)>=lum(foot)*1.1,'lighter at the head');
  assert.ok(lum(top)<=.8*82&&lum(foot)>lum(css(WAVERLEY_HALL_GLASS.windowSash))+20,'still dim, over its sash');
