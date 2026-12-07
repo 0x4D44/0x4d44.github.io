@@ -1240,7 +1240,9 @@ export function w38GlassChunk():string{
  *  - pooled harder over the lamps: x `pool[0]` where the raw light map is under `raw[0]` to `pool[1]` over `raw[1]`;
  *  - and that reflectance takes the night sky's cool `sky` (linear), so the grazing glass reads as dark reflecting glass, not tan sheet.
  *  Night program only (uStationLampLevel), the day program's bytes untouched. ASSUMED, set against those MEASURED numbers. */
-export const WAVERLEY_W38_NIGHT_GLASS={see:[.08,.5] as const,lo:.4,f0:.04,pool:[.6,1.4] as const,raw:[.25,.8] as const,sky:[.006,.009,.02] as const} as const;
+export const WAVERLEY_W38_NIGHT_GLASS={see:[.3,.65] as const,lo:.3,f0:.04,pool:[.6,1.4] as const,raw:[.25,.8] as const,sky:[.006,.009,.02] as const} as const;
+// pass 2 (own p1 capture: at `see` .08-.5 / `lo` .4 the near slopes moved 49 -> 51, no grade): MEASURED by ray from the frozen
+// wv-roof-from-north-bridge camera, the visible slopes' cosine runs .63 on the nearest row to .39 mid-roof and .33 far, so `see` .3-.65, `lo` .3.
 export function w38RoofNightGlass():string{
  const N=WAVERLEY_W38_NIGHT_GLASS,f=(v:number)=>v.toFixed(4);
  return `// waverley-roof-w38-night-begin (wave 38, WAVERLEY_W38_NIGHT_GLASS)
@@ -1630,7 +1632,7 @@ export const WAVERLEY_W35_WALL={bay:3,across:3.111,height:8.4,half:1.05,spring:6
  *  over `period` m and a coarser 2.3 m run along the wall, the fine one faded to its mean where it spans under ~3 px), weakest at the
  *  foot; a soot band under the cornice's drip (`drip`); the coping a little mottled along its length (`coping`). No geometry. ASSUMED
  *  tones, set against those MEASURED numbers. */
-export const WAVERLEY_W38_WALL={grey:.45,tint:[1.02,1,.96] as const,tone:.84,streak:.26,period:.8,drip:.12,coping:.12} as const;
+export const WAVERLEY_W38_WALL={grey:.6,tint:[1.02,1,.96] as const,tone:.7,streak:.35,period:.8,drip:.15,coping:.12} as const; // pass 2 (own p1 capture: at grey .45 / tone .84 the coping read 221 -> 209 and still cream, 209,203,191, the wall to glass ~1.3 against a2's 1.16)
 const WAVERLEY_W38_WALL_DIR=(()=>{const [a,b]=WAVERLEY_GABLE_WALL.ends as [Pt,Pt],L=Math.hypot(b[0]-a[0],b[1]-a[1]);return [(b[0]-a[0])/L,(b[1]-a[1])/L] as const;})();
 export function w38WallChunk():string{
  const W=WAVERLEY_W38_WALL,F=WAVERLEY_GABLE_FACE,f=(x:number)=>x.toFixed(4),D=WAVERLEY_W38_WALL_DIR;
