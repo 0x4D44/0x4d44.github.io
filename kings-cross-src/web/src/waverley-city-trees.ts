@@ -352,7 +352,7 @@ export const CROWN_HALVES={lit:1.3,shade:.66,tint:[1.06,1.08,.72] as const,at:[-
  *  by a seed per clump, are drawn at `size` of their size: gaps open in the crown where sky, the crag or the crown's far side shows
  *  through; and the clumps on its far side (their direction from the crown's centre turned from the eye) are `back` of their tone by
  *  day, so a gap shows the crown's shaded inside. The centre clump stays whole. ASSUMED. */
-export const CROWN_GAPS={share:.4,size:.55,back:.55} as const;
+export const CROWN_GAPS={share:.45,size:.25,back:.55} as const; // own capture g1: at .4 / .55 the clumps still overlapped into closed crowns at native size
 export const CANOPY_CLUMPS={spread:1,size:1,tall:{spread:1.22,size:.78},self:.62,under:[.66,-.3,.35],leaf:{world:[.35,.14],shade:[.74,1.12],detailPx:[8,22]},fray:{amp:.26,scale:7},gain:1.3,nearGain:1.15,ragged:.4,bump:.2,near:{within:90,spread:1.5,size:.6}} as const;
 /** W20 C3 (both city scorers, 318381d5: the crowns in wv-castle-from-princes-st and wv-scott-monument flat cut-outs with jagged pixel
  *  fringes): a clump's rim is no longer a hard discard but a coverage ramp `px` pixels wide across the old cut, which the material's
@@ -437,7 +437,7 @@ export function leafSprites<M extends THREE.Material>(m:M,tight=false,grow=1):M{
    // W32 C3: an East crown's clumps a little larger, their rims drawn in (EAST_RIM)
    leafK *= mix( 1.0, ${f(EAST_RIM.grow)}, vLeafEast );
    leafK *= ${f(R.grow)};
-${grow!==1?`   leafK *= ${f(grow)}; // W37 C3: the flowering bank's clumps grown into one mass (LEAF_BLOOM.grow)\n   leafWide = ${f(BLOOM_BANK.wide)}; leafC.xz = leafO.xz + ( leafC.xz - leafO.xz ) * leafWide; // W39 C3: the shrubs run into one bank (BLOOM_BANK)\n`:''}   // W35 C3: the castle side's species (LEAF_SPECIES)
+${grow!==1?`   leafK *= ${f(grow)}; // W37 C3: the flowering bank's clumps grown into one mass (LEAF_BLOOM.grow)\n   leafWide = ${f(BLOOM_BANK.wide)}; leafC.xz = leafO.xz + ( leafC.xz - leafO.xz ) * leafWide; leafC.y = leafO.y + ( leafC.y - leafO.y ) * mix( 1.0, ${f(BLOOM_BANK.drop)}, step( leafC.y, leafO.y ) ); // W39 C3: the shrubs run into one bank on the ground (BLOOM_BANK)\n`:''}   // W35 C3: the castle side's species (LEAF_SPECIES)
    { vec3 leafSp = vec3( 1.0 );
     float leafH = leafHashV( vec3( floor( leafO.xz / ${f(Z.cell)} ) + 0.5, 3.7 ) );
 ${[...Z.kinds].reverse().map(k=>`    if ( leafH < ${f(k.upTo)} ) leafSp = vec3( ${k.tint.map(f).join(', ')} );`).join('\n')}
@@ -600,7 +600,7 @@ export const LEAF_TRUSS={cell:.9,cut:.74,soft:.08,up:[-.1,.25] as const,peak:.85
  *  height over its foot (the instance's centre less its half-height), from `base` of its tone at the foot to `top` over `at` of its
  *  height, so it reads as one mass standing on the lawn, not a row of lit balls; and its flowers (LEAF_BLOOM's heads) only on its upper
  *  face, from `bloomFrom` of its height. By day only (the night tone is BASE's). ASSUMED. */
-export const BLOOM_BANK={wide:1.5,base:.45,top:1.1,at:[.15,.7] as const,bloomFrom:[.4,.65] as const} as const;
+export const BLOOM_BANK={wide:1.5,drop:1.6,base:.35,top:1.1,at:[.15,.7] as const,bloomFrom:[.4,.65] as const} as const; // own capture g1: base .45 and no drop left the band a lit strip over the lawn; its lower clumps `drop` times further down, to the ground
 export const LEAF_BLOOM_KEY='waverley-leaf-bloom';
 export function leafBloom<M extends THREE.Material>(m:M):M{
  const before=m.onBeforeCompile,key=m.customProgramCacheKey(),B=LEAF_BLOOM,f=(v:number)=>v.toFixed(3);
