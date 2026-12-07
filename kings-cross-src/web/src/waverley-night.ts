@@ -47,10 +47,11 @@ import { WAVERLEY_W7_IRON_NIGHT ,w39ValanceNight,WAVERLEY_W8_GUIDE, WAVERLEY_W8_
 import { WAVERLEY_CLUSTER_POOL, WAVERLEY_TRAY_NIGHT } from './waverley-furniture.ts';
 import { w39PlatformsNight } from './waverley-w39-platforms.ts';
 import { w40PlatformsNight } from './waverley-platforms-w40.ts';
-import { w38FloorNight, w38MoundFill, w38MoundPool, w38PavingNight, w38PoolTint } from './waverley-w38-night.ts';
+import { w38FloorNight, w38MoundFill, w38MoundPool, w38PavingNight, w38PoolTint, WAVERLEY_W38_NIGHT } from './waverley-w38-night.ts';
 import { castleWallPools } from './waverley-w39-castle.ts';
 import { w38FrontsNight } from './waverley-w34-fronts.ts';
 import { WAVERLEY_LEVELS } from './waverley-mesh.ts';
+import { wallNightW42 } from './waverley-wall-w42.ts';
 import { LAWN_NIGHT } from './waverley-city-ground.ts';
 import { forecourtNight } from './waverley-forecourt-w40.ts'; // W40 F6 night: the east end's lamp pools
 import { concourseCarvingNight } from './waverley-station-block.ts';
@@ -1116,6 +1117,7 @@ reflectedLight.directDiffuse *= mix(1.0,0.45,uStationLampLevel);
     m.needsUpdate = true;
     undo.push(() => { m.onBeforeCompile = before; m.customProgramCacheKey = key; m.needsUpdate = true; });
   }
+  {const u=wallNightW42(scene,level,hasNight,pools,WAVERLEY_W38_NIGHT.lamp,nightPrograms);if(u)undo.push(u);} // wave 42 (S2): the gable wall's lamp spill after dark (waverley-wall-w42.ts)
   // Wave 36 (waverley-w36-tracks.ts WAVERLEY_W36_TRACKS.night): under the shed the tracks' moon and sky light greyed and cut, a warm fill in
   // its place, and the roof steel's and columns' moon and sky light greyed (no blue fill without a source). Their own program after dark only.
   for (const [name, part] of [['waverley-ballast','trackbed'],['waverley-sleepers','trackbed'],['waverley-rail-heads','trackbed'],
