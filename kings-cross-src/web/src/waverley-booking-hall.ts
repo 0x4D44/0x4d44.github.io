@@ -689,8 +689,14 @@ export function bookingHallBatches(base:number,roof:number):BookingHallBatches{
   const a=k/NR*Math.PI*2,b=(k+1)/NR*Math.PI*2,sq=(th:number)=>half/Math.max(Math.abs(Math.cos(th)),Math.abs(Math.sin(th)));
   // The coffered ring: the ceiling steps up round the drum, its riser facing in, its ribs below.
   const rc=Rd+H.cofferRing,yc=Y+H.cofferStep;
-  // Wave 39 pass 2 (WAVERLEY_W39_HALL.field): the coffered field halfway to its ribs' paint, so they read as a faint grid.
-  face(interior,[Q(sq(a),a,Y),Q(sq(b),b,Y),Q(rc,b,Y),Q(rc,a,Y)],down,WAVERLEY_W39_HALL.coffers?w39Field:C.ceiling);
+  // Wave 39 pass 2 (WAVERLEY_W39_HALL.field): the coffered field lifted toward its ribs' paint (pass 3: a third of the way), so they read as a faint grid.
+  // Pass 3 (w39 hall p2 cmp score: "a stepped, dotted line where the lifted field meets the inner edge of the main compartment beam",
+  // x 290-352 y 312-462): the lifted paint stops under the square fillet (its outer edge), the margin out to the frame in the ceiling's
+  // paint as before, so the frame's edge meets the same dark it did on BASE. +128 triangles.
+  if(WAVERLEY_W39_HALL.coffers){const e=WAVERLEY_HALL.spandrel.square[1],sqe=(th:number)=>e*sq(th)/half;
+   face(interior,[Q(sqe(a),a,Y),Q(sqe(b),b,Y),Q(rc,b,Y),Q(rc,a,Y)],down,w39Field);
+   face(interior,[Q(sq(a),a,Y),Q(sq(b),b,Y),Q(sqe(b),b,Y),Q(sqe(a),a,Y)],down,C.ceiling);}
+  else face(interior,[Q(sq(a),a,Y),Q(sq(b),b,Y),Q(rc,b,Y),Q(rc,a,Y)],down,C.ceiling);
   // The riser at half the ring's segments (a 2 cm chord error on a 0.25 m face; pass 3b: the station's 340,000 share, by 28).
   // Wave 36 pass 2 (w36 hall p1 cmp score: "one-pixel bright slivers on the ring's inner edge", x 975-1000 and 284-305, y 200-350): the
   // riser drawn on every one of the ring's 64 chords (was one quad to two, 2 cm inside the ceiling's edge at its middle, a crack the

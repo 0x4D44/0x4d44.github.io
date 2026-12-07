@@ -43,11 +43,14 @@ test('W39 S5 2: the ceiling round the dome coffered on a square grid, 0.6-0.8 m 
  // The ribs stay on the field (wave 10's bounds): outside the ring, inside the square.
  for(const [s,t]of w39CofferRibs().flatMap(r=>r.pts))
   assert.ok(Math.hypot(s,t)>=C.from-1e-9&&Math.max(Math.abs(s),Math.abs(t))<=C.square+1e-9,`rib corner at ${s.toFixed(2)},${t.toFixed(2)}`);
- // The field under them halfway (0.4-0.6, linear) from the ceiling's paint to the ornament's, and drawn round the whole ring.
+ // The field under them a third of the way (linear) from the ceiling's paint to the ornament's, and drawn round the whole ring.
  const P=WAVERLEY_HALL_PAINT,lin=(hex:number)=>{const c=rgb(hex);return .2126*c[0]!+.7152*c[1]!+.0722*c[2]!;};
- const k=(lin(C.field)-lin(P.ceiling))/(lin(P.stencil)-lin(P.ceiling));assert.ok(k>=.4&&k<=.6,`field ${k.toFixed(2)} of the way to the ribs`);
+ const k=(lin(C.field)-lin(P.ceiling))/(lin(P.stencil)-lin(P.ceiling));assert.ok(k>=.25&&k<=.4,`field ${k.toFixed(2)} of the way to the ribs`);// pass 3 (w39 hall p2 cmp score): a third (was 0.4-0.6, halfway)
  let field=0;for(let v=0;v<interior.count;v++)if(same(v,C.field))field++;
  assert.ok(field>=4*WAVERLEY_HALL.ringSegments,`${field} field vertices`);
+ // Pass 3: the lifted field stops at the square fillet's outer edge, clear of the frame (BASE's dark margin meets the frame's edge).
+ const F=bookingHallFrame(),[cx,cz]=F.centre;for(let v=0;v<interior.count;v++){if(!same(v,C.field))continue;const dx=interior.positions[v*3]!-cx,dz=interior.positions[v*3+2]!-cz;
+  assert.ok(Math.max(Math.abs(dx*F.u[0]+dz*F.u[1]),Math.abs(dx*F.n[0]+dz*F.n[1]))<=WAVERLEY_HALL.spandrel.square[1]+1e-6,'field inside the square fillet');}
 });
 
 test('W39 S5 3 night: the hall windows glow 1.6x wave 38\'s, so the pane grid survives, under the s5-wave3 "dark" pin',()=>{

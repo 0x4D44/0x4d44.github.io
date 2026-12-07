@@ -14,8 +14,10 @@ type Pt=[number,number];
  *  - `rib`: the ribs' width, `square` the square fillet's inner edge they meet;
  *  - `field`: the field under them (the ceiling between the ring and the square) in a paint halfway, in linear light, between the
  *    ceiling's and the ornament's, so a rib stands about half as far over its coffer as pass 1's (the ornament's paint itself is
- *    pinned, waverley-w11/w13-hall). ASSUMED. */
-export const WAVERLEY_W39_HALL={coffers:true,pitch:4.9/6,from:4.71,square:4.9,rib:.09,field:0x725637} as const;
+ *    pinned, waverley-w11/w13-hall). Pass 3 (w39 hall p2 cmp score: "trim the day field 3-5 luma, to about 26-30, at or below the
+ *    moulding ring's 27"; pass 2's halfway, 0x725637, MEASURED 33 median in x 100-1180 y 0-120): a third of the way (0x6c5135), and only
+ *    inside the square fillet (bookingHallBatches). ASSUMED. */
+export const WAVERLEY_W39_HALL={coffers:true,pitch:4.9/6,from:4.71,square:4.9,rib:.09,field:0x6c5135} as const;
 
 /** One rib of the coffered field, in the hall's (s, t) about the dome's axis. */
 export interface W39Rib {pts:[Pt,Pt,Pt,Pt]}
