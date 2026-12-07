@@ -1553,7 +1553,8 @@ export const WAVERLEY_W35_CORBEL={half:.3,profile:[[0,5.75],[.22,5.9],[.4,6.15],
 // y 347-405: MEASURED 35,43,57 against the wall's 10-12,13-15,20-22 round them, own u2 capture): the corbels and piers take `stone`, the
 // relief's stone a hair darker (no visible change by day) so the strips' night program can find them (w38PierNight), and after dark their
 // diffuse is scaled by `night` (linear; the wall's ratio, ~(11/35)^2.2). Night program only: the day program is unchanged. ASSUMED tone.
-export const WAVERLEY_W38_PIER={top:7.95,stone:[.766,.636,.436] as const,night:.1} as const;
+// Pass 2b (own u3 capture: at .1 the piers went to 1,2,3, under the wall's 10-13): .38.
+export const WAVERLEY_W38_PIER={top:7.95,stone:[.766,.636,.436] as const,night:.38} as const;
 /** The strips' night chunk (waverley-night.ts, after W37's): the corbels and piers (WAVERLEY_W38_PIER.stone) dimmed to the wall's tone. */
 export function w38PierNight():string{const P=WAVERLEY_W38_PIER,f=(x:number)=>x.toFixed(4);
  return `// waverley-roof-w38-pier-night-begin
