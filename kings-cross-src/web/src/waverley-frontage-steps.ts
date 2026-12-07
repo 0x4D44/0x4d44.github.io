@@ -168,9 +168,10 @@ export const STEPS_COLOURS={stone:0x8c8a86,nosing:0xd9b21a,escalator:0x3b3d40,st
  /** wave 24 (F5, frontage baseline 915006f2 s1: wv-waverley-steps x 750-940 y 100-450 darker brown than R-wv1-d2's orange-tan panels,
   *  MEASURED median 119,99,80 there): warmer and lighter orange-tan (were 0xa8937c, 0x9c8873, 0xb09b83, 0xa18c76), still under wave 5's
   *  lightness bound (0.62; ASSUMED tones) */
- /** Wave 36 (F5, as `cladding`): the four tones spread in lightness and hue, l 0.47-0.60, h 27-33 (were l 0.57-0.61, h 29-30), each
-  *  panel a distinct board; s held at 0.40, the wave 24 pin's floor (the photo's panels read about 0.2-0.3). ASSUMED tones. */
- headTimber:[0xc29d70,0xb37c4d,0xbc9062,0xa87347] as const,headJoint:0x4a3a2e,
+ /** Wave 36 (F5, as `cladding`): the four tones spread in lightness and hue, l 0.48-0.60, h 28-35 (were l 0.57-0.61, h 29-30), each
+  *  panel a distinct board, the darker ones yellower (p2: a dark red-brown at h 27 rendered 127,76,40, redder than the photo's
+  *  darker boards, about 116,91,68); s held at 0.40, the wave 24 pin's floor (the photo's panels read about 0.2-0.3). ASSUMED tones. */
+ headTimber:[0xc29670,0xb5894f,0xbc9061,0xac8249] as const,headJoint:0x4a3a2e,
  /** wave 6 (R-wv2-b3): the head canopy's fanned glass ribs and point fixings (stainless) and its wavy stone fascia (ASSUMED tones) */
  fin:0x86a3a2,/** wave 12 (FAN): the ribs a glass-green steel (was pale 0xb4babd), so the fan reads as teal blades, not a pale lattice (ASSUMED) */fixing:0xd6dadc,/** wave 7 pass 2: grey stone, not buff. Wave 10 (F5 item 1: from the east end the fan read as a wavy steel frame): pale smooth stone, as R-wv2-b3's fascia (was 0xa9a69f, which read as steel; ASSUMED) */fanFascia:0xc9c5bc,/** wave 9 (frontage baseline 06b3b692, F5 item 2: the steps roof steel near-black, median 92,99,103 at x 230-800, y 0-130 of
   *  wv-waverley-steps, MEASURED; R-wv1-d2 shows it pale grey): the bays behind the fan a pale grey (pass 1's 0xa2a8ac lifted it only
