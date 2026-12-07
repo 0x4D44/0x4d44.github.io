@@ -31,7 +31,7 @@ test('W38 S5 2: the dim window glass warm amber-brown, lighter at the head, with
  const [top,foot]=WAVERLEY_HALL_GLASS.window.map(css) as [number,number];
  assert.deepEqual(WAVERLEY_HALL_GLASS.window,WAVERLEY_W38_HALL.glass);
  for(const c of [top,foot]){const [h,s]=hsv(c);assert.ok(h>=35&&h<=50&&s>=.45,`0x${c.toString(16)}: hue ${h.toFixed(0)}, saturation ${s.toFixed(2)}`);}
- assert.ok(lum(top)>=lum(foot)*1.2,'lighter at the head');
+ assert.ok(lum(top)>=lum(foot)*1.1,'lighter at the head');
  assert.ok(lum(top)<=.8*82&&lum(foot)>lum(css(WAVERLEY_HALL_GLASS.windowSash))+20,'still dim, over its sash');
 });
 

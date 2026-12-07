@@ -283,21 +283,21 @@ export const WAVERLEY_CONCOURSE_UNIT={height:3.5,bay:3.2,
  balustrade:[.45,.29] as const,
  /** The panel's sunk shade and the balustrade's paint as seen (sRGB): stone lit and shaded, the gaps the girder's dark. ASSUMED. */
  /** Wave 38 (station baselines 37a7706a s1/s2 S5: "from outside, the block is a saturated gold box with near-black glass"): every
-  *  carved paint below taken 0.58 of the way from its own luma to its colour (luma and hue kept: hue 32-42 degrees, saturation 0.27-0.40
-  *  -> 0.17-0.25), so the units render at about the station wall's saturation in wv-platform-11-east (MEASURED there on 37a7706a: the
+  *  carved paint below taken 0.45 of the way from its own luma to its colour (luma and hue kept: hue 32-42 degrees, saturation 0.27-0.40
+  *  -> 0.13-0.20; pass 1b, own hall1 capture: at 0.58 the units still rendered at saturation 0.33), so the units render at about the station wall's saturation in wv-platform-11-east (MEASURED there on 37a7706a: the
   *  units' stone 172,147,98, saturation 0.43, hue 40, against the south wall's 108,97,79, saturation 0.27, hue 37; R-wv1-b's block 0.16
   *  and R-wv1-b2's wall 0.11, hue 37-48). Was lit 0xc8b28a, shade 0x8e7c5c, stone 0xc8b28a, recess 0x8a7a5c, soffit 0x4a3f32, drip
   *  0x54483a, side 0x6f604a, light 0xe2cfa4, soot 0x5c5040, panel 0xbca680, panelField 0x9a825c. ASSUMED factor. */
- carved:{lit:0xc0b39c,shade:0x877d6a,gap:0x262826,
+ carved:{lit:0xbdb3a1,shade:0x857d6e,gap:0x262826,
   /** (p3: the balustrade's lit and shaded stone warmed with the rest, were 0xd8ccad and 0x9e9177.)
    *  Wave 13 p3 (score "blocks 9.5" 1 and 2: the panels' recess too faint; HEAD's stone pale cream and evenly lit where R-wv1-b3 is warm
    *  weathered buff with deep shadow under the cornice): the units' dressed stone warmer and darker than the block's dressing (0xd8ccad),
    *  the panel's recess and the necking darker again, the corona's soffit darker than the rustication's channel. ASSUMED. */
-  stone:0xc0b39c,recess:0x847b69,soffit:0x464038,
+  stone:0xbdb3a1,recess:0x827b6d,soffit:0x45403a,
   /** Wave 14 p2 (own blk1 capture: in `shade` the drip band and the piers' sides hardly parted from the lit faces): the drip's shadow
    *  band and the frieze under it (`drip`), the piers' and reveals' sides (`side`; pass 3, with U.returnTilt, 0x6f604a, was 0x7a694c,
    *  which rendered at luma 22-31). ASSUMED. */
-  drip:0x504941,side:0x696154,
+  drip:0x4e4943,side:0x686157,
   /** Wave 14 pass 2 (block p1 cmp score, "blocks S5" 2: the stone "lit almost evenly ... needs a cast shadow onto the frieze, plus tonal
    *  variation and weathering"): the carving map's highlight, the weathering's soot, and each bay's stone varied by up to `vary` either
    *  way (vertex colour), its foot `foot` darker. ASSUMED. */
@@ -312,14 +312,16 @@ export const WAVERLEY_CONCOURSE_UNIT={height:3.5,bay:3.2,
    *  fascia, sign panel, surround and string course all in its tone, so a whole bay parts from the next (about +-8-10 luma). ASSUMED. */
   /** Wave 19 (w18 block p2 cmp score, "what still blocks S5" 2: "give neighbouring bays a visible tone step in the wall stone itself"):
    *  `vary` 0.3 (was 0.22): neighbours now part by at least 0.45 linear, about 18% as seen. ASSUMED. */
-  light:0xdacfb6,soot:0x585147,panel:0xb4a791,panelField:0x91836d,vary:.3,varyFloor:.75,foot:.75,pier:1.2}} as const;
+  light:0xd8d0bc,soot:0x56514a,panel:0xb1a796,panelField:0x8e8372,vary:.3,varyFloor:.75,foot:.75,pier:1.2}} as const;
 /** Wave 18 (station baselines 7a84404b, S5 3: "the plinth is olive-dark rather than buff in shade"): the units' two plinth courses in
  *  the dressed stone at `plinthLow` (the low course, was the block's grey-olive plinth paint) and `plinthTone` x, warmed by `plinthWarm`
  *  (linear r, g, b), so they read as the same buff stone in shade. ASSUMED. Returns [low course, upper course]. */
 /** Wave 19 (w18 block p2 cmp score, "what still blocks S5" 3: "lift the plinth in shade towards buff: lighter at the same hue, from
  *  about (136,110,67)"): the low course 0.56 (was 0.42), and WAVERLEY_CONCOURSE_UNIT.plinthTone 0.65 (was 0.46; pass 2b: 0.58 left a dark bay at 137,109,63 once the bays toned it), about 1.17x as seen at
  *  the same warmth. ASSUMED. */
-export const CONCOURSE_PLINTH={low:.56,warm:[1.12,1,.8] as const};
+/** Wave 38 (S5 "saturated gold box"; own hall1 capture: the plinth courses still read gold under the desaturated stone): `warm`
+ *  [1.06, 1, 0.9], was [1.12, 1, 0.8]. ASSUMED. */
+export const CONCOURSE_PLINTH={low:.56,warm:[1.06,1,.9] as const};
 export function concoursePlinthCourses():[Rgb,Rgb]{const d=rgb(WAVERLEY_CONCOURSE_UNIT.carved.stone),W=CONCOURSE_PLINTH.warm;
  return [CONCOURSE_PLINTH.low,WAVERLEY_CONCOURSE_UNIT.plinthTone].map(f=>[0,1,2].map(i=>d[i]!*f*W[i]!) as Rgb) as [Rgb,Rgb];}
 /** Wave 18 pass 2 (w18 block p1 cmp score, its one defect, night only: in wv-platform-11-east the near consoles' volutes read as pale
