@@ -9,11 +9,16 @@
 //     off take the aerial dulling the fabric round them has (WAVERLEY_W39_FAR_CROWNS).
 // Shader only: no triangles, no draws.
 import type * as THREE from 'three';
+import {CITY_TEXTURES} from './materials.ts';
 
 const f=(x:number)=>x.toFixed(4);
+/** fabricAge.x, the face's top, is in the walls' raw UV (metres of the stone map's 3.6 m storey tile), and vMapUv in tiles, so the top in
+ *  storeys is fabricAge.x over the tile (as ATTIC_GLSL reads it). Own capture p2: compared unscaled, the line sat ~3.6 times too high
+ *  on every face and never drew. NB FACADE_AGE_GLSL's ageTop (waverley-city.ts) compares them unscaled too. */
+const STONE_STOREY=CITY_TEXTURES.stone.tile[1];
 
 /** The cornice line at a windowed face's head (its top, fabricAge.x, in the walls' UV, storeys of the stone map). Over the head's lit band
- *  (STRING_COURSES.cornice, .085 storey at 1.3) a far face's band is widened to at least `lit` pixels at `litK` of the stone, with a shadow
+ *  a far face's lit band runs at least `lit` pixels (or STRING_COURSES.cornice's .085 storey) at `litK` of the stone, with a shadow
  *  under it at least `shadow` pixels at `shade` of the stone (the soffit's shadow under a cornice in the noon sun). Near the eye both stay
  *  under the physical band (a pixel spans less than a storey's few hundredths), so a near wall is as on BASE; past `from` to `to` storeys
  *  a pixel (the panorama's mid blocks, about .06 storey a pixel at 200 m) the line is full. Box-filtered over the pixel's footprint, so
@@ -45,11 +50,11 @@ export const WAVERLEY_W39_WALLS_GLSL=(()=>{const C=WAVERLEY_W39_CORNICE,T=WAVERL
 // waverley-w39-fabric-begin (WAVERLEY_W39_CORNICE, WAVERLEY_W39_TONE)
  { float w39On = step( 0.001, vFabricAge.y );
   float w39W = max( fwidth( vMapUv.y ), 0.0001 );
-  float w39Top = vFabricAge.x - vMapUv.y;
+  float w39Top = vFabricAge.x / ${f(STONE_STOREY)} - vMapUv.y;
   float w39Far = smoothstep( ${f(C.from)}, ${f(C.to)}, w39W );
   float w39Lb = max( 0.085, ${f(C.lit)} * w39W );
   float w39Sb = ${f(C.shadow)} * w39W;
-  float w39Lit = ${cov('w39Top','w39W','0.085','w39Lb')};
+  float w39Lit = ${cov('w39Top','w39W','0.0','w39Lb')};
   float w39Sh = ${cov('w39Top','w39W','w39Lb','w39Lb + w39Sb')};
   diffuseColor.rgb *= 1.0 + w39On * w39Far * ( ${f(C.litK-1)} * w39Lit - ${f(1-C.shade)} * w39Sh );
   float w39D = fract( fract( vFabricAge.z * 5.13 ) * ${f(T.draw)} + 0.13 );
