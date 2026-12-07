@@ -37,6 +37,9 @@ test('W39 C6: the crag\'s vertices carry green on part of the rock, not all of i
 test('W39 C6: the far hills\' fields broken at two sizes and a wider tone spread',()=>{
  const sh=compile(scene.group,'waverley-backdrop-ground');
  assert.ok(sh.fragmentShader.includes(BACKDROP_BREAKUP.farFine.toFixed(3)),'the finer field size in the program');
+ // by day the haze thinner over the darker fields and woods, never by night (gated on airNight)
+ assert.match(sh.fragmentShader,/airAmount \*= mix\( 1\.0, bkFarVeil, clamp\( \( airNight/,'the uneven veil');
+ assert.ok(BACKDROP_BREAKUP.veil[0]<1&&BACKDROP_BREAKUP.veil[0]>=.7,`veil ${BACKDROP_BREAKUP.veil}`);
  // 0cbce0ad: .84-1.1 (a smooth slab under the haze)
  assert.ok(BACKDROP_BREAKUP.farTone[1]-BACKDROP_BREAKUP.farTone[0]>=.4,`spread ${BACKDROP_BREAKUP.farTone}`);
 });

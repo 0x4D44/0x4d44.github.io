@@ -94,8 +94,9 @@ export const GORSE_PATCH={patch:42,greenAt:[.58,.68],grassMix:.85,green:[.12,.17
  *  hills' fields broken at two sizes (`farPatch` m and `farFine` m, the finer at a third of the weight), their tone spread `farTone`
  *  .84-1.1 to .7-1.16, and the woods darker and more of them (`farWoodAt` .68 to .6, `woodMix` .55 to .8), so under the haze the flank
  *  reads as fields, woods and folds. ASSUMED. Pass 3 (own capture c2: the panorama's far hill moved only from luma s.d. 7.9 to 8.6 under
- *  the haze, which leaves about .4 of the surface): `farTone` .5-1.22, `woodMix` .9. */
-export const BACKDROP_BREAKUP={bush:[.06,.1,.04],bushCell:22,bushAt:.66,gorseAt:.6,gorseLift:1.22,steep:[.97,.86],band:[55,3.5],bandAt:[.5,.74],farPatch:240,farFine:80,farTone:[.5,1.22],farWood:110,farWoodAt:.6,soft:.22,bushMix:.72,woodMix:.9} as const;
+ *  the haze, which leaves about .4 of the surface): `farTone` .5-1.22, `woodMix` .9; and by day the haze itself thinner over the darker
+ *  fields (`veil`, a share of its amount over the field noise) and the woods (`veilWood` less), so the breakup survives it. */
+export const BACKDROP_BREAKUP={bush:[.06,.1,.04],bushCell:22,bushAt:.66,gorseAt:.6,gorseLift:1.22,steep:[.97,.86],band:[55,3.5],bandAt:[.5,.74],farPatch:240,farFine:80,farTone:[.5,1.22],veil:[.8,1.03],veilWood:.12,farWood:110,farWoodAt:.6,soft:.22,bushMix:.72,woodMix:.9} as const;
 export const PARK_AIR={depth:.6,cap:.38,shade:.85} as const, // W16 C6: cap .45 to .38 (the d2 ridge at the right a blue-grey olive, 116,132,137; R-wv3-d2: darker green)
  FAR_AIR={depth:.3,cap:.6,shade:.85} as const, // W26 C6: cap .55 to .6 (FAR_COLOURS)
 FOG_RELAX=[1200,2000] as const;
@@ -264,6 +265,7 @@ export function buildWaverleyBackdrop(ground:Pick<Terrain,'heightAt'|'extent'|'d
   sh.uniforms.horizonSky=horizonSky;
   sh.fragmentShader=sh.fragmentShader.replace('#include <common>',`#include <common>
 uniform vec3 horizonSky;
+float bkFarVeil = 1.0;
 varying vec2 vAir;
 varying vec3 vCragW;
 float cragHash( vec3 p ) { p = fract( p * 0.3183099 + 0.1 ); p *= 17.0; return fract( p.x * p.y * p.z * ( p.x + p.y + p.z ) ); }
@@ -301,6 +303,8 @@ ${salisburyGlsl('cragNoise')}`)
   float bkFar = 0.67 * cragNoise( vec3( vCragW.x, 0.0, vCragW.z ) / ${f(B.farPatch)} ) + 0.33 * cragNoise( vec3( vCragW.x, 0.0, vCragW.z ) / ${f(B.farFine)} + 2.7 ), bkWood = cragNoise( vec3( vCragW.x, 0.0, vCragW.z ) / ${f(B.farWood)} + 5.3 );
   diffuseColor.rgb *= mix( 1.0, mix( ${f(B.farTone[0])}, ${f(B.farTone[1])}, bkFar ), farOn );
   diffuseColor.rgb = mix( diffuseColor.rgb, vec3( ${COLOURS.farWood.map(f).join(', ')} ), farOn * smoothstep( ${f(B.farWoodAt-B.soft/3)}, ${f(B.farWoodAt+B.soft)}, bkWood ) * ${f(B.woodMix)} );
+  // W39 C6: the haze lifted off the far hills' darker fields and woods, so the flank keeps their breakup (BACKDROP_BREAKUP.veil)
+  bkFarVeil = mix( 1.0, mix( ${f(B.veil[0])}, ${f(B.veil[1])}, bkFar ) * ( 1.0 - ${f(B.veilWood)} * smoothstep( ${f(B.farWoodAt-B.soft/3)}, ${f(B.farWoodAt+B.soft)}, bkWood ) ), farOn );
   // W26 C4: the Salisbury Crags' dark cliff band under the crest (SALISBURY_BAND), on the smooth normal
   vec3 bkSalisN = normalize( ( vec4( vNormal, 0.0 ) * viewMatrix ).xyz );
   diffuseColor.rgb = mix( diffuseColor.rgb, SALISBURY_TONE * salisburyJoint( vCragW ), salisburyBand( vCragW, bkSalisN ) );
@@ -321,6 +325,8 @@ ${salisburyGlsl('cragNoise')}`)
  // W20 C6: at night the gorse (GORSE_AIR's cap, and the triangles it shares with the grass, up to just under PARK_AIR's) veils fully,
  // no ochre cast (GORSE_PATCH.night; zero by day, airNight 1)
  airAmount = mix( airAmount, 1.0, airShaded * step( ${(CRAG_AIR.cap+.03).toFixed(3)}, vAir.x ) * ( 1.0 - smoothstep( ${(GORSE_AIR.cap+.02).toFixed(3)}, ${(PARK_AIR.cap-.02).toFixed(3)}, vAir.x ) ) * clamp( ( 1.0 - airNight ) * ${GORSE_PATCH.night.toFixed(1)}, 0.0, 1.0 ) );
+ // W39 C6: by day only (airNight 1), the far hills' fields and woods veiled unevenly (bkFarVeil)
+ airAmount *= mix( 1.0, bkFarVeil, clamp( ( airNight - ${NIGHT_AIR.dark.toFixed(3)} ) / ${(1-NIGHT_AIR.dark).toFixed(3)}, 0.0, 1.0 ) );
  // W11 C6 pass 2: by day the plain's horizon share (its shade over LAND_AIR's, HORIZON_AIR) veils toward the sky's own horizon colour
  // (the scene background, which the atmosphere paints as the dome's horizon), not the bluer fog colour: no hue line at the edge
  float airHorizon = clamp( ( vAir.y - ${LAND_AIR.shade.toFixed(3)} ) / ${(HORIZON_AIR.shade-LAND_AIR.shade).toFixed(3)}, 0.0, 1.0 ) * ( airNight - ${NIGHT_AIR.dark.toFixed(3)} ) / ${(1-NIGHT_AIR.dark).toFixed(3)};
