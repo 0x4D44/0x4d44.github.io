@@ -2695,9 +2695,14 @@ export const SCOTT_W34={mark:.0005,shaft:.18,edge:1.35,at:[.75,.95],plane:.6,pla
  *  - gap 2, the needle "a short thin finial" (x 612-658 y 140-225): its arris crockets (were SCOTT_GABLET.spireCrockets, five at 0.3 m,
  *    3 px) at `needle.crockets` of its height, `needle.crocket` m: a crocketed spirelet at native size. Its length stays pinned
  *    (waverley-city-calton.test.ts, the tiers' exact heights).
- *  - gap 4, the statue "a pale chair-like block" (x 613-628 y 572-598): SCOTT_STATUE's blocks re-cut (waverley-city-monuments.ts).
+ *    Pass 1b (the scott1 capture: the brown out, sat .15 to .09, the median 52 kept; but the walks still drew pale level lines, their
+ *    floors, corbel tops and parapet copings in the noon sun, which SCOTT_W34's upright planes leave alone): by day over the walk a
+ *    face turned up (its normal's rise over `up[0]`, whole at `up[1]`) `top` times.
+ *  - gap 4, the statue "a pale chair-like block" (x 613-628 y 572-598): not changed. MEASURED, Node raycast from the frozen eye: only
+ *    the figure's west edge under 20.5 m (x 616-621) shows; its upper torso and head (to 22.5 m, x 625-653 y 558-576) lie behind the
+ *    near pier, 85 m off against the statue's 90; a re-cut figure (scott1) changed nothing at native size, so it was withdrawn.
  *  Day only (gated on uScottNight; the floodlit night as before). ASSUMED, measured on wv-scott-monument against R-wv3-b. */
-export const SCOTT_W37={coping:.6,grey:[.35,.55] as const,needle:{crockets:[.08,.2,.32,.44,.56,.68,.8] as const,crocket:.5}} as const;
+export const SCOTT_W37={coping:.6,top:.5,up:[.5,.8] as const,grey:[.35,.55] as const,needle:{crockets:[.08,.2,.32,.44,.56,.68,.8] as const,crocket:.5}} as const;
 /** W20 C2 (318381d5 baselines, both city scorers: from wv-scott-monument the buttresses end in plain prisms and thin spikes, the plinth,
  *  x 635-690 y 595-625, a plain dark box; R-wv3-b's buttresses rise off a stepped platform, every pinnacle crocketed and finialled):
  *  (pass 2: the slim shafts' and lesser pinnacles' crockets withdrawn, invisible from the frozen view, the w20 p1 landing scorer) each buttress base (the `baseHeight` m OSM blocks under `baseMax` m2) stands in `steps`, each
@@ -2946,11 +2951,12 @@ function scottW33(axis:readonly [number,number],base:number,evened:boolean):stri
  diffuseColor.rgb *= mix( 1.0, ${f(W.nicheDark)}, gday * ( 1.0 - smoothstep( 0.01, 0.02, abs( vColor.g - ${f(W.niche)} ) ) ) * step( gh, ${f(W.nicheTop)} ) ); }
 #endif
 `;}
-/** W37 C2: by day the copings over the walk darker and the stone's brown taken out (SCOTT_W37). Needs vScottW. */
+/** W37 C2: by day the copings and the faces turned up over the walk darker and the stone's brown taken out (SCOTT_W37). Needs vScottW, vScottN. */
 function scottW37(base:number,from:number,to:number):string{const W=SCOTT_W37,f=(v:number)=>v.toFixed(3);
  return `#ifdef USE_COLOR
 { float qd = 1.0 - clamp( uScottNight, 0.0, 1.0 );
  diffuseColor.rgb *= mix( 1.0, ${f(W.coping)}, qd * smoothstep( ${f(base+SCOTT_W33.top[0])}, ${f(base+SCOTT_W33.top[1])}, vScottW.y ) * ( 1.0 - smoothstep( 0.010, 0.020, abs( vColor.g - ${f(SCOTT_W26.coping)} ) ) ) );
+ diffuseColor.rgb *= mix( 1.0, ${f(W.top)}, qd * smoothstep( ${f(base+SCOTT_W33.top[0])}, ${f(base+SCOTT_W33.top[1])}, vScottW.y ) * smoothstep( ${f(W.up[0])}, ${f(W.up[1])}, normalize( vScottN ).y ) );
  diffuseColor.rgb = mix( diffuseColor.rgb, vec3( dot( diffuseColor.rgb, vec3( 0.299, 0.587, 0.114 ) ) ), qd * mix( ${f(W.grey[0])}, ${f(W.grey[1])}, smoothstep( ${f(from)}, ${f(to)}, vScottW.y ) ) ); }
 #endif
 `;}

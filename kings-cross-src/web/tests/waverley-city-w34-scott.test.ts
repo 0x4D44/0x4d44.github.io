@@ -31,6 +31,6 @@ test('W34 C2: every corner shaft has its outer arris marked, and the lancets\' h
   // 3 piered stages, 4 corners, 2 shafts, each four walls: the arris's two vertices on the two walls that meet there, and a cap corner
   assert.ok(n(SCOTT_W26.arris,1)>=24*4,`${n(SCOTT_W26.arris,1)} arris`);assert.ok(n(SCOTT_W26.arris,0)>n(SCOTT_W26.arris,1)*2,'one arris in four');
   assert.ok(n(SCOTT_FACES.lit,3)>=4*4*3*4,`${n(SCOTT_FACES.lit,3)} head`);assert.ok(n(SCOTT_FACES.lit,1)>=4*4*(2*4+6),`${n(SCOTT_FACES.lit,1)} tracery`);
-  // W37 re-pin (deliberate, the same exact cap): 24,568 to 24,620 for the W37 needle crockets and statue blocks (SCOTT_W37)
-  assert.ok(g.index!.count/3<=24620,`${g.index!.count/3} triangles`);}finally{b.dispose();}
+  // W37 re-pin (deliberate, the same exact cap): 24,568 to 24,600 for the W37 needle crockets (SCOTT_W37.needle: two more to each arris)
+  assert.ok(g.index!.count/3<=24600,`${g.index!.count/3} triangles`);}finally{b.dispose();}
 });

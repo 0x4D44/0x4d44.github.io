@@ -34,6 +34,6 @@ test('W33 C2: the collar\'s soot only lightened; the base niches\' backs, which 
  const b=buildWaverleyCityLandmarks({heightAt:()=>0,rangeUnder:()=>({min:0,max:0,mean:0})});
  try{const g=(b.group.getObjectByName('waverley-scott-monument') as THREE.Mesh).geometry,p=g.getAttribute('position'),c=g.getAttribute('color'),n=g.getAttribute('normal');let backs=0,walls=0;
   for(let i=0;i<p.count;i++){if(p.getY(i)<W.nicheTop&&Math.abs(c.getY(i)-W.niche)<.01)backs++;if(p.getY(i)>W.low[0]&&p.getY(i)<W.top[1]&&Math.abs(n.getY(i))<.04&&Math.abs(c.getY(i)-1)<W.plain[0])walls++;}
-  assert.ok(backs>=12&&walls>100,`${backs} niche back, ${walls} wall vertices`);// W37 re-pin (deliberate, the same exact cap): 24,568 to 24,620 for the W37 needle crockets and statue blocks (SCOTT_W37)
-  assert.ok(g.index!.count/3<=24620,`${g.index!.count/3} triangles`);}finally{b.dispose();}
+  assert.ok(backs>=12&&walls>100,`${backs} niche back, ${walls} wall vertices`);// W37 re-pin (deliberate, the same exact cap): 24,568 to 24,600 for the W37 needle crockets (SCOTT_W37.needle: two more to each arris)
+  assert.ok(g.index!.count/3<=24600,`${g.index!.count/3} triangles`);}finally{b.dispose();}
 });
