@@ -28,6 +28,7 @@ import type {WaverleyFurniturePlan} from './waverley-furniture.ts';
 import {w36SetBack} from './waverley-w36-kiosks.ts';
 import {w41GussetHalf,w41GussetRivets,w41GutterTruss,WAVERLEY_W41_GUSSET} from './waverley-underside-w41.ts';
 import {w41FootOffset,WAVERLEY_W41_RAMPS} from './waverley-platforms-w41.ts';
+import {WAVERLEY_W42_TOES} from './waverley-toes-w42.ts';
 import {w40LeafCorners,WAVERLEY_W40_CAPITAL,WAVERLEY_W40_COLUMN} from './waverley-columns-w40.ts';
 import {footprintRuns,gableEdgePath,roofHeight,waverleyCutVerge,WAVERLEY_GABLE_WALL,WAVERLEY_W33_VERGE,WAVERLEY_ROOF_PROFILE} from './waverley-roof.ts';
 
@@ -1219,9 +1220,10 @@ export function waverleyPlatformRamps(frames:readonly Frame[],tracks:readonly Tr
   const o:Pt=[-e.inward[0],-e.inward[1]],foot=(p:Pt):Pt=>[p[0]+o[0]*L,p[1]+o[1]*L],mid:Pt=[(e.a[0]+e.b[0])/2,(e.a[1]+e.b[1])/2];
   if(td(foot(mid))>S.rampRails)return null;
   // Draw the foot corner at `p` in along the edge (towards the other corner) until the flank p -> foot is clear, sampled every 0.25 m.
+  // Wave 42 (waverley-toes-w42.ts): drawn in from WAVERLEY_W42_TOES.taper (wave 41's .55 left knife-thin toes), so the toe ends blunt.
   const draw=(p:Pt,toward:Pt):Pt|null=>{
    const need=Math.min(td(p)-.02,S.rampTrack),u:Pt=[(toward[0]-p[0])/e.length,(toward[1]-p[1])/e.length];
-   for(let s=Math.max(0,Math.min(WAVERLEY_W41_RAMPS.taper*e.length,e.length-S.rampMin-.01)/2);s<=e.length/2;s+=.05){const q=foot([p[0]+u[0]*s,p[1]+u[1]*s]);let ok=true;
+   for(let s=Math.max(0,Math.min(WAVERLEY_W42_TOES.taper*e.length,e.length-S.rampMin-.01)/2);s<=e.length/2;s+=.05){const q=foot([p[0]+u[0]*s,p[1]+u[1]*s]);let ok=true;
     for(let k=1;k<=Math.ceil(L/.25)&&ok;k++){const t=k/Math.ceil(L/.25),x:Pt=[p[0]+(q[0]-p[0])*t,p[1]+(q[1]-p[1])*t];if(td(x)<need)ok=false;}
     if(ok)return q;}
    return null;
@@ -2197,6 +2199,7 @@ reflectedLight.directDiffuse *= ${f(WAVERLEY_W27_PAVING.sun)}; // wave 27 pass 4
 reflectedLight.directDiffuse *= 1.0 - ${f(WAVERLEY_W29_PLATFORMS.joint.sun)} * waverleyW29JointSun; // wave 29 landing pass 2: the joints show in sun`)
    .replace('#include <map_fragment>',`#include <map_fragment>
 float waverleyW29JointSun = 0.0; // wave 29 landing pass 2: where the joints darken the sun light (WAVERLEY_W29_PLATFORMS.joint.sun)
+float waverleyW42CoperD = 1e9; vec2 waverleyW42EdgeDir = vec2(1.0, 0.0); // wave 42 (waverley-toes-w42.ts): the nearest track edge's distance and run, for the deck's repairs, band and joints
 float waverleyW29Tone = 1.0; // wave 29 pass 6: the share of WAVERLEY_W29_PLATFORMS.tone laid here (0 on the end ramps and the far west; read after dark, waverley-night.ts)
 // waverley-flag-wear-begin
 {
@@ -2237,8 +2240,11 @@ ${segs.length?` // wave 21 (WAVERLEY_W21_SLAB_WEAR.grime): grime behind the cope
    vec4 e = uWaverleyCoperEdges[i];
    vec2 ab = e.zw - e.xy;
    float t = clamp(dot(wp - e.xy, ab) / max(dot(ab, ab), 1e-6), 0.0, 1.0);
-   coperD = min(coperD, length(wp - e.xy - ab * t));
+   float edgeD = length(wp - e.xy - ab * t);
+   if (edgeD < coperD) waverleyW42EdgeDir = ab; // wave 42
+   coperD = min(coperD, edgeD);
   }
+  waverleyW42CoperD = coperD;
   float grime = (1.0 - smoothstep(${f(G.near)}, ${f(G.far)}, coperD)) * mix(${f(WAVERLEY_W22_STEEL.grime.low)}, 1.0, flagWearNoise(wp / ${f(G.streak)} + 63.1)); // wave 22: less broken (WAVERLEY_W22_STEEL.grime.low; was .45)
   diffuseColor.rgb *= (1.0 - ${f(WAVERLEY_W22_STEEL.grime.dark)} * grime) * mix(vec3(1.0), vec3(1.0 + ${f(WAVERLEY_W22_STEEL.grime.warm)}, 1.0, 1.0 - ${f(WAVERLEY_W22_STEEL.grime.warm)}), grime); // wave 22: darker, browner (WAVERLEY_W22_STEEL.grime)
   // wave 24 p2: a soft even darkening along the walking line (no noise; the p1 mottle read as cloud blotches); wave 26 (WAVERLEY_W26_PAVING.walk): one narrower, darker line
