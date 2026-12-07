@@ -15,14 +15,16 @@ const compile=(name:string,level:number)=>{glow.setLevel(level);const t={vertexS
  (mesh(name).material as THREE.Material).onBeforeCompile(t,undefined as never);glow.setLevel(0);return t;};
 
 const C0=WAVERLEY_W37_COPER;
-test('W37 S3 1: the coper weathered to R-wv1-b2\'s ratio, on the coper and nosing tops only, day and night',()=>{
+test('W37 S3 1: the coper weathered to R-wv1-b2\'s ratio, on the coper and nosing tops only, by day',()=>{
  // MEASURED: R-wv1-b2 coper 1.27 x the asphalt; BASE af54d1be's 1.41 x (wv-platform-signal).
  // Pass 2: capture p1 MEASURED 0.79 of the albedo taking the lit coper only 222 -> 214 (the tone curve's shoulder), so the tone is set lower.
  const t=WAVERLEY_W37_COPER.tone,k=t[0]*.2126+t[1]*.7152+t[2]*.0722;assert.ok(k>.45&&k<.6,`${k.toFixed(3)}`);
  assert.ok(t[2]>=t[0],'a shade cool, not warm');
- for(const level of [0,1]){const fs=compile('waverley-platform-edges',level).fragmentShader,at=(s:string)=>fs.indexOf(s);
-  assert.ok(at('waverley-w37-coper-begin')>at('waverley-coper-slabs-end')&&at('waverley-coper-slabs-end')>0,`after wave 34's slabs (level ${level})`);
-  const body=fs.split('waverley-w37-coper-begin')[1]!.split('waverley-w37-coper-end')[0]!;
+ // Pass 4 (the p2-cmp score: at night the coper sank to the deck's level): by day only; the night program keeps BASE's coper.
+ assert.ok(!compile('waverley-platform-edges',1).fragmentShader.includes('coper-weathering'),'not after dark');
+ for(const level of [0]){const fs=compile('waverley-platform-edges',level).fragmentShader,at=(s:string)=>fs.indexOf(s);
+  assert.ok(at('waverley-w30-coper-weathering-begin')>at('waverley-coper-slabs-end')&&at('waverley-coper-slabs-end')>0,`after wave 34's slabs (level ${level})`);
+  const body=fs.split('waverley-w30-coper-weathering-begin')[1]!.split('waverley-w30-coper-weathering-end')[0]!;
   assert.ok(body.includes('if (vCoperSlab.y > 0.5) {'),'the nosing\'s face and soffit (v 0) untouched');
   assert.ok(body.includes(`mix(1.0, ${C0.ramp.k.toFixed(4)}, smoothstep(`),'the ramps\' flank copers darker');}
  const C=WAVERLEY_W37_COPER;assert.ok(C.chip.px[0]*C.chip.r*2>=1.5&&C.ramp.k<1&&C.arris.width<=.1&&C.chip.rate<=.2,'chips crisp and sparse');

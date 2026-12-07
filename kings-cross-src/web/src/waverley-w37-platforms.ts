@@ -34,10 +34,12 @@ export function addW37Coper(material:THREE.MeshLambertMaterial):void{
  };
  material.customProgramCacheKey=()=>key+'+waverley-w37-coper';
 }
-/** GLSL: the coper's weathering (WAVERLEY_W37_COPER). Reads vCoperSlab (addCoperSlabs) and vViewPosition. */
+/** GLSL: the coper's weathering (WAVERLEY_W37_COPER). Reads vCoperSlab (addCoperSlabs) and vViewPosition. Day only (pass 4, the p2-cmp
+ *  score: after dark the tone took the coper from 1.2-1.3x the lamp-lit deck down to the deck's level, MEASURED 38 -> 18 against 17 in
+ *  wv-north-bridge-side): marked as a waverley-w30 day block, which waverley-night.ts (waverleyW30CutDay) cuts from the night program. */
 export function waverleyW37CoperGlsl():string{
  const C=WAVERLEY_W37_COPER,S=C.stain,K=C.chip,A=C.arris;
- return `// waverley-w37-coper-begin (WAVERLEY_W37_COPER)
+ return `// waverley-w30-coper-weathering-begin (wave 37, WAVERLEY_W37_COPER; day only: waverley-night.ts cuts the waverley-w30 marks after dark)
 if (vCoperSlab.y > 0.5) {
  vec3 w37Cw = cameraPosition - vViewPosition * mat3(viewMatrix);
  vec2 w37Cp = w37Cw.xz;
@@ -70,7 +72,7 @@ if (vCoperSlab.y > 0.5) {
  float w37Edge = vCoperSlab.y > 1.5 ? 1.0 : 1.0 - step(${f(.75+A.width/.3*.5)}, vCoperSlab.y);
  diffuseColor.rgb *= 1.0 - w37Edge * step(1.0 - ${f(A.rate)}, w37An) * (0.5 + 0.5 * fract(w37An * 23.1)) * ${f(A.dark)} * smoothstep(${f(K.px[0])}, ${f(K.px[1])}, ${f(A.run)} / w37Fw);
 }
-// waverley-w37-coper-end`;
+// waverley-w30-coper-weathering-end`;
 }
 
 /** The deck's grit (both scorers: "soft blotches with no grit"): crisp round aggregate specks, radius `r` of a world plan cell, two sizes
