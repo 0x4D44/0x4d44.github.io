@@ -118,6 +118,56 @@ def gen():
     print(f"done; spent USD {spent['usd']:.2f}", flush=True)
 
 
+PROMPTS2 = {  # mirrors for the h2 training humans, from each one's title
+    "cnn": "Write a news article of about {n} words covering these points: {title}",
+    "arxiv-abs": 'Write the abstract of a research paper titled "{title}". About {n} words, plain text.',
+    "wikipedia": "Write the opening of an encyclopedia article about {title}. About {n} words, plain text, no headings.",
+    "ivypanda": 'Write a student essay titled "{title}". About {n} words, plain text.',
+    "tldr": 'Write a Reddit post titled "{title}". Write only the post body, about {n} words.',
+    "reddit-body": 'Write a Reddit post titled "{title}". Write only the post body, about {n} words.',
+    "recipes": "Write a recipe for {title}: ingredients and method, about {n} words."}
+
+
+def gen2():
+    """Model texts for the h2 training sources (h2train.jsonl, built by runs/prep_h2t.py), one writer per title.
+    Held-out models never write here, so the unseen-model test stays clean. A fifth go to split "test"."""
+    import run
+    from concurrent.futures import ThreadPoolExecutor
+    per = int(os.environ.get("READER_GEN2_N", "200"))
+    budget = float(os.environ.get("READER_BUDGET2", "15"))
+    writers = [m for m in WRITERS if m not in HELD_OUT and not m.startswith("gemini")]
+    src = detect.jl(os.path.join(DIR, "h2train.jsonl"))
+    rows = []
+    for s in PROMPTS2:
+        rows += sorted([r for r in src if r["src"] == s and r["title"]], key=lambda r: h("g2:" + r["id"]))[:per]
+    mp = os.path.join(DIR, "mirrors2.jsonl")
+    old = detect.jl(mp) if os.path.exists(mp) else []
+    have = {r["id"] for r in old if r.get("ok")}
+    spent = {"usd": sum(r.get("cost", 0) for r in old)}
+    live = run.live_models()
+    jobs = [(writers[h("m2:" + r["id"]) % len(writers)], r) for r in rows]
+    jobs = [(m, r) for m, r in jobs if f"{m}:{r['id']}" not in have]
+    print(f"{len(jobs)} to write; spent USD {spent['usd']:.2f} of {budget:.2f}", flush=True)
+    lock = threading.Lock()
+
+    def one(j):
+        m, r = j
+        if spent["usd"] > budget:
+            return "budget"
+        res = run.call_retry(m, live[m], PROMPTS2[r["src"]].format(title=r["title"], n=round(r["n"], -1)), detect.MAX_TOKENS)
+        c = run.cost(m, res.get("usage", {})) if res["ok"] else 0.0
+        rec = {"id": f"{m}:{r['id']}", "model": m, "topic": r["id"], "domain": r["domain"], "src": r["src"],
+               "split": "test" if h("sp2:" + r["id"]) % 5 == 0 else "train", "ok": res["ok"],
+               "text": detect.prose(res.get("text") or "") if res["ok"] else "", "cost": c}
+        with lock:
+            spent["usd"] += c
+            jl_write(mp, [rec], "a")
+        return "ok" if res["ok"] else "fail " + m
+    with ThreadPoolExecutor(12) as ex:
+        bad = [x for x in ex.map(one, jobs) if x != "ok"]
+    print(f"done; {len(bad)} failed or over budget; spent USD {spent['usd']:.2f}", flush=True)
+
+
 def zoo_rows():
     """The zoo's own detector set, public parts only: the user's essays, the book library and anything prompted
     from them stay here (author, techbook, the essay set)."""
@@ -213,4 +263,4 @@ def attack():
 
 
 if __name__ == "__main__":
-    {"pick": pick, "gen": gen, "attack": attack, "pack": lambda: pack(sys.argv[2])}[sys.argv[1]]()
+    {"pick": pick, "gen": gen, "gen2": gen2, "attack": attack, "pack": lambda: pack(sys.argv[2])}[sys.argv[1]]()
