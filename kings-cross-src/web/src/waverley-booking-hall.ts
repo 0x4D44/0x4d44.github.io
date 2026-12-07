@@ -12,6 +12,7 @@ import type {Rgb,V3} from './materials.ts';
 import {w36PaneTone} from './waverley-w36-hall.ts';
 import {w39CofferRibs,WAVERLEY_W39_HALL,WAVERLEY_W39_WALLS} from './waverley-w39-hall.ts';
 import {WAVERLEY_W38_HALL} from './waverley-w38-hall.ts';
+import {w43GarlandSqueeze,w43RibDrop,w43RibWalls,WAVERLEY_W43_HALL} from './waverley-hall-w43.ts';
 import {drawW41TopLight,w41TopTint,WAVERLEY_W41_HALL} from './waverley-hall-w41.ts';
 
 export const WAVERLEY_BOOKING_HALL_ID='way/1251687158';
@@ -257,7 +258,8 @@ export const FRIEZE_SWAG_HANG=.715;
  *  the hands to 1.2 over the bunch (`depth`); the thirteen fruit [t, offset up the band in its depths,
  *  radius] strung along the whole length, (pass 3) at irregular heights and of mixed sizes, not mirrored, the largest in the middle; and the grape bunch's radii [across, up],
  *  each grape's radius and place under the bunch's middle. ASSUMED, from R-wv1-c2. */
-export const WAVERLEY_W30_GARLAND={depth:[.72,.8,.88,.96,1.04,1.12,1.2,1.12,1.04,.96,.88,.8,.72] as const,
+// Wave 43 (WAVERLEY_W43_HALL.garland; was .72 rising to 1.2): the band slimmer, the middle 30% thinner, so blue shows round it (c2).
+export const WAVERLEY_W30_GARLAND={depth:WAVERLEY_W43_HALL.garland,
  fruit:[[.03,.1,.028],[.97,.05,.03],[.12,-.35,.034],[.88,-.2,.028],[.2,.35,.03],[.79,.4,.038],[.29,-.25,.04],[.71,-.45,.034],
   [.36,.45,.034],[.63,.2,.042],[.44,-.5,.038],[.57,-.3,.044],[.5,.25,.046]] as const,
  bunch:{r:[.046,.045] as const,grape:.017,grapes:[[-.024,-.022],[.024,-.022],[0,-.034]] as const}} as const;
@@ -400,12 +402,15 @@ export function bookingHallFriezeParts():BookingHallFriezePart[]{
  // the centre"): the band swells under each cluster and draws in between them (WAVERLEY_W30_GARLAND.depth, a factor at each of its 13
  // points; was a lower edge 1.3 times deeper at every other point), so the swag reads as bunches strung on a leafy rope.
  const SW=12,sw=Array.from({length:SW+1},(_,i)=>bookingHallSwag(i/SW)),GD=WAVERLEY_W30_GARLAND.depth;
- for(let i=0;i<SW;i++){const [fa,oa,ha]=sw[i]!,[fb,ob,hb]=sw[i+1]!,ma=GD[i]!,mb=GD[i+1]!;put('swag')([[fa,oa-ha*ma],[fb,ob-hb*mb],[fb,ob+hb*.8*mb],[fa,oa+ha*.8*ma]]);}
+ // Wave 43 (WAVERLEY_W43_HALL.floor): the lower edge where wave 30 hung it (WAVERLEY_W30_GARLAND.depth was its factors), the band
+// 1.8 x the slimmer depth over it, so the swag still sags as low (waverley-w21-hall) and the blue opens above it.
+const LD=WAVERLEY_W43_HALL.floor;
+for(let i=0;i<SW;i++){const [fa,oa,ha]=sw[i]!,[fb,ob,hb]=sw[i+1]!,ma=GD[i]!,mb=GD[i+1]!,la=oa-ha*LD[i]!,lb=ob-hb*LD[i+1]!;put('swag')([[fa,la],[fb,lb],[fb,lb+1.8*hb*mb],[fa,la+1.8*ha*ma]]);}
  // The fruit in three clusters (c2): a pair near each hand and three round the sag, each fruit proud of the swag (six-sided).
  // Wave 20 (c2's fruit-heavy swag): two more round the sag and each a little larger.
  // Wave 22 (S5 3: fuller, hand to hand): four more, one at each hand over its putto's belly and one by each, so the swag reads heavy to its ends.
  // Wave 30: the thirteen fruit regrouped into WAVERLEY_W30_GARLAND.fruit's clusters (same count, same six sides).
- for(const [t,dr,r0]of WAVERLEY_W30_GARLAND.fruit){const [f,o,h]=bookingHallSwag(t),r=r0*WAVERLEY_W31_GARLAND.fruit;put('fruit')(ell(f,o+h*dr,r,r*1.07,6));}// (wave 31: larger)
+ for(const [t,dr,r0]of WAVERLEY_W30_GARLAND.fruit){const [f,o,h]=bookingHallSwag(t),r=r0*WAVERLEY_W31_GARLAND.fruit,[lo,k]=w43GarlandSqueeze(t,o,h);put('fruit')(ell(f,lo+(o+h*dr-lo)*k,r,r*1.07,6));}// (wave 43: squeezed onto the slimmer band)// (wave 31: larger)
  // A large bunch of grapes hanging under the sag, to just above the base line.
  // Wave 21 (S5 4: "a hanging fruit cluster (pendant) at its centre", c2): the bunch larger, 0.09 across and down to o 0.34, with three
  // grapes proud of it, so it reads as a pendant under the sag, clear of the plinth line.
@@ -673,13 +678,19 @@ export function bookingHallBatches(base:number,roof:number):BookingHallBatches{
  // it (its shadow), and its own paint (stencil) 38% nearer the ceiling's, so the ornament reads as raised plaster and quieter by night.
  // The shift is radial from the dome's axis, so every piece keeps its mirror symmetry.
  {const O=H.spandrel,ys=Y-.012,at=(r:number,th:number):V3=>Q(r,th,ys),pl=(x:number,z:number):V3=>P(cs+x,ct+z,ys),c0=P(cs,ct,ys);
-  const orn=(pts:V3[]):void=>{const m=pts.reduce((q,p)=>[q[0]+p[0]/pts.length,q[2]+p[2]/pts.length,0] as V3,[0,0,0] as V3),dx=m[0]-c0[0],dz=m[1]-c0[2],l=Math.hypot(dx,dz)||1,d=H.spandrelRelief;
+  // Wave 43 pass 3 (`d0`): the dropped coffer ribs lay their lit and shadow copies straight over the rib (w43 hall p2 score: shifted,
+  // they showed past it as a beaded lit line at the rib heads and a dark hairline inside the walls' grade); the walls carry the relief.
+  const orn=(pts:V3[],d0:number=H.spandrelRelief):void=>{const m=pts.reduce((q,p)=>[q[0]+p[0]/pts.length,q[2]+p[2]/pts.length,0] as V3,[0,0,0] as V3),dx=m[0]-c0[0],dz=m[1]-c0[2],l=Math.hypot(dx,dz)||1,d=d0;
    for(const [k,dy,color]of [[1,.007,C.stencilShade],[-1,.004,C.stencilLight]] as const)face(interior,pts.map(p=>[p[0]+k*d*dx/l,p[1]+dy,p[2]+k*d*dz/l] as V3),down,color);
    face(interior,pts,down,C.stencil);};
   for(let k=0,NR=H.ringSegments;k<NR;k++){const a=k/NR*Math.PI*2,b=(k+1)/NR*Math.PI*2;orn([at(O.fillet[0],a),at(O.fillet[0],b),at(O.fillet[1],b),at(O.fillet[1],a)]);}
   // Wave 39 (WAVERLEY_W39_HALL): the lozenge chain left out; the field coffered by a square grid of ribs instead, each in relief as the rest.
   if(!WAVERLEY_W39_HALL.coffers)for(let k=0,n=O.lozenges;k<n;k++){const th=(k+.5)/n*Math.PI*2,w=O.lozenge[1]/2/O.chain,[r0,r1]=[O.chain-O.lozenge[0]/2,O.chain+O.lozenge[0]/2];orn([at(r0,th),at(O.chain,th+w),at(r1,th),at(O.chain,th-w)]);}
-  else for(const {pts}of w39CofferRibs())orn(pts.map(([s,t])=>pl(s,t)));
+  else{// Wave 43 (WAVERLEY_W43_HALL): each rib dropped under the field, and its axis-side wall (each coffer's far wall) in deep shadow.
+   // (Pass 2: each rib rises back to the field at the square fillet, w43RibDrop.)
+   const wall=rgb(WAVERLEY_W43_HALL.wall),pd=(x:number,z:number,y:number):V3=>P(cs+x,ct+z,y);
+   for(const {pts}of w39CofferRibs())orn(pts.map(([s,t])=>pd(s,t,ys-w43RibDrop([s,t]))),WAVERLEY_W43_HALL.ribRelief);
+   for(const {ends:[e0,e1],facing}of w43RibWalls()){const v=interior.count;face(interior,[pd(e0[0],e0[1],ys-w43RibDrop(e0)),pd(e1[0],e1[1],ys-w43RibDrop(e1)),pd(e1[0],e1[1],Y),pd(e0[0],e0[1],Y)],D(facing[0],facing[1]),wall);w41TopTint(interior,v,rgb(WAVERLEY_W43_HALL.wallTop));}}// pass 3: graded, lit foot to dark head
   const [q0,q1]=O.square;
   for(const [sx,sz]of [[1,1],[-1,1],[1,-1],[-1,-1]]){
    orn([pl(sx*q0,sz*q0),pl(sx*q1,sz*q1),pl(0,sz*q1),pl(0,sz*q0)]);orn([pl(sx*q0,sz*q0),pl(sx*q1,sz*q1),pl(sx*q1,0),pl(sx*q0,0)]);
@@ -1163,8 +1174,8 @@ export function bookingHallFriezeTexture():THREE.CanvasTexture|null{
  const gr=g.createLinearGradient(0,0,0,S/2);gr.addColorStop(0,`rgba(0,0,0,${1-Z.cornice})`);gr.addColorStop(.16,'rgba(0,0,0,0)');gr.addColorStop(.9,'rgba(0,0,0,0)');gr.addColorStop(1,'rgba(0,0,0,.1)');
  g.fillStyle=gr;g.fillRect(0,0,S,S/2);
  const parts=bookingHallFriezeParts(),relief=parts.filter(p=>p.layer==='relief');
- // Cast shadows on the ground, soft, down and towards -f (the darker copies' side), twice the copy's drop.
- g.save();if('filter' in g)g.filter=`blur(${Z.castBlur}px)`;g.fillStyle=`rgba(0,0,0,${Z.cast})`;
+ // Cast shadows on the ground, soft, down and towards -f (the darker copies' side), twice the copy's drop (wave 43: WAVERLEY_W43_HALL.cast, was Z.cast).
+ g.save();if('filter' in g)g.filter=`blur(${Z.castBlur}px)`;g.fillStyle=`rgba(0,0,0,${WAVERLEY_W43_HALL.cast})`;
  for(const p of relief){path(p.pts,-2*rf,-2*ro);g.fill();}
  g.restore();
  // The shaded copies under the parts sample the map at their own place: shade them the rim's tone. Wave 26 (station baselines f3184577
@@ -1264,7 +1275,7 @@ export function bookingHallFriezeTexture():THREE.CanvasTexture|null{
   g.fillStyle=css(ground);g.fillRect(0,p0,S,p1-p0);
   const gk=g.createLinearGradient(0,Yk(1.15),0,Yk(.3));gk.addColorStop(0,`rgba(0,0,0,${1-Z.cornice})`);gk.addColorStop(.16,'rgba(0,0,0,0)');gk.addColorStop(.9,'rgba(0,0,0,0)');gk.addColorStop(1,'rgba(0,0,0,.1)');
   g.fillStyle=gk;g.fillRect(0,p0,S,p1-p0);
-  const painted=bookingHallStreamers(),cast=(list:readonly BookingHallFriezePart[]):void=>{g.save();if('filter' in g)g.filter=`blur(${Z.castBlur}px)`;g.fillStyle=`rgba(0,0,0,${Z.cast})`;for(const q of list){pathK(q.pts,-2*rf,-2*ro);g.fill();}g.restore();};
+  const painted=bookingHallStreamers(),cast=(list:readonly BookingHallFriezePart[]):void=>{g.save();if('filter' in g)g.filter=`blur(${Z.castBlur}px)`;g.fillStyle=`rgba(0,0,0,${WAVERLEY_W43_HALL.cast})`;for(const q of list){pathK(q.pts,-2*rf,-2*ro);g.fill();}g.restore();};
   cast(painted);
   // (Wave 27: the painted streamers' hard darker copy, the gilt shade times Z.rim dropped rf, ro, is gone; the soft cast above stays.)
   for(const q of painted){const xs=q.pts.map(([f])=>X(f)),ys=q.pts.map(([,o])=>Yk(o)),cx=(Math.min(...xs)+Math.max(...xs))/2,cy=(Math.min(...ys)+Math.max(...ys))/2;
