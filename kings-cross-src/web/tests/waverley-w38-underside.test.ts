@@ -7,7 +7,7 @@ import {readFileSync} from 'node:fs';
 import {unpackWaverleyScene} from '../../core/waverley-data.ts';
 import {gableWallBatches,roofHeight,w38PierNight,WAVERLEY_W11_ARCADE_RELIEF,WAVERLEY_W35_CORBEL,WAVERLEY_W38_PIER} from '../src/waverley-roof.ts';
 import {WAVERLEY_FOOTBRIDGE_FOOTPRINTS,WAVERLEY_ROOF_CUTOUTS,WAVERLEY_STATION_ROOF_ID,waverleyStationRoof} from '../src/waverley-station.ts';
-import {waverleyRailPieces,waverleyStationPlan,waverleyW35GirderEnd,waverleyW38Shoe,WAVERLEY_STRUCTURE,WAVERLEY_W8_IRON_UV,WAVERLEY_W29_CUT_SCREEN,WAVERLEY_W38_CUT_VALANCE} from '../src/waverley-station-structure.ts';
+import {waverleyRailPieces,waverleyStationPlan,waverleyW35GirderEnd,waverleyW38Shoe,WAVERLEY_STRUCTURE,WAVERLEY_W8_IRON_UV,WAVERLEY_W29_CUT_SCREEN,WAVERLEY_W38_CUT_VALANCE,WAVERLEY_W39_VALANCE} from '../src/waverley-station-structure.ts';
 import {buildWaverleyScene} from '../src/waverley-scene.ts';
 import {rgb} from '../src/materials.ts';
 
@@ -31,7 +31,9 @@ test('W38 S2 item 1: from wv-platform-signal, under the glass edge east of North
  let n=0;for(const x of [139.2,140,141,142,142.8]){const [a,b]=edge,z=a[1]+(b[1]-a[1])*(x-a[0])/(b[0]-a[0]),y=Math.max(WAVERLEY_W29_CUT_SCREEN.top,roofHeight(x)-V.depth)/2+roofHeight(x)/2;
   const s=new THREE.Vector3(x-.05,y,z).project(cam),px=(s.x+1)*640,py=(1-s.y)*400;if(px<0||px>1280||py<0||py>800)continue;n++;
   const h=hitAt(cam,px,py);assert.equal(h.name,'waverley-roof-ironwork',`(${px.toFixed(0)}, ${py.toFixed(0)}) meets ${h.name}`);assert.ok(near(h.color,paint),`(${px.toFixed(0)}, ${py.toFixed(0)}) the valance's paint (the white iron, pass 2), ${h.color}`);
-  assert.ok(h.uv&&Math.floor(h.uv.y)===WAVERLEY_W8_IRON_UV.web,`a plate girder's web UV (pass 2: riveted, flanged), ${h.uv?.toArray()}`);}
+  // Re-pinned wave 39 (deliberately: both 0cbce0ad baselines name the web shading's grime and soot on this plate as a smeared, streaky
+  // texture, so the valance takes its own class, WAVERLEY_W39_VALANCE: plain paint with crisp joints, still the ironwork's draw and paint).
+  assert.ok(h.uv&&Math.floor(h.uv.y)===WAVERLEY_W39_VALANCE.cls&&WAVERLEY_W39_VALANCE.cls!==WAVERLEY_W8_IRON_UV.web,`the valance's own plate UV (wave 39), ${h.uv?.toArray()}`);}
  assert.ok(n>=4,`${n} points in frame`);
  assert.ok(V.depth>=.8&&V.depth<=1.2&&V.post>=3,'a deep plate, sparse struts');
 });

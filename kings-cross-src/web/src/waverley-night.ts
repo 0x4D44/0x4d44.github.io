@@ -1183,7 +1183,7 @@ ${w32PavingLift(glsl(WAVERLEY_W34_EDGE_NIGHT.fill))}
       Object.assign(shader.uniforms, { uW22ValleyLight: { value: roofLight.map }, uW22ValleyRect: { value: roofLight.rect }, uW22ValleyLevel: level });
       shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vW22ValleyWorld;\nvarying vec3 vW22ValleyN;')
         .replace('#include <project_vertex>', '#include <project_vertex>\nvW22ValleyWorld = (modelMatrix*vec4(transformed,1.0)).xyz;\nvW22ValleyN = normalize(mat3(modelMatrix)*objectNormal);');
-      shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vW22ValleyWorld;\nvarying vec3 vW22ValleyN;\nuniform sampler2D uW22ValleyLight;\nuniform vec4 uW22ValleyRect;\nuniform float uW22ValleyLevel;')
+      shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vW22ValleyWorld;\nvarying vec3 vW22ValleyN;\nuniform sampler2D uW22ValleyLight;\nuniform vec4 uW22ValleyRect;\nuniform float uW22ValleyLevel;\n#define WAVERLEY_W39_STRIP_DAY (1.0-uW22ValleyLevel)') // wave 39: the day ridge caps fade out (waverley-roof.ts WAVERLEY_W39_RIDGE)
         .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
 // waverley-roof-w22-valley-begin
 #ifdef USE_COLOR

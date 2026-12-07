@@ -1127,6 +1127,13 @@ function roofScreen(b:Batch,a:Pt,c:Pt,bottom:number,piece:number,color:Rgb,skip:
 // WAVERLEY_W16_PLATE_GIRDER.stiffener), so the iron profile gives it flanges, a shaded web, rivet groups and grimed joints at each panel
 // point; the struts as flanges (arrises). Shading only, no triangles. Was the fascia grey 0xa9afb4.
 export const WAVERLEY_W38_CUT_VALANCE={depth:1,step:.5,post:8,gap:.7,width:.14,panel:1.6} as const;
+/** Wave 39, S2 (both 0cbce0ad station baselines: "the new valance has a smeared, streaky, stretched texture with blurry vertical smudges",
+ *  wv-platform-signal x 0-1090 y 55-200: the web's soft node grime at each 1.6 m panel point and the world-space soot patches, stretched
+ *  over a 1 m plate seen close): the valance's faces take their own UV class `cls` (v; u stays panels along the edge) and the ironwork's
+ *  shader gives it plain paint at `face`, a crisp butt joint `joint` m wide (at least `minPx` px) at `jointTone` at each panel point, a
+ *  thin shadow under the glass (`head` of the depth at `headTone`) and a lit bottom lip (`lip` at `lipTone`), each box-filtered; no grime,
+ *  rivets or along-the-member grade. Shading only, no triangles. ASSUMED tones, R-wv1-b2 (plain painted plate). */
+export const WAVERLEY_W39_VALANCE={cls:22,face:.95,joint:.03,minPx:1,jointTone:.55,head:.08,headTone:.7,lip:.07,lipTone:1.12} as const;
 function cutValance(b:Batch,c:readonly Pt[],skip:(p:Pt)=>boolean,bottom:number,{depth,step,post,gap,width,panel}:{depth:number;step:number;post:number;gap:number;width:number;panel:number},color:Rgb):void{
  const P=WAVERLEY_ROOF_PROFILE,half=P.pitch/2,cx=c.reduce((s,p)=>s+p[0],0)/c.length,cz=c.reduce((s,p)=>s+p[1],0)/c.length;
  // the x where the roof stands at each height that bounds a piece: a fold, the strip's top, the valance's foot on the strip
@@ -1142,7 +1149,8 @@ function cutValance(b:Batch,c:readonly Pt[],skip:(p:Pt)=>boolean,bottom:number,{
    for(let q=0;q+1<ts.length;q++){const A=p(ts[q]!),B=p(ts[q+1]!),ya=roofHeight(A[0]),yb=roofHeight(B[0]);if(Math.max(ya,yb)<=bottom+1e-6)continue;
     const fa=Math.max(bottom,ya-depth),fb=Math.max(bottom,yb-depth),quad:V3[]=[[A[0],fa,A[1]],[B[0],fb,B[1]],[B[0],yb,B[1]],[A[0],ya,A[1]]];
     // pass 2: a web's UV (WAVERLEY_W8_IRON_UV.web: u in panels, the fraction up the plate), so it is shaded and riveted as the girders'
-    const U=WAVERLEY_W8_IRON_UV,ua=ts[q]!*len/panel,ub=ts[q+1]!*len/panel,uv:[number,number][]=[[ua,U.web],[ub,U.web],[ub,U.web+U.span],[ua,U.web+U.span]],keep=[0,1,2,3].filter(k=>k<2||quad[k]![1]-quad[3-k]![1]>1e-6);
+    // wave 39 (WAVERLEY_W39_VALANCE): its own class, plain plate with crisp joints, in place of the web's
+    const U=WAVERLEY_W8_IRON_UV,V=WAVERLEY_W39_VALANCE.cls,ua=ts[q]!*len/panel,ub=ts[q+1]!*len/panel,uv:[number,number][]=[[ua,V],[ub,V],[ub,V+U.span],[ua,V+U.span]],keep=[0,1,2,3].filter(k=>k<2||quad[k]![1]-quad[3-k]![1]>1e-6);
     b.poly(keep.map(k=>quad[k]!),b.textured?keep.map(k=>uv[k]!):undefined,{facing,color});}
    // the end frame's struts: from the strip's top up to the valance's foot, every `post` m along the run where that gap is `gap` m or more
    const r0=t0*len,r1=t1*len;for(let r=Math.ceil(r0/post)*post;r<=r1;r+=post){const t=r/len,q=p(t),y=roofHeight(q[0])-depth;if(y-bottom<gap)continue;
@@ -1788,7 +1796,16 @@ if (vIronUv.y > 1.5) {
   float ironF = fract(vIronUv.y)/${f(U.span)};
   float ironW = max(fwidth(ironF),1e-4);
   float ironK = 1.0;
-  if (ironCls > ${f(K.gusset.cls-.5)}) {
+  if (ironCls > ${f(WAVERLEY_W39_VALANCE.cls-.5)}) {
+    // waverley-iron-w39-valance-begin (wave 39, WAVERLEY_W39_VALANCE): plain plate, a crisp joint at each panel point, a lit lip
+    float w39Px = max(fwidth(vIronUv.x),1e-4);
+    float w39Jw = max(${f(WAVERLEY_W39_VALANCE.joint/WAVERLEY_W38_CUT_VALANCE.panel)},${f(WAVERLEY_W39_VALANCE.minPx)}*w39Px);
+    float w39J = clamp((0.5*w39Jw+0.5*w39Px-abs(fract(vIronUv.x+0.5)-0.5))/w39Px,0.0,1.0);
+    float w39Head = smoothstep(${f(1-WAVERLEY_W39_VALANCE.head)}-ironW,${f(1-WAVERLEY_W39_VALANCE.head)}+ironW,ironF);
+    float w39Lip = 1.0-smoothstep(${f(WAVERLEY_W39_VALANCE.lip)}-ironW,${f(WAVERLEY_W39_VALANCE.lip)}+ironW,ironF);
+    ironK = ${f(WAVERLEY_W39_VALANCE.face)}*mix(1.0,${f(WAVERLEY_W39_VALANCE.headTone)},w39Head)*mix(1.0,${f(WAVERLEY_W39_VALANCE.lipTone)},w39Lip)*mix(1.0,${f(WAVERLEY_W39_VALANCE.jointTone)},w39J);
+    // waverley-iron-w39-valance-end
+  } else if (ironCls > ${f(K.gusset.cls-.5)}) {
     // wave 21 (WAVERLEY_W21_STEEL): the gusset plates and the valley trough
     if (ironCls < ${f(K.gusset.cls+.5)}) {
       // a vertical flat flaring into a gusset plate at each chord: u metres along the girder, ironF the fraction up the vertical
@@ -1892,7 +1909,7 @@ if (vIronUv.y > 1.5) {
   }
 #if defined( USE_COLOR ) || defined( USE_COLOR_ALPHA )
   // pass 2: a white member running along the platforms (world x: the rafters, the ties) paler near (WAVERLEY_W25_STEEL.along)
-  if (max(vColor.r,max(vColor.g,vColor.b)) > ${f(WAVERLEY_W25_STEEL.along.paint)}) {
+  if (max(vColor.r,max(vColor.g,vColor.b)) > ${f(WAVERLEY_W25_STEEL.along.paint)} && vIronUv.y < ${f(WAVERLEY_W39_VALANCE.cls-.5)}) { // wave 39: not the valance
     // the member's axis: the world direction along which u grows, solved in the face's plane from the screen derivatives
     vec3 w25Px = dFdx(vIronWorld);
     vec3 w25Py = dFdy(vIronWorld);
@@ -1912,6 +1929,7 @@ float waverleyGrimeK = 1.0;
 {
   float grimeN = waverleyIronNoise(vIronWorld.xz/${f(W.patch)})*0.65+waverleyIronNoise(vIronWorld.xz/${f(W.fine)}+vec2(17.0,5.0))*0.35;
   float grimeK = 1.0-${f(W.patchDepth)}*smoothstep(${f(W.from)},${f(W.to)},grimeN);
+  grimeK = mix(grimeK,1.0,step(${f(WAVERLEY_W39_VALANCE.cls-.5)},vIronUv.y)); // wave 39: the valance plain (WAVERLEY_W39_VALANCE)
   if (vIronUv.y > 1.5 && floor(vIronUv.y) < ${f(U.rivet+.5)}) {
     float grimeNode = 1.0-smoothstep(${f(W.node[0])},${f(W.node[1])},abs(fract(vIronUv.x+0.5)-0.5));
     grimeNode *= mix(${f(WAVERLEY_W16_GRIME.low)},1.0,smoothstep(${f(WAVERLEY_W16_GRIME.from)},${f(WAVERLEY_W16_GRIME.to)},waverleyIronNoise(vIronWorld.xz/${f(WAVERLEY_W16_GRIME.scale)}+vec2(41.0,9.0)))); // wave 16 (WAVERLEY_W16_GRIME)

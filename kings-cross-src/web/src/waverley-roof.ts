@@ -753,7 +753,8 @@ float waverleyGableBars( float s, float y ) {
 reflectedLight.indirectDiffuse += WAVERLEY_GABLE_GLASS_NIGHT*gableGlass;
 #endif
 // waverley-gable-sky-end`).replace('#include <colorspace_fragment>',`#include <colorspace_fragment>
-${w38GableChunk()}`);
+${w38GableChunk()}
+${w39GableChunk()}`);
   shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vGableWorld;')
    .replace('#include <project_vertex>','#include <project_vertex>\nvGableWorld = ( modelMatrix*vec4( transformed, 1.0 ) ).xyz;');};
  material.customProgramCacheKey=()=>'waverley-gable-faces';
@@ -1325,7 +1326,8 @@ if (abs(vStationLampNormal.x) > 0.10 && uStationLampSnow < 1.0) {
   totalEmissiveRadiance = mix(totalEmissiveRadiance,w38Glow,uStationLampLevel);
   totalEmissiveRadiance += uStationLampLevel*(1.0-uStationLampSnow)*w38Fres*vec3(${N.sky.map(f).join(',')});
 }
-// waverley-roof-w38-night-end`;
+// waverley-roof-w38-night-end
+${w39NightBarsChunk()}`;
 }
 /** Add the sky sheen to the top cassettes' Lambert program, after the lights (and the roof shade) are summed. */
 export function addRoofSheen(material:THREE.MeshLambertMaterial):void{
@@ -1445,7 +1447,8 @@ ${w31GlareChunk()}
 ${w33SkyChunk()}
 ${w35ShineChunk()}
 ${w37SlopeChunk()}`).replace('#include <colorspace_fragment>',`#include <colorspace_fragment>
-${w38GlassChunk()}`);
+${w38GlassChunk()}
+${w39GlassChunk()}`);
  };
  material.customProgramCacheKey=()=>key+'-waverley-roof-sheen';
 }
@@ -1532,6 +1535,7 @@ if (min(abs(vColor.r-${L.louvre[0].toFixed(3)}),abs(vColor.r-${L.louvre[1].toFix
 ${w35RidgeChunk()}
 }
 #endif
+${w39RidgeChunk()}
 // waverley-roof-grate-end`);
  };
  material.customProgramCacheKey=()=>key+'-waverley-roof-grate';
@@ -1810,7 +1814,8 @@ float w35Noise( vec2 p ) {
 }
 #endif
 // waverley-arcade-w35-end
-${w38WallChunk()}`);};
+${w38WallChunk()}
+${w39WallHeadChunk()}`);};
  material.customProgramCacheKey=()=>key+'-waverley-arcade-w35';
 }
 /** The gable-edge wall (WAVERLEY_GABLE_WALL): `wall` textured in plan metres (u along the wall, v the height: waverley-station-textures.ts
@@ -1887,4 +1892,118 @@ export function gableWallBatches(outer:readonly Pt[],tracks:readonly (readonly [
   u+=full;
  }
  return {wall,rail,relief,corbels};
+}
+/** Wave 39, S1 (both 0cbce0ad station baselines, wv-roof-from-north-bridge). MEASURED, luma, BASE 0cbce0ad: the near slopes (x 560-1250
+ *  y 440-620) p50 161, p90 226, against the gable wall (x 375-720 y 390-720) p50 158, so glass to wall 1.02 and every slope one tone; the
+ *  far field (x 380-1250 y 385-440) p10-p90 88-186 with its gable heads ~160-180 against slopes ~120-150 (1.2). R-wv1-a2: near slopes p50
+ *  141 against its wall 164 (0.86); far gable faces p90 233 against the slopes behind them p10-p50 106-175 (~1.5). By day, on the displayed
+ *  colour after wave 38's grade:
+ *  - `vary`: each slope (a half pitch in plan x) its own tone, `vary[0]`-`vary[1]` from a hash of its index (mean ~0.86, the photo's
+ *    ratio), the whole slope alike, so bays read slope by slope as in R-wv1-a / a2 and not one even sheet; the sun's glare (luma over
+ *    `glare[0]`) keeps BASE's level, easing in to `glare[1]`;
+ *  - `far`: past `far[0]` m (to `far[1]`) the glass x `farTone`, so the far field's slopes sit dark behind the lit gable heads
+ *    (WAVERLEY_W39_GABLE) as a2's stepped gables do.
+ *  Gains only, so no tint; the bars keep their ratio to the panes (W7). Faded with WAVERLEY_SHEEN_DAY, so the night program's output at
+ *  full night is unchanged. ASSUMED values, set against those MEASURED numbers. */
+export const WAVERLEY_W39_GLASS={vary:[.8,.93] as const,glare:[.86,.96] as const,far:[70,115] as const,farTone:.8} as const;
+export function w39GlassChunk():string{
+ const G=WAVERLEY_W39_GLASS,P=WAVERLEY_ROOF_PROFILE,f=(v:number)=>v.toFixed(4);
+ return `// waverley-roof-w39-glass-begin
+#ifdef USE_MAP
+{
+  vec2 w39Plan = vMapUv*vec2(${WAVERLEY_STATION_TEXTURES.cassettes.tile.map(v=>v.toFixed(3)).join(',')});
+  float w39Slope = floor((w39Plan.x-${f(P.phase)})/${f(P.pitch/2)});
+  float w39H = fract(sin(w39Slope*12.9898+4.1)*43758.5453);
+  float w39K = mix(${f(G.vary[0])},${f(G.vary[1])},w39H);
+  w39K *= 1.0-${f(1-G.farTone)}*smoothstep(${f(G.far[0])},${f(G.far[1])},length(vViewPosition));
+  float w39L = dot(gl_FragColor.rgb,vec3(0.2126,0.7152,0.0722));
+  w39K = mix(w39K,1.0,smoothstep(${f(G.glare[0])},${f(G.glare[1])},w39L));
+  gl_FragColor.rgb *= mix(1.0,w39K,WAVERLEY_SHEEN_DAY);
+}
+#endif
+// waverley-roof-w39-glass-end`;
+}
+/** Wave 39, S1: the far gable heads lit against the slopes behind them (see WAVERLEY_W39_GLASS). By day, on the outward face's displayed
+ *  colour past `far[0]` m (to `far[1]`), x `lift`, held under `cap`; the near gables (the arcade wall's, R-wv1-a2's wall tone) untouched.
+ *  ASSUMED, set against R-wv1-a2's ~1.5 gable to slope (MEASURED above). */
+export const WAVERLEY_W39_GABLE={far:[70,115] as const,lift:1.12,cap:.86} as const;
+export function w39GableChunk():string{
+ const G=WAVERLEY_W39_GABLE,f=(v:number)=>v.toFixed(4);
+ return `// waverley-gable-w39-begin
+{
+  float w39G = gableOut*smoothstep(${f(G.far[0])},${f(G.far[1])},length(vViewPosition))*( WAVERLEY_GABLE_SKY_DAY );
+  gl_FragColor.rgb = mix(gl_FragColor.rgb,min(gl_FragColor.rgb*${f(G.lift)},max(gl_FragColor.rgb,vec3(${f(G.cap)}))),w39G);
+}
+// waverley-gable-w39-end`;
+}
+/** Wave 39, S1 (both 0cbce0ad station baselines: "the near slopes are one even tone with evenly spaced bright bars, x 560-1250 y 440-620;
+ *  wv1-a shows darker glazing with darker raised ridge caps"): by day the ridge capping (the strips' ridge tone and the vent's louvre
+ *  tones, wave 35's pale cap among them) within `cap` m of each ridge in plan takes a dark capping tone `tone` (linear albedo), so every
+ *  ridge reads as R-wv1-a's raised dark cap and not a bright bar. Rails, gutters and sheet keep theirs (picked by vertex tone). Gated by
+ *  WAVERLEY_W39_STRIP_DAY, which the strips' night program sets to fade it out as the lamps come on (waverley-night.ts), so the night
+ *  output is unchanged. ASSUMED, read off R-wv1-a. */
+export const WAVERLEY_W39_RIDGE={cap:.27,tone:.12} as const;
+export function w39RidgeChunk():string{
+ const R=WAVERLEY_W39_RIDGE,P=WAVERLEY_ROOF_PROFILE,L=WAVERLEY_W25_RIDGE_LOUVRE,f=(v:number)=>v.toFixed(4);
+ const tones=[WAVERLEY_ROOF_TONES.ridge[0],L.louvre[0],L.louvre[1]];
+ return `// waverley-roof-w39-ridge-begin
+#ifndef WAVERLEY_W39_STRIP_DAY
+#define WAVERLEY_W39_STRIP_DAY 1.0
+#endif
+#ifdef USE_COLOR
+{
+  float w39Cap = min(${tones.map(t=>`step(abs(vColor.r-${f(t)}),0.004)`).join('+')},1.0);
+  float w39D = abs(fract((vRoofGrateX-${f(P.phase)})/${f(P.pitch)})*${f(P.pitch)}-${f(P.pitch/2)});
+  float w39P = max(fwidth(vRoofGrateX),1e-4);
+  w39Cap *= 1.0-smoothstep(${f(R.cap)}-0.5*w39P,${f(R.cap)}+0.5*w39P,w39D);
+  diffuseColor.rgb = mix(diffuseColor.rgb,vec3(${f(R.tone)}),w39Cap*( WAVERLEY_W39_STRIP_DAY ));
+}
+#endif
+// waverley-roof-w39-ridge-end`;
+}
+/** Wave 39, S1 night (both 0cbce0ad station baselines: "at night the near slopes are a smooth pale grey-lilac wash, x 560-1250 y 470-610,
+ *  weaker bar ruling than before wave 38"): after wave 38's night glass, a ruling of glazing bars along the fall line at the finest of
+ *  `levels` m whose period spans `px[1]` px or more (in from `px[0]`; wave 37's caps by day), each `width` m but at least `minPx` px,
+ *  at `bar` of the pane, with the panes lifted so each period keeps its mean (the bar's share divided back out): the ruling returns and
+ *  the view's mean does not fall. Night program only (inside wave 38's night block, x uStationLampLevel). ASSUMED. */
+export const WAVERLEY_W39_NIGHT_BARS={levels:[.6,1.2,2.4] as const,px:[4,7] as const,width:.06,minPx:1,bar:.45} as const;
+function w39NightBarsChunk():string{
+ const B=WAVERLEY_W39_NIGHT_BARS,f=(v:number)=>v.toFixed(4);
+ const level=(i:number,period:number)=>`  float w39U${i} = vStationLampWorld.z/${f(period)};
+  float w39F${i} = max(fwidth(w39U${i}),1e-5);
+  float w39W${i} = min(0.45,max(${f(B.width/period)},${f(B.minPx)}*w39F${i}));
+  float w39In${i} = 1.0-smoothstep(${f(1/B.px[1])},${f(1/B.px[0])},w39F${i});
+  float w39A${i} = w39U${i}-0.5*w39F${i};
+  float w39B${i} = w39U${i}+0.5*w39F${i};
+  float w39C${i} = clamp(((floor(w39B${i})*w39W${i}+min(fract(w39B${i}),w39W${i}))-(floor(w39A${i})*w39W${i}+min(fract(w39A${i}),w39W${i})))/w39F${i},0.0,1.0);
+  float w39K${i} = (1.0-${f(1-B.bar)}*w39C${i})/(1.0-${f(1-B.bar)}*w39W${i});`;
+ return `  // waverley-roof-w39-night-bars-begin (wave 39, WAVERLEY_W39_NIGHT_BARS)
+${B.levels.map((p,i)=>level(i,p)).join('\n')}
+  float w39S0 = w39In0;
+  float w39S1 = w39In1*(1.0-w39In0);
+  float w39S2 = w39In2*(1.0-w39In1);
+  float w39Rule = mix(1.0,w39K0,w39S0)*mix(1.0,w39K1,w39S1)*mix(1.0,w39K2,w39S2);
+  w39Rule = mix(1.0,w39Rule,uStationLampLevel);
+  totalEmissiveRadiance *= w39Rule;
+  diffuseColor.rgb *= w39Rule; // the lights are summed after this block: the albedo carries the ruling to them
+}
+// waverley-roof-w39-night-bars-end`;
+}
+/** Wave 39, S2 (0cbce0ad s2 baseline: "a dark void strip between the edge truss and the wall head, wv-roof-underside x 880-1050 y 180-290";
+ *  MEASURED by casting that view's rays: behind the truss it is the gable wall's station face at y 7.8-8.0, the map's painted cornice band
+ *  rendering 41,32,19 in its shade; not a gap). On the station face above wave 35's `top`, a texel darker than `floor` x the wall's
+ *  mean stone is lifted to it, so the wall head reads as shaded stone under the glass. No geometry. ASSUMED. */
+export const WAVERLEY_W39_WALL_HEAD={floor:.75} as const;
+export function w39WallHeadChunk():string{
+ const A=WAVERLEY_W35_WALL,F=WAVERLEY_GABLE_FACE,W=WAVERLEY_W39_WALL_HEAD,f=(x:number)=>x.toFixed(4);
+ return `// waverley-arcade-w39-head-begin
+#ifdef USE_MAP
+{
+  vec3 w39N = ( vec4( normal, 0.0 ) * viewMatrix ).xyz;
+  float w39Y = ( cameraPosition+transpose( mat3( viewMatrix ) )*( -vViewPosition ) ).y;
+  float w39In = step( w39N.x*${f(F.out[0])}+w39N.z*${f(F.out[1])}, -0.001 )*( 1.0-step( 0.5, abs( w39N.y ) ) )*step( ${f(A.top)}, w39Y );
+  diffuseColor.rgb = mix( diffuseColor.rgb, max( diffuseColor.rgb, vec3( ${A.stone.map(v=>f(v*W.floor)).join(', ')} ) ), w39In );
+}
+#endif
+// waverley-arcade-w39-head-end`;
 }
