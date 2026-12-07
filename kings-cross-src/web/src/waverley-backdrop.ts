@@ -99,7 +99,14 @@ export const GORSE_PATCH={patch:42,greenAt:[.58,.68],grassMix:.85,green:[.12,.17
  *  Landing pass 2 (w39 p1 scorer: the far hill "faint grey-blue streaks"): `veil` .8-1.03 to .66-1.05, `veilWood` .12 to .22.
  *  Landing pass 3 (w39 p2 scorer: the hill's mean fell 175 to 165, competing with the skyline): the veil about its old amount on the
  *  mean (`veil` .8-1.2, capped at full, `veilWood` .18) and `farTone` .6-1.3, so the contrast stays and the mean comes back. */
-export const BACKDROP_BREAKUP={bush:[.06,.1,.04],bushCell:22,bushAt:.66,gorseAt:.6,gorseLift:1.22,steep:[.97,.86],band:[55,3.5],bandAt:[.5,.74],farPatch:240,farFine:80,farTone:[.6,1.3],veil:[.8,1.2],veilWood:.18,farWood:110,farWoodAt:.6,soft:.22,bushMix:.72,woodMix:.9} as const;
+/** W40 C6 (b3b73706 city baseline s2: the far hill in wv-calton-hill-panorama, x 0-450, y 338-385, "grey-white streaks, like snow in
+ *  summer"; MEASURED on that capture: luma median 164-167 under a 195 sky (.85), s.d. 11 (6.7%), p90 .89 of the sky, the light fields veiled
+ *  toward the sky's own colour in long contour streaks; MEASURED in memory, R-wv3-c x 0-300, y 175-195 and x 1100-1350, y 190-215, the far
+ *  hills: .86-.88 of the sky above them, hue 210-215 deg, saturation .12, s.d. 7.8 at luma 215 (3.6%), no patch near the sky's tone): the
+ *  light fields no longer veiled past the haze's own amount (`veil` .8-1.2 to .86-1.0) and the fine field noise at `fineK` of the
+ *  weight (.33 before), so the flank keeps its darker woods and folds without pale streaks; `farTone` .78-1.18 (the w39 spread of .4) and
+ *  the woods' veil `veilWood` .14. ASSUMED amounts, to the measured ratios. */
+export const BACKDROP_BREAKUP={bush:[.06,.1,.04],bushCell:22,bushAt:.66,gorseAt:.6,gorseLift:1.22,steep:[.97,.86],band:[55,3.5],bandAt:[.5,.74],farPatch:240,farFine:80,fineK:.15,farTone:[.78,1.18],veil:[.86,1],veilWood:.14,farWood:110,farWoodAt:.6,soft:.22,bushMix:.72,woodMix:.9} as const;
 export const PARK_AIR={depth:.6,cap:.38,shade:.85} as const, // W16 C6: cap .45 to .38 (the d2 ridge at the right a blue-grey olive, 116,132,137; R-wv3-d2: darker green)
  FAR_AIR={depth:.3,cap:.6,shade:.85} as const, // W26 C6: cap .55 to .6 (FAR_COLOURS)
 FOG_RELAX=[1200,2000] as const;
@@ -303,7 +310,7 @@ ${salisburyGlsl('cragNoise')}`)
    diffuseColor.rgb = mix( diffuseColor.rgb, vec3( ${GP.green.map(f).join(', ')} ), gorseOn * gpGreen * ${f(GP.grassMix)} );
    float gpRock = smoothstep( ${f(GP.rockAt[0])}, ${f(GP.rockAt[1])}, cragNoise( vCragW / ${f(GP.rockCell)} + 4.4 ) );
    diffuseColor.rgb = mix( diffuseColor.rgb, vec3( ${C.face.map(f).join(', ')} ), gorseOn * gpRock * ${f(GP.rockMix)} ); }
-  float bkFar = 0.67 * cragNoise( vec3( vCragW.x, 0.0, vCragW.z ) / ${f(B.farPatch)} ) + 0.33 * cragNoise( vec3( vCragW.x, 0.0, vCragW.z ) / ${f(B.farFine)} + 2.7 ), bkWood = cragNoise( vec3( vCragW.x, 0.0, vCragW.z ) / ${f(B.farWood)} + 5.3 );
+  float bkFar = ${f(1-B.fineK)} * cragNoise( vec3( vCragW.x, 0.0, vCragW.z ) / ${f(B.farPatch)} ) + ${f(B.fineK)} * cragNoise( vec3( vCragW.x, 0.0, vCragW.z ) / ${f(B.farFine)} + 2.7 ), bkWood = cragNoise( vec3( vCragW.x, 0.0, vCragW.z ) / ${f(B.farWood)} + 5.3 );
   diffuseColor.rgb *= mix( 1.0, mix( ${f(B.farTone[0])}, ${f(B.farTone[1])}, bkFar ), farOn );
   diffuseColor.rgb = mix( diffuseColor.rgb, vec3( ${COLOURS.farWood.map(f).join(', ')} ), farOn * smoothstep( ${f(B.farWoodAt-B.soft/3)}, ${f(B.farWoodAt+B.soft)}, bkWood ) * ${f(B.woodMix)} );
   // W39 C6: the haze lifted off the far hills' darker fields and woods, so the flank keeps their breakup (BACKDROP_BREAKUP.veil)

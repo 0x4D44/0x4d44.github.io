@@ -48,6 +48,7 @@ import { w39PlatformsNight } from './waverley-w39-platforms.ts';
 import { w40PlatformsNight } from './waverley-platforms-w40.ts';
 import { w38FloorNight, w38MoundFill, w38MoundPool, w38PavingNight, w38PoolTint } from './waverley-w38-night.ts';
 import { castleWallPools } from './waverley-w39-castle.ts';
+import { castleRockLamps } from './waverley-castle-w40.ts';
 import { w38FrontsNight } from './waverley-w34-fronts.ts';
 import { WAVERLEY_LEVELS } from './waverley-mesh.ts';
 import { LAWN_NIGHT } from './waverley-city-ground.ts';
@@ -1420,7 +1421,7 @@ ${lit ? `float castleRockZ = smoothstep(${CASTLE_NIGHT.northFrom.toFixed(1)},${C
   ${cragReliefNight()}
   // castle-rock-flood (W24 C1): the rock's flood falls off down the face and across it in broad pools, under the walls'
   castleFall *= mix(${CASTLE_NIGHT_ROCK.foot.toFixed(2)},1.0,smoothstep(${CASTLE_NIGHT_ROCK.down[0].toFixed(1)},${CASTLE_NIGHT_ROCK.down[1].toFixed(1)},vStationLampWorld.y))*(1.0-${CASTLE_NIGHT_ROCK.across.toFixed(2)}*(0.5+0.3*sin(vStationLampWorld.x/${CASTLE_NIGHT_ROCK.pools[0].toFixed(1)}+1.3)+0.2*sin(vStationLampWorld.x/${CASTLE_NIGHT_ROCK.pools[1].toFixed(1)}+vStationLampWorld.z/${CASTLE_NIGHT_ROCK.pools[1].toFixed(1)})));
-  castleFall *= mix(${CASTLE_NIGHT_ROCK.below.toFixed(2)},1.0,smoothstep(${CASTLE_NIGHT_ROCK.crest[0].toFixed(1)},${CASTLE_NIGHT_ROCK.crest[1].toFixed(1)},vStationLampWorld.y)); // W31: brightest at the wall foot (CASTLE_NIGHT_ROCK.crest)` : ''}
+  castleFall *= mix(${CASTLE_NIGHT_ROCK.below.toFixed(2)},1.0,smoothstep(${CASTLE_NIGHT_ROCK.crest[0].toFixed(1)},${CASTLE_NIGHT_ROCK.crest[1].toFixed(1)},vStationLampWorld.y)); // W31: brightest at the wall foot (CASTLE_NIGHT_ROCK.crest)${castleRockLamps()}` : ''}
   totalEmissiveRadiance += uStationLampLevel*vec3(${CASTLE_NIGHT.colour.map(c=>c.toFixed(2)).join(",")})*diffuseColor.rgb*(${(CASTLE_NIGHT.gain*(['waverley-castle-crag','waverley-crag-scrub','waverley-ground','waverley-ground-cover'].includes(name)?CASTLE_NIGHT.rock:1)*(name==='waverley-crag-scrub'?.2:name==='waverley-castle-crag'?.65:1)*(CASTLE_NIGHT_WALLS.gain[name as keyof typeof CASTLE_NIGHT_WALLS.gain]??1)).toFixed(2)}*castleLit*castleFall*castleFace*castleAir);`
   : 'totalEmissiveRadiance += uStationLampLevel*vec3(1.0,0.68,0.37)*diffuseColor.rgb*(0.98*castleZone*castleFace*castleAir);'}
 }
