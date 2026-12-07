@@ -39,7 +39,10 @@ export const WAVERLEY_W39_TONE={near:[120,190] as const,draw:3.71,share:[.27,.5]
 /** Crowns past `from` to `to` m from the eye: `desat` of their colour taken to its grey and their light times `dark` (linear), so a far
  *  town tree reads a dull dark olive among the roofs, not a lit lime blob. ASSUMED; the views that see crowns past 520 m are the panorama,
  *  the overview and the far end of the gardens from North Bridge. */
-export const WAVERLEY_W39_FAR_CROWNS={from:520,to:700,desat:.5,dark:.5} as const;
+// Pass 4c (w39 fabric p1 landing score: the overview's Calton woodland and New Town garden trees went near-neutral grey, changed-pixel
+// median (89,102,60) to (64,71,65), where R-wv3-d3's trees measure about (44,55,41), blue well under green): `desat` .5 to .15, `dark` .5 to
+// .45, so the far crowns keep their green hue, darker.
+export const WAVERLEY_W39_FAR_CROWNS={from:520,to:700,desat:.15,dark:.45} as const;
 
 /** The walls' block (after the facade's own, FACADE_AGE_GLSL and ATTIC_GLSL; in FABRIC_LOT's program, so `vFabricAge`, `vMapUv` and
  *  `vViewPosition` are in scope). */

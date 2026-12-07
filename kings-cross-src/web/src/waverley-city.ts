@@ -1907,7 +1907,7 @@ ${pick}
   diffuseColor.rgb *= mix( vec3( 1.0 ), vec3( ${new THREE.Color(CITY_TEXTURES.stone.average).toArray().map(n).join(', ')} ) / max( sampledDiffuseColor.rgb, vec3( 0.02 ) ), ageOn * ageIn * ageBlank * ageFar );
   float ageTop = vFabricAge.x / ${n(CITY_TEXTURES.stone.tile[1])} - ageU.y; // W39 (lead ruling): fabricAge.x is the face's top in raw UV (the 3.6 m tile's metres), ageU in tiles, so the top in storeys is over the tile, as ATTIC_GLSL reads it; unscaled the head's cornice, soot and drips sat 3.6 times too high and never drew
 ${STRING_COURSES_GLSL}
-  float ageCor = 1.0 - smoothstep( 0.0, ${n(A.under)}, ageTop );
+  float ageCor = 1.0 - smoothstep( 0.0, ${n(A.under)} * ( 0.5 + 1.5 * fract( fract( vFabricAge.z * 5.13 ) * 11.7 + 0.29 ) ), ageTop ); // W39 (lead, w39 fabric p1 score): the head's soot band 0.5-2 storeys deep by the block's dressing draw, so a street's row is not one band
   float ageS = fract( sin( floor( ageU.x * ${A.streak.toFixed(1)} ) * 17.17 + vFabricAge.z * 53.1 ) * 43758.5453 );
   float ageDrip = mix( smoothstep( 0.5, 1.0, ageS ) * ( 1.0 - smoothstep( 0.0, ${n(A.run)}, ageTop ) ), 0.08 * ( 1.0 - smoothstep( 0.0, ${n(A.run)}, ageTop ) ), ageFar );
   float ageCx = 1.0 - smoothstep( 0.0, ${n((g[1]-g[0])/2)}, abs( ageF.x - ${n((g[0]+g[1])/2)} ) );

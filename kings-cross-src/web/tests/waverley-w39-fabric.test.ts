@@ -35,11 +35,12 @@ test('W39 C5: far blocks spread into sooted, as-built and cleaned grades, block 
  for(const d of [.1,.4,.9])assert.deepEqual(walls({rgb,top:2,span:.02,dist:WAVERLEY_W39_TONE.near[0]-1,draw:d}).map(v=>+v.toFixed(6)),rgb.map(v=>+v.toFixed(6)),'a near wall as it was');
 });
 
-test('W39 C5: a crown past 700 m reads a dull dark olive; one in the near views is untouched',()=>{
+test('W39 C5: a crown past 700 m reads a darker green; one in the near views is untouched',()=>{
  const run=(dist:number)=>{const vars:Record<string,unknown>={outgoingLight:[.2,.32,.08],vViewPosition:[0,0,dist]};new Glsl('').run(body(WAVERLEY_W39_FAR_CROWNS_GLSL),{vars:vars as never});return vars.outgoingLight as number[];};
  assert.deepEqual(run(400),[.2,.32,.08]);
  const far=run(750),sat=(c:readonly number[])=>(Math.max(...c)-Math.min(...c))/Math.max(...c);
- assert.ok(luma(far)<.6*luma([.2,.32,.08])&&sat(far)<.6*sat([.2,.32,.08]),far.map(v=>v.toFixed(3)).join(', '));
+ // pass 4c (landing score: grey far woods): darker, still green, its blue well under its green
+ assert.ok(luma(far)<.6*luma([.2,.32,.08])&&sat(far)>.7*sat([.2,.32,.08])&&far[2]!<.6*far[1]!,far.map(v=>v.toFixed(3)).join(', '));
 });
 
 test('W39 C5: the blocks are in the city walls\' program and the dulling in every Waverley crown program',()=>{
