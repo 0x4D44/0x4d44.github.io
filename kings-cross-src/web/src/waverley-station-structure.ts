@@ -27,6 +27,7 @@ import {WAVERLEY_LEVELS,cleanRing} from './waverley-mesh.ts';
 import type {WaverleyFurniturePlan} from './waverley-furniture.ts';
 import {w36SetBack} from './waverley-w36-kiosks.ts';
 import {w41GussetHalf,w41GussetRivets,w41GutterTruss,WAVERLEY_W41_GUSSET} from './waverley-underside-w41.ts';
+import {w41FootOffset,WAVERLEY_W41_RAMPS} from './waverley-platforms-w41.ts';
 import {w40LeafCorners,WAVERLEY_W40_CAPITAL,WAVERLEY_W40_COLUMN} from './waverley-columns-w40.ts';
 import {footprintRuns,gableEdgePath,roofHeight,waverleyCutVerge,WAVERLEY_GABLE_WALL,WAVERLEY_W33_VERGE,WAVERLEY_ROOF_PROFILE} from './waverley-roof.ts';
 
@@ -1192,7 +1193,7 @@ function cutValance(b:Batch,c:readonly Pt[],skip:(p:Pt)=>boolean,bottom:number,{
  *  along the edge until its flank keeps rampTrack from every track (or the platform corner's own distance, if less). None where the
  *  foot would be under rampMin wide, or would stand on another platform. An island's two polygons' end edges make one end. */
 export function waverleyPlatformRamps(frames:readonly Frame[],tracks:readonly TrackSegment[]):[Pt,Pt,Pt,Pt][]{
- const S=WAVERLEY_STRUCTURE,out:[Pt,Pt,Pt,Pt][]=[],L=(WAVERLEY_LEVELS.platform-WAVERLEY_LEVELS.ground)*S.rampGrade;
+ const S=WAVERLEY_STRUCTURE,out:[Pt,Pt,Pt,Pt][]=[],rise=WAVERLEY_LEVELS.platform-WAVERLEY_LEVELS.ground;
  const td=(p:Pt):number=>{let d=Infinity;for(const [a,b]of tracks)d=Math.min(d,segDist(p,a,b));return d;};
  // An island drawn as two polygons has one end edge in each, meeting at the seam: they make one end, outer corner to outer corner, so
  // its ramp is one piece with no seam (the wave-5 scorer: two half-width ramps left a seam, and a narrow half with no ramp of its own
@@ -1207,29 +1208,34 @@ export function waverleyPlatformRamps(frames:readonly Frame[],tracks:readonly Tr
   const length=Math.hypot(q[0]-p[0],q[1]-p[1]),n:Pt=[-(q[1]-p[1])/length,(q[0]-p[0])/length],sg=n[0]*(e.inward[0]+g.inward[0])+n[1]*(e.inward[1]+g.inward[1])>0?1:-1;
   ends.push({a:p,b:q,length,inward:[n[0]*sg,n[1]*sg]});
  });
+ // Wave 41 (waverley-platforms-w41.ts): each end tries the longer falls first (WAVERLEY_W41_RAMPS grades, down to rampGrade) and the
+ // foot drawn in by at least `taper` of the head's half width, so the ramps run long and narrow to the toe as R-wv2-b's.
  for(const e of ends){
   if(e.length<S.rampMin)continue;
+  for(const grade of [...WAVERLEY_W41_RAMPS.grades.filter(g=>g>S.rampGrade),S.rampGrade]){const r=rampAt(e,rise*grade);if(r){out.push(r);break;}}
+ }
+ return out;
+ function rampAt(e:{a:Pt;b:Pt;length:number;inward:Pt},L:number):[Pt,Pt,Pt,Pt]|null{
   const o:Pt=[-e.inward[0],-e.inward[1]],foot=(p:Pt):Pt=>[p[0]+o[0]*L,p[1]+o[1]*L],mid:Pt=[(e.a[0]+e.b[0])/2,(e.a[1]+e.b[1])/2];
-  if(td(foot(mid))>S.rampRails)continue;
+  if(td(foot(mid))>S.rampRails)return null;
   // Draw the foot corner at `p` in along the edge (towards the other corner) until the flank p -> foot is clear, sampled every 0.25 m.
   const draw=(p:Pt,toward:Pt):Pt|null=>{
    const need=Math.min(td(p)-.02,S.rampTrack),u:Pt=[(toward[0]-p[0])/e.length,(toward[1]-p[1])/e.length];
-   for(let s=0;s<=e.length/2;s+=.05){const q=foot([p[0]+u[0]*s,p[1]+u[1]*s]);let ok=true;
+   for(let s=Math.max(0,Math.min(WAVERLEY_W41_RAMPS.taper*e.length,e.length-S.rampMin-.01)/2);s<=e.length/2;s+=.05){const q=foot([p[0]+u[0]*s,p[1]+u[1]*s]);let ok=true;
     for(let k=1;k<=Math.ceil(L/.25)&&ok;k++){const t=k/Math.ceil(L/.25),x:Pt=[p[0]+(q[0]-p[0])*t,p[1]+(q[1]-p[1])*t];if(td(x)<need)ok=false;}
     if(ok)return q;}
    return null;
   };
-  const a2=draw(e.a,e.b),b2=draw(e.b,e.a);if(!a2||!b2||Math.hypot(b2[0]-a2[0],b2[1]-a2[1])<S.rampMin)continue;
-  if((a2[0]-b2[0])*(e.a[0]-e.b[0])+(a2[1]-b2[1])*(e.a[1]-e.b[1])<=0)continue;
+  const a2=draw(e.a,e.b),b2=draw(e.b,e.a);if(!a2||!b2||Math.hypot(b2[0]-a2[0],b2[1]-a2[1])<S.rampMin)return null;
+  if((a2[0]-b2[0])*(e.a[0]-e.b[0])+(a2[1]-b2[1])*(e.a[1]-e.b[1])<=0)return null;
   // ... and nowhere across it nearer a track than both flanks may come.
   const floor=Math.min(td(e.a),td(e.b),S.rampTrack)-.02;let clear=true;
   for(let i=0;i<=8&&clear;i++)for(let j=0;j<=Math.ceil(L/.5)&&clear;j++){const u=i/8,v=j/Math.ceil(L/.5),top:Pt=[e.a[0]+(e.b[0]-e.a[0])*u,e.a[1]+(e.b[1]-e.a[1])*u],bot:Pt=[a2[0]+(b2[0]-a2[0])*u,a2[1]+(b2[1]-a2[1])*u];
    if(td([top[0]+(bot[0]-top[0])*v,top[1]+(bot[1]-top[1])*v])<floor)clear=false;}
-  if(!clear)continue;
-  if(frames.some(g=>[a2,b2,foot(mid)].some(p=>inRing(p,g.pts))))continue;
-  out.push([e.a,e.b,b2,a2]);
+  if(!clear)return null;
+  if(frames.some(g=>[a2,b2,foot(mid)].some(p=>inRing(p,g.pts))))return null;
+  return [e.a,e.b,b2,a2];
  }
- return out;
 }
 /** `detail` (wave 4, Waverley only): the denser secondary steel, gilt capitals with volutes, ornamented pedestals and the set-back platform
  *  wall (WAVERLEY_STRUCTURE plateLeg..faceSet). Perth builds on this function without it. */
@@ -1569,7 +1575,8 @@ function structureBatches(plan:WaverleyStationPlan,detail:boolean):WaverleyStruc
    {const n=Math.max(1,Math.round(Math.hypot(q[0]-p[0],q[1]-p[1])/WAVERLEY_COPER_SLAB));
     if(len>=coper.to*2+.2)edges.poly(sgn>0?[at(p,deck,coper.to),at(p,deck,coper.from),at(q,g,coper.from),at(q,g,coper.to)]:[at(p,deck,coper.from),at(p,deck,coper.to),at(q,g,coper.to),at(q,g,coper.from)],sgn>0?[[0,1.25],[0,.75],[n,.75],[n,1.25]]:[[0,.75],[0,1.25],[n,1.25],[n,.75]],{facing:[0,1,0],color:rgb(WAVERLEY_W24_PLATFORM.coper)});}
    if(len>=warning.to*2+.2){
-    const L=Math.hypot(q[0]-p[0],q[1]-p[1]),wd=warning.to-warning.from,pts=sgn>0?[at(p,deck,warning.to),at(p,deck,warning.from),at(q,g,warning.from),at(q,g,warning.to)]:[at(p,deck,warning.from),at(p,deck,warning.to),at(q,g,warning.to),at(q,g,warning.from)];
+    // wave 41 (waverley-platforms-w41.ts): on a ramp drawn in at its foot the strip's offsets close in with the width, so the flanks' strips never cross
+    const k=w41FootOffset(len,Math.hypot(b2[0]-a2[0],b2[1]-a2[1]),1),L=Math.hypot(q[0]-p[0],q[1]-p[1]),wd=warning.to-warning.from,pts=sgn>0?[at(p,deck,warning.to),at(p,deck,warning.from),at(q,g,warning.from*k),at(q,g,warning.to*k)]:[at(p,deck,warning.from),at(p,deck,warning.to),at(q,g,warning.to*k),at(q,g,warning.from*k)];
     tactile.poly(pts,sgn>0?[[0,wd],[0,0],[L,0],[L,wd]]:[[0,0],[0,wd],[L,wd],[L,0]],{facing:[0,1,0],...(openSky([(p[0]+q[0])/2,(p[1]+q[1])/2])?{color:rgb(WAVERLEY_W8_OPEN_TACTILE)}:{})});
    }
    const d=Math.hypot(q[0]-p[0],q[1]-p[1]),tri:V3[]=[[p[0],g,p[1]],[q[0],g,q[1]],[p[0],deck,p[1]]],uv:[number,number][]=[[0,g],[d,g],[0,deck]];
