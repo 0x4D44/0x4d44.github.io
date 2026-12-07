@@ -13,12 +13,13 @@ const f=(x:number)=>x.toFixed(4);
 /** The coper's weathering, over wave 34's slabs (waverley-w30-sun.ts addCoperSlabs; `vCoperSlab` x counts slabs, y runs 0.75 at the track
  *  edge to 1.25 at the back on the coper, 2 on the nosing's top). MEASURED in memory on R-wv1-b2: the coper's luma 194-210 against the asphalt's
  *  151-167, 1.27 times it, std 6-12, a shade cooler than the deck; on BASE af54d1be (wv-platform-signal) the coper 222 against the deck 157,
- *  1.41 times. `tone`: the coper's linear albedo times this ((1.27 / 1.41) ^ 2.2, a shade cool). `slab`: +- this per slab on top of wave 34's spread.
+ *  1.41 times. `tone`: the coper's linear albedo times this, a shade cool (pass 2: capture p1's 0.79 took the sunlit coper only 222 -> 214,
+ *  MEASURED, the lit top near the tone curve's shoulder; this is set for about 200). `slab`: +- this per slab on top of wave 34's spread.
  *  `stain`: dirt in broad crisp-edged patches `size` m across over `cover` of the slab, `dark` deep, a shade warm. `chip`: dark pits in cells
  *  `cell` m (world plan), one in `rate` of them, a pit of radius `r` of the cell, `dark` deep, drawn where a cell spans `px` pixels (faded
  *  in between). `arris`: the track edge's broken arris, the outer `width` m of the 0.3 m coper dark by `dark` in runs `run` m long, `rate` of them. ASSUMED
  *  sizes, read off R-wv1-b2. */
-export const WAVERLEY_W37_COPER={tone:[.785,.795,.815] as const,slab:.045,stain:{size:.22,cover:.3,dark:.13,warm:.04},chip:{cell:.05,rate:.12,r:.32,dark:.42,px:[1.4,2.6] as const},
+export const WAVERLEY_W37_COPER={tone:[.595,.605,.62] as const,slab:.045,stain:{size:.22,cover:.3,dark:.13,warm:.04},chip:{cell:.05,rate:.12,r:.32,dark:.42,px:[4,6] as const},
  arris:{width:.06,run:.07,rate:.45,dark:.38}} as const;
 
 /** The coper's weathering (WAVERLEY_W37_COPER), after wave 34's slabs: the coper top and the nosing's top only (vCoperSlab.y over 0.5). */
@@ -68,14 +69,14 @@ if (vCoperSlab.y > 0.5) {
 // waverley-w37-coper-end`;
 }
 
-/** The deck's grit (both scorers: "soft blotches with no grit"): crisp aggregate specks in world plan cells, two sizes (`fine`, `coarse`
- *  m), each speck one in `dark` cells darker by `deep`, one in `light` paler by `lift`, every cell +- `spread`, drawn only where a cell spans
- *  `px` pixels (faded in between), so it shows near the eye and never as noise at distance. `ramp`: the end ramps (sloping, tilt over
+/** The deck's grit (both scorers: "soft blotches with no grit"): crisp round aggregate specks, radius `r` of a world plan cell, two sizes
+ *  (`cell` m), one in `dark` cells darker by `deep`, one in `light` paler by `lift` (pass 2: no whole-cell tone, which read as square
+ *  pixel patches at 4x in capture p1), drawn only where a cell spans `px` pixels (faded in between), so it shows near the eye and never as noise at distance. `ramp`: the end ramps (sloping, tilt over
  *  wave 27's ramp tilt) a worn dark asphalt (R-wv2-b from the Mound: dark centres between pale edges; MEASURED in memory there, the ramp
  *  about 0.45 of the pale coper's luma; BASE's 127 against its coper's ~200), their linear albedo times `tone` (about 0.7 in luma). ASSUMED sizes and depths, read off
  *  R-wv1-b2's asphalt (std 8-11 at luma 150-167). */
-export const WAVERLEY_W37_DECK={fine:{cell:.018,dark:.16,deep:.3,light:.1,lift:.16,spread:.05,px:[1.6,3.2] as const},
- coarse:{cell:.06,dark:.1,deep:.16,light:.06,lift:.08,spread:.03,px:[1.6,3.2] as const},ramp:{tone:.45,tilt:[.0008,.002] as const}} as const;
+export const WAVERLEY_W37_DECK={fine:{cell:.03,r:.3,dark:.16,deep:.32,light:.1,lift:.2,px:[3,5] as const},
+ coarse:{cell:.07,r:.26,dark:.1,deep:.2,light:.06,lift:.12,px:[3,5] as const},ramp:{tone:.45,tilt:[.0008,.002] as const}} as const;
 
 /** The deck's grit and the ramps' asphalt (WAVERLEY_W37_DECK), on the paving (after addFlagWear). */
 export function addW37Deck(material:THREE.MeshLambertMaterial):void{
@@ -93,8 +94,10 @@ export function waverleyW37DeckGlsl():string{
   float w37Px${n} = ${f(G.cell)} / w37Fw;
   vec2 w37Gi${n} = floor(w37Dp / ${f(G.cell)});
   float w37Gn${n} = fract(sin(dot(w37Gi${n}, vec2(127.1, 311.7)) + ${seed.toFixed(1)}) * 43758.5453);
-  float w37Gk${n} = (w37Gn${n} - 0.5) * ${f(2*G.spread)} - step(1.0 - ${f(G.dark)}, w37Gn${n}) * ${f(G.deep)} + step(w37Gn${n}, ${f(G.light)}) * ${f(G.lift)};
-  diffuseColor.rgb *= 1.0 + w37Gk${n} * smoothstep(${f(G.px[0])}, ${f(G.px[1])}, w37Px${n});
+  vec2 w37Gc${n} = 0.5 + 0.4 * (vec2(fract(w37Gn${n} * 7.1), fract(w37Gn${n} * 17.9)) - 0.5);
+  float w37Gd${n} = 1.0 - smoothstep(${f(G.r)} - 0.5 / w37Px${n}, ${f(G.r)} + 0.5 / w37Px${n}, length(fract(w37Dp / ${f(G.cell)}) - w37Gc${n}));
+  float w37Gk${n} = - step(1.0 - ${f(G.dark)}, w37Gn${n}) * ${f(G.deep)} + step(w37Gn${n}, ${f(G.light)}) * ${f(G.lift)};
+  diffuseColor.rgb *= 1.0 + w37Gk${n} * w37Gd${n} * smoothstep(${f(G.px[0])}, ${f(G.px[1])}, w37Px${n});
  }`;
  return `// waverley-w37-deck-begin (WAVERLEY_W37_DECK)
 {
@@ -111,9 +114,9 @@ ${grit('C',D.coarse,9.7)}
 }
 
 /** Night (s1 section 3: "interior platform views: the platform faces are solid black"; MEASURED on BASE af54d1be, wv-platform-5-west
- *  x 0-300, y 520-600: luma p50 2, p90 15, against the deck's 35-44 between pools): the platform lamps' spill across the track on the
+ *  x 0-300, y 520-600: luma p50 2, p90 15, against the deck's 35-44 between pools; capture p1's [.06,.046,.032] lifted it only to p50 7, MEASURED): the platform lamps' spill across the track on the
  *  faces, a warm fill `fill` times the faces' own albedo (linear; the map's soot already darkens the foot). After dark only (waverley-night.ts). ASSUMED, set for a face about a third of the deck's luma. */
-export const WAVERLEY_W37_FACE_NIGHT={fill:[.06,.046,.032] as const} as const;
+export const WAVERLEY_W37_FACE_NIGHT={fill:[.24,.185,.13] as const} as const;
 /** GLSL after lights_fragment_end on the faces' night program: uW37NightLevel the night level. */
 export function waverleyW37FaceNightGlsl():string{
  const N=WAVERLEY_W37_FACE_NIGHT;
