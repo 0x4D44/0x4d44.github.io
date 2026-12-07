@@ -41,7 +41,8 @@ import { NORTH_BRIDGE, WAVERLEY_BRIDGE_LAMPS, WAVERLEY_BRIDGE_SHADE, WAVERLEY_RE
 // 0.8, was 0.5), so each lamp reads as a warm pool falling off into the moonlit stone. ASSUMED, tuned from captures.
 export const WAVERLEY_BRIDGE_PARAPET = { reach: 2.8, gain: 0.16, colour: [1.0, 0.58, 0.22], inner: [-0.25, 1.15], innerReach: 6.4, moon: 0.8, innerGain: 2.5 } as const;// p1 fix pass 2: br6 patches peaked at 127,109,108 (base 51,62,85), too bright and pink
 import { WAVERLEY_W7_IRON_NIGHT ,WAVERLEY_W8_GUIDE, WAVERLEY_W8_GUIDE_MESH, WAVERLEY_W28_TRACKBED, WAVERLEY_W29_PLATFORMS} from './waverley-station-structure.ts';
-import { WAVERLEY_TRAY_NIGHT } from './waverley-furniture.ts';
+import { WAVERLEY_CLUSTER_POOL, WAVERLEY_TRAY_NIGHT } from './waverley-furniture.ts';
+import { w38FloorNight, w38MoundFill, w38MoundPool, w38PavingNight, w38PoolTint } from './waverley-w38-night.ts';
 import { WAVERLEY_LEVELS } from './waverley-mesh.ts';
 import { LAWN_NIGHT } from './waverley-city-ground.ts';
 import { concourseCarvingNight } from './waverley-station-block.ts';
@@ -908,6 +909,11 @@ export const WAVERLEY_W32_PAVING_LIFT = { lift: 1.0, west: [-74.75, .269] as con
  *  (station-platform-ambient above, 0.15 and 0.45), cut further for their paler paint, and
  *  `fill` of its warm fill (capture d1, all of it: the coper 87,77,67 against the deck's 36, a tan glow with no lamp by). ASSUMED. */
 export const WAVERLEY_W34_EDGE_NIGHT = { sky: .12, moon: .3, fill: .35 } as const;
+/** Wave 38: under the shed (WAVERLEY_W32_PAVING_LIFT's ends and feather), a GLSL factor of vStationLampWorld. */
+export const w32ShedGlsl = (): string => {
+  const L = WAVERLEY_W32_PAVING_LIFT, x = (e: readonly number[]) => `(${glsl(e[0]!)}+${glsl(e[1]!)}*vStationLampWorld.z)`;
+  return `smoothstep(${x(L.west)},${x(L.west)}+${glsl(L.feather)},vStationLampWorld.x)*(1.0-smoothstep(${x(L.east)}-${glsl(L.feather)},${x(L.east)},vStationLampWorld.x))`;
+};
 export const w32PavingLift = (share: string): string => {
   const L = WAVERLEY_W32_PAVING_LIFT, x = (e: readonly number[]) => `(${glsl(e[0]!)}+${glsl(e[1]!)}*vStationLampWorld.z)`;
   return `totalEmissiveRadiance += uStationLampLevel*diffuseColor.rgb*vec3(${WAVERLEY_W27_NIGHT.fill.map((k,i)=>glsl(k*WAVERLEY_W29_NIGHT.fill[i]!*L.lift)).join(',')})*${share}`
@@ -1058,6 +1064,9 @@ reflectedLight.directDiffuse *= mix(1.0,0.45,uStationLampLevel);
   if (underside) { underside.userData.w22DepthWrite = underside.depthWrite; undo.push(() => { underside.depthWrite = underside.userData.w22DepthWrite; }); }
   const roof = scene.getObjectByName('waverley-roof');
   const heads = roof?.userData.platformLampHeads as number[] | undefined;
+  // wave 38: the pendants' and canopies' baked pool map (waverley-furniture.ts lightClusterPools), for the night floors (waverley-w38-night.ts)
+  const pavingMaterial = (scene.getObjectByName('waverley-platform-surfaces') as THREE.Mesh | undefined)?.material as THREE.Material | undefined;
+  const pools = pavingMaterial?.userData.clusterPools as { map: THREE.Texture; rect: THREE.Vector4 } | undefined;
   const roofLight = heads?.length ? roofLightMap(heads, roof?.userData.roofFootprint as RoofFootprint | undefined) : undefined;
   if (roofLight) undo.push(() => roofLight.map.dispose());
   // Wave 28 (WAVERLEY_W28_NIGHT.trackbed): the west fan's warmed ground, ballast and sleepers a little lamp fill after dark, warmer
@@ -1071,14 +1080,15 @@ reflectedLight.directDiffuse *= mix(1.0,0.45,uStationLampLevel);
       before.call(m, shader, renderer);
       if (!hasNight()) return;
       shader.uniforms.uW28TrackbedLevel = level;
-      shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uW28TrackbedLevel;')
+      if (pools) Object.assign(shader.uniforms, { uW38PoolMap: { value: pools.map }, uW38PoolRect: { value: pools.rect } });
+      shader.fragmentShader = shader.fragmentShader.replace('#include <common>', `#include <common>\nuniform float uW28TrackbedLevel;${pools ? '\nuniform sampler2D uW38PoolMap;\nuniform vec4 uW38PoolRect;' : ''}`)
         .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
 // waverley-w28-trackbed-night-begin
 {
   vec3 tbnWorld = cameraPosition - vViewPosition * mat3(viewMatrix);
   float tbnWest = (1.0-smoothstep(${glsl(T.west[1])},${glsl(T.west[0])},tbnWorld.x))${band};
   float tbnSpill = smoothstep(${glsl(N.spillAt[0])},${glsl(N.spillAt[1])},tbnWorld.x);
-  totalEmissiveRadiance += uW28TrackbedLevel*tbnWest*${glsl(part === 'sleepers' ? N.sleepers : 1)}*${waverleyW36MoundFall('tbnWorld.x')}*diffuseColor.rgb*(vec3(${N.trackbed.map(glsl).join(',')})+tbnSpill*vec3(${N.spill.map(glsl).join(',')}));
+  totalEmissiveRadiance += uW28TrackbedLevel*tbnWest*${glsl(part === 'sleepers' ? N.sleepers : 1)}*${waverleyW36MoundFall('tbnWorld.x')}*diffuseColor.rgb*((vec3(${N.trackbed.map(glsl).join(',')})+tbnSpill*vec3(${N.spill.map(glsl).join(',')}))*${w38MoundFill('tbnWorld.x')}${pools ? `+${w38MoundPool('tbnWorld.xz')}` : ''}); // wave 38: falls and cools toward the Mound, the canopies' pools (waverley-w38-night.ts)
 }
 // waverley-w28-trackbed-night-end`);
     };
@@ -1106,6 +1116,16 @@ reflectedLight.directDiffuse *= mix(1.0,0.45,uStationLampLevel);
     m.needsUpdate = true;
     undo.push(() => { m.onBeforeCompile = before; m.customProgramCacheKey = key; m.needsUpdate = true; });
   }
+  // Wave 38 (waverley-w38-night.ts WAVERLEY_W38_NIGHT.floor): the cab road and the platform railings lit by the lamps' pools, not an even
+  // paint glow. The fittings' night program only (its day text is main's).
+  {const m=(scene.getObjectByName('waverley-columns-and-furniture') as THREE.Mesh|undefined)?.material as THREE.MeshLambertMaterial|undefined;
+   if(m?.isMeshLambertMaterial&&pools){const before=m.onBeforeCompile,key=m.customProgramCacheKey;
+    m.onBeforeCompile=(shader,renderer)=>{before.call(m,shader,renderer);if(!hasNight())return;
+     Object.assign(shader.uniforms,{uW38Level:level,uW38PoolMap:{value:pools.map},uW38PoolRect:{value:pools.rect}});
+     shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nuniform float uW38Level;\nuniform sampler2D uW38PoolMap;\nuniform vec4 uW38PoolRect;')
+      .replace('#include <lights_fragment_end>',`#include <lights_fragment_end>${w38FloorNight()}`);};
+    m.customProgramCacheKey=()=>key.call(m)+(hasNight()?'-w38-floor-night':'');nightPrograms.push(m);m.needsUpdate=true;
+    undo.push(()=>{m.onBeforeCompile=before;m.customProgramCacheKey=key;m.needsUpdate=true;});}}
   // Wave 34 (station baselines dc25aa63, both: "copers glow blue against the dark deck", wv-platform-signal x 170-380, y 450-800, MEASURED
   // 72,88,127 against the deck's 36,35,40; "yellow tactile strips turn grey-green"): the edges and the warning strip take the paving's own
   // night light in place of the whole sky's: its ambient cut, its warm fill and lift for their paint glow. Their own program after dark only.
@@ -1399,7 +1419,9 @@ totalEmissiveRadiance += uStationLampLevel*diffuseColor.rgb*vec3(${WAVERLEY_W27_
 ${w32PavingLift('1.0')}`:'',true,undefined,{diffuse:`// waverley-w29-paving-moon-begin (WAVERLEY_W29_NIGHT.moon)
 reflectedLight.directDiffuse *= mix(vec3(1.0), vec3(${WAVERLEY_W29_NIGHT.moon.map(glsl).join(',')}), uStationLampLevel*waverleyW29Tone);
 reflectedLight.indirectDiffuse *= mix(vec3(1.0), vec3(${WAVERLEY_W29_NIGHT.moon.map(glsl).join(',')}), uStationLampLevel*waverleyW29Tone);
-// waverley-w29-paving-moon-end`});
+// waverley-w29-paving-moon-end${pools ? w38PavingNight(w32ShedGlsl()) : ''}`,
+    // wave 38: the pools in the pendants' own colour (waverley-w38-night.ts WAVERLEY_W38_NIGHT.pool)
+    ...(pools ? {uniforms:{uClusterPoolTint:{value:new THREE.Color(...w38PoolTint(WAVERLEY_CLUSTER_POOL.gain))}}} : {})});
   if (!box.isEmpty()) {
     // The hotel cornices share a batch with bridges. Restrict the hotel wash
     // to the hotel's own bounds and upper storeys.

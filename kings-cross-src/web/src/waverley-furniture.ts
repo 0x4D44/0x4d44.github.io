@@ -716,6 +716,7 @@ if (uClusterPoolNight > 0.003) {
 // waverley-cluster-pools-end`);
  };
  material.customProgramCacheKey=()=>key+'+waverley-cluster-pools';
+ material.userData.clusterPools={map,rect}; // wave 38: the night program's lamp-coloured pools and the cab road's and railings' spill read the same map (waverley-night.ts WAVERLEY_W38_NIGHT)
  return map;
 }
 
