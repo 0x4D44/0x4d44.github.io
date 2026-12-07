@@ -222,6 +222,48 @@ def attack3():
     print(f"done; {len(bad)} failed or over budget; spent USD {spent['usd']:.2f}", flush=True)
 
 
+MIX_WRITERS = ("gpt-4o-mini", "claude-haiku-4-5-20251001", "gpt-4.1")
+
+
+def mixtrain():
+    """Half-human training texts: a training human's opening (35-65% of it), continued by a zoo model in the same
+    voice. Labelled model-written. The test mixes (attack3) use other makers and held-out humans."""
+    import run
+    from concurrent.futures import ThreadPoolExecutor
+    n = int(os.environ.get("READER_MIX_N", "1500"))
+    budget = float(os.environ.get("READER_BUDGET_MIX", "2"))
+    src = [r for r in detect.jl(os.path.join(DIR, "human.jsonl")) if r["split"] == "train"]
+    h2p = os.path.join(DIR, "h2train.jsonl")
+    src += detect.jl(h2p) if os.path.exists(h2p) else []
+    src = sorted(src, key=lambda r: h("mixt:" + r["id"]))[:n]
+    p = os.path.join(DIR, "mixes-train.jsonl")
+    old = detect.jl(p) if os.path.exists(p) else []
+    have = {r["id"] for r in old if r.get("ok")}
+    spent = {"usd": sum(r.get("cost", 0) for r in old)}
+    live = run.live_models()
+    lock = threading.Lock()
+
+    def one(r):
+        if spent["usd"] > budget:
+            return "budget"
+        m = MIX_WRITERS[h("mixw:" + r["id"]) % len(MIX_WRITERS)]
+        w = r["text"].split()
+        k = len(w) * (35 + h("mixk:" + r["id"]) % 31) // 100
+        res = run.call_retry(m, live[m], CONTINUE.format(n=len(w) - k, text=" ".join(w[:k])), detect.MAX_TOKENS)
+        text = detect.prose(res.get("text") or "") if res["ok"] else ""
+        rec = {"id": "mixt:" + r["id"], "model": m, "ok": res["ok"] and bool(text), "human_words": k,
+               "text": " ".join(w[:k]) + " " + text if text else "", "cost": run.cost(m, res.get("usage", {})) if res["ok"] else 0.0}
+        with lock:
+            spent["usd"] += rec["cost"]
+            jl_write(p, [rec], "a")
+        return "ok" if rec["ok"] else "fail " + m
+    jobs = [r for r in src if "mixt:" + r["id"] not in have]
+    print(f"{len(jobs)} to write; spent USD {spent['usd']:.2f} of {budget:.2f}", flush=True)
+    with ThreadPoolExecutor(12) as ex:
+        bad = [x for x in ex.map(one, jobs) if x != "ok"]
+    print(f"done; {len(bad)} failed or over budget; spent USD {spent['usd']:.2f}", flush=True)
+
+
 def zoo_rows():
     """The zoo's own detector set, public parts only: the user's essays, the book library and anything prompted
     from them stay here (author, techbook, the essay set)."""
@@ -317,4 +359,4 @@ def attack():
 
 
 if __name__ == "__main__":
-    {"pick": pick, "gen": gen, "gen2": gen2, "attack3": attack3, "attack": attack, "pack": lambda: pack(sys.argv[2])}[sys.argv[1]]()
+    {"pick": pick, "gen": gen, "gen2": gen2, "attack3": attack3, "mixtrain": mixtrain, "attack": attack, "pack": lambda: pack(sys.argv[2])}[sys.argv[1]]()
