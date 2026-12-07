@@ -2,6 +2,7 @@
 // Bridge's south end.
 import assert from 'node:assert/strict';
 import test,{after} from 'node:test';
+import {WB_BAND_W39} from '../src/waverley-wbridge-w39.ts';
 import * as THREE from 'three';
 import {NORTH_BRIDGE_SOUTH_FACADES,WAVERLEY_BRIDGE,WAVERLEY_BRIDGE_ABUTMENT,WAVERLEY_BRIDGE_GARDEN,WAVERLEY_PARAPET_SKIN} from '../src/waverley-frontage-bridges.ts';
 import {WAVERLEY_SOUTH_WALL} from '../src/waverley-south-wall.ts';
@@ -30,7 +31,10 @@ test('wave 13 F4: the parapet\'s elevation is one raised panel a bay from the co
   assert.ok(panels.length>=4*(count-2),`${panels.length} outward panel vertices on side ${side}`);
   // full height: the panel faces span the most of the pale band, cornice foot to coping
   const rise=panels.map(i=>P.getY(i)-wb.deck([P.getX(i),P.getZ(i)]));
-  assert.ok(Math.max(...rise)-Math.min(...rise)>=.6*(W.parapet+W.cornice),`panels ${(Math.max(...rise)-Math.min(...rise)).toFixed(2)} m tall`);
+  // re-pinned (Waverley wave 39 wbridge, F4 deliberately: the stone cornice now runs to 1.45 m under the deck, under a plain pale band that
+  // R-wv2-b shows between the panels and the girder, while the panelled skin keeps its 0.65 m foot, WB_BAND_W39.skin; same 0.6 share of
+  // the panelled band; was .6*(W.parapet+W.cornice))
+  assert.ok(Math.max(...rise)-Math.min(...rise)>=.6*(W.parapet+WB_BAND_W39.skin),`panels ${(Math.max(...rise)-Math.min(...rise)).toFixed(2)} m tall`);
   assert.ok(Math.min(...rise)<0,'the panels run down over the cornice');
   assert.ok(panels.every(i=>SUN.getX(i)===Math.fround(W.lean.stone)),'the panels take the stone\'s extra sun');
   const shade=all(S.shade).filter(out);

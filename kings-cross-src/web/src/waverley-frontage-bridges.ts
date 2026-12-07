@@ -190,7 +190,7 @@ export const WAVERLEY_BRIDGE_COLUMN={base:.42,shaft:.275,edgeZone:1.15,minEdge:1
 export const WAVERLEY_BRIDGE={/** wave 12: 1.15 m (was 0.95; R-wv2-b2: chest high to the people beside it, ASSUMED) */parapet:1.15,coping:.07,girder:1.75,flange:.12,soffit:1.05,
  /** wave 5 (F4, R-wv2-b: the pale parapet band about twice as deep as the tan girder band under it, a dark shadow line between): a stone
   * cornice in front of the girder's top, from `cornice` m under the deck to 5 cm over it, 0.2 m proud of the deck edge (ASSUMED, photo-scaled) */
- cornice:.65,
+ cornice:1.45,// w39 (WB_BAND_W39): was .65
  /** wave 5 (F4): the extra sun the outward faces take, as if their normals leaned up by k (the `bridgeSun` vertex attribute, added for the
   * sun key only, never the moon or the sky: waverley-frontage.ts), so the west elevation under the noon pin reads the photo's sunlit values
   * (R-wv2-b MEASURED: parapet about RGB 165,161,150, girder 145,122,104) and not a shade value (wave 4 cap: about 107,109,114 and 105,99,97);
@@ -300,7 +300,7 @@ export function abutmentDayLift():string{
 #endif
 // waverley-abutment-day-end`;
 }
-export const WAVERLEY_BRIDGE_END={along:1.3,proud:.32,/** wave 12: down past the girder plate (WAVERLEY_GIRDER_PLATE, was 0.35) */below:1.1,over:0,stone:WAVERLEY_BRIDGE_ABUTMENT.stone[0]!,stone2:WAVERLEY_BRIDGE_ABUTMENT.stone[1]!,cap:0xcfc6b0,course:WAVERLEY_BRIDGE_ABUTMENT.course,joint:.05,jointColour:0x3e372f,capDepth:.26,capProud:.1,capShadow:.08} as const;
+export const WAVERLEY_BRIDGE_END={along:1.3,proud:.32,/** wave 12: down past the girder plate (WAVERLEY_GIRDER_PLATE, was 0.35) */below:1.1,over:0,stone:WAVERLEY_BRIDGE_ABUTMENT.stone[0]!,stone2:WAVERLEY_BRIDGE_ABUTMENT.stone[1]!,cap:0xcfc6b0,course:WAVERLEY_BRIDGE_ABUTMENT.course,joint:.05,jointColour:0x3e372f,capDepth:.42,capProud:.1,capShadow:.08}/*w39*/ as const;
 /** Wave 12 (F4, frontage baseline 90b121cd, both scorers: the parapet read as a thin strip with faint sunk panels at Mound x 190-1280,
  *  y 428-447; R-wv2-b and R-wv2-b2 show a chest-high parapet of bold raised square panels between pilasters, each in a shadowed recess):
  *  `perBay` near-square panels (about 0.7 by 0.5 m) in each 2.2 m bay (so a pilaster stands over every stiffener and one between), each `panel` stone standing
@@ -512,7 +512,7 @@ function northEnd(b:Batch,f:Frame,deck:Deck):{low:number;high:number}{
   leanOut(b,from,outwardOf(f,side),W.lean.stone);
   // the cap's shadow line on the outward face, 6 mm proud (wave 13: no bed joints)
   {const out=outwardOf(f,side),o=.24+E.proud+.006,at=(s:number,y:number):V3=>{const [x,z]=f.at(s,side+sign*o/f.width(s));return [x,y,z];},q=(y0:number,y1:number,c:number)=>b.poly([at(0,y0),at(E.along,y0),at(E.along,y1),at(0,y1)],undefined,{facing:out,color:C(c)});
-   q(y0Cap(f,deck,E)-E.capShadow,y0Cap(f,deck,E),E.jointColour);}}
+   {const c=capLow(f.at(.65,side));q(c-E.capShadow,c+.03,E.jointColour);}}}// w39 p2: under the cap's own (cambered) foot
  // the end face across the deck, stone from under the girders to the deck
  bridgePrism(b,bridgeBand(f,0,.3,.5,-f.width(0)/2,f.width(0)/2),()=>low,p=>deck(p)-.02,stone);
  return {low,high};

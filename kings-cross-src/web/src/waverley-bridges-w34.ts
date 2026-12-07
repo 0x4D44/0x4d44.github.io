@@ -69,7 +69,10 @@ export function paintStoneW34(b: Batch, a: Float32Array): void {
  *  `block` to a bay with `joint` m dark joints and their own tones, joints across the pilasters, a moulding sunk in each panel (R-wv2-b's
  *  nested panels), grime under the coping and up from the pavement, and a fine grain, each faded out before it is under a pixel.
  *  ASSUMED sizes and tones, tuned from captures. */
-export const WAVERLEY_WEATHER_W34 = { run: [0.46, 0.38, 0.33], rust: [0.66, 0.4, 0.25], joint: 0.012, shade: 0.45, block: 2, tone: 0.07, grain: 0.065 } as const;
+// Wave 39 (F4, both frontage baselines 0cbce0ad: the girder band read "pink-rust streaked", R-wv2-b's tan band plain; waverley-wbridge-w39.ts):
+// the rust patches reach `edge` m up from their line ([base, by patch, wobble]; were 0.2, 0.75, 0.14, most of the plate) and the runs
+// take `runs` of their tint (was 0.85). ASSUMED.
+export const WAVERLEY_WEATHER_W34 = { edge: [0.2, 0.15, 0.05], runs: 0.3, run: [0.46, 0.38, 0.33], rust: [0.66, 0.4, 0.25], joint: 0.012, shade: 0.45, block: 2, tone: 0.07, grain: 0.065 } as const;
 export function bridgeWeatherW34(length: number): string {
   const W = WAVERLEY_WEATHER_W34, n = (v: number) => v.toFixed(4), v3 = (c: readonly number[]) => `vec3(${c.map(n).join(',')})`;
   const step = length / Math.max(1, Math.round(length / 2.2)), half = step / 2, panel = (half - 0.4) / 2, foot = WAVERLEY_BRIDGE.girder + WAVERLEY_GIRDER_PLATE.drop;
@@ -86,9 +89,9 @@ if (vPaintStone.y < -5.0) {
   float w34Run = smoothstep(0.3,0.8,w34Q)*exp(-w34D*w34D/(0.03+0.16*w34R))*(1.0-smoothstep(0.5+1.5*w34R,1.2+1.5*w34R,-0.8-w34H));
   float w34Low = w34H+${n(foot - 0.26)};// from the top of the dark line along the plate's foot
   float w34Patch = smoothstep(-0.35,0.7,sin(w34S*0.47+1.9*sin(w34S*0.23+0.6)));
-  float w34Edge = 0.2+0.75*w34Patch+0.14*sin(w34S*2.3+2.0*sin(w34S*1.3));
+  float w34Edge = ${n(W.edge[0]!)}+${n(W.edge[1]!)}*w34Patch+${n(W.edge[2]!)}*sin(w34S*2.3+2.0*sin(w34S*1.3));
   float w34Rust = (0.3+0.7*w34Patch)*(0.82+0.18*sin(w34S*6.7+2.0*sin(w34S*2.9)))*(1.0-smoothstep(0.0,max(w34Edge,0.2),w34Low));
-  diffuseColor.rgb *= mix(vec3(1.0),${v3(W.run)},0.85*w34Run);
+  diffuseColor.rgb *= mix(vec3(1.0),${v3(W.run)},${n(W.runs)}*w34Run);
   diffuseColor.rgb *= mix(vec3(1.0),${v3(W.rust)},0.85*w34Rust);
  } else {
   vec3 w34P = cameraPosition - vViewPosition*mat3(viewMatrix);

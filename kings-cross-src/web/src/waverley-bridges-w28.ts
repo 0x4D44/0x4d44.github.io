@@ -5,6 +5,7 @@ import { rgb } from './materials.ts';
 import type { Batch, V3 } from './materials.ts';
 import { leanOut, WAVERLEY_BRIDGE, WAVERLEY_BRIDGE_END, WAVERLEY_BRIDGE_SHADE, WAVERLEY_PARAPET_SKIN } from './waverley-frontage-bridges.ts';
 import { unit } from './waverley-frontage-mesh.ts';
+import { WB_BAND_W39 } from './waverley-wbridge-w39.ts';// wave 39: the skin's foot stays at 0.65 m under the deck as the stone cornice deepens
 /** Wave 28 (F4, the brief's item 2: from the Mound the void under Waverley Bridge's girders, wv-waverley-bridge-mound x 400-900 y 490-520,
  *  read (44,52,47), 0.36 of the parapet's luma, where R-wv2-b reads near-black right under the girders, MEASURED 6 against the parapet's
  *  175, 0.03): the veil under the deck (WAVERLEY_BRIDGE_SHADE, waverley-frontage.ts) darkens toward `top` of opacity over its upper part,
@@ -33,7 +34,7 @@ export const WAVERLEY_PARAPET_FIELD = { frame: 0.1, base: 0.08, sill: 0.06, shad
 type Frame = { length: number; at(s: number, t: number): Pt; width(s: number): number };
 /** The outward elevation of one side's parapet and cornice, `count` bays of `step` m (moved here from waverley-frontage-bridges.ts). */
 export function parapetSkin(b: Batch, f: Frame, deck: (p: Pt) => number, side: number, count: number, step: number): void {
-  const S = WAVERLEY_PARAPET_SKIN, W = WAVERLEY_BRIDGE, F = WAVERLEY_PARAPET_FIELD, sign = side ? 1 : -1, lo = -W.cornice, hi = W.parapet - W.coping;
+  const S = WAVERLEY_PARAPET_SKIN, W = WAVERLEY_BRIDGE, F = WAVERLEY_PARAPET_FIELD, sign = side ? 1 : -1, lo = -WB_BAND_W39.skin, hi = W.parapet - W.coping;
   const m0 = f.at(f.length / 2, 0), m1 = f.at(f.length / 2, 1), out = unit(side ? [m1[0] - m0[0], 0, m1[1] - m0[1]] : [m0[0] - m1[0], 0, m0[1] - m1[1]]);
   const at = (s: number, o: number, y: number): V3 => { const [x, z] = f.at(s, side + sign * o / f.width(s)); return [x, deck([x, z]) + y, z]; };
   const face = (s0: number, s1: number, y0: number, y1: number, c: number, o: number) => {

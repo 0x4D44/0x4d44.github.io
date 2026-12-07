@@ -5,6 +5,7 @@ import { waverleyW36MoundFall, waverleyW36NightGlsl } from './waverley-w36-track
 import { w36HallDay } from './waverley-w36-hall.ts';
 import { WAVERLEY_W39_WALLS } from './waverley-w39-hall.ts';
 import { parapetNightW34 } from './waverley-bridges-w34.ts';
+import { girderNightW39 } from './waverley-wbridge-w39.ts';
 import * as THREE from 'three';
 import { surfaceUniforms } from './atmosphere.ts';
 import { FACADE_GLASS, rgb, type WallGrid } from './materials.ts';
@@ -1908,7 +1909,7 @@ if (uStationLampLevel > 0.0) {
 // wave 11: inside a Waverley Bridge lamp pool the moon and sky light on the stone falls (WAVERLEY_BRIDGE_PARAPET.moon)
 reflectedLight.directDiffuse *= 1.0-${WAVERLEY_BRIDGE_PARAPET.moon.toFixed(2)}*wbPoolLit;
 reflectedLight.indirectDiffuse *= 1.0-${WAVERLEY_BRIDGE_PARAPET.moon.toFixed(2)}*wbPoolLit;
-// waverley-bridge-parapet-moon-end`+parapetNightW34() : '')+(corners ? `
+// waverley-bridge-parapet-moon-end`+parapetNightW34()+girderNightW39(wbLamps) : '')+(corners ? `
 // balmoral-west-dome-diffuse-begin
 // the night fill on the west dome's lead taken to its own luminance: grey, not navy (wave 5)
 reflectedLight.directDiffuse = mix(reflectedLight.directDiffuse,vec3(dot(reflectedLight.directDiffuse,vec3(0.2126,0.7152,0.0722))),westDome);
