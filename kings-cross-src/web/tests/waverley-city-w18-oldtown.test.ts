@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import {buildWaverleyCity,oldTownTiers,OLD_TOWN_TIERS,OLD_TOWN_FACES,SLIVER_PARTS,sliverBlock,plainBlock,waverleyHeight,FACADE_RHYTHM,FACE_COLS} from '../src/waverley-city.ts';
 import {LIDAR_HEIGHTS,cityHeight} from '../src/waverley-city-heights.ts';
-import {buildBurialGround,BURIAL_STONES} from '../src/waverley-city-burial.ts';
+import {buildBurialGround,BURIAL,BURIAL_STONES,BURIAL_WALLS} from '../src/waverley-city-burial.ts';
 import {Batch,FACADE_GLASS} from '../src/materials.ts';
 import {createTerrain} from '../../core/terrain.ts';
 import type {TerrainFile} from '../../core/terrain.ts';
@@ -71,9 +71,11 @@ test('W18 C5: the burial ground\'s stones vary in kind and run darker than W14\'
  const stone=new Batch({colored:true}),{stones}=buildBurialGround(stone,heightAt,[],[1,1,1]);assert.ok(stones>50,`${stones} stones`);
  assert.ok(BURIAL_STONES.tone[1]<.8&&BURIAL_STONES.tone[0]<.4);
  assert.ok(BURIAL_STONES.monument>=.5,'upright monuments on at least half the stones (the landing scorer: the ground read empty)');
- // tones: the walls stand at 1; every stone's colour is under BURIAL_STONES.tone[1] times the palest tint
- const lum:number[]=[];for(let i=0;i<stone.colors.length;i+=3)lum.push(stone.colors[i+1]);
- const stoneLum=lum.filter(v=>v<.999);assert.ok(stoneLum.length>100);assert.ok(Math.max(...stoneLum)<=BURIAL_STONES.tone[1]*1.08+1e-6);
+ // tones: every stone's colour is under BURIAL_STONES.tone[1] times the palest tint
+ // re-pinned (Waverley wave 38 calton, deliberately; same bound): the walls no longer stand at exactly 1 (BURIAL_WALL_TONE varies them
+ // along their length), so the stones are told from the walls by place, off every wall line, as well as by a colour under 1
+ const P0=stone.positions,onWall=(x:number,z:number)=>BURIAL_WALLS.some(r=>r.some((a,i)=>{const b=r[i+1];if(!b)return false;const dx=b[0]-a[0],dz=b[1]-a[1],t=Math.max(0,Math.min(1,((x-a[0])*dx+(z-a[1])*dz)/(dx*dx+dz*dz||1)));return Math.hypot(x-a[0]-t*dx,z-a[1]-t*dz)<BURIAL.wall.thick/2+.05;}));
+ const stoneLum:number[]=[];for(let i=0;i<stone.colors.length;i+=3)if(!onWall(P0[i],P0[i+2])&&stone.colors[i+1]<.999)stoneLum.push(stone.colors[i+1]); // the caps' uncoloured triangles (1) still left out, as beforeassert.ok(stoneLum.length>100);assert.ok(Math.max(...stoneLum)<=BURIAL_STONES.tone[1]*1.08+1e-6);
  // kinds: tall slender obelisks (over 2.5 m) and low table tombs (under 1 m, wider than 1.6 m) both stand
  const P=stone.positions;let tall=0;for(let i=0;i<P.length;i+=3){const y=P[i+1]-heightAt(P[i],P[i+2]);if(y>BURIAL_STONES.obelisk.tall[0]-.1)tall++;}
  assert.ok(tall>=10,`${tall} obelisk vertices`);
