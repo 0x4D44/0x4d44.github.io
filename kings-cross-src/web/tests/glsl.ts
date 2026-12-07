@@ -362,6 +362,11 @@ const BUILTINS: Record<string, (...args: Value[]) => Value> = {
     const len = Math.hypot(...v);
     return v.map((x) => x / len);
   },
+  reflect: (i, n) => {
+    if (!Array.isArray(i) || !Array.isArray(n) || i.length !== n.length) throw new Error('GLSL: reflect wants two vectors of one size');
+    const d = 2 * i.reduce((s, x, k) => s + x * (n[k] as number), 0);
+    return i.map((x, k) => x - d * (n[k] as number));
+  },
   dot: (a, b) => {
     if (!Array.isArray(a) || !Array.isArray(b) || a.length !== b.length) throw new Error('GLSL: dot wants two vectors of one size');
     return a.reduce((s, x, i) => s + x * (b[i] as number), 0);

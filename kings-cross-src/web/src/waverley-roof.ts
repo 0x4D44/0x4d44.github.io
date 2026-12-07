@@ -15,6 +15,7 @@ import {Batch} from './materials.ts';
 import {WAVERLEY_GABLE_FACE,WAVERLEY_STATION_TEXTURES} from './waverley-station-textures.ts';
 import type {Rgb,V3} from './materials.ts';
 import {w40GlassChunk,w40NightGlowChunk,w40StripChunk} from './waverley-roof-w40.ts';
+import {w41GlassChunk,w41NightPaneChunk} from './waverley-roofglass-w41.ts';
 export interface RidgeRoofProfile {gutter:number;rise:number;pitch:number;phase:number}
 export const WAVERLEY_ROOF_PROFILE={gutter:8,rise:2.4,pitch:12,phase:0} as const;
 /** The opaque strips of each pitch, half-widths in plan (m) either side of a furrow and of a ridge: the gutter walkway with its flashing,
@@ -1329,7 +1330,8 @@ if (abs(vStationLampNormal.x) > 0.10 && uStationLampSnow < 1.0) {
 }
 // waverley-roof-w38-night-end
 ${w39NightBarsChunk()}
-${w40NightGlowChunk()}`;
+${w40NightGlowChunk()}
+${w41NightPaneChunk()}`;
 }
 /** Add the sky sheen to the top cassettes' Lambert program, after the lights (and the roof shade) are summed. */
 export function addRoofSheen(material:THREE.MeshLambertMaterial):void{
@@ -1451,7 +1453,8 @@ ${w35ShineChunk()}
 ${w37SlopeChunk()}`).replace('#include <colorspace_fragment>',`#include <colorspace_fragment>
 ${w38GlassChunk()}
 ${w39GlassChunk()}
-${w40GlassChunk()}`);
+${w40GlassChunk()}`).replace('#include <fog_fragment>',`#include <fog_fragment>
+${w41GlassChunk()}`);
  };
  material.customProgramCacheKey=()=>key+'-waverley-roof-sheen';
 }
