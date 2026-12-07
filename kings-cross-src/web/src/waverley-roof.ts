@@ -1237,10 +1237,11 @@ export function w38GlassChunk():string{
  *  - graded by the view through it: `see` (the cosine between the slope's normal and the eye) from `lo` of the glow seen at a glance to
  *    all of it seen square on, and less again by the glass's own reflectance (Schlick, `f0`), so the near slopes are brightest where the
  *    eye looks down through them and fade to dark glass toward the far, grazing rows;
- *  - pooled harder over the lamps: x `pool[0]` where the raw light map is under `raw[0]` to `pool[1]` over `raw[1]`;
  *  - and that reflectance takes the night sky's cool `sky` (linear), so the grazing glass reads as dark reflecting glass, not tan sheet.
  *  Night program only (uStationLampLevel), the day program's bytes untouched. ASSUMED, set against those MEASURED numbers. */
-export const WAVERLEY_W38_NIGHT_GLASS={see:[.3,.65] as const,lo:.3,f0:.04,pool:[.6,1.4] as const,raw:[.25,.8] as const,sky:[.006,.009,.02] as const,bar:.3} as const;
+export const WAVERLEY_W38_NIGHT_GLASS={see:[.3,.65] as const,lo:.3,f0:.04,sky:[.006,.009,.02] as const,bar:.3} as const;
+// Pass 3b: a harder pool over the lamps (the raw light map x .6-1.4) withdrawn: the own p1 capture showed no change on the near slopes (the
+// raw map is near even there), and its extra light-map sample broke waverley-w11-roof.test.ts's count of the bay closing's taps.
 // pass 2 (own p1 capture: at `see` .08-.5 / `lo` .4 the near slopes moved 49 -> 51, no grade): MEASURED by ray from the frozen
 // wv-roof-from-north-bridge camera, the visible slopes' cosine runs .63 on the nearest row to .39 mid-roof and .33 far, so `see` .3-.65, `lo` .3.
 // Pass 3 (own p2 capture, 4x: the near slopes still read as lit ribs on dark panes, x 560-960 y 460-620, wave 29's bars at `lift` 2.4 over
@@ -1261,8 +1262,7 @@ if (abs(vStationLampNormal.x) > 0.10 && uStationLampSnow < 1.0) {
   float w38Cos = abs(dot(normalize(vStationLampNormal),normalize(cameraPosition-vStationLampWorld)));
   float w38Fres = ${f(N.f0)}+${f(1-N.f0)}*pow(1.0-w38Cos,5.0);
   float w38See = mix(${f(N.lo)},1.0,smoothstep(${f(N.see[0])},${f(N.see[1])},w38Cos))*(1.0-w38Fres);
-  float w38Pool = mix(${f(N.pool[0])},${f(N.pool[1])},smoothstep(${f(N.raw[0])},${f(N.raw[1])},texture2D(uWaverleyRoofLight,roofLightUv).r));
-  totalEmissiveRadiance *= mix(1.0,w38Split*w38See*w38Pool,uStationLampLevel);
+  totalEmissiveRadiance *= mix(1.0,w38Split*w38See,uStationLampLevel);
   totalEmissiveRadiance += uStationLampLevel*(1.0-uStationLampSnow)*w38Fres*vec3(${N.sky.map(f).join(',')});
 }
 // waverley-roof-w38-night-end`;

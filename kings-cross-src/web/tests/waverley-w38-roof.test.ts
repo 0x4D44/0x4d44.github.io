@@ -56,7 +56,7 @@ test('W38 S1: the gable wall\'s outer face and coping go grey, darker and streak
  assert.ok(Math.abs(far(10)-far(10.2))<.02,'no fine speckle far off');
 });
 
-test('W38 S1 night: the glass glows most where the eye looks down through it and over the lamps, grazing glass a cool reflection; day untouched',()=>{
+test('W38 S1 night: the glass glows most where the eye looks down through it and grazing glass a cool reflection; day untouched',()=>{
  const scene=new THREE.Scene(),group=new THREE.Group();group.name='waverley-roof';group.userData.platformLampHeads=[90,7,0];scene.add(group);
  const mat=new THREE.MeshLambertMaterial({map:new THREE.Texture()});addRoofSheen(mat);
  const top=new THREE.Mesh(new THREE.BufferGeometry(),mat);top.name='waverley-mapped-roofs';group.add(top);
@@ -65,14 +65,11 @@ test('W38 S1 night: the glass glows most where the eye looks down through it and
   assert.ok(!dayText.includes('waverley-roof-w38-night'),'not in the day program');
   glow.setLevel(1);const fs=compile(mat).fragmentShader;
   assert.ok(fs.indexOf('waverley-roof-w38-night-begin')>fs.indexOf('waverley-roof-w32-edge-end'),'after wave 32');
-  const code=new Glsl('').snippet(plain(between(fs,'waverley-roof-w38-night')).replace('texture2D(uWaverleyRoofLight,roofLightUv).r','w38RawLight'));
-  const N=WAVERLEY_W38_NIGHT_GLASS;
+  const code=new Glsl('').snippet(plain(between(fs,'waverley-roof-w38-night')));
   const run=(eye:number[],raw=.5,level=1)=>{const vars:Record<string,unknown>={vStationLampNormal:[.37,.93,0],vStationLampWorld:[0,0,0],cameraPosition:eye,uStationLampLevel:level,uStationLampSnow:0,w38RawLight:raw,totalEmissiveRadiance:[1,1,1]};
    code({vars:vars as never});return vars.totalEmissiveRadiance as number[];};
   const square=run([.37*20,.93*20,0]),glance=run([0,.5,20]); // along the ridge, just over the glass
   assert.ok(luma(square)>2.5*luma(glance),`square on ${luma(square).toFixed(3)} against a glance ${luma(glance).toFixed(3)}`);
-  assert.ok(luma(run([10,8,0],.9))>luma(run([10,8,0],.1))*2,'brighter over the lamps');
-  assert.ok(Math.abs(luma(run([10,8,0],.9))/luma(run([10,8,0],.1))-N.pool[1]/N.pool[0])<.05,'the pool ratio');
   // the reflection is the sky's cool tone: subtract the transmitted share at zero glow
   const vars:Record<string,unknown>={vStationLampNormal:[.37,.93,0],vStationLampWorld:[0,0,0],cameraPosition:[0,.5,20],uStationLampLevel:1,uStationLampSnow:0,w38RawLight:.5,totalEmissiveRadiance:[0,0,0]};
   code({vars:vars as never});const sky=vars.totalEmissiveRadiance as number[];assert.ok(sky[2]!>sky[0]!&&sky[2]!>0,'a cool reflection at a glance');
