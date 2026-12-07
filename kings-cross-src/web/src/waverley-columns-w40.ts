@@ -31,12 +31,14 @@ export const WAVERLEY_W40_COLUMN={
  *  short blunt tip at (`out`, `tip`) curling out just over its shoulders, not a spike standing off the bell. The tall row sits between the
  *  short one; the volutes roll under the abacus's corners. */
 export const WAVERLEY_W40_CAPITAL={
- bell:[.14,.26] as const,
- lowLeaf:{base:0,mid:.16,tip:.2,out:.27,half:.1},
- highLeaf:{base:.1,mid:.31,tip:.35,out:.33,half:.11},
+ // pass 2 (own p1 capture, wv-roof-underside at 3x: a round cup, a dark band under the abacus): the bell narrower at the foot and wider
+ // at the top (1.04 -> 2.3 shaft widths), the low row hugging it, the tall row up to just under the soffit, so the head flares like R-wv1-b's
+ bell:[.135,.3] as const,
+ lowLeaf:{base:0,mid:.16,tip:.2,out:.25,half:.1},
+ highLeaf:{base:.1,mid:.33,tip:.38,out:.37,half:.11},
  root:.6,lift:.03,fold:.045,
- volute:{at:.2,top:.42,reach:.38,radius:.06,eye:.36,rise:.34,turns:7},
- abacus:{half:.34,hollow:.08},
+ volute:{at:.2,top:.42,reach:.42,radius:.06,eye:.4,rise:.33,turns:7},
+ abacus:{half:.38,hollow:.08},
 } as const;
 
 type W40Leaf={base:number;mid:number;tip:number;out:number;half:number};
