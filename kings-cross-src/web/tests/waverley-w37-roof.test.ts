@@ -9,6 +9,7 @@ import {unpackWaverleyScene} from '../../core/waverley-data.ts';
 import {WAVERLEY_ROOF_CUTOUTS,WAVERLEY_STATION_ROOF_ID,waverleyStationRoof} from '../src/waverley-station.ts';
 import * as night from '../src/waverley-night.ts';
 import {DERIVATIVES,Glsl,toValue} from './glsl.ts';
+import {WAVERLEY_W25_RIDGE_LOUVRE} from '../src/waverley-roof.ts';
 
 const compile=(m:THREE.Material)=>{const t={vertexShader:THREE.ShaderLib.lambert.vertexShader,fragmentShader:THREE.ShaderLib.lambert.fragmentShader,uniforms:{}} as unknown as THREE.WebGLProgramParametersWithUniforms;
  m.onBeforeCompile(t,{} as THREE.WebGLRenderer);return t;};
@@ -78,10 +79,15 @@ test('W37 S1 night: the ridge metal turns from moon blue to a dark neutral after
  const dayText=compile(sm).fragmentShader,glow=night.createWaverleyGlow(scene);
  try{
   assert.equal(compile(sm).fragmentShader,dayText,'the day program is untouched');
-  glow.setLevel(1);const code=new Glsl('').snippet(between(compile(sm).fragmentShader,'waverley-roof-w37-ridge-night'));
-  const at=(x:number,level=1)=>{const vars:Record<string,unknown>={vW22ValleyWorld:[x,10,0],uW22ValleyLevel:level,diffuseColor:[1,1,1,1]};code({vars:vars as never});return vars.diffuseColor as number[];};
+  glow.setLevel(1);const code=new Glsl('').snippet(between(compile(sm).fragmentShader,'waverley-roof-w37-ridge-night').replace(/#ifdef USE_COLOR\n|#else\n[^\n]*\n#endif\n/g,''));
+  const louvre=WAVERLEY_W25_RIDGE_LOUVRE.louvre[0];
+  const at=(x:number,level=1,tone:number=louvre,n:number[]=[.37,.93,0])=>{const vars:Record<string,unknown>={vW22ValleyWorld:[x,10,0],vW22ValleyN:n,vColor:[tone,tone,tone],uW22ValleyLevel:level,diffuseColor:[1,1,1,1]};code({vars:vars as never});return vars.diffuseColor as number[];};
   const ridge=WAVERLEY_ROOF_PROFILE.pitch/2+8*WAVERLEY_ROOF_PROFILE.pitch,[r,g,bl]=at(ridge+.1);
   assert.ok(r!>g!&&g!>bl!&&bl!<.3,`the cap's blue taken back: ${[r,g,bl]}`);
   assert.deepEqual(at(ridge+2).slice(0,3),[1,1,1],'the sheet down the slope');assert.deepEqual(at(ridge+.1,0).slice(0,3),[1,1,1],'by day');
+  // pass 3 (w37 roof p1 HOLD: the gantry walkway beside the hut went near-black): walkways, rails and posts by the ridge keep their colour
+  const K=WAVERLEY_W22_ROOF_KIT.gantry;
+  for(const t of [K.deck[0],K.skirt[0],K.rail[0],WAVERLEY_W35_ROOF_KIT.ridge.tone[0]])assert.deepEqual(at(ridge+.1,1,t).slice(0,3),[1,1,1],`tone ${t} by the ridge`);
+  assert.deepEqual(at(ridge+.1,1,louvre,[1,0,0]).slice(0,3),[1,1,1],'an upright face in the louvre tone (a gantry side)');
  }finally{glow.dispose();}
 });

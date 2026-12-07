@@ -45,7 +45,7 @@ import { WAVERLEY_LEVELS } from './waverley-mesh.ts';
 import { LAWN_NIGHT } from './waverley-city-ground.ts';
 import { concourseCarvingNight } from './waverley-station-block.ts';
 import { bookingHallFrame, bookingHallLamps, bookingHallNightDomeTexture, bookingHallPendants, WAVERLEY_HALL, WAVERLEY_HALL_PAINT, WAVERLEY_W27_WALLS } from './waverley-booking-hall.ts';
-import { WAVERLEY_ROOF_PROFILE, WAVERLEY_STATION_SOLID, WAVERLEY_W29_UNDERSIDE_SKY } from './waverley-roof.ts';
+import { WAVERLEY_ROOF_PROFILE, WAVERLEY_ROOF_TONES, WAVERLEY_STATION_SOLID, WAVERLEY_W25_RIDGE_LOUVRE, WAVERLEY_W29_UNDERSIDE_SKY } from './waverley-roof.ts';
 import { waverleyW30CutDay, waverleyW35NightDeck } from './waverley-w30-sun.ts';
 
 /** The share of the roof underside's daylight glow left at full night (waverley-underside-night). ASSUMED: dark glass, a trace of sky. */
@@ -371,13 +371,21 @@ export const WAVERLEY_W22_ROOF_NIGHT_GRADE = { fold: [.72, 1.12] as const } as c
  *  strips' material (strips and rails) within `reach` m (plan) of a ridge takes `tint` (linear) on its diffuse colour, so the moon's blue
  *  on the pale metal comes back to a dark neutral grey, a little under the lit glass beside it. Night program only (the strips' day
  *  program is untouched; this block sits beside wave 22's valley glow). ASSUMED tint, set against those numbers. */
-export const WAVERLEY_W37_RIDGE_NIGHT = { reach: .75, tint: [.7, .45, .2] as const } as const; // pass 2 (own r1 capture: at .8/.42/.14 the ridges read brown in wv-calton-hill-d2)
+// Pass 3 (w37 roof p1 score, HOLD: the gantry walkway and its rail beside the hut, wv-north-bridge-west x 838-936 y 672-752, went flat
+// near-black at night): the tint only on the ridge capping itself, the up-facing faces in its vertex tones (`tones`: the vent's two
+// louvre tones, the capping and the flashing, WAVERLEY_W25_RIDGE_LOUVRE and WAVERLEY_ROOF_TONES), not walkways, rails or posts.
+export const WAVERLEY_W37_RIDGE_NIGHT = { reach: .75, tint: [.7, .45, .2] as const, tones: [WAVERLEY_W25_RIDGE_LOUVRE.louvre[0], WAVERLEY_W25_RIDGE_LOUVRE.louvre[1], WAVERLEY_ROOF_TONES.ridge[0], WAVERLEY_ROOF_TONES.flashing[0]] as const } as const; // pass 2 (own r1 capture: at .8/.42/.14 the ridges read brown in wv-calton-hill-d2)
 export function w37RidgeNight(): string {
   const R = WAVERLEY_W37_RIDGE_NIGHT, P = WAVERLEY_ROOF_PROFILE;
   return `// waverley-roof-w37-ridge-night-begin
 {
   float w37Ridge = abs(fract((vW22ValleyWorld.x-${glsl(P.phase)})/${glsl(P.pitch)})*${glsl(P.pitch)}-${glsl(P.pitch / 2)});
-  diffuseColor.rgb *= mix(vec3(1.0),vec3(${R.tint.map(glsl).join(',')}),uW22ValleyLevel*(1.0-step(${glsl(R.reach)},w37Ridge)));
+#ifdef USE_COLOR
+  float w37Cap = min(${R.tones.map(t => `step(abs(vColor.r-${glsl(t)}),0.004)`).join('+')},1.0)*step(0.5,vW22ValleyN.y);
+#else
+  float w37Cap = 0.0;
+#endif
+  diffuseColor.rgb *= mix(vec3(1.0),vec3(${R.tint.map(glsl).join(',')}),uW22ValleyLevel*w37Cap*(1.0-step(${glsl(R.reach)},w37Ridge)));
 }
 // waverley-roof-w37-ridge-night-end`;
 }

@@ -196,10 +196,11 @@ export const WAVERLEY_W22_ROOF_KIT={
  *  about `post` m apart; the cabin (WAVERLEY_W22_ROOF_KIT.cabin, still footed in the furrow) 1.25 m taller so it stands its full 2.2 m
  *  on the deck, its lid under the 12.8 m height the wave 35 test holds. ASSUMED.
  *  Pass 2 (own r1 capture: the deck and its south fascia read as a big pale slab, x 830-900 y 495-530, and pale blue at night): the deck
- *  and fascia darker (deck .37 -> .26, side .28 -> .19), the south reach 2.4 -> 1.2 m. */
+ *  and fascia darker (deck .37 -> .26, side .28 -> .19), the south reach 2.4 -> 1.2 m. Pass 3 (w37 roof p1 score: the deck's front edge
+ *  near pure black at night, wv-roof-from-north-bridge x 950-1070 y 520-532): the fascia a shaded face, .19 -> .27. */
 export const WAVERLEY_W35_ROOF_KIT={
  ridge:{at:[78,90,102] as const,height:.5,bar:.06,post:3,tone:grey(.72),clear:.7},
- hut:{reach:[4.8,4,1.2,.8] as const,y:10.45,post:2,rail:1,bar:.05,deck:grey(.26),side:grey(.19),railTone:grey(.7),frame:grey(.18),slat:grey(.6)},
+ hut:{reach:[4.8,4,1.2,.8] as const,y:10.45,post:2,rail:1,bar:.05,deck:grey(.26),side:grey(.27),railTone:grey(.7),frame:grey(.18),slat:grey(.6)},
 } as const;
 /** The roof's height (y) at east coordinate x: gutter at each furrow, ridge midway, straight slopes. */
 export function roofHeight(x:number,profile:RidgeRoofProfile=WAVERLEY_ROOF_PROFILE):number{
@@ -1159,7 +1160,7 @@ function w35ShineChunk():string{
 // `shine` 1.12 -> 1.4, the furrow-to-ridge grade wider.
 export const WAVERLEY_W37_SLOPE={keep:.35,shine:1.4,fold:[.86,1.14] as const,
  cap:{levels:[.3,.6,1.2] as const,px:[5,9] as const,width:.04,minPx:1,lit:1.3,shade:.55},
- cross:{first:1.2,every:1,last:4.3,width:.08,minPx:1.5,tone:.45}} as const;
+ cross:{first:1.2,every:1,last:4.3,width:.08,minPx:2,tone:.38}} as const; // pass 3 (w37 roof p1 score: "faint"): 1.5 px / .45 -> 2 px / .38
 function w37SlopeChunk():string{
  const K=WAVERLEY_W37_SLOPE,W=WAVERLEY_W35_SHINE,S=WAVERLEY_W25_SUN_FACE,P=WAVERLEY_ROOF_PROFILE,E=WAVERLEY_W33_SKY.eye,f=(v:number)=>v.toFixed(4);
  const cap=(i:number,period:number)=>`  float w37U${i} = w37Plan.y/${f(period)};
