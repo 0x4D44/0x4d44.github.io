@@ -259,17 +259,17 @@ function lattice(b:Batch,a:Pt,p:Pt,y0:number,h:number,color:Rgb,out:number):void
 /** Wave 37, S6 (both af54d1be station baselines, gap 1: "the truss's near end is an unexplained open frame with black corner blocks",
  *  wv-footbridge-p11 x 20-145, y 95-275: the stair spur's lattice ends in the air, its chords' cut ends dark). Where a deck run ends free (a
  *  spur's tail at a stair head, no lift case), each girder ends on an end post, R-wv1-d's built-up post: a plated member `along` m along the
- *  bridge by `across` m (covering the end vertical, 0.126 m along), from `below` m under the soffit to `above` m over the girder's top, set `back` m in so its outer face stands just
+ *  bridge by `across` m (covering the end vertical, 0.126 m along), from `foot` m over the soffit (nothing under it: the train envelope) to `above` m over the girder's top, set `back` m in so its outer face stands just
  *  past the chords' cut ends; a cap plate `cap` (half-sizes) on it; and the portal between the two posts, a U-frame at deck level (the bridge is
- *  half-through, its top 1.3 m over the deck, so no head beam: a plated end cross girder `portal` m deep, its top `curb` m over the deck,
+ *  half-through, its top 1.3 m over the deck, so no head beam: a plated end cross girder `portal` m deep (its foot clear of the soffit), its top `curb` m over the deck,
  *  closing the deck's cut edge), each post held to it by a knee plate `knee` m up and in. Sizes ASSUMED, usual riveted practice, R-wv1-d. */
-export const WAVERLEY_W37_END={along:.3,across:.32,back:.08,below:.02,above:.06,cap:[.2,.035,.2] as const,portal:.34,curb:.03,knee:.45} as const;
+export const WAVERLEY_W37_END={along:.3,across:.32,back:.08,foot:.03,above:.06,cap:[.2,.035,.2] as const,portal:.3,curb:.03,knee:.45} as const;
 /** The end post pair and portal at plan point `e`, the run's direction `d` pointing out of the bridge there, girders `half` m either side. */
 function endPortal(b:Batch,e:Pt,d:Pt,half:number,color:Rgb):void{
  const E=WAVERLEY_W37_END,top=F.soffit+F.girder,deck=F.soffit+F.deck,along:V3=[d[0],0,d[1]],nl:Pt=[d[1],-d[0]];
  const at3=(o:number,back:number,y:number):V3=>[e[0]+nl[0]*o-d[0]*back,y,e[1]+nl[1]*o-d[1]*back];
  for(const sgn of [1,-1]){const o=sgn*half;
-  member(b,at3(o,E.back,F.soffit-E.below),at3(o,E.back,top+E.above),along,E.along,E.across,color);
+  member(b,at3(o,E.back,F.soffit+E.foot),at3(o,E.back,top+E.above),along,E.along,E.across,color);
   obox(b,at3(o,E.back,top+E.above+E.cap[1]),[d[0],0,d[1]],[0,1,0],[nl[0],0,nl[1]],[E.cap[0],E.cap[1],E.cap[2]],color);
   // the knee plate, a triangle on the post's inner face down to the end cross girder's top
   const i=sgn*(half-E.across/2-.005),k=sgn*(half-E.across/2-E.knee),yb=deck+E.curb;
