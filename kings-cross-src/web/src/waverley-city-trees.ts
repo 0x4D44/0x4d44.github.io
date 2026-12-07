@@ -343,8 +343,8 @@ export function crownLow(c:number,h:number,y0:number,height:number,foot:number=C
 /** W28 C3 (both city baselines, b415d3d0: the castle-side crowns "flat cut-outs", the lit/shaded halves "only faintly"): `lit` 1.2 to
  *  1.3 and `shade` .78 to .66, so a canopy's sun side and its shaded side read at native size. ASSUMED. */
 export const CROWN_HALVES={lit:1.3,shade:.66,tint:[1.06,1.08,.72] as const,at:[-.35,.45] as const} as const;
-// W37 C3 (the same scorers: the tall tree a solid cone): a near tall crown's clumps `tall.spread` 1.22 to 1.32 and `tall.size` .78 to .74, so sky shows between its leaf masses (still no wider than the placed crown, the W19 test). ASSUMED
-export const CANOPY_CLUMPS={spread:1,size:1,tall:{spread:1.32,size:.74},self:.62,under:[.66,-.3,.35],leaf:{world:[.35,.14],shade:[.74,1.12],detailPx:[8,22]},fray:{amp:.26,scale:7},gain:1.3,nearGain:1.15,ragged:.4,bump:.2,near:{within:90,spread:1.5,size:.6}} as const;
+// W37 C3 (the same scorers: the tall tree a solid cone): a near tall crown's clumps `tall.spread` 1.22 to 1.42 and `tall.size` .78 to .7 (own capture t1: at 1.32 / .74 the crown still one closed column), so sky shows between its leaf masses (still no wider than the placed crown, the W19 test). ASSUMED
+export const CANOPY_CLUMPS={spread:1,size:1,tall:{spread:1.42,size:.7},self:.62,under:[.66,-.3,.35],leaf:{world:[.35,.14],shade:[.74,1.12],detailPx:[8,22]},fray:{amp:.26,scale:7},gain:1.3,nearGain:1.15,ragged:.4,bump:.2,near:{within:90,spread:1.5,size:.6}} as const;
 /** W20 C3 (both city scorers, 318381d5: the crowns in wv-castle-from-princes-st and wv-scott-monument flat cut-outs with jagged pixel
  *  fringes): a clump's rim is no longer a hard discard but a coverage ramp `px` pixels wide across the old cut, which the material's
  *  alphaToCoverage turns into the frame's MSAA samples: an antialiased, soft leaf edge with no blending or sorting. ASSUMED. */
@@ -571,8 +571,9 @@ ${A.sprays.map((c,i)=>`   leafKs = smoothstep( ${f((c<.2?A.finePx:A.px)[0])}, ${
  *  R-wv3-a: a solid rhododendron bank). The bank's shrubs are held to 2.55 m of crown (the fabric test), each a cloud of separate
  *  clumps with lawn between: in the bloom draw every clump is `grow` times its size, so a shrub's clumps close into one mass, its foot
  *  down on the ground and its neighbours' masses overlapping into a bank; the heads larger (`cell` 1 to 1.3) and softer edged (`soft`
- *  .12 to .2), drifts of trusses rather than single flecks. ASSUMED. */
-export const LEAF_BLOOM={grow:1.45,cell:1.3,cut:.6,soft:.2,area:.2,tone:[.96,.9,.82] as const,pink:[.95,.84,.86] as const,gain:1,peak:.8,dense:[.6,1] as const,lift:2.8,tint:[1.08,1.04,.8] as const} as const;
+ *  .12 to .3), drifts of trusses rather than single flecks; own capture t1: the heads still hard cream-and-pink flecks, so they
+ *  stand `peak` .8 to .65 over the leaves and the pink is a warm cream (.95,.84,.86 to .95,.88,.84). ASSUMED. */
+export const LEAF_BLOOM={grow:1.45,cell:1.3,cut:.6,soft:.3,area:.2,tone:[.96,.9,.82] as const,pink:[.95,.88,.84] as const,gain:1,peak:.65,dense:[.6,1] as const,lift:2.8,tint:[1.08,1.04,.8] as const} as const;
 export const LEAF_BLOOM_KEY='waverley-leaf-bloom';
 export function leafBloom<M extends THREE.Material>(m:M):M{
  const before=m.onBeforeCompile,key=m.customProgramCacheKey(),B=LEAF_BLOOM,f=(v:number)=>v.toFixed(3);

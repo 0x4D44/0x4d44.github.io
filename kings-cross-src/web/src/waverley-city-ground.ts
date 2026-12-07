@@ -238,7 +238,8 @@ export const EDGE_SPECIMEN=[{at:[-660,130] as Pt,height:21,crown:8.5}] as const;
  *  fronts showing between them; R-wv3-b: a dense, layered tree bank). Park limes and sycamores on the top terrace of East Princes Street
  *  Gardens' bank, between the mapped two rows (MEASURED, Node projection from the Scott eye: the gaps at x ~160, ~300 and 380-500), so
  *  the bank's crowns close into one layered mass. Garden trees of the mapped trees' size (TREE_SIZE.tree), on the mapped grass. ASSUMED. */
-export const EAST_BANK_FILL=[{at:[-232,-33] as Pt,height:12.5},{at:[-228,-40] as Pt,height:13.5},{at:[-220,-38] as Pt,height:12},{at:[-212,-39] as Pt,height:13},{at:[-205,-45] as Pt,height:12.5},{at:[-214,-47] as Pt,height:13.5}] as const;
+// own capture t1: a fill tree at (-232, -33) stood its pale bark (BARK_PALETTE's birch white) as a bare post under the near crown, Scott view x 40-60, y 420-465: left out
+export const EAST_BANK_FILL=[{at:[-228,-40] as Pt,height:13.5},{at:[-220,-38] as Pt,height:12},{at:[-212,-39] as Pt,height:13},{at:[-205,-45] as Pt,height:12.5},{at:[-214,-47] as Pt,height:13.5}] as const;
 /** W37 C3 (both city baselines, af54d1be: the birch's crown does not meet its trunk, castle view x 711-720, y 575-642). MEASURED, Node:
  *  at `depth` .7 the crown's lowest clumps (spriteCrownGeometry's lowest centre about -.31 of the crown's half-height, less half a
  *  clump) reach only about 4.4 m up the 10 m tree, under the trunk's 5 m top only by the clump's own fringe: `depth` .85, so the leaves
