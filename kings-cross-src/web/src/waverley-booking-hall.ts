@@ -9,6 +9,7 @@ import * as THREE from 'three';
 import type {Pt} from '../../core/geo.ts';
 import {Batch,rgb} from './materials.ts';
 import type {Rgb,V3} from './materials.ts';
+import {w36PaneTone} from './waverley-w36-hall.ts';
 
 export const WAVERLEY_BOOKING_HALL_ID='way/1251687158';
 export const WAVERLEY_HALL={
@@ -671,7 +672,10 @@ export function bookingHallBatches(base:number,roof:number):BookingHallBatches{
   const rc=Rd+H.cofferRing,yc=Y+H.cofferStep;
   face(interior,[Q(sq(a),a,Y),Q(sq(b),b,Y),Q(rc,b,Y),Q(rc,a,Y)],down,C.ceiling);
   // The riser at half the ring's segments (a 2 cm chord error on a 0.25 m face; pass 3b: the station's 340,000 share, by 28).
-  if(k%2===0){const b2=(k+2)/NR*Math.PI*2;face(interior,[Q(rc,a,Y),Q(rc,b2,Y),Q(rc,b2,yc),Q(rc,a,yc)],toAxis((a+b2)/2),C.frame);}
+  // Wave 36 (station baselines a0968d69, both scorers: "bright slivers on the ring edge", x 283-305 and 975-998, y 175-300, the riser
+  // in the frame's pale oak MEASURED 86,63,40 between the ceiling's 19-28 and the coffer's 44): in the ceiling's dark, so the step reads
+  // as a shadowed edge, not a lit line. ASSUMED.
+  if(k%2===0){const b2=(k+2)/NR*Math.PI*2;face(interior,[Q(rc,a,Y),Q(rc,b2,Y),Q(rc,b2,yc),Q(rc,a,yc)],toAxis((a+b2)/2),C.entablature);}
   face(interior,[Q(rc,a,yc),Q(rc,b,yc),Q(Rd,b,yc),Q(Rd,a,yc)],down,C.coffer);
   // The flat moulded surround: two pale moulding rings on the coffer, just under it.
   for(const r0 of [Rd+.08,rc-.16])face(interior,[Q(r0+.08,a,yc-.01),Q(r0+.08,b,yc-.01),Q(r0,b,yc-.01),Q(r0,a,yc-.01)],down,C.frame);
@@ -683,6 +687,12 @@ export function bookingHallBatches(base:number,roof:number):BookingHallBatches{
  band(Rd-.12,Y,f0,C.panel);ring(Rd-.12,Rd,Y,C.entablature,down);
   band(Rd-.2,f1,Y+H.drumHeight,C.beam);ring(Rd-.2,Rd,f1,C.beam,down);
  }
+ // Wave 36 (station baselines a0968d69, both scorers: "a black hoop with stub blocks crosses the dome's top edge, lace above it",
+ // x 390-900, y 65-190; R-wv1-c has nothing like it): from the hall camera the near side of the drum is seen from outside, and the drum
+ // had no outer face between its foot (the lower cornice's soffit, at the ceiling) and the coffered ring's step 0.25 m above it, so the
+ // dome's glass and the corbels showed through over the soffit's dark ring. Its outer skin closes that gap, facing out, in the coffer's
+ // oak, so the near rim reads as the opening's edge. 32 quads (a 2 cm chord inside the 64-segment ring, behind the soffit). ASSUMED.
+ for(let k=0,n=32;k<n;k++){const a=k/n*Math.PI*2,b=(k+1)/n*Math.PI*2,m=(a+b)/2;face(interior,[Q(Rd,a,Y),Q(Rd,b,Y),Q(Rd,b,Y+H.cofferStep),Q(Rd,a,Y+H.cofferStep)],D(Math.cos(m),Math.sin(m)),C.coffer);}
  // The frieze's ground, panel by panel (wave 19: 12 panels do not divide the ring's 64 segments), `n` quads to a panel, each mapped
  // across its share of the panel's map.
  for(let k=0,n=Math.ceil(H.ringSegments/H.drumPanels),NP=H.drumPanels*n;k<NP;k++){const a=k/NP*Math.PI*2,b=(k+1)/NP*Math.PI*2,q=k%n;
@@ -1016,6 +1026,9 @@ export function bookingHallGlassTexture():THREE.CanvasTexture|null{
  // Wave 14: main's window drawn across the whole cell first (the guard columns), then the dim one in its middle (BOOKING_HALL_WINDOW_UV).
  const sashCell=(glass:readonly string[],bars:number,x0:number,w:number,sash:string=GL.sash,cols:readonly number[]=[1/3,2/3],rows:readonly number[]=[1/4,3/4]):void=>{g.save();g.translate(1024+x0,0);g.scale(w/512,2);
   const day=g.createLinearGradient(0,0,0,512);day.addColorStop(0,glass[0]!);day.addColorStop(1,glass[1]!);g.fillStyle=day;g.fillRect(0,0,512,512);
+  // Wave 36 (WAVERLEY_W36_WINDOW): the dim window's panes each a tone of their own, darker than its paint, under the bars.
+  if(sash===GL.windowSash){const xs=[0,...cols,1],ys=[...new Set([0,...rows,.5,1])].sort((p,q)=>p-q);
+   for(let c=0;c+1<xs.length;c++)for(let r=0;r+1<ys.length;r++){g.fillStyle=`rgba(0,0,0,${(1-w36PaneTone(c,r)).toFixed(3)})`;g.fillRect(512*xs[c]!,512*ys[r]!,512*(xs[c+1]!-xs[c]!),512*(ys[r+1]!-ys[r]!));}}
   g.strokeStyle=sash;g.lineWidth=22;g.strokeRect(11,11,490,490);g.lineWidth=12;g.beginPath();g.moveTo(0,256);g.lineTo(512,256);g.stroke();
   g.lineWidth=bars;for(const f of cols){g.beginPath();g.moveTo(512*f,0);g.lineTo(512*f,512);g.stroke();}for(const f of rows){g.beginPath();g.moveTo(0,512*f);g.lineTo(512,512*f);g.stroke();}
   g.restore();};

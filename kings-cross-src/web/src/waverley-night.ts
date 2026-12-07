@@ -2,6 +2,7 @@
 // geometry and materials only.
 import { cragReliefNight } from './waverley-w35-crag.ts';
 import { waverleyW36MoundFall, waverleyW36NightGlsl } from './waverley-w36-tracks.ts';
+import { w36HallDay, WAVERLEY_W36_WINDOW } from './waverley-w36-hall.ts';
 import { parapetNightW34 } from './waverley-bridges-w34.ts';
 import * as THREE from 'three';
 import { surfaceUniforms } from './atmosphere.ts';
@@ -720,7 +721,7 @@ float hallWin = (1.0-hallDome)*(1.0-step(0.3,abs(vStationLampNormal.y)));
 float hallGlow = hallDome*mix(${glsl(N.dome[0])},${glsl(N.dome[1])},smoothstep(${glsl(N.domeReach[0])},${glsl(N.domeReach[1])},hallR))
   + (1.0-hallDome)*(1.0-hallWin)*${w9?`max(mix(${glsl(N.laylight[0])},${glsl(N.laylightFloor)},smoothstep(${glsl(N.laylightReach[0])},${glsl(N.laylightReach[1])},hallLay)),
       ${glsl(N.lampLay)}*(1.0-smoothstep(0.0,${glsl(N.lampLayReach)},hallLampLay)))`:`mix(${glsl(N.laylight[0])},${glsl(N.laylight[1])},smoothstep(${glsl(N.laylightReach[0])},${glsl(N.laylightReach[1])},hallLay))`}
-  + hallWin*${glsl(N.window)};
+  + hallWin*${w9?glsl(WAVERLEY_W36_WINDOW.night):glsl(N.window)}; // wave 36: the windows' night glow (WAVERLEY_W36_WINDOW.night), night program only
 totalEmissiveRadiance = mix(totalEmissiveRadiance,vec3(${N.glassColour.map(glsl).join(',')})*diffuseColor.rgb*hallGlow,uStationLampLevel);
 // booking-hall-night-end`;
 }
@@ -1238,7 +1239,7 @@ totalEmissiveRadiance *= mix(1.0,${WAVERLEY_W7_IRON_NIGHT.toFixed(2)},uStationLa
   const hallRoom = scene.getObjectByName('waverley-booking-hall');
   const hallFloor = hallRoom?new THREE.Box3().setFromObject(hallRoom).min.y:0;
   // Wave 27 pass 3: the walls' night paint is BASE's (w27HallWallsNight), ahead of the lamps' pools, night program only.
-  {const room=[.12,.08,.045];patch('waverley-booking-hall',room,'1.0',false,lit=>hallRoom?(lit?w27HallWallsNight(room):'')+bookingHallRoomNight(hallFloor,lit)+w34HallDay(hallFloor):'',false,undefined,
+  {const room=[.12,.08,.045];patch('waverley-booking-hall',room,'1.0',false,lit=>hallRoom?(lit?w27HallWallsNight(room):'')+bookingHallRoomNight(hallFloor,lit)+w34HallDay(hallFloor)+w36HallDay(hallFloor):'',false,undefined,
     hallRoom?{diffuse:w32HallCeiling(hallFloor)}:undefined);} // wave 32: the ceiling graded from the globes (WAVERLEY_W32_HALL_CEILING), night program only
   patch('waverley-booking-hall-lantern',[.75,.48,.24],'1.0',true);
   // Wave 8 (S4, w8 hall p2 score: the west canopies' undersides dark under their bright tops in the Mound view at night): the faces of
