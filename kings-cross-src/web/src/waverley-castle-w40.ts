@@ -13,14 +13,17 @@
 // each lamp a cone with a soft edge (`edge` of the spacing), its half-width `width[0]` of the spacing at the foot to `width[1]` up the
 // face, the gaps between falling to `low` (near dark), the cones at `high`, held to `crestHigh` over the wall-foot band (`crest` m,
 // already the brightest), and the green albedo at `green` .7 (the scrub is darker by day now), so the mean stays at BASE's.
-export const CASTLE_ROCK_LAMPS={spacing:46,at:-515.75,width:[.2,.34] as [number,number],edge:.07,up:[36,64] as [number,number],low:.1,high:1.8,crestHigh:1.2,crest:[54,66] as [number,number],green:.7,greenY:[33,38] as [number,number]} as const;
+// Pass 2b (own capture c4: the view's mean 14.23 to 14.19, and a cone's p90 over the noon face's at x 970): the cones wider
+// (`width` .2-.34 to .26-.4) and lower (`high` 1.8 to 1.6).
+export const CASTLE_ROCK_LAMPS={spacing:46,at:-515.75,width:[.26,.4] as [number,number],edge:.07,up:[36,64] as [number,number],low:.1,high:1.6,crestHigh:1.2,crest:[54,66] as [number,number],green:.7,greenY:[33,38] as [number,number]} as const;
 /** The GLSL line for the castle wash (waverley-night.ts, CASTLE_NIGHT_ROCK branch): scales `castleFall` by the lamps' pools. */
 export function castleRockLamps():string{
  const L=CASTLE_ROCK_LAMPS,f=(v:number)=>v.toFixed(3);
  return `
   // castle-rock-lamps (W40 C6, waverley-castle-w40.ts CASTLE_ROCK_LAMPS): the rock's flood in pools from its lamps, spreading up the face
   { float rlUp = smoothstep( ${f(L.up[0])}, ${f(L.up[1])}, vStationLampWorld.y );
-   float rlD = abs( fract( ( vStationLampWorld.x + 0.35*vStationLampWorld.z - ${f(L.at)} )/${f(L.spacing)} + 0.5 ) - 0.5 ), rlW = mix( ${f(L.width[0])}, ${f(L.width[1])}, rlUp );
+   float rlD = abs( fract( ( vStationLampWorld.x + 0.35*vStationLampWorld.z - ${f(L.at)} )/${f(L.spacing)} + 0.5 ) - 0.5 );
+   float rlW = mix( ${f(L.width[0])}, ${f(L.width[1])}, rlUp );
    float rlLamp = 1.0 - smoothstep( rlW - ${f(L.edge)}, rlW + ${f(L.edge)}, rlD );
    castleFall *= mix( ${f(L.low)}, mix( ${f(L.high)}, ${f(L.crestHigh)}, smoothstep( ${f(L.crest[0])}, ${f(L.crest[1])}, vStationLampWorld.y ) ), rlLamp );
    float rlGreen = smoothstep( 0.08, 0.2, ( diffuseColor.g - max( diffuseColor.r, diffuseColor.b ) )/max( diffuseColor.g, 1e-3 ) )*smoothstep( ${f(L.greenY[0])}, ${f(L.greenY[1])}, vStationLampWorld.y );

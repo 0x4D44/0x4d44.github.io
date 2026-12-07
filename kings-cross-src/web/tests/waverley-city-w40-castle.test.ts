@@ -58,7 +58,7 @@ test('W40 C6 night: the crag\'s flood in pools from its lamps; the curtain and t
   for(const y of [42,52]){const on=run(lampX,y)/run(lampX,y,bare),off=run(lampX+S/2,y)/run(lampX+S/2,y,bare);
    assert.ok(on>=1.5&&off<=.15&&on>=10*off,`at ${y} m: x${on.toFixed(2)} on a lamp, x${off.toFixed(2)} between two`);}
   // the cone narrow at the foot, wider up the face
-  const share=(y:number)=>run(lampX+S/4,y)/run(lampX+S/4,y,bare);assert.ok(share(62)>=1.5*share(38),`a quarter spacing out: ${share(38).toFixed(2)} at 38 m, ${share(62).toFixed(2)} at 62 m`);
+  const share=(y:number)=>run(lampX+3*S/8,y)/run(lampX+3*S/8,y,bare);assert.ok(share(62)>=1.5*share(38),`3/8 of a spacing out: ${share(38).toFixed(2)} at 38 m, ${share(62).toFixed(2)} at 62 m`);
   assert.ok(run(-640,52)>.1,'the rock under the walls lit (the round-7 sample at x -640)');
   // pass 3: a green albedo on the rock takes less of the flood (the lit scrub read lime-yellow under the amber), the foot's lawn not
   const tint=(y:number,c:number[])=>{const vars={vStationLampWorld:[lampX,y,355],vStationLampNormal:[.64,0,-.75],diffuseColor:[...c,1],totalEmissiveRadiance:[0,0,0],uStationLampLevel:1,uStationLampFog:0,fogNear:-17,fogFar:2200,vFogDepth:600};g.run(crag,{vars});return luma(vars.totalEmissiveRadiance as number[])/luma(c);};
