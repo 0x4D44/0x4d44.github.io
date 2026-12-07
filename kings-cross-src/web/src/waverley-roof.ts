@@ -200,7 +200,7 @@ export const WAVERLEY_W22_ROOF_KIT={
  *  near pure black at night, wv-roof-from-north-bridge x 950-1070 y 520-532): the fascia a shaded face, .19 -> .27. */
 export const WAVERLEY_W35_ROOF_KIT={
  ridge:{at:[78,90,102] as const,height:.5,bar:.06,post:3,tone:grey(.72),clear:.7},
- hut:{reach:[4.8,4,1.2,.8] as const,y:10.45,post:2,rail:1,bar:.05,deck:grey(.26),side:grey(.27),railTone:grey(.7),frame:grey(.18),slat:grey(.6)},
+ hut:{reach:[4.8,4,1.2,.8] as const,y:10.45,bevel:.2,post:2,rail:1,bar:.05,deck:grey(.26),side:grey(.27),railTone:grey(.7),frame:grey(.18),slat:grey(.6)},
 } as const;
 /** The roof's height (y) at east coordinate x: gutter at each furrow, ridge midway, straight slopes. */
 export function roofHeight(x:number,profile:RidgeRoofProfile=WAVERLEY_ROOF_PROFILE):number{
@@ -463,17 +463,22 @@ export function roofFurnitureBatch(outer:readonly Pt[],holes:readonly (readonly 
    // round it, at the near ridge's height, with a fascia down to the glass on every side, so it shows over the ridge at 102
    const R4=H.reach,x0=cx-ex/2-R4[3],x1=cx+R4[0],z0=cz-R4[1],z1=cz+ez/2+R4[2];
    if(over(x0,z0,z1)&&over(x1,z0,z1)){
-    rails.poly([[x0,H.y,z0],[x1,H.y,z0],[x1,H.y,z1],[x0,H.y,z1]],undefined,{facing:[0,1,0],color:H.deck}); // runs through under the cabin
+    // pass 3b (w37 roof p1 score: the near fascia, wv-roof-from-north-bridge x 950-1070 y 520-532, near pure black at night): the deck's
+    // south and east edges bevelled `bevel` m, a sloped face that takes the sky by night and reads as the edge's shaded face
+    const bv=H.bevel,yb=H.y-bv;
+    rails.poly([[x0,H.y,z0],[x1-bv,H.y,z0],[x1-bv,H.y,z1-bv],[x0,H.y,z1-bv]],undefined,{facing:[0,1,0],color:H.deck}); // runs through under the cabin
+    rails.poly([[x0,yb,z1],[x1,yb,z1],[x1-bv,H.y,z1-bv],[x0,H.y,z1-bv]],undefined,{facing:[0,Math.SQRT1_2,Math.SQRT1_2],color:H.side});
+    rails.poly([[x1,yb,z1],[x1,yb,z0],[x1-bv,H.y,z0],[x1-bv,H.y,z1-bv]],undefined,{facing:[Math.SQRT1_2,Math.SQRT1_2,0],color:H.side});
     const xs=[x0,...[0,1,2].map(k=>profile.phase+profile.pitch*(Math.floor((x0-profile.phase)/profile.pitch)+k)).filter(x=>x>x0&&x<x1),x1];
     for(let i=0;i+1<xs.length;i++){const a=xs[i]!,b=xs[i+1]!;
-     rails.poly([[a,height(a),z1],[b,height(b),z1],[b,H.y,z1],[a,H.y,z1]],undefined,{facing:[0,0,1],color:H.side});
+     rails.poly([[a,height(a),z1],[b,height(b),z1],[b,yb,z1],[a,yb,z1]],undefined,{facing:[0,0,1],color:H.side});
      rails.poly([[b,height(b),z0],[a,height(a),z0],[a,H.y,z0],[b,H.y,z0]],undefined,{facing:[0,0,-1],color:H.side});}
-    rails.poly([[x1,height(x1),z1],[x1,height(x1),z0],[x1,H.y,z0],[x1,H.y,z1]],undefined,{facing:[1,0,0],color:H.side});
+    rails.poly([[x1,height(x1),z1],[x1,height(x1),z0],[x1,yb,z0],[x1,yb,z1]],undefined,{facing:[1,0,0],color:H.side});
     rails.poly([[x0,height(x0),z0],[x0,height(x0),z1],[x0,H.y,z1],[x0,H.y,z0]],undefined,{facing:[-1,0,0],color:H.side});
     for(const h of [H.rail,H.rail/2]){const y=H.y+h;
      for(const x of [x0,x1])rails.poly([[x,y-H.bar,z0],[x,y-H.bar,z1],[x,y,z1],[x,y,z0]],undefined,{facing:[1,0,0],color:H.railTone});
      for(const z of [z0,z1])rails.poly([[x0,y-H.bar,z],[x1,y-H.bar,z],[x1,y,z],[x0,y,z]],undefined,{facing:[0,0,1],color:H.railTone});}
-    const post=(x:number,z:number,n:V3)=>rails.poly(n[0]?[[x,H.y,z-H.bar/2],[x,H.y,z+H.bar/2],[x,H.y+H.rail,z+H.bar/2],[x,H.y+H.rail,z-H.bar/2]]:[[x-H.bar/2,H.y,z],[x+H.bar/2,H.y,z],[x+H.bar/2,H.y+H.rail,z],[x-H.bar/2,H.y+H.rail,z]],undefined,{facing:n,color:H.railTone});
+    const post=(x:number,z:number,n:V3)=>rails.poly(n[0]?[[x,yb,z-H.bar/2],[x,yb,z+H.bar/2],[x,H.y+H.rail,z+H.bar/2],[x,H.y+H.rail,z-H.bar/2]]:[[x-H.bar/2,yb,z],[x+H.bar/2,yb,z],[x+H.bar/2,H.y+H.rail,z],[x-H.bar/2,H.y+H.rail,z]],undefined,{facing:n,color:H.railTone});
     const nz=Math.max(1,Math.round((z1-z0)/H.post)),nx=Math.max(1,Math.round((x1-x0)/H.post));
     for(const x of [x0,x1])for(let i=0;i<=nz;i++)post(x,z0+(z1-z0)*i/nz,[1,0,0]);
     for(const z of [z0,z1])for(let i=1;i<nx;i++)post(x0+(x1-x0)*i/nx,z,[0,0,1]);
