@@ -59,8 +59,8 @@ let cache:FrontMaps|null|undefined;
  *  from inside (`night`), graded from a bright ceiling to a dimmer floor, under clipping. `glass` [top, bottom] the day glass, `lit` [top,
  *  bottom] the night glass (sRGB), `frame` the green. ASSUMED tones. */
 export const WAVERLEY_W38_FRONTS={glass:['#5b6567','#3d474b'] as const,lit:['#d2b27c','#8c6e46'] as const,frame:'#2c5a3f',fascia:'#24493a',
- /** the night map's brightest texel, linear: the interior lit, kept under clipping */
- litMax:.62} as const;
+ /** the night glass's top (its brightest channel, linear), the lamps' strips over it at half strength: lit, kept under clipping */
+ litMax:.7} as const;
 /** The atlas, its glow (the paint tinted warm and dim, the lanterns' glass bright) and its night map (wave 38: the glass lit from inside,
  *  black elsewhere; waverley-night.ts adds it after dark); null in Node. */
 export function w34FrontTextures():FrontMaps|null{
