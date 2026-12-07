@@ -37748,7 +37748,7 @@
    "Seat = model + effort + harness. Claude seats run in Claude Code, GPT seats in the Codex CLI, Gemini seats in the Antigravity CLI, so model and harness are confounded.",
    "Seats run with the fleet's own agent configuration (instructions, skills and hooks), not a vanilla install of Claude Code or the Codex CLI.",
    "All runs used the fleet's subscription logins except the older API baselines (GPT-4o, GPT-4.1, o3, GPT-5 and GPT-5.1 to 5.6 Sol), which ran pay-per-token on the OpenAI API with a per-run cost cap.",
-   "Cost is a list-price figure, not what was paid. Claude Code reports its own list-price cost; the Codex CLI reports only tokens, so GPT costs are estimates from token counts at published list prices (standard tier; one price was taken from third-party trackers).",
+   "Cost is a list-price figure, not what was paid. Claude Code reports its own list-price cost; the Codex and Antigravity CLIs report only tokens, so GPT and Gemini costs are estimates from token counts at published list prices (standard tier; one GPT price was taken from third-party trackers).",
    "One capped Opus 4.5 run (FIX-01) reported no cost; its figure is estimated from transcript tokens at list price.",
    "The questions were mined from private research notes and books on the North of Scotland Hydro-Electric Board, then trimmed from 250 candidates on a three-seat pilot; most are obscure on purpose.",
    "The first 17 seats answered in the 250-question pilot's batches plus a top-up batch, scored on the final 151; later seats get the final 151 directly. Same questions and marking, different grouping."

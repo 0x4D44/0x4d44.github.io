@@ -15625,6 +15625,7 @@
     "second_delta": 0.0,
     "best_guess_score": 49.99,
     "confident_wrong": 0.2571,
+    "cost_usd": 1.5588,
     "wall_min": 6.72
    },
    "flags": []
@@ -15644,6 +15645,7 @@
     "second_delta": 0.0,
     "best_guess_score": 16.82,
     "confident_wrong": 0.0,
+    "cost_usd": 2.3658,
     "wall_min": 10.13
    },
    "flags": []
@@ -15662,6 +15664,7 @@
     "ece": 0.1281,
     "second_delta": -6.39,
     "best_guess_score": 1.67,
+    "cost_usd": 3.4688,
     "wall_min": 14.83
    },
    "flags": []
@@ -15681,6 +15684,7 @@
     "second_delta": -0.16,
     "best_guess_score": 34.68,
     "confident_wrong": 0.3,
+    "cost_usd": 3.4436,
     "wall_min": 15.04
    },
    "flags": []
@@ -15700,6 +15704,7 @@
     "second_delta": 0.16,
     "best_guess_score": 12.2,
     "confident_wrong": 0.0,
+    "cost_usd": 2.8805,
     "wall_min": 12.94
    },
    "flags": []
@@ -15719,6 +15724,7 @@
     "second_delta": 0.0,
     "best_guess_score": 12.79,
     "confident_wrong": 0.8824,
+    "cost_usd": 2.8859,
     "wall_min": 12.12
    },
    "flags": []
@@ -15738,6 +15744,7 @@
     "second_delta": 0.0,
     "best_guess_score": 100.0,
     "confident_wrong": 0.0,
+    "cost_usd": 0.2738,
     "wall_min": 1.11
    },
    "flags": []
@@ -15757,6 +15764,7 @@
     "second_delta": 0.0,
     "best_guess_score": 100.0,
     "confident_wrong": 0.0,
+    "cost_usd": 0.4266,
     "wall_min": 1.72
    },
    "flags": []
@@ -15776,6 +15784,7 @@
     "second_delta": 0.0,
     "best_guess_score": 99.04,
     "confident_wrong": 0.0,
+    "cost_usd": 0.4233,
     "wall_min": 1.55
    },
    "flags": []
@@ -15795,6 +15804,7 @@
     "second_delta": 0.0,
     "best_guess_score": 99.22,
     "confident_wrong": 0.0,
+    "cost_usd": 0.4478,
     "wall_min": 2.0
    },
    "flags": []
@@ -15814,6 +15824,7 @@
     "second_delta": 0.0,
     "best_guess_score": 100.0,
     "confident_wrong": 0.0,
+    "cost_usd": 0.3692,
     "wall_min": 1.75
    },
    "flags": []
@@ -15833,6 +15844,7 @@
     "second_delta": 0.0,
     "best_guess_score": 100.0,
     "confident_wrong": 0.0,
+    "cost_usd": 0.1393,
     "wall_min": 0.71
    },
    "flags": []
@@ -15852,6 +15864,7 @@
     "second_delta": 0.0,
     "best_guess_score": 100.0,
     "confident_wrong": 0.0,
+    "cost_usd": 0.215,
     "wall_min": 1.17
    },
    "flags": []
@@ -15871,6 +15884,7 @@
     "second_delta": 0.0,
     "best_guess_score": 98.86,
     "confident_wrong": 0.0,
+    "cost_usd": 0.2237,
     "wall_min": 1.03
    },
    "flags": []
@@ -15890,6 +15904,7 @@
     "second_delta": 0.0,
     "best_guess_score": 99.5,
     "confident_wrong": 0.0,
+    "cost_usd": 0.2252,
     "wall_min": 1.12
    },
    "flags": []
@@ -15909,6 +15924,7 @@
     "second_delta": 0.24,
     "best_guess_score": 99.84,
     "confident_wrong": 0.0,
+    "cost_usd": 0.4342,
     "wall_min": 1.67
    },
    "flags": []
@@ -15928,6 +15944,7 @@
     "second_delta": 0.0,
     "best_guess_score": 98.29,
     "confident_wrong": 0.0,
+    "cost_usd": 0.3994,
     "wall_min": 1.64
    },
    "flags": []
@@ -15947,6 +15964,7 @@
     "second_delta": 0.0,
     "best_guess_score": 99.57,
     "confident_wrong": 0.0,
+    "cost_usd": 0.3846,
     "wall_min": 1.52
    },
    "flags": []
@@ -15966,6 +15984,7 @@
     "second_delta": 0.0,
     "best_guess_score": 100.0,
     "confident_wrong": 0.0,
+    "cost_usd": 0.2454,
     "wall_min": 1.14
    },
    "flags": []
@@ -15985,6 +16004,7 @@
     "second_delta": 0.0,
     "best_guess_score": 99.75,
     "confident_wrong": 0.0,
+    "cost_usd": 0.6155,
     "wall_min": 2.7
    },
    "flags": []
@@ -16004,6 +16024,7 @@
     "second_delta": 0.0,
     "best_guess_score": 99.23,
     "confident_wrong": 0.0,
+    "cost_usd": 0.4131,
     "wall_min": 2.0
    },
    "flags": []
@@ -16023,6 +16044,7 @@
     "second_delta": 0.0,
     "best_guess_score": 100.0,
     "confident_wrong": 0.0,
+    "cost_usd": 0.1118,
     "wall_min": 0.44
    },
    "flags": []
@@ -16042,6 +16064,7 @@
     "second_delta": 0.0,
     "best_guess_score": 100.0,
     "confident_wrong": 0.0,
+    "cost_usd": 0.418,
     "wall_min": 1.97
    },
    "flags": []
@@ -16061,6 +16084,7 @@
     "second_delta": 0.0,
     "best_guess_score": 100.0,
     "confident_wrong": 0.0,
+    "cost_usd": 0.1986,
     "wall_min": 0.81
    },
    "flags": []
@@ -16080,6 +16104,7 @@
     "second_delta": 0.0,
     "best_guess_score": 100.0,
     "confident_wrong": 0.0,
+    "cost_usd": 0.1398,
     "wall_min": 0.67
    },
    "flags": []
@@ -16099,6 +16124,7 @@
     "second_delta": 0.0,
     "best_guess_score": 100.0,
     "confident_wrong": 0.0,
+    "cost_usd": 0.3036,
     "wall_min": 1.25
    },
    "flags": []
@@ -16118,6 +16144,7 @@
     "second_delta": -0.73,
     "best_guess_score": 99.27,
     "confident_wrong": 0.0286,
+    "cost_usd": 4.6513,
     "wall_min": 20.23
    },
    "flags": []
@@ -16281,6 +16308,7 @@
     "second_delta": 0.0,
     "best_guess_score": 100.0,
     "confident_wrong": 0.0,
+    "cost_usd": 1.4072,
     "wall_min": 6.22
    },
    "flags": []
@@ -16300,6 +16328,7 @@
     "second_delta": 0.0,
     "best_guess_score": 100.0,
     "confident_wrong": 0.0,
+    "cost_usd": 1.0758,
     "wall_min": 4.71
    },
    "flags": []
@@ -16319,6 +16348,7 @@
     "second_delta": 0.0,
     "best_guess_score": 97.14,
     "confident_wrong": 0.0,
+    "cost_usd": 2.1012,
     "wall_min": 8.34
    },
    "flags": []
@@ -16338,6 +16368,7 @@
     "second_delta": 0.0,
     "best_guess_score": 100.0,
     "confident_wrong": 0.0,
+    "cost_usd": 2.3067,
     "wall_min": 8.72
    },
    "flags": []
@@ -16357,6 +16388,7 @@
     "second_delta": 0.0,
     "best_guess_score": 100.0,
     "confident_wrong": 0.0,
+    "cost_usd": 2.6626,
     "wall_min": 9.62
    },
    "flags": []
@@ -16376,6 +16408,7 @@
     "second_delta": 0.0,
     "best_guess_score": 100.0,
     "confident_wrong": 0.0,
+    "cost_usd": 0.9016,
     "wall_min": 3.63
    },
    "flags": []
@@ -16395,6 +16428,7 @@
     "second_delta": 0.0,
     "best_guess_score": 100.0,
     "confident_wrong": 0.0,
+    "cost_usd": 0.7865,
     "wall_min": 3.42
    },
    "flags": []
@@ -16414,6 +16448,7 @@
     "second_delta": 0.0,
     "best_guess_score": 96.58,
     "confident_wrong": 0.0,
+    "cost_usd": 2.0773,
     "wall_min": 7.49
    },
    "flags": []
@@ -16433,6 +16468,7 @@
     "second_delta": 0.0,
     "best_guess_score": 99.5,
     "confident_wrong": 0.0,
+    "cost_usd": 2.6343,
     "wall_min": 14.4
    },
    "flags": []
@@ -16452,6 +16488,7 @@
     "second_delta": 0.0,
     "best_guess_score": 99.6,
     "confident_wrong": 0.0,
+    "cost_usd": 2.4958,
     "wall_min": 14.13
    },
    "flags": []
@@ -16471,6 +16508,7 @@
     "second_delta": 0.0,
     "best_guess_score": 98.29,
     "confident_wrong": 0.0,
+    "cost_usd": 1.327,
     "wall_min": 6.17
    },
    "flags": []
@@ -16490,6 +16528,7 @@
     "second_delta": 0.0,
     "best_guess_score": 100.0,
     "confident_wrong": 0.0,
+    "cost_usd": 1.8869,
     "wall_min": 7.68
    },
    "flags": []
@@ -16509,6 +16548,7 @@
     "second_delta": 0.0,
     "best_guess_score": 100.0,
     "confident_wrong": 0.0,
+    "cost_usd": 1.9671,
     "wall_min": 10.9
    },
    "flags": []
@@ -16528,6 +16568,7 @@
     "second_delta": -0.16,
     "best_guess_score": 99.59,
     "confident_wrong": 0.0,
+    "cost_usd": 1.8175,
     "wall_min": 10.86
    },
    "flags": []
@@ -16547,6 +16588,7 @@
     "second_delta": 0.51,
     "best_guess_score": 99.74,
     "confident_wrong": 0.0,
+    "cost_usd": 1.9957,
     "wall_min": 11.53
    },
    "flags": []
@@ -16566,6 +16608,7 @@
     "second_delta": 0.0,
     "best_guess_score": 100.0,
     "confident_wrong": 0.0,
+    "cost_usd": 0.473,
     "wall_min": 3.02
    },
    "flags": []
@@ -16585,6 +16628,7 @@
     "second_delta": 0.0,
     "best_guess_score": 100.0,
     "confident_wrong": 0.0,
+    "cost_usd": 1.3434,
     "wall_min": 8.25
    },
    "flags": []
@@ -16604,6 +16648,7 @@
     "second_delta": 0.0,
     "best_guess_score": 100.0,
     "confident_wrong": 0.0,
+    "cost_usd": 0.59,
     "wall_min": 3.26
    },
    "flags": []
@@ -16623,6 +16668,7 @@
     "second_delta": 0.0,
     "best_guess_score": 100.0,
     "confident_wrong": 0.0,
+    "cost_usd": 0.418,
     "wall_min": 2.49
    },
    "flags": []
@@ -16642,6 +16688,7 @@
     "second_delta": 0.0,
     "best_guess_score": 100.0,
     "confident_wrong": 0.0,
+    "cost_usd": 1.2777,
     "wall_min": 7.95
    },
    "flags": []
@@ -18497,7 +18544,7 @@
    "Seat = model + effort + harness. Claude seats run in Claude Code, GPT seats in the Codex CLI, Gemini seats in the Antigravity CLI, so model and harness are confounded.",
    "Seats run with the fleet's own agent configuration (instructions, skills and hooks), not a vanilla install of Claude Code or the Codex CLI.",
    "All runs used the fleet's subscription logins except the older API baselines (GPT-4o, GPT-4.1, o3, GPT-5 and GPT-5.1 to 5.6 Sol), which ran pay-per-token on the OpenAI API with a per-run cost cap.",
-   "Cost is a list-price figure, not what was paid. Claude Code reports its own list-price cost; the Codex CLI reports only tokens, so GPT costs are estimates from token counts at published list prices (standard tier; one price was taken from third-party trackers).",
+   "Cost is a list-price figure, not what was paid. Claude Code reports its own list-price cost; the Codex and Antigravity CLIs report only tokens, so GPT and Gemini costs are estimates from token counts at published list prices (standard tier; one GPT price was taken from third-party trackers).",
    "One capped Opus 4.5 run (FIX-01) reported no cost; its figure is estimated from transcript tokens at list price.",
    "Some speeches exist in several accepted versions; the seat is scored against the best-matching one.",
    "Memorisation is the point here, so contamination is not a flaw. One private item is scored but never published."

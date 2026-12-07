@@ -2,7 +2,7 @@
  "schema": "mdbench-site/1",
  "suite": "strange-machine",
  "title": "Strange machine",
- "description": "A model designs, builds and programs its own one-instruction computer: requirements and design, then an emulator and assembler in Rust, then a ladder of programs on it.",
+ "description": "A model designs, builds and programs its own one-instruction computer: requirements and design, then an emulator and assembler in Rust, then a ladder of programs on it. Frozen on 7 Dec 2026: the strongest models now all score near the top, so it no longer separates them, and no further models will be added.",
  "sample": false,
  "scoring_rule": "2026-11-19",
  "rounds": {

@@ -54,8 +54,8 @@ test("swe: 10 exercises, the six phase-1 seats on all of them, later seats on so
   const row = su.results.find((r) => r.seat === "opus-5.5-medium" && r.task === "FIX-01");
   assert.equal(a.cells["opus-5.5-medium"]["FIX-01"].score.mean, row.metrics.score);
   assert.ok(a.seats.every((s) => s.perHour > 0));
-  // A seat with a cost has points per dollar; a Gemini seat records none (subscription tokens only).
-  assert.ok(a.seats.every((s) => (s.seat.startsWith("gemini-") ? s.perDollar === null : s.perDollar > 0)));
+  // Every seat has a cost, so points per dollar (Gemini's estimated from tokens at list price).
+  assert.ok(a.seats.every((s) => s.perDollar > 0));
   // Leaderboard order is by mean headline, best first.
   const m = a.seats.map((s) => s.per.score);
   assert.deepEqual(m, [...m].sort((x, y) => y - x));

@@ -1,6 +1,6 @@
 {
  "schema": "mdbench-site/1",
- "generated": "2026-12-07T12:15:15Z",
+ "generated": "2026-12-07T13:01:34Z",
  "families": [
   {
    "id": "claude",
@@ -58,7 +58,7 @@
    "page": "strange-machine.html",
    "data": "strange-machine.json",
    "meta": "2 scored rounds · 5 seats · 27 runs",
-   "description": "A model designs, builds and programs its own one-instruction computer: requirements and design, then an emulator and assembler in Rust, then a ladder of programs on it."
+   "description": "A model designs, builds and programs its own one-instruction computer: requirements and design, then an emulator and assembler in Rust, then a ladder of programs on it. Frozen on 7 Dec 2026: the strongest models now all score near the top, so it no longer separates them, and no further models will be added."
   }
  ],
  "seats": [
@@ -567,8 +567,8 @@
    "effort": "high",
    "harness": "Antigravity CLI",
    "billing": "subscription",
-   "cost_basis": "none",
-   "cost_note": "no cost: the Antigravity CLI reports tokens only",
+   "cost_basis": "estimate",
+   "cost_note": "estimated from token counts at list price",
    "released": null,
    "baseline": false
   },
@@ -582,8 +582,8 @@
    "effort": "high",
    "harness": "Antigravity CLI",
    "billing": "subscription",
-   "cost_basis": "none",
-   "cost_note": "no cost: the Antigravity CLI reports tokens only",
+   "cost_basis": "estimate",
+   "cost_note": "estimated from token counts at list price",
    "released": null,
    "baseline": false
   }
