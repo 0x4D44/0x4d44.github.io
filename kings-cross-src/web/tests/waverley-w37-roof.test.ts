@@ -57,7 +57,7 @@ test('W37 S1: the hut stands on a railed flat roof that shows over the near ridg
  const b=roofFurnitureBatch(roof.outer,raw.holes,WAVERLEY_ROOF_CUTOUTS),H=WAVERLEY_W35_ROOF_KIT.hut,C=WAVERLEY_W22_ROOF_KIT.cabin,P=WAVERLEY_ROOF_PROFILE,v:number[][]=[];
  for(let i=0;i<b.positions.length;i+=3)v.push([b.positions[i]!,b.positions[i+1]!,b.positions[i+2]!,b.colors[i]!]);
  const [cx,cz]=C.at,deck=v.filter(q=>q[3]===H.deck[0]&&Math.abs(q[1]!-H.y)<1e-9),xs=deck.map(q=>q[0]!),zs=deck.map(q=>q[2]!);
- const x1=Math.max(...xs),x0=Math.min(...xs),z0=Math.min(...zs),z1=Math.max(...zs);
+ const x1=Math.max(...xs)+H.bevel,x0=Math.min(...xs),z0=Math.min(...zs),z1=Math.max(...zs)+H.bevel; // pass 3b: the deck top stops at the bevel on its south and east edges
  assert.ok(x0<cx-C.size[0]/2&&x1>cx+C.size[0]/2&&z0<cz-C.size[2]/2&&z1>cz+C.size[2]/2,'the deck runs all round the cabin');
  // the wv-roof-from-north-bridge frozen camera (125.47, 16.73, 35) sees over the ridge at 102: the deck's near edge must clear that line
  const eye=[125.47,16.73],crest=[102,P.gutter+P.rise];
@@ -65,6 +65,7 @@ test('W37 S1: the hut stands on a railed flat roof that shows over the near ridg
  assert.ok(H.y>sight(x1)+.2,`the deck at ${H.y} clears the sight line over the ridge (${sight(x1).toFixed(2)} at its east edge)`);
  assert.ok(H.y>=P.gutter+P.rise,'a flat roof at the ridge\'s height');
  const side=v.filter(q=>q[3]===H.side[0]);
+ assert.ok(side.some(q=>Math.abs(q[0]!-x1)<1e-9&&Math.abs(q[1]!-H.y+H.bevel)<1e-9)&&side.some(q=>Math.abs(q[2]!-z1)<1e-9&&Math.abs(q[1]!-H.y+H.bevel)<1e-9),'the near edges bevelled, a face that takes the night sky');
  for(const [x,z]of [[x1,cz],[x0,cz],[(x0+x1)/2,z0],[(x0+x1)/2,z1]] as const)assert.ok(side.some(q=>(Math.abs(q[0]!-x)<1e-9||Math.abs(q[2]!-z)<1e-9)&&Math.abs(q[1]!-roofHeight(q[0]!))<1e-6),`a fascia down to the glass by ${x},${z}`);
  const rail=v.filter(q=>q[3]===H.railTone[0]&&Math.abs(q[1]!-H.y-H.rail)<1e-9);
  for(const [x,z]of [[x0,null],[x1,null],[null,z0],[null,z1]] as const)assert.ok(rail.some(q=>x===null?Math.abs(q[2]!-z!)<1e-9:Math.abs(q[0]!-x)<1e-9),`a handrail along the ${x===null?'z':'x'} edge`);
