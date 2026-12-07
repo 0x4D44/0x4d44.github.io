@@ -74,7 +74,7 @@ export function waverleyW36Depth(kiosks:readonly Box[],offices:readonly Box[]):B
     quad(P3(-L/2+P,back,h),P3(L/2-P,back,h),P3(L/2-P,ff,h),P3(-L/2+P,ff,h),[0,-1,0],shade(body,T.soffit));
    }else{
     // under the fascia: its soffit over the set-back, out to the fascia's face
-    const ff=sg*(D/2+.02);quad(P3(-L/2,back,top),P3(L/2,back,top),P3(L/2,ff,top),P3(-L/2,ff,top),[0,-1,0],rgb(0x1f3f73));
+    const ff=sg*(D/2+.02);quad(P3(-L/2,back,top),P3(L/2,back,top),P3(L/2,ff,top),P3(-L/2,ff,top),[0,-1,0],rgb(0x24493a));// wave 38: the fascia's green (WAVERLEY_FURNITURE_PAINT.fascia)
    }
   }
  }

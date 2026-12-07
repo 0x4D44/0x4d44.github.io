@@ -43,6 +43,7 @@ export const WAVERLEY_BRIDGE_PARAPET = { reach: 2.8, gain: 0.16, colour: [1.0, 0
 import { WAVERLEY_W7_IRON_NIGHT ,WAVERLEY_W8_GUIDE, WAVERLEY_W8_GUIDE_MESH, WAVERLEY_W28_TRACKBED, WAVERLEY_W29_PLATFORMS} from './waverley-station-structure.ts';
 import { WAVERLEY_CLUSTER_POOL, WAVERLEY_TRAY_NIGHT } from './waverley-furniture.ts';
 import { w38FloorNight, w38MoundFill, w38MoundPool, w38PavingNight, w38PoolTint } from './waverley-w38-night.ts';
+import { w38FrontsNight } from './waverley-w34-fronts.ts';
 import { WAVERLEY_LEVELS } from './waverley-mesh.ts';
 import { LAWN_NIGHT } from './waverley-city-ground.ts';
 import { concourseCarvingNight } from './waverley-station-block.ts';
@@ -1137,6 +1138,9 @@ reflectedLight.directDiffuse *= mix(1.0,0.45,uStationLampLevel);
     undo.push(()=>{m.onBeforeCompile=before;m.customProgramCacheKey=key;m.needsUpdate=true;});}}
   // Wave 38 (waverley-w38-calton.ts WAVERLEY_W38_CALTON_NIGHT): Calton Hill's near crowns and turf a little moon and sky light after dark. Their own program after dark only.
   w38CaltonNight(scene, level, hasNight, nightPrograms, undo);
+  // Wave 38 S4 (waverley-w34-fronts.ts w38FrontsNight): the kiosks' and offices' glass lit from inside after dark; own program after dark only.
+  { const m = (scene.getObjectByName('waverley-platform-fronts') as THREE.Mesh | undefined)?.material as THREE.MeshLambertMaterial | undefined;
+    const off = m?.isMeshLambertMaterial ? w38FrontsNight(m, level, hasNight) : undefined; if (m && off) { nightPrograms.push(m); undo.push(off); } }
   // Wave 34 (station baselines dc25aa63, both: "copers glow blue against the dark deck", wv-platform-signal x 170-380, y 450-800, MEASURED
   // 72,88,127 against the deck's 36,35,40; "yellow tactile strips turn grey-green"): the edges and the warning strip take the paving's own
   // night light in place of the whole sky's: its ambient cut, its warm fill and lift for their paint glow. Their own program after dark only.

@@ -150,7 +150,7 @@ export const WAVERLEY_PAINT={iron:0xd8e3f4,column:0xeeece4,gilt:0xc9a032,pedesta
 
 /** Wave 34: the platform offices' fascia band and frame paints (the kiosks', waverley-furniture.ts), the glazing's frame [sill, head], and
  *  the wall lantern's cap [width, height over the deck, how far across the west end]; metres. ASSUMED, R-wv1-b. */
-export const WAVERLEY_W34_OFFICE={fascia:0x1f3f73,frame:0x2d5aa0,fasciaDepth:.45,glazing:[.7,2.45],cap:[.36,2.55,1.29]} as const;
+export const WAVERLEY_W34_OFFICE={fascia:0x24493a,frame:0x2c5a3f,fasciaDepth:.45,glazing:[.7,2.45],cap:[.36,2.55,1.29]} as const;// wave 38 S4: fascia and frames in the station's green, as the kiosks' (W38_KIOSK)
 /** `ghost`: a column the footbridge displaced (WAVERLEY_STRUCTURE.bridgeClear). It is not drawn, but it keeps its place in the run, so the
  *  signs, screens and benches counted along the run (every second or third) stay where they were. */
 /** `slotBefore`: column places in the south ramp's open slot counted before this one (wave 3), so every-n-th choices keep their places. */
