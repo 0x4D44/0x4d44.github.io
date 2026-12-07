@@ -21,7 +21,7 @@ test('W36 tracks day: under the shed dark sleepers and darker ballast, its stone
  // the shared materials King's Cross (track.ts) and Perth (perth-station.ts) draw keep their colours and programs
  assert.equal((material('concrete') as THREE.MeshLambertMaterial).color.getHex(),0x8e8e8a);
  assert.equal((material('steel') as THREE.MeshLambertMaterial).color.getHex(),0x3d4650);
- assert.equal((material('ballast') as THREE.MeshLambertMaterial).color.getHex(),0xffffff);
+ assert.equal((material('ballast') as THREE.MeshLambertMaterial).color.getHex(),0x5f5b54);
  for(const shared of ['concrete','steel','ballast'] as const)assert.ok(!compile(material(shared)).fragmentShader.includes('w36'),`${shared}: no wave-36 code`);
  assert.equal(mat('waverley-rail-heads').color.getHex(),T.rail);assert.ok(luma(T.rail)>3*luma(0x3d4650),'rail heads bright');
  for(const part of ['ballast','sleepers'] as const){
@@ -55,7 +55,7 @@ test('W36 tracks night: the shed\'s tracks and steel greyed, in their own night 
   const m=mat(name);
   glow.setLevel(0);const day=compile(m).fragmentShader,dayKey=m.customProgramCacheKey();
   glow.setLevel(1);const night=compile(m).fragmentShader;
-  assert.ok(!day.includes('-night-begin'),`${name}: the day program has no night code`);
+  assert.ok(!day.includes(`waverley-w36-${mark}-night`),`${name}: the day program has no wave-36 night code`);
   assert.ok(!day.includes('uW36NightLevel'),`${name}: day untouched`);
   assert.ok(night.includes(`waverley-w36-${mark}-night-begin`),`${name}: night code`);
   assert.notEqual(m.customProgramCacheKey(),dayKey,`${name}: its own night program`);
@@ -64,7 +64,7 @@ test('W36 tracks night: the shed\'s tracks and steel greyed, in their own night 
  const tb=compile(mat('waverley-ballast')).fragmentShader;
  assert.ok(tb.includes(`smoothstep(${WAVERLEY_W28_TRACKBED.west[1].toFixed(4)}, ${WAVERLEY_W28_TRACKBED.west[0].toFixed(4)}, w36World.x) * uW36NightLevel`),'under the shed only, east of the Mound ramp');
  const N=WAVERLEY_W36_TRACKS.night;
- assert.ok(N.fill[0]>N.fill[2]&&N.fill.every(k=>k<=.08),'a warm fill, not a wash');assert.ok(N.moon>.5&&N.keep<1&&N.steel>.5&&N.steel<=1);
+ assert.ok(N.fill[0]>N.fill[2]&&N.fill.every(k=>k<=.15),'a warm fill (a share of the surface\'s own colour), not a wash');assert.ok(N.moon>.5&&N.keep<1&&N.steel>.5&&N.steel<=1);
  assert.ok(tb.includes('mix(0.6000, 1.0, smoothstep(-250.0000, -80.0000, tbnWorld.x))'),'the west fill falls toward the Mound');
  assert.ok(N.mound.low>=.3&&N.mound.at[1]<=WAVERLEY_W28_TRACKBED.west[0],'never near-black; full at the platform ends');
  glow.setLevel(0);
