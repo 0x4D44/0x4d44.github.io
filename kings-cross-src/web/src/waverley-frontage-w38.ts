@@ -62,12 +62,12 @@ ${kind==='paint'?'#ifdef USE_COLOR':'#ifdef USE_MAP'}
  *  - `slate` (s2: the mansard behind the stacks near-black, merging with the sky, x 540-620 y 280-370; sky luma 12): the hotel's slate over
  *    the cornice a cool sky sheen `fill` (linear radiance, added), more on faces turned up (`up`).
  *  - `stack` (s2: the stacks dim silhouettes, x 395-520 y 230-275, luma 39): the unlit stack shafts (balmoral-night-26's selection) a warm
- *    graded flood from their foot, `gain` of their albedo falling over `reach` m; at the foot about the gables' level, under it above. */
+ *    graded flood from their foot, `gain` of their albedo falling over `reach` m, under the gables (pass 4: 0.08, was 0.11, the p3 capture's stacks by the Mound's right-hand gables near their tone). */
 export const BALMORAL_NIGHT_38={
  stage:{from:[40.7,41.0] as const,to:[50.0,50.6] as const,knee:.12,slope:.35,foot:.68,top:.5,span:9,k:1.12},
  shaft:{from:[25.4,26.4] as const,foot:1.0,top:.8,span:12,tint:[1.05,.9,.76] as const},
  slate:{fill:[.0055,.0068,.0095] as const,up:.6},
- stack:{gain:.11,reach:2.6,tone:[1.0,.72,.45] as const}} as const;
+ stack:{gain:.08,reach:2.6,tone:[1.0,.72,.45] as const}} as const;
 
 /** BALMORAL_NIGHT_38 as GLSL for the lights' end hook of the tower's (`tower`) or the hotel paint's (`paint`) night program. `height` the
  *  height over the street (GLSL), `zone` (GLSL float) the tower's plan bounds; for `paint`, `colours` the slate and stone vertex colours
