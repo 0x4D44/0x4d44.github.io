@@ -14,7 +14,7 @@
 import {onSalisburyFace} from './waverley-salisbury.ts';
 import {hillGrass} from './waverley-hill-grass.ts'; // W34 C6/C3
 import * as THREE from 'three';
-import {leafColour,crownShape,trunkRadius,spriteCrownGeometry,leafSprites,LEAF_SPRITES,barkColour,barkNight,SPECIES,BARK_PALETTE,coniferGeometry,CONIFER,castleCanopyTone,crownLow,CROWN_LOW,leafBloom} from './waverley-city-trees.ts';
+import {leafColour,crownShape,trunkRadius,spriteCrownGeometry,leafSprites,LEAF_SPRITES,barkColour,barkNight,SPECIES,BARK_PALETTE,coniferGeometry,CONIFER,castleCanopyTone,crownLow,CROWN_LOW,leafBloom,LEAF_BLOOM} from './waverley-city-trees.ts';
 import type {Pt} from '../../core/geo.ts';
 import {buildTerrainMesh} from '../../core/terrain.ts';
 import type {Terrain} from '../../core/terrain.ts';
@@ -234,7 +234,16 @@ export function inWestGardens(x:number,z:number,L:Landuse=WAVERLEY_LANDUSE):bool
  *  g1, g2: at (-705, 203) and then (-715, 198), 200 m out, the crowns' tops (the broad form flattens them) stood under the block's
  *  top at y 527: nearer, the same tree reaches it. ASSUMED. */
 export const EDGE_SPECIMEN=[{at:[-660,130] as Pt,height:21,crown:8.5}] as const;
-export const BIRCH_SPECIMEN={at:[-602.6,72] as Pt,height:10,crown:2.4,depth:.7,bark:[.82,.8,.75] as const} as const;
+/** W37 C3 (both city baselines, af54d1be: wv-scott-monument's bank, x 0-580, y 175-580, "a thin row of separate trees", Princes Street's
+ *  fronts showing between them; R-wv3-b: a dense, layered tree bank). Park limes and sycamores on the top terrace of East Princes Street
+ *  Gardens' bank, between the mapped two rows (MEASURED, Node projection from the Scott eye: the gaps at x ~160, ~300 and 380-500), so
+ *  the bank's crowns close into one layered mass. Garden trees of the mapped trees' size (TREE_SIZE.tree), on the mapped grass. ASSUMED. */
+export const EAST_BANK_FILL=[{at:[-232,-33] as Pt,height:12.5},{at:[-228,-40] as Pt,height:13.5},{at:[-220,-38] as Pt,height:12},{at:[-212,-39] as Pt,height:13},{at:[-205,-45] as Pt,height:12.5},{at:[-214,-47] as Pt,height:13.5}] as const;
+/** W37 C3 (both city baselines, af54d1be: the birch's crown does not meet its trunk, castle view x 711-720, y 575-642). MEASURED, Node:
+ *  at `depth` .7 the crown's lowest clumps (spriteCrownGeometry's lowest centre about -.31 of the crown's half-height, less half a
+ *  clump) reach only about 4.4 m up the 10 m tree, under the trunk's 5 m top only by the clump's own fringe: `depth` .85, so the leaves
+ *  come down to about 3.5 m and the trunk runs up into them. ASSUMED. */
+export const BIRCH_SPECIMEN={at:[-602.6,72] as Pt,height:10,crown:2.4,depth:.85,bark:[.82,.8,.75] as const} as const;
 export const BIRCH_BARK=.6,BIRCH={height:16,radius:.55,tone:[.46,.44,.4]} as const; // W22 C3 (city scorer, d2579a64: the near trunk at castle view x 185-205, a birch, a pale grey-violet column; R-wv3-a's park trunks darker): a darker weathered grey (was .58,.56,.5) ASSUMED // pass 3: the bark a weathered light grey, not BARK_PALETTE's white (own capture: the nearest birch, 37 m out, a white post) // a birch is a smaller, slimmer tree (a 21 m bank tree's trunk drew a pale column, own capture)
 /** W14 C3 (both city scorers, 7f37b527: the rock-foot band of wv-castle-from-princes-st, x 560-1000, y 480-640, "isolated small saplings
  *  on bare slope"; R-wv3-a: a dense continuous canopy and shrub banks screen the lower rock, the crag bare only near the wall foot). OSM
@@ -523,6 +532,8 @@ export function placeTrees(ground:Pick<Terrain,'heightAt'>,footprints:Footprints
  // W19 C3: the specimen birch (BIRCH_SPECIMEN)
  if(LANDUSE===WAVERLEY_LANDUSE){const [bx,bz]=BIRCH_SPECIMEN.at;out.push({x:bx,z:bz,y:ground.heightAt(bx,bz),height:BIRCH_SPECIMEN.height,crown:BIRCH_SPECIMEN.crown,kind:'tree',garden:true,birch:true});}
  // W27 C3: the park tree before the west gardens' far end (EDGE_SPECIMEN)
+ // W37 C3: the East bank's fill (EAST_BANK_FILL), seated as a mapped tree is
+ if(LANDUSE===WAVERLEY_LANDUSE)for(const E of EAST_BANK_FILL)take(E.at[0],E.at[1],'tree',TREE_SIZE.tree,CROWN_SPREAD.tree,E.height);
  if(LANDUSE===WAVERLEY_LANDUSE)for(const E of EDGE_SPECIMEN){const [ex,ez]=E.at;out.push({x:ex,z:ez,y:ground.heightAt(ex,ez),height:E.height,crown:E.crown,kind:'wood',garden:true});}
  // woods and scrub: a jittered lattice with gaps (a quarter of the cells left open), so a bank reads as clumps, not a grid of dots
  const fill=(rings:Ring[][],step:number,gaps:number,put:(x:number,z:number)=>void)=>{for(const rs of rings){const [o,...holes]=rs;let ax=Infinity,bx=-Infinity,az=Infinity,bz=-Infinity;for(const [x,z]of o){ax=Math.min(ax,x);bx=Math.max(bx,x);az=Math.min(az,z);bz=Math.max(bz,z);}
@@ -1392,7 +1403,7 @@ q.setFromAxisAngle(up,r*6.283);
   // W32 C3: the shrubs in flower in a draw of their own, the same clumps flecked with blossom in their program (SHRUB_BLOOM)
   const blooms=wv?clumped.filter(t=>t.bloom!==undefined):[],bloomSet=new Set(blooms);
   if(clumped.length)crownsOf(clumped.filter(t=>!bloomSet.has(t)),fineG,'waverley-tree-crowns');
-  if(blooms.length){const bm=leafBloom(leafSprites(new THREE.MeshLambertMaterial({color:0xffffff})));bm.name='waverley-tree-crowns';materials.push(bm);crownsOf(blooms,fineG,'waverley-bloom-shrubs',bm);}
+  if(blooms.length){const bm=leafBloom(leafSprites(new THREE.MeshLambertMaterial({color:0xffffff}),false,LEAF_BLOOM.grow));bm.name='waverley-tree-crowns';materials.push(bm);crownsOf(blooms,fineG,'waverley-bloom-shrubs',bm);}
   if(massed.length)crownsOf(massed,coarseG,'waverley-wood-crowns');
   if(sprited.length){const gg=spriteCrownGeometry(LEAF_SPRITES.garden);geometries.push(gg);crownsOf(sprited,gg,'waverley-garden-crowns');}
   if(trunked.length){const forked=trunked.filter(t=>t.trunk),trunks=new THREE.InstancedMesh(trunkG,bark,trunked.length+2*forked.length);let limb=trunked.length;
