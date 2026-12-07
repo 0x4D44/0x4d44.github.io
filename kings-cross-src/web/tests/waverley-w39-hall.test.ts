@@ -6,7 +6,7 @@ import {rgb} from '../src/materials.ts';
 import {WAVERLEY_BLOCK_HEIGHT} from '../src/waverley-station-block.ts';
 import {bookingHallBatches,bookingHallFrame,WAVERLEY_HALL,WAVERLEY_HALL_GLASS,WAVERLEY_HALL_PAINT,WAVERLEY_W27_WALLS} from '../src/waverley-booking-hall.ts';
 import {WAVERLEY_W38_HALL} from '../src/waverley-w38-hall.ts';
-import {WAVERLEY_HALL_NIGHT} from '../src/waverley-night.ts';
+import {bookingHallGlassNight,WAVERLEY_HALL_NIGHT} from '../src/waverley-night.ts';
 import {w39CofferRibs,WAVERLEY_W39_HALL,WAVERLEY_W39_WALLS} from '../src/waverley-w39-hall.ts';
 
 const {interior}=bookingHallBatches(0,WAVERLEY_BLOCK_HEIGHT);
@@ -51,8 +51,9 @@ test('W39 S5 2: the ceiling round the dome coffered on a square grid, 0.6-0.8 m 
 });
 
 test('W39 S5 3 night: the hall windows glow 1.6x wave 38\'s, so the pane grid survives, under the s5-wave3 "dark" pin',()=>{
- const N=WAVERLEY_HALL_NIGHT;assert.equal(N.window,WAVERLEY_W39_WALLS.nightWindow);
- assert.ok(N.window>=1.5*.04&&N.window*Math.max(...N.glassColour)*.9<.06,`window glow ${N.window}`);
+ const N=WAVERLEY_HALL_NIGHT,W=WAVERLEY_W39_WALLS.nightWindow,term=(x:number)=>`hallWin*(${x.toFixed(3)})`;
+ assert.ok(bookingHallGlassNight(true).includes(term(W))&&bookingHallGlassNight(false).includes(term(N.window)),'the lit program glows the windows more; the day text keeps 0.04');
+ assert.ok(W>=1.5*N.window&&W*Math.max(...N.glassColour)*.9<.06,`window glow ${W}`);
 });
 
 test('W39 S5 3: the wall panels\' mouldings 0.2 m, mitred - top lit, sides a step under it, foot dark - round a groove that draws',()=>{

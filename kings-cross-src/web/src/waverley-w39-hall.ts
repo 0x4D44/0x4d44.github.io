@@ -48,7 +48,8 @@ export function w39CofferRibs():W39Rib[]{
  *    the panes read small and dark at about c's 1.5x (the added bars take the window's mean lower still), still over their sash by
  *    the wave 14/15 margin. */
 /** Pass 2 (w39 hall p1 cmp score: "at night the window panes (x 190-270, y 680-760) lost BASE's faint pane grid and read near-black"):
- *  `nightWindow`, the hall windows' night glow (WAVERLEY_HALL_NIGHT.window, was 0.04), 1.6 times wave 38's, so the darker, smaller panes
+ *  `nightWindow`, the hall windows' night glow in the lit (night) program (bookingHallGlassNight; WAVERLEY_HALL_NIGHT.window, 0.04,
+ *  stays in the day program's text, so its bytes are main's, waverley-w9-hall), 1.6 times wave 38's, so the darker, smaller panes
  *  glow over their unlit bars as BASE's did (MEASURED: BASE's middle window mean 1.6 luma at night, pass 1's 1.0); still under the
  *  0.06 that waverley-s5-wave3 pins for "the hall windows are dark". */
 export const WAVERLEY_W39_WALLS={side:0x82603f,nightWindow:.065,
