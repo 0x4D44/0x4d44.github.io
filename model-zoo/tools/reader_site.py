@@ -1,7 +1,7 @@
 """site/reader.json for the detector page's reader chapter: metrics only, no texts.
 python reader_site.py RUNS_DIR TAG [TAG...]   (the reader is the average of the tagged runs' scores)
 Reads, from RUNS_DIR: scores-<tag>.jsonl, attack2-<tag>.jsonl, attack3-<tags>.jsonl (optional), pool-<tag>.jsonl,
-h2.jsonl, h3-<tag>.jsonl (optional), and ../private-scores.jsonl (aggregates only).
+h2.jsonl, h3-<tag>.jsonl and recent-<tag>.jsonl (optional), and ../private-scores.jsonl (aggregates only).
 The humans for the lines are the held-out test humans, h3 and the C4 web pool."""
 import json, os, sys, collections, random
 RUNS, TAGS = sys.argv[1], sys.argv[2:]
@@ -77,6 +77,12 @@ for i in humans:
     s = src.get(i) or ("zoo" if meta[i]["split"] == "zoo" else "RAID")
     by_src[s][1] += 1
     by_src[s][0] += S[i] > line["1 in 1,000"]
+RC = avg({t: jl(os.path.join(RUNS, "recent-%s.jsonl" % t)) for t in TAGS})
+era = collections.defaultdict(list)
+for r in jl(os.path.join(RUNS, "recent-%s.jsonl" % TAGS[0])):
+    era[(r["src"], r["era"])].append(RC[r["id"]])
+recent = [{"src": s, "era": e, "n": len(v), **{name: round(sum(x > t for x in v) / len(v), 4) for name, t in line.items()}}
+          for (s, e), v in sorted(era.items())]
 priv = collections.defaultdict(list)
 for r in jl(os.path.join(RUNS, "..", "private-scores.jsonl")):
     k = ("human " if r["y"] == 0 else "model ") + str(r["kind"] if r["y"] == 0 else (r.get("set") or r["kind"]))
@@ -85,6 +91,7 @@ out = {"tags": TAGS, "n_humans": len(humans), "lines": {k: round(v, 3) for k, v 
        "groups": [{"name": g, **rates(v)} for g, v in groups if rates(v)],
        "attacks3": [{"name": k, **rates(v)} for k, v in fam.items()],
        "boot_1_in_1000": [round(bs[5], 4), round(bs[100], 4), round(bs[194], 4)],
+       "recent": recent,
        "humans_over_1_in_1000": sorted(([k, v[0], v[1]] for k, v in by_src.items()), key=lambda x: -x[1] / x[2]),
        "private": {k: {"n": len(v), **{name: round(sum(x > t for x in v) / len(v), 4) for name, t in line.items()}} for k, v in priv.items()}}
 json.dump(out, open(OUT, "w"), indent=1)

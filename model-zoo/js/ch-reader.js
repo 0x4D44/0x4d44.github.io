@@ -53,6 +53,23 @@ Zoo.chapter("reader", ["reader"], function (el, data) {
     h("tbody", null, over.map(function (r) {
       return h("tr", null, [h("td", { text: r[0] }), h("td", { class: "num", text: num(r[2]) }), h("td", { class: "num", text: r[1] ? r[1] + " (" + pc(r[1] / r[2]) + ")" : "0" })]);
     }))])]));
+  if (R.recent && R.recent.length) {
+    var RN = { hn: "Hacker News comments", arxiv: "arXiv abstracts" }, rc = {};
+    R.recent.forEach(function (r) { rc[r.src + r.era] = r; });
+    el.appendChild(h("h4", { class: "sub", text: "Before and after chatbots" }));
+    el.appendChild(h("p", { class: "note", text: "Two public sources, sampled in 2019 and again in 2025, scored against the same lines. " +
+      "Hacker News comments are a kind of writing the reader never trained on, and in 2019 it calls " + pc(rc.hn2019["1 in 1,000"]) +
+      " of them AI at the one-in-a-thousand line: many times the rate the line was set for. A line set on some kinds of human writing does not carry over to every other kind. " +
+      "arXiv abstracts, a kind it did train on, cross the same line " + pc(rc.arxiv2019["1 in 1,000"]) + " of the time in 2019 and " + pc(rc.arxiv2025["1 in 1,000"]) +
+      " in 2025: same site, same subjects, six years apart. A large share of recent scientific prose carries a model's marks; the reader cannot say which was written by a model and which only polished by one." }));
+    el.appendChild(h("div", { class: "table-wrap" }, [h("table", { class: "data" }, [
+      h("thead", null, [h("tr", null, [h("th", { text: "Source" }), h("th", { class: "num", text: "Year" }), h("th", { class: "num", text: "Texts" }),
+        h("th", { class: "num", text: "Over 1 in 100" }), h("th", { class: "num", text: "Over 1 in 1,000" })])]),
+      h("tbody", null, R.recent.map(function (r) {
+        return h("tr", null, [h("td", { text: RN[r.src] || r.src }), h("td", { class: "num", text: r.era }), h("td", { class: "num", text: num(r.n) }),
+          h("td", { class: "num", text: pc(r["1 in 100"]) }), h("td", { class: "num", text: pc(r["1 in 1,000"]) })]);
+      }))])]));
+  }
   var P = R.private || {};
   if (P["human author"]) el.appendChild(h("p", { class: "note", text: "This site's author's essays and a private library of technical books were scored on our own machine and never left it. " +
     "None of the " + (P["human author"].n + ((P["human techbook"] || {}).n || 0)) + " passages crossed the one-in-a-thousand line. " +
