@@ -867,7 +867,9 @@ export const fabricSootGlsl=():string=>{const a=FABRIC_SOOT.hue*Math.PI/180,f=(v
  *  of them `darkTone` of the glass, `sky` of them `skyTone` (paler, still under the stone), the rest within `spread`. A pixel spanning a
  *  quarter of a bay or more takes the glass's share of it, as FACADE_GLASS_TONE_GLSL, so a far wall varies bay by bay rather than
  *  speckling. Not on a ribbon-glazed office (MODERN_GLASS), by day only (the key light the sun), so night keeps BASE. ASSUMED shares. */
-export const WINDOW_MIX={dark:.2,darkTone:.55,sky:.16,skyTone:1.7,spread:[.85,1.15]} as const;
+// own capture p3 (dark .2 at .55, sky .16 at 1.7): far off a window spans a pixel or two and takes only the glass's share of its bay, so
+// the mix barely read on the ridge: `darkTone` .4, `skyTone` 2 (still under the stone), and a few more of each
+export const WINDOW_MIX={dark:.22,darkTone:.4,sky:.18,skyTone:2,spread:[.85,1.15]} as const;
 export const windowMixGlsl=():string=>{const g=FACADE_GLASS.stone,W=WINDOW_MIX,n=(x:number)=>x.toFixed(4),share=(g[1]-g[0])*(g[3]-g[2]);return `
 #ifdef FABRIC_LOT
 #if NUM_DIR_LIGHTS > 0
@@ -888,7 +890,9 @@ export const windowMixGlsl=():string=>{const g=FACADE_GLASS.stone,W=WINDOW_MIX,n
  *  `size` m, dark glass (`glass` of the roof) in a pale kerb (`kerb` m wide, `kerbTone`); on `plant` of them a plant box, `plantSize` m,
  *  pale (`plantTone`) with its shadow side (`shade`) toward +x +z. Crisp rectangles, by day only, so night keeps BASE. ASSUMED sizes after
  *  R-wv3-c2's flat roofs (rooflights, plant and lift rooms). */
-export const ROOF_FURNITURE={cell:8,light:.22,size:[3.2,1.6],glass:.45,kerb:.3,kerbTone:1.3,plant:.14,plantSize:[2.6,2.2],plantTone:1.35,shade:.6} as const;
+// own capture p3 (an 8 m grid, 3.2 m lights): from the overview each piece was a 1-2 px speck, read as noise; a 16 m grid of ribbon
+// rooflights 9 x 2.6 m and plant rooms 5 x 4 m, a few pixels each, no kerb speckle (kerb tone 1.15)
+export const ROOF_FURNITURE={cell:16,light:.3,size:[9,2.6],glass:.45,kerb:.4,kerbTone:1.15,plant:.2,plantSize:[5,4],plantTone:1.3,shade:.6} as const;
 export const roofFurnitureGlsl=():string=>{const R=ROOF_FURNITURE,n=(x:number)=>x.toFixed(4),F=OLD_TOWN_SLATE.flat,[x0,x1,z0,z1]=CASTLE_CRAG.box.map(v=>v.toFixed(1));return `
 #if NUM_DIR_LIGHTS > 0
  { vec2 rfP = vSlateW.xz / ${n(R.cell)};
@@ -901,7 +905,7 @@ export const roofFurnitureGlsl=():string=>{const R=ROOF_FURNITURE,n=(x:number)=>
   float rfGlass = rfLight * step( max( rfL.x, rfL.y ), -${n(R.kerb)} );
   vec2 rfQ = abs( rfF ) - vec2( ${n(R.plantSize[0]/2)}, ${n(R.plantSize[1]/2)} );
   float rfPlant = step( ${n(1-R.plant)}, rfH ) * step( max( rfQ.x, rfQ.y ), 0.0 );
-  vec2 rfS = abs( rfF - vec2( 0.6 ) ) - vec2( ${n(R.plantSize[0]/2)}, ${n(R.plantSize[1]/2)} );
+  vec2 rfS = abs( rfF - vec2( 1.2 ) ) - vec2( ${n(R.plantSize[0]/2)}, ${n(R.plantSize[1]/2)} );
   float rfShade = step( ${n(1-R.plant)}, rfH ) * step( max( rfS.x, rfS.y ), 0.0 ) * ( 1.0 - rfPlant );
   float rfT = mix( 1.0, ${n(R.kerbTone)}, rfLight - rfGlass ) * mix( 1.0, ${n(R.glass)}, rfGlass ) * mix( 1.0, ${n(R.plantTone)}, rfPlant ) * mix( 1.0, ${n(R.shade)}, rfShade );
   diffuseColor.rgb *= mix( 1.0, rfT, rfFlat ); }

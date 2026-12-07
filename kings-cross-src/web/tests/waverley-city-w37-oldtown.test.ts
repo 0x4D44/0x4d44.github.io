@@ -29,8 +29,8 @@ test('W37 C5: by day the walls and ashlar turn from buff toward grey-brown at th
 
 test('W37 C5: far windows vary in tone window by window, every one still a window; flat roofs carry rooflights and plant, by day',()=>{
  const W=WINDOW_MIX;
- assert.ok(W.dark+W.sky<=.4&&W.darkTone>=.5&&W.skyTone<=1.8&&W.spread[0]>=.8&&W.spread[1]<=1.2,'a mix, not a repaint: most windows near the map\'s glass');
- const R=ROOF_FURNITURE;assert.ok(R.light+R.plant<=.4&&R.size[0]<R.cell&&R.plantSize[0]<R.cell-1.2,'one piece a cell, inside it');
+ assert.ok(W.dark+W.sky<=.4&&W.darkTone>=.35&&W.skyTone<=2.1&&W.spread[0]>=.8&&W.spread[1]<=1.2,'a mix, not a repaint: most windows near the map\'s glass');
+ const R=ROOF_FURNITURE;assert.ok(R.light+R.plant<=.5&&R.size[0]<R.cell&&R.plantSize[0]<R.cell-1.2,'one piece a cell, inside it');
  const s=buildWaverleyScene({lighting:false});try{
   const walls=program(mesh(s.parts.buildings,'walls').material as THREE.Material).fragmentShader;
   assert.ok(walls.includes(windowMixGlsl()),'the walls vary their far windows');
