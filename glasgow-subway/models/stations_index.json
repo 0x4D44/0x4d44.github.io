@@ -26,7 +26,7 @@
    "platformTopY": 0.695,
    "lightmap": {
     "file": "station_bridge-street_lm.jpg",
-    "scale": 0.14644,
+    "scale": 0.14579,
     "objects": [
      "hall_shell",
      "hall_trim",
@@ -65,7 +65,7 @@
    "platformTopY": 0.695,
    "lightmap": {
     "file": "station_buchanan-street_lm.jpg",
-    "scale": 0.31632,
+    "scale": 0.28477,
     "objects": [
      "hall_shell",
      "hall_trim",
@@ -100,7 +100,7 @@
    "platformTopY": 0.695,
    "lightmap": {
     "file": "station_cessnock_lm.jpg",
-    "scale": 0.1252,
+    "scale": 0.12488,
     "objects": [
      "hall_shell",
      "hall_trim",
@@ -136,7 +136,7 @@
    "platformTopY": 0.695,
    "lightmap": {
     "file": "station_cowcaddens_lm.jpg",
-    "scale": 0.14921,
+    "scale": 0.14272,
     "objects": [
      "hall_shell",
      "hall_trim",
@@ -175,7 +175,7 @@
    "platformTopY": 0.695,
    "lightmap": {
     "file": "station_govan_lm.jpg",
-    "scale": 0.67164,
+    "scale": 0.56477,
     "objects": [
      "hall_shell",
      "hall_trim",
@@ -215,7 +215,7 @@
    "platformTopY": 0.695,
    "lightmap": {
     "file": "station_hillhead_lm.jpg",
-    "scale": 0.28413,
+    "scale": 0.25644,
     "objects": [
      "hall_shell",
      "hall_trim",
@@ -255,7 +255,7 @@
    "platformTopY": 0.695,
    "lightmap": {
     "file": "station_ibrox_lm.jpg",
-    "scale": 0.60415,
+    "scale": 0.59656,
     "objects": [
      "hall_shell",
      "hall_trim",
@@ -291,7 +291,7 @@
    "platformTopY": 0.695,
    "lightmap": {
     "file": "station_kelvinbridge_lm.jpg",
-    "scale": 0.13912,
+    "scale": 0.13876,
     "objects": [
      "hall_shell",
      "hall_trim",
@@ -326,7 +326,7 @@
    "platformTopY": 0.695,
    "lightmap": {
     "file": "station_kelvinhall_lm.jpg",
-    "scale": 0.15881,
+    "scale": 0.15122,
     "objects": [
      "hall_shell",
      "hall_trim",
@@ -362,7 +362,7 @@
    "platformTopY": 0.695,
    "lightmap": {
     "file": "station_kinning-park_lm.jpg",
-    "scale": 0.17234,
+    "scale": 0.16408,
     "objects": [
      "hall_shell",
      "hall_trim",
@@ -401,7 +401,7 @@
    "platformTopY": 0.695,
    "lightmap": {
     "file": "station_partick_lm.jpg",
-    "scale": 0.58578,
+    "scale": 0.5528,
     "objects": [
      "hall_shell",
      "hall_trim",
@@ -437,7 +437,7 @@
    "platformTopY": 0.695,
    "lightmap": {
     "file": "station_shields-road_lm.jpg",
-    "scale": 0.14543,
+    "scale": 0.14483,
     "objects": [
      "hall_shell",
      "hall_trim",
@@ -477,7 +477,7 @@
    "platformTopY": 0.695,
    "lightmap": {
     "file": "station_st-enoch_lm.jpg",
-    "scale": 0.55908,
+    "scale": 0.51635,
     "objects": [
      "hall_shell",
      "hall_trim",
@@ -512,7 +512,7 @@
    "platformTopY": 0.695,
    "lightmap": {
     "file": "station_st-georges-cross_lm.jpg",
-    "scale": 0.14121,
+    "scale": 0.14057,
     "objects": [
      "hall_shell",
      "hall_trim",
@@ -547,7 +547,7 @@
    "platformTopY": 0.695,
    "lightmap": {
     "file": "station_west-street_lm.jpg",
-    "scale": 0.12082,
+    "scale": 0.12049,
     "objects": [
      "hall_shell",
      "hall_trim",

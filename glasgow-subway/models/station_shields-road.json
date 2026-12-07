@@ -29,7 +29,7 @@
  "psd": false,
  "lightmap": {
   "file": "station_shields-road_lm.jpg",
-  "scale": 0.14543,
+  "scale": 0.14483,
   "objects": [
    "hall_shell",
    "hall_trim",

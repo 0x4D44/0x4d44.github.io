@@ -29,7 +29,7 @@
  "psd": false,
  "lightmap": {
   "file": "station_kelvinhall_lm.jpg",
-  "scale": 0.15881,
+  "scale": 0.15122,
   "objects": [
    "hall_shell",
    "hall_trim",

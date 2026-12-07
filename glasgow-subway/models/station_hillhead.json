@@ -33,7 +33,7 @@
  "psd": false,
  "lightmap": {
   "file": "station_hillhead_lm.jpg",
-  "scale": 0.28413,
+  "scale": 0.25644,
   "objects": [
    "hall_shell",
    "hall_trim",

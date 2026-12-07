@@ -29,7 +29,7 @@
  "psd": false,
  "lightmap": {
   "file": "station_kelvinbridge_lm.jpg",
-  "scale": 0.13912,
+  "scale": 0.13876,
   "objects": [
    "hall_shell",
    "hall_trim",

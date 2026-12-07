@@ -33,7 +33,7 @@
  "psd": true,
  "lightmap": {
   "file": "station_partick_lm.jpg",
-  "scale": 0.58578,
+  "scale": 0.5528,
   "objects": [
    "hall_shell",
    "hall_trim",

@@ -29,7 +29,7 @@
  "psd": false,
  "lightmap": {
   "file": "station_west-street_lm.jpg",
-  "scale": 0.12082,
+  "scale": 0.12049,
   "objects": [
    "hall_shell",
    "hall_trim",

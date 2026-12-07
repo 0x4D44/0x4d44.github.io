@@ -33,7 +33,7 @@
  "psd": true,
  "lightmap": {
   "file": "station_ibrox_lm.jpg",
-  "scale": 0.60415,
+  "scale": 0.59656,
   "objects": [
    "hall_shell",
    "hall_trim",

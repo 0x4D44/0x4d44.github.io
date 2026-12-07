@@ -11,7 +11,7 @@ software-rendered, HUD hidden). Judge what is on screen, not intent.
 | E2 | Station lighting (baked light, fixtures, contrast, no blowout/banding) | 01–04, 06, 08 |
 | E3 | Signage & boards (roundels, name friezes, departure boards, posters) | 01–04 |
 | E4 | People (figures, clothing, pose, grounding/shadows) | 01–04, 06 |
-| E5 | Train exterior | 02, 03 |
+| E5 | Train exterior | 02, 03, 10 |
 | E6 | Train saloon interior (seats, poles, panels, windows, lighting) | 05, 06 |
 | E7 | Tunnel (lining, lighting, depth, track) | 05, 07 |
 | E8 | Driver's cab (desk, controls, display, frame) | 07, 08 |

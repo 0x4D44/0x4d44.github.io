@@ -29,7 +29,7 @@
  "psd": false,
  "lightmap": {
   "file": "station_cessnock_lm.jpg",
-  "scale": 0.1252,
+  "scale": 0.12488,
   "objects": [
    "hall_shell",
    "hall_trim",
