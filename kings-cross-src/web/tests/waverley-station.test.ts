@@ -10,6 +10,7 @@ import {WAVERLEY_STATION_TEXTURES} from '../src/waverley-station-textures.ts';
 import {centralBlockBatches,WAVERLEY_BLOCK,WAVERLEY_BLOCK_HEIGHT,WAVERLEY_CENTRAL_BLOCK_ID,WAVERLEY_CONCOURSE_UNIT_IDS} from '../src/waverley-station-block.ts';
 import {bookingHallWell} from '../src/waverley-booking-hall.ts';
 import {ridgeRoofBatches,roofHeight,WAVERLEY_ROOF_BANDS,WAVERLEY_ROOF_PROFILE,WAVERLEY_ROOF_STRIP_LIFT} from '../src/waverley-roof.ts';
+import {waverleyW36Depth} from '../src/waverley-w36-kiosks.ts';
 import {WAVERLEY_LEVELS} from '../src/waverley-mesh.ts';
 import {WAVERLEY_FOOTBRIDGE,WAVERLEY_FOOTBRIDGE_DECKS} from '../src/waverley-footbridges.ts';
 import {waverleyFurniturePlan} from '../src/waverley-furniture.ts';
@@ -179,7 +180,7 @@ test('W1 station: every part is counted, and dispose frees the owned materials',
  // concourseCarvingTexture; block p1 cmp score, "blocks S5" 1: no carving; the brief's +1 draw, and it cuts 632 triangles).
  // Re-pinned wave 23 footbridge (same form): 6+32 -> 6+33, the lift cases' glass in its own night-lit material (waverley-footbridges.ts
  // caseGlassMaterial; station baseline d752f33c s2: the lift glass in wv-footbridge-p11 unlit at night; the brief's +1 draw).
- assert.ok(s.stats.drawCalls<=6+36,`${s.stats.drawCalls} draws`);// re-pinned wave 34 hall: +1, the kiosks' and offices' painted fronts (waverley-w34-fronts.ts; the wave's +1 a worker). Re-pinned wave 24 platforms pass 2: +1, the cess band's own multiply draw (waverleyCessMaterial; the brief's +1)
+ assert.ok(s.stats.drawCalls<=6+37,`${s.stats.drawCalls} draws`);// re-pinned wave 36 kiosks: +1, the bench legs' own draw after the lamps' pool decals (WAVERLEY_W36_LEGS; the brief's +1).// re-pinned wave 34 hall: +1, the kiosks' and offices' painted fronts (waverley-w34-fronts.ts; the wave's +1 a worker). Re-pinned wave 24 platforms pass 2: +1, the cess band's own multiply draw (waverleyCessMaterial; the brief's +1)
  // re-pinned wave 26 platforms (deliberately): +1, the pedestals' own draw under their relief map (WAVERLEY_W26_PEDESTAL; the brief's +1)
  const m=(s.roof.getObjectByName('waverley-roof-ironwork') as THREE.Mesh).material as THREE.Material;let freed=0;m.addEventListener('dispose',()=>freed++);
  s.dispose();assert.equal(freed,1);
@@ -310,7 +311,10 @@ test('W1 platform buildings: one a platform at most, on it, clear of trains, col
  assert.ok(railed.length>=3,`${railed.length} offices with railings`);
  // Windows and a door on each long side: the office alone is more than its body, roof slab and nothing else.
  const {fittings}=waverleyStructureBatches({...plan,columns:[],signs:[],screens:[],railings:[],lamps:[],benches:[],offices:plan.offices.slice(0,1)});
- assert.ok(fittings.triangles>=10+12+2*4*3,`${fittings.triangles} office triangles`);
+ // Re-pinned wave 36 kiosks (deliberately, same bound): the body's long faces moved into the set-back fronts drawn by waverleyW36Depth
+ // (its posts, panels, plinth and head), so the office is counted over both.
+ const depth=waverleyW36Depth([],plan.offices.slice(0,1)).triangles;
+ assert.ok(fittings.triangles+depth>=10+12+2*4*3,`${fittings.triangles}+${depth} office triangles`);
 });
 
 test('W1 coper nosing: a lip just proud of each track face, from the coper down 0.1 m',()=>{

@@ -26,10 +26,14 @@ import type {WaverleyStationPlan} from './waverley-station-structure.ts';
 /** `kiosk`/`office`: how far the long sides stand back (`recess`, m) behind posts `post` m along at each end; the office's `plinth` [top,
  *  colour] under its glazing and `head` (the glazing's head, m) up to the fascia. The kiosk's posts are its shopfront piers
  *  (WAVERLEY_W12_KIOSK.pier; a literal, as this module and waverley-furniture.ts import each other). Fronts sit `front` m proud of the set-back face. */
-export const WAVERLEY_W36_KIOSKS={kiosk:{recess:.18,post:.3},office:{recess:.25,post:.2,plinth:.75,plinthColor:0xa79f8e,head:2.4},front:.02,
+export const WAVERLEY_W36_KIOSKS={kiosk:{recess:.25,post:.3},office:{recess:.35,post:.2,plinth:.75,plinthColor:0xa79f8e,head:2.4},front:.02,
+ /** the reveals' and soffits' paint, as a share of the face's (the set-back reads as depth by its shade, not only its edge) */
+ reveal:.68,soffit:.5,
  /** Poster case: `case` [width, height, depth] m, faces across the platform where the band fits it with `walk` m clear each side, else
-  *  turned along the platform; cabinet `cabinet` [along, height, across] m. `every`: one in this many free spans, alternating the two. */
- case:[.95,2.05,.14] as const,cabinet:[1.1,1.55,.55] as const,walk:.5,every:1,clear:1.2} as const;
+  *  turned along the platform; cabinet `cabinet` [along, height, across] m. `every`: one in this many free spans, alternating the two. Each
+ *  stands to one side of the band (a platform's wall side where it has one, else the two sides in turn), so the column line on the
+ *  platform's middle does not hide it; none within `eye` m of a frozen platform eye (WAVERLEY_W24_FURNITURE.eyes). */
+ case:[.95,2.05,.14] as const,cabinet:[1.1,1.55,.55] as const,walk:1,every:1,clear:1.2,eye:8} as const;
 
 /** The bench legs' draw: drawn among the transparent passes after the platform lamps' pool decals (streetlights.ts, renderOrder 4) and
  *  before their halos (5), opaque (opacity 1, depth written), so a leg covers the decal where it stands in front of the deck. */
@@ -47,7 +51,7 @@ export function waverleyW36Depth(kiosks:readonly Box[],offices:readonly Box[]):B
   const along=o.rotY+Math.PI/2,ax=Math.cos(along),az=-Math.sin(along),L=o.length,D=office?S.buildingDepth:F.kioskDepth,R=office?T.office.recess:T.kiosk.recess,P=office?T.office.post:T.kiosk.post;
   const top=office?S.buildingHeight-WAVERLEY_W34_OFFICE.fasciaDepth:F.kioskHeight-.35,body=office?render:rgb(0xd8ccb2);
   const P3=(u:number,v:number,y:number):V3=>[o.x+ax*u-az*v,deck+y,o.z+az*u+ax*v];
-  const quad=(a:V3,c:V3,d:V3,e:V3,facing:V3,color:Rgb)=>b.poly([a,c,d,e],undefined,{facing,color});
+  const quad=(a:V3,c:V3,d:V3,e:V3,facing:V3,color:Rgb)=>b.poly([a,c,d,e],undefined,{facing,color}),shade=(c:Rgb,k:number):Rgb=>[c[0]*k,c[1]*k,c[2]*k];
   for(const sg of [-1,1]){
    const out:V3=[-az*sg,0,ax*sg],back=sg*(D/2-R),face=sg*D/2;
    // the set-back panel between the posts, from the deck to the fascia
@@ -55,15 +59,15 @@ export function waverleyW36Depth(kiosks:readonly Box[],offices:readonly Box[]):B
    // each post: its face, and its reveal facing the opening
    for(const e of [-1,1]){const u0=e*L/2,u1=e*(L/2-P);
     quad(P3(u0,face,0),P3(u1,face,0),P3(u1,face,top),P3(u0,face,top),out,body);
-    quad(P3(u1,back,0),P3(u1,face,0),P3(u1,face,top),P3(u1,back,top),[-ax*e,0,-az*e],body);}
+    quad(P3(u1,back,0),P3(u1,face,0),P3(u1,face,top),P3(u1,back,top),[-ax*e,0,-az*e],shade(body,T.reveal));}
    if(office){
     // the plinth under the glazing (its sill on top, its west end), and the head band over the opening with its soffit, to the fascia's face
     const g0=-L/2+S.doorBay+.2,g1=L/2-P,pl=T.office.plinth,pc=rgb(T.office.plinthColor),h=T.office.head,ff=sg*(D/2+.03);
     quad(P3(g0,face,0),P3(g1,face,0),P3(g1,face,pl),P3(g0,face,pl),out,pc);
     quad(P3(g0,back,pl),P3(g1,back,pl),P3(g1,face,pl),P3(g0,face,pl),[0,1,0],pc);
-    quad(P3(g0,back,0),P3(g0,face,0),P3(g0,face,pl),P3(g0,back,pl),[-ax,0,-az],pc);
+    quad(P3(g0,back,0),P3(g0,face,0),P3(g0,face,pl),P3(g0,back,pl),[-ax,0,-az],shade(pc,T.reveal));
     quad(P3(-L/2+P,ff,h),P3(L/2-P,ff,h),P3(L/2-P,ff,top),P3(-L/2+P,ff,top),out,body);
-    quad(P3(-L/2+P,back,h),P3(L/2-P,back,h),P3(L/2-P,ff,h),P3(-L/2+P,ff,h),[0,-1,0],body);
+    quad(P3(-L/2+P,back,h),P3(L/2-P,back,h),P3(L/2-P,ff,h),P3(-L/2+P,ff,h),[0,-1,0],shade(body,T.soffit));
    }else{
     // under the fascia: its soffit over the set-back, out to the fascia's face
     const ff=sg*(D/2+.02);quad(P3(-L/2,back,top),P3(L/2,back,top),P3(L/2,ff,top),P3(-L/2,ff,top),[0,-1,0],rgb(0x1f3f73));
@@ -85,11 +89,13 @@ export function waverleyW36Boards(plan:Pick<WaverleyStationPlan,'frames'|'lamps'
   for(const {l,t}of lamps){
    const p:Pt=[l.x,l.z];
    if(!benches.every(q=>far(p,q,S.benchLength/2+T.clear+1))||!sized.every(q=>far(p,q,q.r))||!fit.gates.every(q=>far(p,q,4)))continue;
-   if(!plan.columns.every(c=>far(p,c,S.pedestalRadius+S.plinthOut+T.clear+.5))||W.eyes.some(e=>Math.hypot(e[0]-p[0],e[1]-p[1])<W.eyeClear)||nearFootbridge(p,bridges))continue;
+   if(!plan.columns.every(c=>far(p,c,S.pedestalRadius+S.plinthOut+T.clear+.5))||W.eyes.some(e=>Math.hypot(e[0]-p[0],e[1]-p[1])<T.eye)||nearFootbridge(p,bridges))continue;
    const i=free++;if(i%T.every!==0)continue;
-   const kind=n++%2===0?'case':'cabinet',half=kind==='case'?T.case[0]/2+T.walk:T.cabinet[2]/2,band=bandAt(f,t,half);
-   const across=kind==='case'&&!!band;const b2=band??bandAt(f,t,(kind==='case'?T.case[2]:T.cabinet[2])/2);if(!b2)continue;
-   const c=worldPoint(f,t,b2.mid);out.push({kind,x:c[0],z:c[1],rotY:l.rotY,ref:f.ref,across});
+   const k=n++,kind=k%2===0?'case':'cabinet',wide=kind==='case'?bandAt(f,t,T.case[0]/2):null,across=!!wide&&wide.s1-wide.s0>=T.walk;
+   const band=across?wide:bandAt(f,t,(kind==='case'?T.case[2]:T.cabinet[2])/2);if(!band)continue;
+   // the wall side where the platform has one (R-wv1-b2's hoardings), else the sides in turn
+   const hi=band.loTrack&&!band.hiTrack?false:band.hiTrack&&!band.loTrack?true:k%4<2,c=worldPoint(f,t,hi?band.s1:band.s0);
+   out.push({kind,x:c[0],z:c[1],rotY:l.rotY,ref:f.ref,across});
   }
  }
  return out;

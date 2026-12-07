@@ -31,6 +31,7 @@ test('W34 S4: a kiosk has a front on each side and end, an office those and a la
   const [x,y,z]=[0,1,2].map(j=>b.positions[i+j]!-(j===0?10:j===1?WAVERLEY_LEVELS.platform:20)),n=[0,1,2].map(j=>b.normals[i+j]!);
   assert.ok(y!>0&&y!<2.7&&Math.abs(n[1]!)<1e-6,'upright, over the deck');
   // the lantern's sides face across the platform from its own middle; every other face looks away from the building's
-  if(y!<WAVERLEY_W34_FRONTS.lamp[1]-.01)assert.ok(x!*n[0]!+z!*n[2]!>.7,'facing out');}
+  // re-pinned wave 36 kiosks (deliberately): .7 -> .5, the kiosk's shopfront now on its set-back face, 0.57 m out (waverley-w36-kiosks.ts)
+  if(y!<WAVERLEY_W34_FRONTS.lamp[1]-.01)assert.ok(x!*n[0]!+z!*n[2]!>.5,'facing out');}
  for(const c of Object.keys(WAVERLEY_W34_FRONTS.cells) as (keyof typeof WAVERLEY_W34_FRONTS.cells)[]){const [u0,v0,u1,v1]=w34FrontUV(c);assert.ok(u0>=0&&u1<=1&&v0>=0&&v1<=1&&u0<u1&&v0<v1,c);}
 });

@@ -42,7 +42,9 @@ test('W32 S4: each kiosk has a glazed door and a sign on each end, a counter led
  const K=F.WAVERLEY_W12_KIOSK,Q=F.WAVERLEY_W32_KIOSK,one={...none,kiosks:fp.kiosks.slice(0,1)},deck=WAVERLEY_LEVELS.platform,k=fp.kiosks[0]!;
  const b=F.waverleyFurnitureBatches(one).fittings,base=F.waverleyFurnitureBatches({...none}).fittings;
  // MEASURED: a wave-12 kiosk drew 76 triangles; the wave-32 additions are 32 more (+352 for the 11 kiosks)
- assert.equal(b.triangles-base.triangles,76+32);
+ // Re-pinned wave 36 kiosks (deliberately, same form): -4, the body's two long faces left out, its sides set back behind corner posts
+ // drawn in waverley-w36-kiosks.ts (waverley-w36-kiosks.test.ts pins those, +20 a kiosk).
+ assert.equal(b.triangles-base.triangles,76+32-4);
  const P=b.positions,C=b.colors,is=(i:number,hex:number)=>{const c=rgb(hex);return Math.abs(C[i]!-c[0]!)<1e-6&&Math.abs(C[i+1]!-c[1]!)<1e-6&&Math.abs(C[i+2]!-c[2]!)<1e-6;};
  const along=k.rotY+Math.PI/2,ax=Math.cos(along),az=-Math.sin(along),u=(i:number)=>(P[i]!-k.x)*ax+(P[i+2]!-k.z)*az,v=(i:number)=>-(P[i]!-k.x)*az+(P[i+2]!-k.z)*ax;
  // the end glass and sign: on both end faces (|u| past half the length)
