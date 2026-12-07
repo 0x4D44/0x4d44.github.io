@@ -13,20 +13,21 @@ type Pt=[number,number];
 const f=(x:number)=>x.toFixed(4),v3=(a:readonly number[])=>`vec3(${a.map(f).join(', ')})`;
 
 /** The deck's grit (item 1): round aggregate specks in world cells `base` m times a power of two, the power picked per pixel so a cell
- *  spans `span` to twice `span` pixels (two powers blended), so the grit is the same fine size on screen from the eye's feet to mid-deck
+ *  spans `span` to twice `span` pixels (by the footprint's geometric mean, pass 2: by its long axis the specks drew as dashes across the view) (two powers blended), so the grit is the same fine size on screen from the eye's feet to mid-deck
  *  (wave 37's fixed 3 and 7 cm cells were drawn only where they spanned 3-5 px: the last metre or two of the frame). A speck is `r` of
  *  its cell (so never under 1.5 px across), `dark` of the cells `deep` darker, `light` of them `lift` paler; gone where a pixel's
  *  footprint passes `far` m (fine patterns at distance read as noise). ASSUMED, read off R-wv1-b2's asphalt (a fine even salt and pepper
  *  in the near field, std 8-11 at luma 150-167). */
-export const WAVERLEY_W39_GRIT={base:.008,span:2.6,r:.33,dark:.34,deep:.2,light:.16,lift:.13,far:[.035,.08] as const} as const;
+export const WAVERLEY_W39_GRIT={base:.008,span:2.6,r:.33,dark:.34,deep:.2,light:.16,lift:.13,far:[.018,.04] as const} as const;
 
 /** The end ramps (item 2), each its own by a hash of its index: `tone` [min, max] times the ramp's asphalt (after wave 37's), `warm`
  *  +- a brown tint (older and newer asphalt), a paler trodden band down the middle `tread` m either side of the centre line on `treadShare`
  *  of ramps, `treadLift` paler, broken along it; squared repairs (`patch` m cells, `patchShare` of them on a ramp that has them, `patchTone`
  *  [min, max]); at the toe a band `toe` m deep, dark (a drain channel) or pale (a concrete apron) by ramp, `toeTone`. ASSUMED, read off
  *  R-wv2-b (the ends' dark centres differ in tone and wear, some with a paler worn middle). */
-export const WAVERLEY_W39_RAMPS={tone:[.78,1.32] as const,warm:.05,tread:.45,treadShare:.6,treadLift:.18,patch:[1.3,.9] as const,patchShare:.35,
- patchTone:[.8,1.15] as const,toe:.35,toeTone:[.55,1.45] as const,max:24} as const;
+/* Pass 2 (own capture p1: the ramps still near copies at native size): the spread, the tread and the toe stronger. */
+export const WAVERLEY_W39_RAMPS={tone:[.72,1.6] as const,warm:.07,tread:.55,treadShare:.6,treadLift:.3,patch:[1.3,.9] as const,patchShare:.45,
+ patchTone:[.75,1.25] as const,toe:.6,toeTone:[.5,1.7] as const,max:24} as const;
 
 /** The ramps' frames for the shader: per ramp (top middle x, z; downhill unit x, z) and (half width, length, seed, 0). */
 export function waverleyW39RampFrames(ramps:readonly (readonly [Pt,Pt,Pt,Pt])[]):{at:THREE.Vector4[];size:THREE.Vector4[]}{
@@ -61,14 +62,16 @@ export function waverleyW39DeckGlsl(n:number):string{
   vec2 gi = floor(q);
   float h = fract(sin(dot(gi, vec2(127.1, 311.7)) + ${k} * 17.3) * 43758.5453);
   vec2 c = 0.5 + 0.34 * (vec2(fract(h * 7.13), fract(h * 19.7)) - 0.5);
-  float s = w39Px / cell;
-  float d = 1.0 - smoothstep(${f(G.r)} - 0.5 * s, ${f(G.r)} + 0.5 * s, length(fract(q) - c));
+  float e = length(fract(q) - c) - ${f(G.r)};
+  float s = max(0.5 * fwidth(e), 1e-4);
+  float d = 1.0 - smoothstep(-s, s, e);
   w39Grit += ${w} * d * (step(${f(1-G.dark)}, h) * -${f(G.deep)} * (0.6 + 0.8 * fract(h * 3.7)) + step(h, ${f(G.light)}) * ${f(G.lift)});
  }`;
  return `// waverley-w39-deck-begin (WAVERLEY_W39_GRIT, WAVERLEY_W39_RAMPS)
 {
  vec2 w39P = (cameraPosition - vViewPosition * mat3(viewMatrix)).xz;
- float w39Px = max(length(fwidth(w39P)), 1e-5);
+ vec2 w39Dx = dFdx(w39P), w39Dy = dFdy(w39P);
+ float w39Px = max(sqrt(abs(w39Dx.x * w39Dy.y - w39Dx.y * w39Dy.x)), 1e-5); // the footprint's geometric mean: round-ish specks, not dashes
  float w39Lod = max(log2(${f(G.span)} * w39Px / ${f(G.base)}), 0.0);
  float w39N = floor(w39Lod), w39T = fract(w39Lod);
  float w39Grit = 0.0;
@@ -122,12 +125,11 @@ ${n?` vec3 w39Up = normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
  *  yellow line and the tactile strip (their wave-34 night program) take the pools as the paving does (`soft` of the map plus `core`
  *  of its cube, waverley-w38-night.ts), in a light `keep` of the way from the lamps' amber to white, so the buff-yellow keeps its hue.
  *  ASSUMED, set from captures. */
-export const WAVERLEY_W39_NIGHT={face:{gain:.9,reach:1.2,top:.12,low:.7},strip:{soft:.4,core:.45,keep:.55}} as const;
+/* Pass 2 (own capture p1: the faces and strips unchanged, MEASURED; the pool map is near zero at the platform's edge, its pools round the
+ * lamps a few metres in): the faces sample it `in` m inboard (against their normal), the strips the most of four taps at each of `ring` m. */
+export const WAVERLEY_W39_NIGHT={face:{gain:.9,in:[1.5,3,4.5] as const,top:.12,low:.7},strip:{soft:.3,core:.3,keep:.55,ring:[1.5,3] as const}} as const;
 
-function taps(uv:string,reach:number):string{
- const t=(dx:number,dy:number)=>`texture2D(uW39PoolMap,${uv}+vec2(${f(dx)},${f(dy)})*uW39PoolRect.zw).r`;
- return `max(texture2D(uW39PoolMap,${uv}).r,0.25*(${t(reach,0)}+${t(-reach,0)}+${t(0,reach)}+${t(0,-reach)}))`;
-}
+const at=(p:string)=>`texture2D(uW39PoolMap,(${p}-uW39PoolRect.xy)*uW39PoolRect.zw).r`;
 const inside=(uv:string)=>`step(0.0,${uv}.x)*step(${uv}.x,1.0)*step(0.0,${uv}.y)*step(${uv}.y,1.0)`;
 
 /** GLSL after lights_fragment_end on the faces' night program (uniforms uW39Level, uW39PoolMap, uW39PoolRect). */
@@ -138,8 +140,10 @@ export function waverleyW39FaceNightGlsl():string{
 {
  vec3 w39W = cameraPosition - vViewPosition * mat3(viewMatrix);
  vec2 w39Uv = (w39W.xz - uW39PoolRect.xy) * uW39PoolRect.zw;
+ vec2 w39In = normalize((vec4(vNormal, 0.0) * viewMatrix).xz + vec2(1e-5));
  float w39Top = smoothstep(${f(deck-F.low)}, ${f(deck-F.top)}, w39W.y);
- totalEmissiveRadiance += uW39Level * ${f(F.gain)} * w39Top * ${taps('w39Uv',F.reach)} * ${inside('w39Uv')} * ${v3(WAVERLEY_W38_NIGHT.lamp)} * diffuseColor.rgb;
+ float w39Pool = ${F.in.map(d=>at(`(w39W.xz - ${f(d)} * w39In)`)).reduce((x,y)=>`max(${x}, ${y})`)};
+ totalEmissiveRadiance += uW39Level * ${f(F.gain)} * w39Top * w39Pool * ${inside('w39Uv')} * ${v3(WAVERLEY_W38_NIGHT.lamp)} * diffuseColor.rgb;
 }
 // waverley-w39-face-night-end`;
 }
@@ -150,7 +154,10 @@ export function waverleyW39StripNightGlsl():string{
 // waverley-w39-strip-night-begin (WAVERLEY_W39_NIGHT.strip)
 {
  vec2 w39Uv = (vStationLampWorld.xz - uW39PoolRect.xy) * uW39PoolRect.zw;
- float w39Pool = texture2D(uW39PoolMap, w39Uv).r * ${inside('w39Uv')};
+ vec2 w39P = vStationLampWorld.xz;
+ float w39Pool = texture2D(uW39PoolMap, w39Uv).r;
+${S.ring.map(r=>` w39Pool = max(w39Pool, max(max(${at(`(w39P + vec2(${f(r)}, 0.0))`)}, ${at(`(w39P - vec2(${f(r)}, 0.0))`)}), max(${at(`(w39P + vec2(0.0, ${f(r)}))`)}, ${at(`(w39P - vec2(0.0, ${f(r)}))`)})));`).join('\n')}
+ w39Pool *= ${inside('w39Uv')};
  totalEmissiveRadiance += uW39Level * (${f(S.soft)} * w39Pool + ${f(S.core)} * w39Pool * w39Pool * w39Pool) * ${v3(light)} * diffuseColor.rgb;
 }
 // waverley-w39-strip-night-end`;
