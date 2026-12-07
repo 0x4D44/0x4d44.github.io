@@ -693,8 +693,9 @@ export function bookingHallBatches(base:number,roof:number):BookingHallBatches{
  // x 390-900, y 65-190; R-wv1-c has nothing like it): from the hall camera the near side of the drum is seen from outside, and the drum
  // had no outer face between its foot (the lower cornice's soffit, at the ceiling) and the coffered ring's step 0.25 m above it, so the
  // dome's glass and the corbels showed through over the soffit's dark ring. Its outer skin closes that gap, facing out, in the coffer's
- // oak, so the near rim reads as the opening's edge. 32 quads (a 2 cm chord inside the 64-segment ring, behind the soffit). ASSUMED.
- for(let k=0,n=32;k<n;k++){const a=k/n*Math.PI*2,b=(k+1)/n*Math.PI*2,m=(a+b)/2;face(interior,[Q(Rd,a,Y),Q(Rd,b,Y),Q(Rd,b,Y+H.cofferStep),Q(Rd,a,Y+H.cofferStep)],D(Math.cos(m),Math.sin(m)),C.coffer);}
+ // oak, so the near rim reads as the opening's edge. 32 quads (a 2 cm chord inside the 64-segment ring, behind the soffit), carried
+ // 6 cm over the step (pass 1b, own h3 capture: level with it, a 1-2 px crescent of glass showed between its chords and the ring's edge). ASSUMED.
+ for(let k=0,n=32;k<n;k++){const a=k/n*Math.PI*2,b=(k+1)/n*Math.PI*2,m=(a+b)/2;face(interior,[Q(Rd,a,Y),Q(Rd,b,Y),Q(Rd,b,Y+H.cofferStep+.06),Q(Rd,a,Y+H.cofferStep+.06)],D(Math.cos(m),Math.sin(m)),C.coffer);}
  // The frieze's ground, panel by panel (wave 19: 12 panels do not divide the ring's 64 segments), `n` quads to a panel, each mapped
  // across its share of the panel's map.
  for(let k=0,n=Math.ceil(H.ringSegments/H.drumPanels),NP=H.drumPanels*n;k<NP;k++){const a=k/NP*Math.PI*2,b=(k+1)/NP*Math.PI*2,q=k%n;

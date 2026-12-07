@@ -41,9 +41,9 @@ test('W36 S5: from the hall camera the drum\'s near rim is closed: no glass seen
  // The near side: the ring's points nearest the camera's top edge.
  let n=0;
  for(let k=-6;k<=6;k++){const th=Math.atan2(...((): [number,number]=>{const d=[EYE.x-F.centre[0],EYE.z-F.centre[1]],u=F.u,v=F.n;return [d[0]*v[0]+d[1]*v[1],d[0]*u[0]+d[1]*u[1]];})())+k*.06;
-  for(const y of [.06,.12,.18]){const p=at(H.drumRadius+.01,th,H.height+y),hit=new THREE.Raycaster(EYE,p.clone().sub(EYE).normalize()).intersectObjects([room,dome],false)[0];
+  for(const y of [.06,.12,.18,.24]){const p=at(H.drumRadius+.01,th,H.height+y),hit=new THREE.Raycaster(EYE,p.clone().sub(EYE).normalize()).intersectObjects([room,dome],false)[0];
    assert.ok(hit&&hit.object.name==='room'&&hit.point.y<base+H.height+H.cofferStep+.02,`near rim ${k},${y}: ${hit?.object.name} at y ${hit?(hit.point.y-base).toFixed(2):'-'}`);n++;}}
- assert.equal(n,39);
+ assert.equal(n,52);
 });
 
 test('W36 S5: the coffered ring\'s step is in the ceiling\'s dark, not the frame\'s pale oak',()=>{
