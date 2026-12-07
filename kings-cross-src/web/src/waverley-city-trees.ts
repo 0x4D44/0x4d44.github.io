@@ -346,19 +346,6 @@ export function crownLow(c:number,h:number,y0:number,height:number,foot:number=C
  *  1.3 and `shade` .78 to .66, so a canopy's sun side and its shaded side read at native size. ASSUMED. */
 export const CROWN_HALVES={lit:1.3,shade:.66,tint:[1.06,1.08,.72] as const,at:[-.35,.45] as const} as const;
 // W37 C3 pass 3 (landing scorer, c5d090c9: parted at 1.42 / .7 the tall crown read as a lumpy hooded figure, its middle smeared): `tall.spread` and `tall.size` back at 1.22 / .78, one coherent narrow crown
-/** W39 C3 (both city baselines, 0cbce0ad: the castle view's crowns, x 260-1250, y 430-640, "closed rounded lumps with no branches and
- *  no sky gaps"; R-wv3-a: open crowns, sky and shade between the leaf masses). A far castle-side crown (past CANOPY_CLUMPS.near, not
- *  the tall narrow form) keeps its clumps where they are (a spread floated clumps over the right cliff, w19 p1), but `share` of them,
- *  by a seed per clump, are drawn at `size` of their size: gaps open in the crown where sky, the crag or the crown's far side shows
- *  through; and the clumps on its far side (their direction from the crown's centre turned from the eye) are `back` of their tone by
- *  day, so a gap shows the crown's shaded inside. The centre clump stays whole. ASSUMED. */
-/** Own captures g1, g2: drawn smaller (.55, then .25, of 40-45% of the clumps) the crowns stayed closed at native size, 9-14 clumps
- *  overlapping. So the gaps are cut through the whole crown: every clump's fragment carries the same place in its crown (vLeafW, at the
- *  crown's own depth: W34), so where a world noise on `cell` m (about 10-15 px at the view's 150-250 m) falls under a cut rising from 0
- *  at `from` of the crown's radius to `cut` at its rim, every clump of that crown leaves the pixel and sky, the crag or the trees
- *  behind show through; the edge ramps over `soft` of the noise and the pixel (alphaToCoverage, as the rims). The crown's middle stays
- *  closed. ASSUMED. */
-export const CROWN_GAPS={cell:1.8,from:.45,cut:.42,soft:.06} as const;
 export const CANOPY_CLUMPS={spread:1,size:1,tall:{spread:1.22,size:.78},self:.62,under:[.66,-.3,.35],leaf:{world:[.35,.14],shade:[.74,1.12],detailPx:[8,22]},fray:{amp:.26,scale:7},gain:1.3,nearGain:1.15,ragged:.4,bump:.2,near:{within:90,spread:1.5,size:.6}} as const;
 /** W20 C3 (both city scorers, 318381d5: the crowns in wv-castle-from-princes-st and wv-scott-monument flat cut-outs with jagged pixel
  *  fringes): a clump's rim is no longer a hard discard but a coverage ramp `px` pixels wide across the old cut, which the material's
@@ -404,7 +391,7 @@ export function leafSprites<M extends THREE.Material>(m:M,tight=false,grow=1):M{
  m.blending=THREE.CustomBlending;m.blendEquation=THREE.AddEquation;m.blendSrc=THREE.OneFactor;m.blendDst=THREE.ZeroFactor;m.blendSrcAlpha=THREE.ZeroFactor;m.blendDstAlpha=THREE.OneFactor;
  const before=m.onBeforeCompile,key=m.customProgramCacheKey(),C=LEAF_CLUMP,K=CANOPY_CLUMPS,A=LEAF_MASS,R=LEAF_RIM,Y=LEAF_FAMILY,Z=LEAF_SPECIES,f=(v:number)=>v.toFixed(3);
  m.onBeforeCompile=(sh,r)=>{before.call(m,sh,r);
-  sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute vec3 leafCorner;\nvarying float vLeafGap;\nvarying vec2 vLeafUV;\nvarying float vLeafSeed;\nvarying float vLeafCastle;\nvarying float vLeafEast;\nvarying float vLeafTree;\nvarying vec3 vLeafCr;\nvarying vec4 vLeafTint;')
+  sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute vec3 leafCorner;\nvarying vec2 vLeafUV;\nvarying float vLeafSeed;\nvarying float vLeafCastle;\nvarying float vLeafEast;\nvarying float vLeafTree;\nvarying vec3 vLeafCr;\nvarying vec4 vLeafTint;')
    .replace('#include <morphtarget_vertex>',`#include <morphtarget_vertex>
  { mat4 leafMI = modelMatrix;
  #ifdef USE_INSTANCING
@@ -415,7 +402,6 @@ export function leafSprites<M extends THREE.Material>(m:M,tight=false,grow=1):M{
   if ( leafCone > 0.5 ) leafSy = ${f(CONIFER.tall)} * length( leafMI[ 1 ].xyz ); // W35 C3: a spray's height
   vec3 leafC0 = leafC;
   float leafOpenC = 0.0, leafWide = 1.0;
-  vLeafGap = 0.0;
   vec3 leafRight = vec3( viewMatrix[ 0 ][ 0 ], viewMatrix[ 1 ][ 0 ], viewMatrix[ 2 ][ 0 ] ), leafUpV = vec3( viewMatrix[ 0 ][ 1 ], viewMatrix[ 1 ][ 1 ], viewMatrix[ 2 ][ 1 ] );
   float leafK = max( leafConeW, ${f(CONE.size)} );
   // W18 C3: a castle-side crown's clumps opened by a seed per tree (CANOPY_OPEN)
@@ -436,8 +422,6 @@ export function leafSprites<M extends THREE.Material>(m:M,tight=false,grow=1):M{
    leafC = leafO + ( leafC - leafO ) * mix( 1.0, leafSpreadC, leafOpenC );
    leafC.y += vLeafTall * vLeafCastle * leafNearC * step( ${f(A.skirt.from)}, leafS ) * ${f(A.skirt.drop)} * min( 0.0, leafC.y - leafO.y ); // W34 C3: LEAF_MASS.skirt
    leafK *= mix( 1.0, leafSizeC, leafOpenC );
-   // W39 C3: a far castle-side crown opened, some clumps smaller, its shaded far side showing between them (CROWN_GAPS)
-   vLeafGap = vLeafCastle * ( 1.0 - leafNearC ) * ( 1.0 - vLeafTall );
    // W32 C3: an East crown's clumps a little larger, their rims drawn in (EAST_RIM)
    leafK *= mix( 1.0, ${f(EAST_RIM.grow)}, vLeafEast );
    leafK *= ${f(R.grow)};
@@ -448,7 +432,7 @@ ${[...Z.kinds].reverse().map(k=>`    if ( leafH < ${f(k.upTo)} ) leafSp = vec3( 
     leafSp *= 1.0 + ${f(Z.vary)} * ( 2.0 * leafHashV( floor( leafO ) + 0.5 ) - 1.0 );
     vLeafTint = vec4( mix( vec3( 1.0 ), leafSp, leafBox * step( ${f(Y.from)}, length( leafMI[ 1 ].xyz ) ) ), leafCone ); }
    // W35 C3: a conifer's sprays keep their own place and size (CONIFER)
-   if ( leafCone > 0.5 ) { leafK = max( leafConeW, ${f(CONE.size)} ); leafC = leafC0; vLeafEast = 0.0; vLeafCastle = 0.0; vLeafGap = 0.0; vLeafTint.rgb = vec3( ${CONIFER.tint.map(f).join(', ')} ); } }
+   if ( leafCone > 0.5 ) { leafK = max( leafConeW, ${f(CONE.size)} ); leafC = leafC0; vLeafEast = 0.0; vLeafCastle = 0.0; vLeafTint.rgb = vec3( ${CONIFER.tint.map(f).join(', ')} ); } }
   vec3 leafP = leafC + leafRight * leafCorner.x * leafCorner.z * leafS * leafK * leafWide + leafUpV * leafCorner.y * leafSy * mix( leafCorner.z * leafK, 1.0, leafCone );
   // W34 C3: where the corner stands in its crown, in the crown's own ellipsoid as the eye sees it; one place for every clump (LEAF_MASS)
   leafP += normalize( cameraPosition - leafMI[ 3 ].xyz ) * min( ${f(A.pull)} * leafS, ${f(A.pullMax)} );
@@ -461,7 +445,7 @@ ${[...Z.kinds].reverse().map(k=>`    if ( leafH < ${f(k.upTo)} ) leafSp = vec3( 
   transformed = ( inverse( leafMI ) * vec4( leafP, 1.0 ) ).xyz;
   vLeafW = leafMI[ 3 ].xyz + leafRight * leafPl.x + leafUpV * leafPl.y; vLeafUp = 0.6 * vLeafCr.y; vLeafUV = leafCorner.xy; vLeafSeed = fract( dot( leafC, vec3( 0.1373, 0.2711, 0.4193 ) ) ); }`);
   sh.uniforms.uLeafNight=windowNight;
-  sh.fragmentShader=sh.fragmentShader.replace('#include <common>',`#include <common>\nvarying float vLeafGap;\nvarying vec2 vLeafUV;\nvarying float vLeafSeed;\nvarying float vLeafCastle;\nvarying float vLeafEast;\nvarying float vLeafTree;\nvarying vec3 vLeafCr;\nvarying vec4 vLeafTint;\nuniform float uLeafNight;\nfloat leafAlpha = 1.0;
+  sh.fragmentShader=sh.fragmentShader.replace('#include <common>',`#include <common>\nvarying vec2 vLeafUV;\nvarying float vLeafSeed;\nvarying float vLeafCastle;\nvarying float vLeafEast;\nvarying float vLeafTree;\nvarying vec3 vLeafCr;\nvarying vec4 vLeafTint;\nuniform float uLeafNight;\nfloat leafAlpha = 1.0;
 vec3 leafHash3( vec3 p ) { p = fract( p * vec3( 0.1031, 0.1030, 0.0973 ) ); p += dot( p, p.yxz + 33.33 ); return fract( ( p.xxy + p.yxx ) * p.zyx ); }
 const mat3 leafTurn = mat3( 0.0, 0.8, 0.6, -0.8, 0.36, -0.48, -0.6, -0.48, 0.64 ); // the cells' lattice off the world's axes
 vec4 leafCell( vec3 p, out vec3 id ) { // W34 C3: from the nearest cell's centre (xyz), and how far (w), in cells; the cell's own seeds. W35 C3 (both city baselines: the panorama's near crowns "hard angular facets"): the cells shade into each other, and one is let go before the lattice drops it, so no straight cut shows
@@ -534,9 +518,6 @@ vec4 leafCell( vec3 p, out vec3 id ) { // W34 C3: from the nearest cell's centre
     diffuseColor.rgb *= mix( ${f(CONIFER.shade[1])}, ${f(CONIFER.shade[0])}, smoothstep( -0.7, 0.4, vLeafUV.y + 0.3 * leafJ ) );
    }
    leafAlpha = clamp( 0.5 + leafE / ( max( ${f(LEAF_SOFT.px)} * smoothstep( ${f(LEAF_SOFT.radiusPx[0])}, ${f(LEAF_SOFT.radiusPx[1])}, 1.0 / leafPx ), 1e-3 ) * leafPx ), 0.0, 1.0 ); // own capture (p1c): over fwidth( leafE ), the rim noise's own slope, a far crown's small clumps went half see-through (the overview's woods washed out); over the clump radius's span of a pixel the ramp stays px wide
-   // W39 C3: a far castle-side crown's gaps, through all its clumps, toward its rim (CROWN_GAPS)
-   if ( vLeafGap > 0.5 ) { float leafGn = leafNoise( vLeafW / ${f(CROWN_GAPS.cell)} + 3.9 ), leafGc = ${f(CROWN_GAPS.cut)} * smoothstep( ${f(CROWN_GAPS.from)}, 1.0, length( vLeafCr.xy ) );
-    leafAlpha = min( leafAlpha, clamp( 0.5 + ( leafGn - leafGc ) / max( ${f(CROWN_GAPS.soft)} + fwidth( leafGn ), 1e-3 ), 0.0, 1.0 ) ); }
    if ( leafAlpha <= 0.0 ) discard; }
   // W19 C3: a castle-side tree's clumps lit on top, its underside shaded, the near trees' leaves (CANOPY_CLUMPS)
   if ( vLeafCastle > 0.5 ) {

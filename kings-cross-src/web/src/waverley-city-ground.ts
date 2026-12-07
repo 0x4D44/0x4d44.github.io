@@ -15,7 +15,7 @@ import {w38Verge} from './waverley-w38-calton.ts';
 import {onSalisburyFace} from './waverley-salisbury.ts';
 import {hillGrass} from './waverley-hill-grass.ts'; // W34 C6/C3
 import * as THREE from 'three';
-import {WAVERLEY_W39_BANK_BACK,w39LawnShade} from './waverley-w39-gardens.ts';
+import {WAVERLEY_W39_BANK_BACK} from './waverley-w39-gardens.ts';
 import {leafColour,crownShape,trunkRadius,spriteCrownGeometry,leafSprites,LEAF_SPRITES,barkColour,barkNight,SPECIES,BARK_PALETTE,coniferGeometry,CONIFER,castleCanopyTone,crownLow,CROWN_LOW,leafBloom,LEAF_BLOOM} from './waverley-city-trees.ts';
 import type {Pt} from '../../core/geo.ts';
 import {buildTerrainMesh} from '../../core/terrain.ts';
@@ -1401,8 +1401,7 @@ export function buildWaverleyCityGround(ground:Terrain,footprints:Footprints,LAN
  const trees=placeTrees(ground,footprints,LANDUSE,options.fillStep,options.woodland),drawn=options.crowns?.length?[...trees,...options.crowns]:trees;
  const map=paintGround(ground,slopeAt,LANDUSE,options.rockTones,options.waterPaint,options.gardens,options.canvasWidth,options.open,trees);
  const cover=new THREE.MeshLambertMaterial({map,color:map?0xffffff:GROUND_COLOURS.paving});
- if(LANDUSE===WAVERLEY_LANDUSE)w39LawnShade(w38Verge(hillGrass(groundCrisp(cover))),drawn); // W39 C3: the trees' shade on the East gardens (waverley-w39-gardens.ts)
-  // W38: the Regent Road bank's green paint takes the burial lawn's grain (WAVERLEY_W38_VERGE) // W8 C3: crisp path edges and mown stripes near the eye
+ if(LANDUSE===WAVERLEY_LANDUSE)w38Verge(hillGrass(groundCrisp(cover))); // W38: the Regent Road bank's green paint takes the burial lawn's grain (WAVERLEY_W38_VERGE) // W8 C3: crisp path edges and mown stripes near the eye
  // Urban carriageways down to 5.5 m are traffic-cleared. Worn park paths keep
  // a readable compacted line; the narrow lanes keep their default retention.
  const snowMask=snowLanduseMask({...LANDUSE,water:LANDUSE.areas.water,

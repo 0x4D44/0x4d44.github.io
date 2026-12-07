@@ -1,6 +1,5 @@
-// Waverley wave 39, gardens (C3; both city baselines on 0cbce0ad): the castle view's far crowns opened, the flowering shrubs drawn as
-// one bank, the trees' shade on the East gardens and a back row on the Scott view's bank (web/src/waverley-city-trees.ts CROWN_GAPS,
-// BLOOM_BANK; waverley-w39-gardens.ts WAVERLEY_W39_LAWN_SHADE, WAVERLEY_W39_BANK_BACK).
+// Waverley wave 39, gardens (C3; both city baselines on 0cbce0ad): the flowering shrubs drawn as one bank, and a back row on the
+// Scott view's bank (web/src/waverley-city-trees.ts BLOOM_BANK; waverley-w39-gardens.ts WAVERLEY_W39_BANK_BACK).
 import test,{after} from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
@@ -20,22 +19,6 @@ const program=(m:THREE.Material)=>{const sh={vertexShader:THREE.ShaderLib.lamber
 const mesh=(name:string)=>{const m=scene.group.getObjectByName(name) as THREE.Mesh|undefined;assert.ok(m,name);return m;};
 const f=(v:number)=>v.toFixed(3);
 
-test('W39 C3: a far castle-side crown is cut open toward its rim, through all its clumps',()=>{
- const C=X(Tr).CROWN_GAPS as typeof Tr.CROWN_GAPS|undefined;assert.ok(C,'CROWN_GAPS');
- // gaps of about 10-15 px at the castle view's 150-250 m (focal ~1545 px), the middle closed, at most under half the rim open
- assert.ok(C.cell>=1.2&&C.cell<=2.5&&C.from>=.3&&C.from<.8&&C.cut>.2&&C.cut<.5&&C.soft>0,'CROWN_GAPS');
- for(const name of ['waverley-tree-crowns','waverley-wood-crowns','waverley-garden-crowns']){const sh=program(mesh(name).material as THREE.Material);
-  // the far castle-side crowns only (the near ones keep W19's spread), never the tall narrow form, never a conifer
-  assert.ok(sh.vertexShader.includes('vLeafGap = vLeafCastle * ( 1.0 - leafNearC ) * ( 1.0 - vLeafTall );'),name);
-  assert.ok(sh.vertexShader.includes('vLeafCastle = 0.0; vLeafGap = 0.0;'),`${name}: not a conifer`);
-  const fs=sh.fragmentShader,cut=fs.indexOf('W39 C3: a far castle-side crown\'s gaps');
-  // by the crown's own place (vLeafW, one for every clump at a pixel), so a gap goes through the whole crown
-  assert.ok(cut>0&&fs.includes(`leafNoise( vLeafW / ${f(C.cell)} + 3.9 )`)&&fs.includes(`smoothstep( ${f(C.from)}, 1.0, length( vLeafCr.xy ) )`),name);
-  assert.ok(cut<fs.indexOf('if ( leafAlpha <= 0.0 ) discard; }'),`${name}: before the discard, a soft edge`);}
- // the clumps keep their places (a spread floated clumps over the right cliff, w19 p1)
- assert.equal(Tr.CANOPY_CLUMPS.spread,1);
-});
-
 test('W39 C3: the flowering shrubs run into one bank, dark at the foot, flowering on top, in their own draw only',()=>{
  const B=X(Tr).BLOOM_BANK as typeof Tr.BLOOM_BANK|undefined;assert.ok(B,'BLOOM_BANK');
  // GARDEN_FOOT.band: shrubs on a 3 m lattice, crowns .75 of 2.6-3.4 m (about 2 m radius): 1.5 wider closes the band
@@ -52,29 +35,6 @@ test('W39 C3: the flowering shrubs run into one bank, dark at the foot, flowerin
  assert.equal(fs.split(up).length-1,2,'the heads and the trusses on the upper face only');
  assert.ok(fs.indexOf('float bloomH =')<fs.indexOf('float bloomK ='),'the height before the heads');
  assert.ok(!other.fragmentShader.includes('bloomH'),'not the other crowns');
-});
-
-test('W39 C3: the East gardens\' trees throw soft shade pools north-north-west, read by the ground cover by day',()=>{
- const S=X(W39).WAVERLEY_W39_LAWN_SHADE as typeof W39.WAVERLEY_W39_LAWN_SHADE|undefined;assert.ok(S,'WAVERLEY_W39_LAWN_SHADE');
- assert.ok(S.tone>.3&&S.tone<.7,'about 0.6 of the sunlit lawn in sRGB');
- assert.ok(S.toward[0]<0&&S.toward[1]<0&&Math.abs(Math.hypot(...S.toward)-1)<1e-3,'away from the late-morning sun (north is -z, west -x)');
- const [x0,,z0]=S.box,t={x:-150,z:0,y:0,height:12,crown:5,kind:'tree'};
- const {data,nx}=W39.w39ShadeData([t,{...t,x:-100,kind:'scrub'}]);
- const at=(x:number,z:number)=>data[Math.floor((z-z0)/S.texel)*nx+Math.floor((x-x0)/S.texel)];
- const cx=t.x+S.toward[0]*t.height*.65*S.cast,cz=t.z+S.toward[1]*t.height*.65*S.cast;
- assert.equal(at(cx,cz),255,'full shade at the pool\'s centre');
- assert.equal(at(t.x-S.toward[0]*8,t.z-S.toward[1]*8),0,'none on the sunward side');
- assert.ok(at(cx+S.toward[1]*(t.crown+.5*S.soft),cz-S.toward[0]*(t.crown+.5*S.soft))<128&&at(cx+S.toward[1]*(t.crown-.5*S.soft),cz-S.toward[0]*(t.crown-.5*S.soft))>128,'a soft edge at the crown\'s radius');
- assert.equal(at(-100,0),0,'no pool from a shrub');
- // the real East gardens: some pools, most of the ground in sun
- const real=W39.w39ShadeData(trees),shaded=real.data.filter(v=>v>128).length/real.data.length;
- assert.ok(shaded>.03&&shaded<.4,`${(shaded*100).toFixed(1)}% shaded`);
- const cover=mesh('waverley-ground-cover').material as THREE.Material,sh=program(cover);
- assert.ok(sh.fragmentShader.includes(`diffuseColor.rgb *= mix( 1.0, ${S.tone.toFixed(4)}, texture2D( uW39Shade, w39Uv ).r * ( 1.0 - clamp( uW39Night, 0.0, 1.0 ) ) );`),'by day only');
- assert.ok(sh.fragmentShader.indexOf('waverley-w39-lawn-shade-begin')>sh.fragmentShader.indexOf('#include <emissivemap_fragment>'),'after every albedo grade');
- const u=sh.uniforms;
- assert.ok(u.uW39Shade.value instanceof THREE.DataTexture&&u.uW39Night,'the baked shade and the night level');
- assert.ok(cover.customProgramCacheKey().includes('+w39-lawn-shade'));
 });
 
 test('W39 C3: a back row on the Scott view\'s bank, mapped-tree size, broadleaf, clear of the monument',()=>{
