@@ -175,7 +175,9 @@ export function balmoralFacade22(below:number,cornice:number):string{
  *  ASSUMED weight. */
 // wave 25 (F1, both frontage baselines 023634bf: east end x 300-940 y 380-620, the cornices, heads and balcony still shallow; R-wv2-a2:
 // deep cornices with shadowed soffits): the soffits darker, 0.18 (was 0.3). ASSUMED.
-export const BALMORAL_W24_RELIEF={down:[-.75,-.95] as const,soffit:.18} as const;
+// wave 36 (F1, both frontage baselines a0968d69 s1/s2: heavy black shadows under every course stripe the east end, x 290-940 y 380-660;
+// R-wv2-a2 MEASURED over x 560-1000 y 330-700: the darkest row median 0.69 of the wall's, against 0.45 here): the soffits 0.4 (was 0.18). ASSUMED.
+export const BALMORAL_W24_RELIEF={down:[-.75,-.95] as const,soffit:.4} as const;
 /** Wave 24 (F1, as BALMORAL_W24_RELIEF; R-wv2-a2: under every cornice, course and head a shadow band on the wall): on the street fronts
  *  (world normal north or east, balmoralTone21's tStreet) by day, a cast shadow under every paler (projecting) dressing in the facade
  *  texture, reaching further than wave 22's contact shadow: where the texel `reach` m above is paler by more than `edge`, the wall is
@@ -183,7 +185,9 @@ export const BALMORAL_W24_RELIEF={down:[-.75,-.95] as const,soffit:.18} as const
  *  matched. Pass 1b (the r2 capture: the bands read, a little faint at native size): shade 0.5 (was 0.4). ASSUMED weights. */
 // wave 25 (F1, as BALMORAL_W24_RELIEF): the cast shadows deeper and longer under every projection, shade 0.7 (was 0.5) reaching 1.1 m
 // (was 0.6). ASSUMED.
-export const BALMORAL_W24_CAST={reach:[.3,.65,1.1] as const,edge:[.012,.06] as const,shade:.7} as const;
+// wave 36 (F1, both frontage baselines a0968d69 s1/s2: heavy black shadows under every course stripe the east end, x 290-940 y 380-660;
+// R-wv2-a2 MEASURED over x 560-1000 y 330-700: the darkest row median 0.69 of the wall's, against 0.45 here): the cast shadows to 0.4 (was 0.7). ASSUMED.
+export const BALMORAL_W24_CAST={reach:[.3,.65,1.1] as const,edge:[.012,.06] as const,shade:.4} as const;
 /** BALMORAL_W24_CAST as GLSL for the facade's day program, after balmoralFacade22: `below` and `cornice` the texture's span (m). */
 export function balmoralFacade24(below:number,cornice:number):string{
  const R=BALMORAL_W24_CAST,f=(v:number)=>v.toFixed(4),span=below+cornice;
@@ -596,9 +600,12 @@ ${O.courses.map(y=>`
  *    fronts are the paint's canted bays and their moulded bands, sill courses, heads and balconies in the pale dressing, standing in front
  *    of the facade): in the paint's program, on the street fronts, the hotel stone paler than `pale` times the stone's luma (the dressing's
  *    courses, cornice, heads, balusters) up to `top` m over P darkened to `tone`, so they read as R-wv2-a2's blackened horizontals. */
-export const BALMORAL_W29={pale:{knee:1.0,hue:[1.0,.84,.86] as const,mid:[1.0,.95,.955] as const,course:[.72,.6,.48] as const,split:[1.0,1.3] as const,under:.5},warm:[.85,1.0,1.35] as const,cornice:{px:4,m:[.3,.9] as const,tone:.42},balcony:{at:8.2,px:3.5,m:[.3,.8] as const,tone:.5},
- sills:[12.78,16.48,20.08] as const,sill:{px:2,m:[.12,.4] as const,tone:.55},lift:1.1,step:{px:3.5,m:[.25,.8] as const,tone:.55,far:.8},
- gable:{tint:[1.1,1.0,.84] as const,from:26.0,below:25.5},courses:{pale:1.05,tone:.5,top:26.6}} as const;
+export const BALMORAL_W29={pale:{knee:1.0,hue:[1.0,.84,.86] as const,mid:[1.0,.95,.955] as const,course:[.72,.6,.48] as const,split:[1.0,1.3] as const,under:.5},warm:[.85,1.0,1.35] as const,cornice:{px:4,m:[.3,.9] as const,tone:.42},balcony:{at:8.2,px:3.5,m:[.3,.8] as const,tone:.64},
+ sills:[12.78,16.48,20.08] as const,sill:{px:2,m:[.12,.4] as const,tone:.66},lift:1.1,step:{px:3.5,m:[.25,.8] as const,tone:.55,far:.8},
+ gable:{tint:[1.1,1.0,.84] as const,from:26.0,below:25.5},courses:{pale:1.05,tone:.72,top:26.6}} as const;
+// wave 36 (F1, both frontage baselines a0968d69 s1/s2: heavy black shadows under every course stripe the east end, x 290-940 y 380-660;
+// R-wv2-a2 MEASURED over x 560-1000 y 330-700: the darkest row median 0.69 of the wall's, against 0.45 here): the balcony band 0.64 (was 0.5), the sill lines 0.66 (was 0.55), the street fronts' pale dressings in the paint 0.72
+// (was 0.5). The cornice's own band kept: R-wv2-a2's one heavy shadow. ASSUMED.
 /** BALMORAL_W29 as GLSL for a Lambert fragment program after balmoralStone28: `gate` (a GLSL float) limits it to the hotel's stone; `P`
  *  the hotel's street level; `stoneLuma` the hotel stone's linear luma; `facade` set in the facade's program (its texel is read again
  *  from `map`; `cornice` the facade's top, m over P, `bay` its tile's width, m, `group` the set-back bays' group); otherwise the paint's
@@ -680,7 +687,9 @@ ${facade?'':'#endif\n'}#endif
 // their run (`fall`), 12-24 m long, to 0.42; the bays +/-0.28; the splay gain 2.2.
 // pass 5 (the final p4 capture bbc4f3a2: the bows' band under their head shade a saturated brown, (42,33,22) at east end x 720
 // y 421, as it took wave 29's warm power (blue to the 1.35) at the deeper tone): the bands darken by `warm`, nearly neutral.
-export const BALMORAL_W30={bands:{top:24.5,frieze:23.9,balcony:8.2,sills:[12.78,16.48,20.08] as const,px:[5,5,5] as const,m:[[.3,.7],[.3,.7],[.3,.55]] as const,tone:.4},
+// wave 36 (F1, both frontage baselines a0968d69 s1/s2: heavy black shadows under every course stripe the east end, x 290-940 y 380-660;
+// R-wv2-a2 MEASURED over x 560-1000 y 330-700: the darkest row median 0.69 of the wall's, against 0.45 here): the frieze, balcony and sill bands 0.56 (was 0.4). ASSUMED.
+export const BALMORAL_W30={bands:{top:24.5,frieze:23.9,balcony:8.2,sills:[12.78,16.48,20.08] as const,px:[5,5,5] as const,m:[[.3,.7],[.3,.7],[.3,.55]] as const,tone:.56},
  cornice:{face:[25.0,26.5] as const,lift:2.6,frieze:[23.3,25.0] as const,shade:.6,grey:.55},
  streak:{from:25.0,cell:2.1,on:.5,width:[.35,.7] as const,len:[12,24] as const,dark:.42,fall:.5,fade:[6,10] as const},
  bays:{wave:7.3,k:.28},upper:{from:[13,24] as const,dark:.84},lift:{street:1.12,mound:1.02},
