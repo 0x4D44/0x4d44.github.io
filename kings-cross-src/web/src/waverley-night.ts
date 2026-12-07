@@ -48,7 +48,7 @@ import { WAVERLEY_LEVELS } from './waverley-mesh.ts';
 import { LAWN_NIGHT } from './waverley-city-ground.ts';
 import { concourseCarvingNight } from './waverley-station-block.ts';
 import { bookingHallFrame, bookingHallLamps, bookingHallNightDomeTexture, bookingHallPendants, WAVERLEY_HALL, WAVERLEY_HALL_PAINT, WAVERLEY_W27_WALLS } from './waverley-booking-hall.ts';
-import { WAVERLEY_ROOF_PROFILE, WAVERLEY_ROOF_TONES, WAVERLEY_STATION_SOLID, WAVERLEY_W25_RIDGE_LOUVRE, WAVERLEY_W29_UNDERSIDE_SKY, w38PierNight } from './waverley-roof.ts';
+import { WAVERLEY_ROOF_PROFILE, WAVERLEY_ROOF_TONES, WAVERLEY_STATION_SOLID, WAVERLEY_W25_RIDGE_LOUVRE, WAVERLEY_W29_UNDERSIDE_SKY, w38PierNight, w38RoofNightGlass } from './waverley-roof.ts';
 import { waverleyW30CutDay, waverleyW35NightDeck } from './waverley-w30-sun.ts';
 import { w38CaltonNight } from './waverley-w38-calton.ts';
 
@@ -1259,7 +1259,8 @@ ${w28RoofNightUneven()}
 }
 // waverley-roof-transmission-end
 ${w29RoofNightBars()}
-${w32RoofEdgeGrade()}`,
+${w32RoofEdgeGrade()}
+${w38RoofNightGlass()}`, // wave 38: glass over a lit hall (waverley-roof.ts WAVERLEY_W38_NIGHT_GLASS)
     fog: `
 // waverley-roof-fog-begin
 if (abs(vStationLampNormal.x) > 0.10) {

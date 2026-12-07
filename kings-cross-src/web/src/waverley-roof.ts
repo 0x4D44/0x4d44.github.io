@@ -1211,6 +1211,49 @@ ${cap(2,K.cap.levels[2])}
 #endif
 // waverley-roof-w37-slope-end`;
 }
+/** Wave 38, S1 (both 37a7706a station baselines: "the glass reads pale, milky and even across every slope, x 560-1280 y 440-620; wv1-a and
+ *  a3 show mid-grey glass with bright metal bars"). MEASURED, luma: R-wv1-a's near glazing (x 450-900 y 650-850) p50 113, p90 156 (bar to
+ *  pane 1.38), its far glazing (x 700-1100 y 560-640) p50 139, p90 218 (1.57); R-wv1-a2's glass against its gable wall 141 : 164 (0.86).
+ *  BASE 37a7706a in wv-roof-from-north-bridge: x 600-850 y 480-540 p50 173, p90 206 (1.19); x 700-1000 y 545-600 p50 192, p90 229 (1.19);
+ *  the gable wall x 375-720 y 390-720 p50 173 (glass to wall ~1.05). By day, on the displayed colour (after the tone map and the output
+ *  colour space, so the numbers are the capture's own): a luma between `lo` and `hi` is pulled down by up to `cut` of itself, most at
+ *  `mid` (the panes), easing to nothing at `hi` (the bars and the glare keep BASE's level) and at `lo` (the dark gutters and far rows keep
+ *  theirs); so the panes fall to mid grey and the bar-to-pane ratio rises toward the photos'. Monotonic (checked in its test). Faded with
+ *  WAVERLEY_SHEEN_DAY, so the night program's output at full night is unchanged. ASSUMED curve, set against those MEASURED numbers. */
+export const WAVERLEY_W38_GLASS={lo:.3,mid:.68,hi:.9,cut:.24} as const;
+export function w38GlassChunk():string{
+ const G=WAVERLEY_W38_GLASS,f=(v:number)=>v.toFixed(4);
+ return `// waverley-roof-w38-glass-begin
+{
+  float w38L = dot(gl_FragColor.rgb,vec3(0.2126,0.7152,0.0722));
+  float w38K = 1.0-${f(G.cut)}*smoothstep(${f(G.lo)},${f(G.mid)},w38L)*(1.0-smoothstep(${f(G.mid)},${f(G.hi)},w38L));
+  gl_FragColor.rgb *= mix(1.0,w38K,WAVERLEY_SHEEN_DAY);
+}
+// waverley-roof-w38-glass-end`;
+}
+/** Wave 38, S1 night (both 37a7706a station baselines: "the near slopes are an even tan ribbed wash, x 560-1250 y 470-610, with no glow from
+ *  the lit station below"; MEASURED on BASE: x 580-1250 y 545-610 p50 49, p10-p90 26-67, mean rgb 46,46,46). Glass over a lit hall:
+ *  after the earlier night blocks (waverley-night.ts, the mapped roofs' night program only), the glow through each pane is
+ *  - graded by the view through it: `see` (the cosine between the slope's normal and the eye) from `lo` of the glow seen at a glance to
+ *    all of it seen square on, and less again by the glass's own reflectance (Schlick, `f0`), so the near slopes are brightest where the
+ *    eye looks down through them and fade to dark glass toward the far, grazing rows;
+ *  - pooled harder over the lamps: x `pool[0]` where the raw light map is under `raw[0]` to `pool[1]` over `raw[1]`;
+ *  - and that reflectance takes the night sky's cool `sky` (linear), so the grazing glass reads as dark reflecting glass, not tan sheet.
+ *  Night program only (uStationLampLevel), the day program's bytes untouched. ASSUMED, set against those MEASURED numbers. */
+export const WAVERLEY_W38_NIGHT_GLASS={see:[.08,.5] as const,lo:.4,f0:.04,pool:[.6,1.4] as const,raw:[.25,.8] as const,sky:[.006,.009,.02] as const} as const;
+export function w38RoofNightGlass():string{
+ const N=WAVERLEY_W38_NIGHT_GLASS,f=(v:number)=>v.toFixed(4);
+ return `// waverley-roof-w38-night-begin (wave 38, WAVERLEY_W38_NIGHT_GLASS)
+if (abs(vStationLampNormal.x) > 0.10 && uStationLampSnow < 1.0) {
+  float w38Cos = abs(dot(normalize(vStationLampNormal),normalize(cameraPosition-vStationLampWorld)));
+  float w38Fres = ${f(N.f0)}+${f(1-N.f0)}*pow(1.0-w38Cos,5.0);
+  float w38See = mix(${f(N.lo)},1.0,smoothstep(${f(N.see[0])},${f(N.see[1])},w38Cos))*(1.0-w38Fres);
+  float w38Pool = mix(${f(N.pool[0])},${f(N.pool[1])},smoothstep(${f(N.raw[0])},${f(N.raw[1])},texture2D(uWaverleyRoofLight,roofLightUv).r));
+  totalEmissiveRadiance *= mix(1.0,w38See*w38Pool,uStationLampLevel);
+  totalEmissiveRadiance += uStationLampLevel*(1.0-uStationLampSnow)*w38Fres*vec3(${N.sky.map(f).join(',')});
+}
+// waverley-roof-w38-night-end`;
+}
 /** Add the sky sheen to the top cassettes' Lambert program, after the lights (and the roof shade) are summed. */
 export function addRoofSheen(material:THREE.MeshLambertMaterial):void{
  const before=material.onBeforeCompile,key=material.customProgramCacheKey(),S=WAVERLEY_ROOF_SHEEN,G=WAVERLEY_ROOF_GLARE,T=WAVERLEY_ROOF_TRANSOM_GLINT,V=WAVERLEY_ROOF_SILVER,W=WAVERLEY_ROOF_W10_GLASS,B=WAVERLEY_W12_CASSETTE_BARS;
@@ -1328,7 +1371,8 @@ ${w30GlareChunk()}
 ${w31GlareChunk()}
 ${w33SkyChunk()}
 ${w35ShineChunk()}
-${w37SlopeChunk()}`);
+${w37SlopeChunk()}`).replace('#include <colorspace_fragment>',`#include <colorspace_fragment>
+${w38GlassChunk()}`);
  };
  material.customProgramCacheKey=()=>key+'-waverley-roof-sheen';
 }
@@ -1463,7 +1507,9 @@ export function gableEdgePath(outer:readonly Pt[]):Pt[]{
 // west of `near` too, at `farSpring` of their depth, so the far run reads as arches springing from a pale impost line under a pale
 // cornice, the pilasters (still near only) no longer the strongest lines there. ASSUMED tone and depth (R-wv1-a2, form only).
 export const WAVERLEY_W11_ARCADE_RELIEF={bay:3,pilaster:.36,pier:.18,spring:[6.3,6.48] as const,springOut:.26,springWidth:.9,sill:[3.96,4.1] as const,sillOut:.12,
- cornice:[7.6,7.86] as const,corniceOut:.24,stone:[.77,.64,.44] as Rgb,course:[.98,.84,.62] as Rgb,near:[86,96] as const,farSpring:.6} as const;
+ cornice:[7.6,7.86] as const,corniceOut:.24,stone:[.68,.62,.52] as Rgb,course:[.86,.82,.72] as Rgb,near:[86,96] as const,farSpring:.6} as const;
+// Wave 38 (WAVERLEY_W38_WALL: R-wv1-a2's wall grey and weathered, mean rgb 166,156,140, MEASURED): the mouldings greyed with the wall, stone
+// [.77,.64,.44] -> [.68,.62,.52] and course [.98,.84,.62] -> [.86,.82,.72] (luma .82, still over wave 11's x 1.12, waverley-w12-roof.test.ts).
 /** Wave 12, S2 item 1 (station baseline 90b121cd, s2 scorer: "in wv-roof-underside, x 760-1280, y 140-480, the upper wall arches are deep,
  *  near-black brown voids; b2 shows shallow blind arches filled with the same ashlar, with pilasters between; make the recesses shallow,
  *  about 0.2-0.3 m, and stone-filled"): on the wall's face toward the station (world normal against WAVERLEY_GABLE_FACE.out) the painted
@@ -1576,6 +1622,39 @@ const afterArcadeFill=(text:string,glsl:string):string=>text.replace('// waverle
  *  sooty. R-wv1-b2 (form); sizes and tones ASSUMED, the mean stone the map's own. The outer face (S1's) is untouched. No geometry. */
 export const WAVERLEY_W35_WALL={bay:3,across:3.111,height:8.4,half:1.05,spring:6.3,ring:1.3,ringTone:1.22,top:7.58,plinth:[1.5,1.7] as const,pilaster:.5,base:.45,capital:[6.04,6.3] as const,
  course:.28,block:.42,vary:.3,tone:.12,joint:.016,stone:[.49,.43,.315] as const,tan:[1.1,.97,.78] as const,recess:.8,plinthTone:.76} as const;
+/** Wave 38, S1 (both 37a7706a station baselines: "the arcaded gable wall is clean, even cream, x 375-720 y 390-720; a2's is grey and
+ *  weathered"). MEASURED, luma: R-wv1-a2's wall under the gables (x 330-600 y 600-800) p50 164, p10-p90 90-214, mean rgb 166,156,140,
+ *  against its glass 141 (wall to glass 1.16); BASE's wall and gables there p50 173, mean rgb 166,164,160 beside glass at 173-192. On the
+ *  wall's outer face and its coping (not the station face, S2's): the stone greyed (`grey` of the way to its own luma, a cool-warm
+ *  `tint`) and darkened to `tone`; down the outer face, soot streaks by tone only, vertical runs from the coping (`streak` deep at most,
+ *  over `period` m and a coarser 2.3 m run along the wall, the fine one faded to its mean where it spans under ~3 px), weakest at the
+ *  foot; a soot band under the cornice's drip (`drip`); the coping a little mottled along its length (`coping`). No geometry. ASSUMED
+ *  tones, set against those MEASURED numbers. */
+export const WAVERLEY_W38_WALL={grey:.45,tint:[1.02,1,.96] as const,tone:.84,streak:.26,period:.8,drip:.12,coping:.12} as const;
+const WAVERLEY_W38_WALL_DIR=(()=>{const [a,b]=WAVERLEY_GABLE_WALL.ends as [Pt,Pt],L=Math.hypot(b[0]-a[0],b[1]-a[1]);return [(b[0]-a[0])/L,(b[1]-a[1])/L] as const;})();
+export function w38WallChunk():string{
+ const W=WAVERLEY_W38_WALL,F=WAVERLEY_GABLE_FACE,f=(x:number)=>x.toFixed(4),D=WAVERLEY_W38_WALL_DIR;
+ return `// waverley-arcade-w38-begin
+#ifdef USE_MAP
+{
+  vec3 w38N = ( vec4( normal, 0.0 ) * viewMatrix ).xyz;
+  vec3 w38W = cameraPosition+transpose( mat3( viewMatrix ) )*( -vViewPosition );
+  float w38Top = step( 0.5, w38N.y );
+  float w38Out = max( step( 0.001, w38N.x*${f(F.out[0])}+w38N.z*${f(F.out[1])} ), w38Top );
+  float w38A = dot( w38W.xz, vec2( ${f(D[0])}, ${f(D[1])} ) );
+  float w38Fa = max( fwidth( w38A ), 1e-4 );
+  float w38S = 0.55*mix( w35Noise( vec2( w38A/${f(W.period)}, 3.0 ) ), 0.5, smoothstep( 0.15, 0.35, w38Fa/${f(W.period)} ) )+0.45*w35Noise( vec2( w38A/2.3, 11.0 ) );
+  float w38Streak = smoothstep( 0.42, 0.78, w38S )*mix( 0.35, 1.0, smoothstep( 1.5, 7.6, w38W.y ) )*( 1.0-w38Top );
+  float w38T = 1.0-${f(W.streak)}*w38Streak;
+  w38T *= 1.0-${f(W.drip)}*( 1.0-w38Top )*smoothstep( 6.6, 7.4, w38W.y )*( 1.0-step( 7.6, w38W.y ) );
+  w38T *= mix( 1.0, ${f(1-W.coping)}+${f(W.coping)}*w35Noise( vec2( w38A/3.5, 5.0 ) ), w38Top );
+  float w38Grey = dot( diffuseColor.rgb, vec3( 0.2126, 0.7152, 0.0722 ) );
+  vec3 w38C = mix( diffuseColor.rgb, vec3( w38Grey )*vec3( ${W.tint.map(f).join(', ')} ), ${f(W.grey)} )*${f(W.tone)}*w38T;
+  diffuseColor.rgb = mix( diffuseColor.rgb, w38C, w38Out );
+}
+#endif
+// waverley-arcade-w38-end`;
+}
 export function addArcadeAshlar(material:THREE.MeshLambertMaterial):void{
  const before=material.onBeforeCompile,key=material.customProgramCacheKey(),A=WAVERLEY_W35_WALL,F=WAVERLEY_GABLE_FACE,f=(x:number)=>x.toFixed(4);
  material.onBeforeCompile=(shader,renderer)=>{before.call(material,shader,renderer);
@@ -1646,7 +1725,8 @@ float w35Noise( vec2 p ) {
   diffuseColor.rgb = mix( diffuseColor.rgb, vec3( ${A.stone.map(f).join(', ')} )*w35Tint*w35T, w35In );
 }
 #endif
-// waverley-arcade-w35-end`);};
+// waverley-arcade-w35-end
+${w38WallChunk()}`);};
  material.customProgramCacheKey=()=>key+'-waverley-arcade-w35';
 }
 /** The gable-edge wall (WAVERLEY_GABLE_WALL): `wall` textured in plan metres (u along the wall, v the height: waverley-station-textures.ts
