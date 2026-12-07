@@ -95,7 +95,7 @@ test('W36 C4: the jail\'s walls stand from the slope\'s foot to the terrace in c
   assert.ok(lit>1.3*shade,`the bastion rounds: ${lit.toFixed(3)} to ${shade.toFixed(3)}`);}
  const face=new Set<string>();for(let i=0;i<n;i++)if(P[i*3+1]<S.top-S.coping.h&&Math.abs(P[i*3+2]-(S.line[0][1]+S.thick/2))<1e-6)face.add(lum(i).toFixed(3));assert.ok(face.size>=4,`${face.size} course tones`);
  // the coping flush (no open underside) and paler than the courses under it
- let cop=0,wall=0;for(let i=0;i<n;i++){const y=P[i*3+1];if(S.step.some(d=>Math.abs(y-S.top-d-.05)<1e-6)&&Math.hypot(P[i*3]-B.at[0],P[i*3+2]-B.at[1])>B.r+1)cop=Math.max(cop,lum(i));else if(y<S.top+Math.min(...S.step)-S.coping.h+1e-6)wall=Math.max(wall,lum(i));}
+ let cop=0,wall=0;for(let i=0;i<n;i++){const y=P[i*3+1];if(S.step.some(d=>Math.abs(y-S.top-d-.05)<1e-6)&&Math.hypot(P[i*3]-B.at[0],P[i*3+2]-B.at[1])>B.r+1)cop=Math.max(cop,lum(i));else if(y<S.top+Math.min(...S.step)-S.coping.h+1e-6&&!drum(i))wall=Math.max(wall,lum(i));}
  assert.equal(S.coping.out,0,'flush');
  // the last run stepped down so the drum stands clear over it from d2
  assert.ok(S.step[S.step.length-1]<=-3&&S.bastion.top-(S.top+S.step[S.step.length-1])>=4,'stepped clear of the drum');
