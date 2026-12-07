@@ -38,7 +38,11 @@ export const WAVERLEY_W40_TACTILE={gain:1.6,keep:.85,sat:1.25} as const;
  *  further even fill `fill` of the faces' albedo (on wave 39's `fill`), in the same light, eased off wave 35's painted pipe (wave 39's
  *  pipeKeep: its highlight read as glossy streaks), for a dark grey about 25, half the deck. No pool map: an even fill. ASSUMED. */
 /* Pass 2 (own capture p1, MEASURED wv-platform-5-west x 0-560 y 480-555: 12 -> 19, still near black against the deck's 61): `fill` .26 -> .55. */
-export const WAVERLEY_W40_FACE={fill:.55} as const;
+/* Pass 3 (own capture p2, MEASURED: wv-platform-5-west 12 -> 26 against the deck's 61, good; but the fill lit the coursing map's pale mortar
+ * beds and block tops (WAVERLEY_W35/W7, sRGB 100-163) into glossy streaks, wv-north-bridge-side night x 0-380 y 470-640 p90 25 -> 68, above
+ * the dark deck there): the fill lights the albedo with its luma capped at `cap` (linear, about the courses' darker blocks), so no bed or
+ * block top stands out, and `fill` .55 -> .35. */
+export const WAVERLEY_W40_FACE={fill:.35,cap:.15} as const;
 
 const LUMA='vec3(0.2126, 0.7152, 0.0722)';
 /** GLSL after wave 39's strip night block on the tactile strip's night program (uniform uW40Level). */
@@ -67,7 +71,8 @@ export function waverleyW40FaceNightGlsl():string{
 {
  float w40Y = (cameraPosition - vViewPosition * mat3(viewMatrix)).y;
  float w40Pipe = smoothstep(${f(low-F.pipeSoft)}, ${f(low+F.pipeSoft)}, w40Y) * (1.0 - smoothstep(${f(top-F.pipeSoft)}, ${f(top+F.pipeSoft)}, w40Y));
- totalEmissiveRadiance += uW40Level * ${f(WAVERLEY_W40_FACE.fill)} * mix(1.0, ${f(F.pipeKeep)}, w40Pipe) * ${v3(light)} * diffuseColor.rgb;
+ vec3 w40A = diffuseColor.rgb * min(1.0, ${f(WAVERLEY_W40_FACE.cap)} / max(dot(diffuseColor.rgb, ${LUMA}), 1e-4));
+ totalEmissiveRadiance += uW40Level * ${f(WAVERLEY_W40_FACE.fill)} * mix(1.0, ${f(F.pipeKeep)}, w40Pipe) * ${v3(light)} * w40A;
 }
 // waverley-w40-face-night-end`;
 }

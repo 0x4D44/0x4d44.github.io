@@ -47,6 +47,7 @@ test('W40 S3 3: after dark the faces an even dark grey fill, no pools, off the p
  assert.ok('uW40Level' in s.uniforms&&!fs.includes('uW39PoolMap'),'even: no pool map on the faces');
  assert.ok(fs.includes('float w40Pipe'),'eased off the painted pipe (wave 39 pass 5: glossy streaks)');
  const fill=WAVERLEY_W39_NIGHT.face.fill+WAVERLEY_W40_FACE.fill;
- assert.ok(fill>=.5&&fill<=.7,`the faces' fill ${fill.toFixed(2)} of their albedo: dark grey, not black, under the deck`);
+ assert.ok(fs.includes('min(1.0, '+WAVERLEY_W40_FACE.cap.toFixed(4))&&WAVERLEY_W40_FACE.cap<=.2,'the lit albedo capped, so the pale mortar beds do not streak (pass 3)');
+ assert.ok(fill>=.35&&fill<=.5,`the faces' fill ${fill.toFixed(2)} of their albedo: dark grey, not black, under the deck`);
  assert.equal(afterMark('void main() {}','// x-end','y'),'void main() {}');
 });
