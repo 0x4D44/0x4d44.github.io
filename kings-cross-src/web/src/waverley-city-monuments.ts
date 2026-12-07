@@ -473,7 +473,7 @@ export function governorsHouse(b:Batch,house:{outer:Pt[]}|undefined,height:numbe
  *  so the 'flat-faced box' was that wall; the runs step down by `step` m (the last 4, ASSUMED; wv3-d2 shows them stepped in tiers) and
  *  the drum stands clear over it. Own capture c8 (2b17542e): it did, but near-black (luma 12-26 MEASURED, x 506-516): its d2 face
  *  is turned from the sun and lit by the sky alone, so `bastion.stone` x 2.6 (ASSUMED, for about 50) and `round` .25, the drum's coping
- *  `cope` x its stone (1.1, not the walls' 1.45, which would clip on its sunlit side). */
+ *  `cope` x its stone (1.02, not the walls' 1.45, which would clip on its sunlit side). */
 export const SAH_WALLS={line:[[372,-133],[418,-133],[421,-126.5],[464,-127]] as readonly Pt[],thick:1.2,top:21,step:[0,0,-4] as readonly number[],sink:1,stone:[.257,.278,.353] as const,foot:.55,head:1.05,
  course:1.8,courseTone:.72,jitter:.06,bastion:{at:[466,-131] as Pt,r:5.5,top:22.2,batter:.95,n:10,merlons:10,stone:[.655,.658,.78] as const,round:.25,cope:1.1,sun:[.51,.86] as const},coping:{out:0,h:.45,tone:1.45},
  crenel:{merlon:1.3,gap:1.3,height:.9,depth:.6}} as const;
