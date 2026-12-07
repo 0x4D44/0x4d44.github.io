@@ -1,0 +1,102 @@
+// Wave 37: the Balmoral's street fronts one warm sandstone with the Mound's, shopfronts at the North Bridge corner, the Mound's corner one
+// stone, the corner turret's cap in dressed lead (F1, F6; both frontage baselines af54d1be s1/s2; wv-balmoral-east-end against R-wv2-a2,
+// wv-waverley-bridge-mound against R-wv2-b).
+
+/** By day only (compiled into the day facade, paint and tower programs alone, last in each). ASSUMED values, tuned from captures.
+ *  - `street` (F6 s2 gap 1: the hotel dark chocolate-brown at the east end, x 290-960 y 200-715, golden from the Mound; R-wv2-b one warm
+ *    sandstone). MEASURED on af54d1be, sRGB medians: the east end's street fronts (83,74,64), luma 75, hue 32; the Mound's shaded west
+ *    front (119,109,93), luma 109, hue 37. The street fronts' stone (as BALMORAL_W36: blue under `chroma` of red, so glass and pale
+ *    sashes are left) takes `lift` (linear) below a linear luma of `knee[0]`, fading to none at `knee[1]`, so the midtones come up toward
+ *    the Mound's (target ~0.85 of its luma, the street fronts being the north and east, out of the sun) and the lit highlights stay at
+ *    BASE; `tint` turns its hue from chocolate toward the Mound's tan.
+ *  - `mound` (F6 s1/s2 and F1 s1: the return yellower than the front with a hard change at the corner, Mound x 425-530; s1: the front
+ *    paler and pinker than the photo's ochre). MEASURED on af54d1be: the front saturation 0.12 hue 37, the return 0.19 hue 31; R-wv2-b
+ *    front 0.15 hue 34, return 0.19 hue 28. The front's chroma times `front`, the return's times `ret`, both about their own luma.
+ *  - `shop` (F1 s1/s2: the east end's ground floor one continuous arcade, x 350-960 y 660-715; R-wv2-a2: shopfronts at the corner): the
+ *    Princes Street front's ground storey within `reach` m of the North Bridge corner drawn as shopfronts, bay by bay: display glass
+ *    `glass` m (from the stallriser's top to its head) `half` m either side of the bay's centre, two mullions, a dark stallriser, and a
+ *    painted fascia `fascia` m with a dressed moulding (`dress` albedo) over it to the old arch's head, in one of `paint` (albedo) per bay; the glass shows a dim interior (`shopLight`,
+ *    linear radiance). The piers between keep the rusticated stone.
+ *  - `cap` (F6 s1/s2: the corner turret's lead cap flat blue-grey, east end x 393-448 y 258-330; R-wv2-a2 dark lead): standing seams every
+ *    `seams` round the cap's axis (`seam` of the lead in the joint, gone where a bay falls under `fade` px), darker toward its foot (`foot`)
+ *    and `dark` overall. */
+export const BALMORAL_W37={chroma:.62,
+ street:{lift:1.55,knee:[.16,.42] as const,tint:[1.03,1.0,.95] as const},
+ mound:{front:1.25,ret:.88},
+ shop:{reach:22,half:1.62,glass:[.62,3.15] as const,fascia:[3.3,4.05] as const,moulding:[4.05,4.4] as const,dress:[.3,.255,.2] as const,stall:[.035,.03,.028] as const,
+  paint:[[.025,.05,.035],[.03,.03,.034],[.07,.02,.018],[.02,.03,.06]] as const,sign:[.55,.5,.4] as const,mullion:.05,shopLight:[.06,.05,.035] as const},
+ cap:{seams:24,seam:.62,fade:[2,4] as const,foot:.7,dark:.82}} as const;
+
+/** The same as GLSL: `gate` (a GLSL float) the hotel's stone; `kind` the program; `P` the street (world y); `ne` the North Bridge corner
+ *  turret's axis (the corner the shops start at); `tile` the facade texture's bay, foot and cornice (m); `lead` the paint's lead colour
+ *  (linear); `cornice` the shaft top over P. */
+export function balmoralStone37(gate:string,kind:'paint'|'facade'|'tower',o:{P:number;ne:readonly number[];tile:{bay:number;below:number;cornice:number};lead:readonly number[]}):string{
+ const B=BALMORAL_W37,S=B.shop,C=B.cap,f=(v:number)=>v.toFixed(4),v3=(c:readonly number[])=>`vec3(${c.map(v=>v.toFixed(5)).join(',')})`;
+ const T=o.tile;
+ return `
+// balmoral-stone-37-begin
+#if NUM_HEMI_LIGHTS > 0
+${kind==='paint'?'#ifdef USE_COLOR\n':'#ifdef USE_MAP\n'} {
+  float qSun = smoothstep(0.3,0.45,dot(hemisphereLights[0].skyColor,vec3(0.2126,0.7152,0.0722)));
+  float qDay = qSun*(${gate});
+  vec3 qN = normalize((vec4(vNormal,0.0)*viewMatrix).xyz);
+  vec3 qW = cameraPosition - vViewPosition*mat3(viewMatrix);
+  float qH = qW.y-${f(o.P)};
+  // the faces as BALMORAL_W34 parts them: the street fronts look north and east, the Mound's west and south
+  float qStreet = max(smoothstep(0.45,0.8,-qN.z),smoothstep(0.45,0.8,qN.x))*(1.0-smoothstep(0.02,0.1,-qN.y));
+  float qWest = smoothstep(0.45,0.8,-qN.x)*(1.0-smoothstep(0.02,0.1,-qN.y));
+  float qSouth = smoothstep(0.45,0.8,qN.z)*(1.0-smoothstep(0.02,0.1,-qN.y));
+  vec3 qC = diffuseColor.rgb;
+  float qL = max(dot(qC,vec3(0.2126,0.7152,0.0722)),0.0001);
+  float qStone = 1.0-smoothstep(${f(B.chroma)},${f(B.chroma+.08)},qC.b/max(qC.r,0.0001));
+  // wave 37 (BALMORAL_W37.street): the street fronts' midtones lifted to the Mound's sandstone, the highlights kept
+  vec3 qS = qC*mix(${f(B.street.lift)},1.0,smoothstep(${f(B.street.knee[0])},${f(B.street.knee[1])},qL))*${v3(B.street.tint)};
+  // wave 37 (BALMORAL_W37.mound): the Mound's front and return one ochre at the corner
+  vec3 qM = qL+(qC-qL)*mix(1.0,mix(${f(B.mound.front)},${f(B.mound.ret)},qSouth),max(qWest,qSouth));
+  qC = mix(qM,qS,qStreet);
+  diffuseColor.rgb = mix(diffuseColor.rgb,qC,qStone*qDay);${kind==='facade'?`
+  // wave 37 (BALMORAL_W37.shop): shopfronts in the Princes Street front's ground storey by the North Bridge corner
+  float qY = vMapUv.y*${f(T.below+T.cornice)}-${f(T.below)};
+  float qU = (fract(vMapUv.x)-0.5)*${f(T.bay)};
+  float qPu = max(fwidth(vMapUv.x)*${f(T.bay)},0.001);
+  float qPy = max(fwidth(vMapUv.y)*${f(T.below+T.cornice)},0.001);
+  float qShop = smoothstep(0.6,0.85,-qN.z)*step(length(qW.xz-vec2(${f(o.ne[0]!)},${f(o.ne[1]!)})),${f(S.reach)})*step(0.0,qY)*step(qY,${f(S.moulding[1])})*qDay;
+  if (qShop > 0.0) {
+   float qA = abs(qU);
+   float qIn = clamp(0.5-(qA-${f(S.half)})/qPu,0.0,1.0);
+   float qGl = qIn*clamp(0.5-(${f(S.glass[0])}-qY)/qPy,0.0,1.0)*clamp(0.5-(qY-${f(S.glass[1])})/qPy,0.0,1.0);
+   float qSt = qIn*clamp(0.5-(qY-${f(S.glass[0])})/qPy,0.0,1.0);
+   float qHd = qIn*step(${f(S.glass[1])},qY)*step(qY,${f(S.fascia[0])});
+   float qFa = qIn*clamp(0.5-(${f(S.fascia[0])}-qY)/qPy,0.0,1.0)*clamp(0.5-(qY-${f(S.fascia[1])})/qPy,0.0,1.0);
+   float qMo = qIn*step(${f(S.moulding[0])},qY);
+   float qMu = clamp(0.5-(abs(qA-${f(S.half/3)})-${f(S.mullion)})/qPu,0.0,1.0)*qGl;
+   float qId = floor(vMapUv.x);
+   float qR = fract(sin(qId*12.9898+3.1)*43758.55);
+   vec3 qPaint = mix(mix(${v3(S.paint[0])},${v3(S.paint[1])},step(0.3,qR)),mix(${v3(S.paint[2])},${v3(S.paint[3])},step(0.8,qR)),step(0.55,qR));
+   // the sign's lettering: a pale band of short strokes along the fascia's middle
+   float qLet = step(abs(qY-${f((S.fascia[0]+S.fascia[1])/2)}),0.11)*step(qA,0.95)*step(0.35,fract(qU*3.1+qR*7.0))*step(0.5,fract(qR*5.0));
+   vec3 qCol = mix(diffuseColor.rgb,${v3(S.stall)},max(max(qSt,qHd),qGl*(1.0-qMu)));
+   qCol = mix(qCol,${v3(S.stall)},qMu);
+   qCol = mix(qCol,mix(qPaint,${v3(S.sign)},qLet*(1.0-step(${f(.06)},qPy))),qFa);
+   qCol = mix(qCol,${v3(S.dress)},qMo);
+   diffuseColor.rgb = mix(diffuseColor.rgb,qCol,qShop);
+   totalEmissiveRadiance = mix(totalEmissiveRadiance,${v3(S.shopLight)}*(0.7+0.6*qR)*mix(0.6,1.0,clamp((qY-${f(S.glass[0])})/${f(S.glass[1]-S.glass[0])},0.0,1.0)),qGl*(1.0-qMu)*qShop);
+   totalEmissiveRadiance *= 1.0-max(max(max(qSt,qHd),max(qFa,qMo)),qMu)*qShop;
+  }`:''}${kind==='paint'?`
+  // wave 37 (BALMORAL_W37.cap): the corner turret's cap in standing seams of dark lead, darker toward its foot
+  vec2 qR = qW.xz-vec2(${f(o.ne[0]!)},${f(o.ne[1]!)});
+  float qLead = (1.0-step(0.003,length(vColor.rgb-${v3(o.lead)})))*step(length(qR),2.6)*step(${f(o.tile.cornice+1)},qH);
+  if (qLead*qSun > 0.0) {
+   float qAng = atan(qR.y,qR.x)*${f(C.seams/(2*Math.PI))};
+   float qFw = max(fwidth(qAng),0.0001);
+   float qSeam = (1.0-smoothstep(0.08,0.2,min(fract(qAng),1.0-fract(qAng))))*(1.0-smoothstep(${f(1/C.fade[1])},${f(1/C.fade[0])},qFw));
+   float qUp = clamp((qH-${f(o.tile.cornice+2)})/6.0,0.0,1.0);
+   float qK = ${f(C.dark)}*mix(${f(C.foot)},1.0,qUp)*mix(1.0,${f(C.seam)},qSeam);
+   diffuseColor.rgb *= mix(1.0,qK,qSun);
+   totalEmissiveRadiance *= mix(1.0,qK,qSun);
+  }`:''}
+ }
+#endif
+#endif
+// balmoral-stone-37-end`;
+}
