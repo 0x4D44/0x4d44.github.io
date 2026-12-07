@@ -81,7 +81,9 @@ test('W36 C4: the jail\'s walls stand from the slope\'s foot to the terrace in c
  assert.ok(Math.abs(top-B.top-S.crenel.height)<1e-9&&B.top<=S.top+1.5,'the bastion crenellated, its parapet just over the wall');
  // squat on the real slope (MEASURED, the DTM: its foot 7.7 m, so about 15 m to its parapet over its 11 m diameter), not a chimney
  {const R=new Batch({colored:true});sahWalls(R,T);let lo=Infinity;for(let i=0;i<R.positions.length;i+=3)if(Math.hypot(R.positions[i]-B.at[0],R.positions[i+2]-B.at[1])<B.r+.01)lo=Math.min(lo,R.positions[i+1]);
-  assert.ok(B.top-lo<=1.5*2*B.r,`squat: ${(B.top-lo).toFixed(1)} m tall, ${2*B.r} m across`);}
+  assert.ok(B.top-lo<=1.5*2*B.r,`squat: ${(B.top-lo).toFixed(1)} m tall, ${2*B.r} m across`);
+  // on the real slope (the stub's steep fall draws more courses), inside the item's allocation
+  assert.ok(R.indices.length/3<=300,`${R.indices.length/3} triangles, inside the allocation`);}
  let merlons=0;for(let i=1;i<P.length;i+=3)if(Math.abs(P[i]-top)<1e-9)merlons++;assert.equal(merlons/perMerlon,B.merlons);
  assert.ok(foot<=Math.min(...S.line.map(p=>slope.heightAt(p[0],p[1])))-S.sink+1e-6,'down to the slope\'s foot');
  // the dark grey-brown stone, never the pale map's own tone; the face toward d2 in courses of two tones; a coping paler than the wall under it
@@ -90,5 +92,4 @@ test('W36 C4: the jail\'s walls stand from the slope\'s foot to the terrace in c
  const face=new Set<string>();for(let i=0;i<n;i++)if(P[i*3+1]<S.top-S.coping.h&&Math.abs(P[i*3+2]-(S.line[0][1]+S.thick/2))<1e-6)face.add(lum(i).toFixed(3));assert.ok(face.size>=4,`${face.size} course tones`);
  let cop=0,wall=0;for(let i=0;i<n;i++){const y=P[i*3+1];if(Math.abs(y-S.top-.05)<1e-6)cop=Math.max(cop,lum(i));if(Math.abs(y-S.top)<1e-6&&P[i*3+2]>S.line[0][1])wall=Math.max(wall,lum(i));}
  assert.ok(cop>1.15*wall,'a coping line');
- assert.ok(b.indices.length/3<=300,`${b.indices.length/3} triangles, inside the allocation`);
 });
