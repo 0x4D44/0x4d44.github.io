@@ -35,8 +35,9 @@ export const WAVERLEY_W36_KIOSKS={kiosk:{recess:.25,post:.3},office:{recess:.35,
  *  stands to one side of the band (a platform's wall side where it has one, else the two sides in turn), so the column line on the
  *  platform's middle does not hide it; none within `eye` m of a frozen platform eye (WAVERLEY_W24_FURNITURE.eyes). */
  case:[.95,2.05,.14] as const,
- /** the cases' frame and base paint (sRGB): a dark grey-green, lit like the kiosks (pass 3: the first frames, #22392c, rendered black) */
- paint:{frame:'#4a5650',base:'#3c4640'},cabinet:[1.1,1.55,.55] as const,walk:1,every:1,clear:1.2,eye:8} as const;
+ /** the cases' frame and base paint (sRGB): a dark grey-green, lit like the kiosks (pass 3: the first frames, #22392c, rendered black;
+  *  pass 3b, own k3 capture: #4a5650 rendered 33 and the base 27 by day, under the scorer's 35-50) */
+ paint:{frame:'#586660',base:'#4c5852'},cabinet:[1.1,1.55,.55] as const,walk:1,every:1,clear:1.2,eye:8} as const;
 
 /** The bench legs' draw: drawn among the transparent passes after the platform lamps' pool decals (streetlights.ts, renderOrder 4) and
  *  before their halos (5), opaque (opacity 1, depth written), so a leg covers the decal where it stands in front of the deck. */
