@@ -836,6 +836,33 @@ export function slateFar<M extends THREE.Material>(m:M):M{
  m.customProgramCacheKey=()=>`${key}+waverley-slate-far`;
  return m;
 }
+/** W37 C5 (both af54d1be city baselines, C5 gap 3: the fabric "buff and too clean against the sooted grey-brown of c2 and c3", panorama
+ *  x 0-1280, y 380-520; gap 4: d2's "uniform beige" blocks). MEASURED, the stone-warm pixels (r > b), mean hue and median chroma over luma:
+ *  R-wv3-c3's Old Town (x 0-440, y 170-290) 28 deg, .13; its mid ground (x 440-900, y 140-300) 18 deg, .08; R-wv3-d2's pale modern blocks
+ *  (x 1340-1580, y 370-460) .09. The BASE panorama's Old Town (x 0-500, y 385-470) 40 deg, .20; its mid blocks (x 490-775, y 410-510)
+ *  53 deg, .17; its right group (x 1030-1280, y 398-495) 59 deg, .14; d2's blocks (x 645-1280, y 363-440) 44 deg, .22. So the stone reads
+ *  15-35 deg too yellow and about half again too saturated. By day, the city's walls and ashlar turn their colour `hue` deg about the grey
+ *  axis and keep `chroma` of its saturation, at the same luma, so every block keeps its own tone and its neighbours' differences (each hue
+ *  turns alike); night (the key light the moon) keeps BASE's. ASSUMED amounts, from the measured gaps. */
+export const FABRIC_SOOT={hue:-20,chroma:.62} as const;
+export const fabricSootGlsl=():string=>{const a=FABRIC_SOOT.hue*Math.PI/180,f=(v:number)=>v.toFixed(4);
+ return `
+#if NUM_DIR_LIGHTS > 0
+ { vec3 sootC = diffuseColor.rgb;
+  float sootY = dot( sootC, vec3( 0.299, 0.587, 0.114 ) );
+  vec3 sootK = vec3( 0.57735 );
+  vec3 sootR = sootC * ${f(Math.cos(a))} + cross( sootK, sootC ) * ${f(Math.sin(a))} + sootK * dot( sootK, sootC ) * ${f(1-Math.cos(a))};
+  float sootRY = dot( sootR, vec3( 0.299, 0.587, 0.114 ) );
+  sootR = max( vec3( 0.0 ), sootRY + ( sootR - sootRY ) * ${f(FABRIC_SOOT.chroma)} ) * ( sootY / max( sootRY, 1e-4 ) );
+  diffuseColor.rgb = mix( sootC, sootR, ${sunGateGlsl} ); }
+#endif
+`;};
+export function fabricSoot<M extends THREE.Material>(m:M):M{
+ const before=m.onBeforeCompile,key=m.customProgramCacheKey();
+ m.onBeforeCompile=(sh,r)=>{before.call(m,sh,r);sh.fragmentShader=sh.fragmentShader.replace('#include <specularmap_fragment>',`${fabricSootGlsl()}#include <specularmap_fragment>`);};
+ m.customProgramCacheKey=()=>`${key}+waverley-fabric-soot`;
+ return m;
+}
 /** Waverley wave 29 (C6, both city baselines, 47e0174d: the castle view's lit crag about 76-79 luma and its walls about 89-95, where
  *  R-wv3-a has lit rock about 115-125 and lit walls about 160; the capture renders at about 0.63 of the photo, so the photo's ratios to its
  *  lawn and sky ask for rock about 105-115 and walls about 125-140 here). MEASURED, the BASE capture (cap-w28done, 47e0174d): crag x 870-
@@ -2036,7 +2063,7 @@ export function buildWaverleyCity(city:Pick<WaverleyData,'buildings'>,ground:Pic
  // a tall window and surround to each 3.0 x 3.6 m bay, materials.ts CITY_TEXTURES.stone), toned to Edinburgh's grey-buff sandstone
  // (R-wv3-c, -c3); the shades and the per-block variation are ASSUMED, not a facade survey.
  const style=options.style;
- const sandstone=cityMaterial('stone').clone() as THREE.MeshLambertMaterial;sandstone.color.setHex(style?.stone??WAVERLEY_CITY_STONE);sandstone.vertexColors=true;if(!style)facadeWindowMaterial(fabricBounce(castleAir(sandstone,'fabric')));
+ const sandstone=cityMaterial('stone').clone() as THREE.MeshLambertMaterial;sandstone.color.setHex(style?.stone??WAVERLEY_CITY_STONE);sandstone.vertexColors=true;if(!style)fabricSoot(facadeWindowMaterial(fabricBounce(castleAir(sandstone,'fabric')))); // W37 (FABRIC_SOOT)
  const slate=material('slate').clone() as THREE.MeshLambertMaterial;slate.color.multiply(new THREE.Color(0xada99f));slate.vertexColors=true;if(!style)slateFar(castleAir(slate,'fabric')); // W36 (SLATE_FAR)
  slate.userData.snowRoof=true;
  const snowRoof:number[]=[];
@@ -2046,7 +2073,7 @@ export function buildWaverleyCity(city:Pick<WaverleyData,'buildings'>,ground:Pic
  const fabricAttic:number[]=[]; // W29 C5 (ATTIC)
  const buildings=new Batch({colored:true}),plainWalls=new Batch({colored:true}),buildingTops=new Batch({colored:true}),shops=new Batch(),streets=options.style?.streets??new Streets();
  const foot=ground.heightAt?(p:Pt)=>ground.heightAt!(p[0],p[1]):undefined;
- const ashlar=material('stone').clone() as THREE.MeshLambertMaterial;ashlar.color.setHex(style?.ashlar??WAVERLEY_CITY_ASHLAR);ashlar.vertexColors=true;if(!style)fabricBounce(castleAir(ashlar,'fabric'));
+ const ashlar=material('stone').clone() as THREE.MeshLambertMaterial;ashlar.color.setHex(style?.ashlar??WAVERLEY_CITY_ASHLAR);ashlar.vertexColors=true;if(!style)fabricSoot(fabricBounce(castleAir(ashlar,'fabric'))); // W37 (FABRIC_SOOT)
  const omitted=new Set(options.omitBuildingIds??[]),buildingIds:string[]=[],heightBasis={OSM:0,LiDAR:0,ASSUMED:0};
  // W18 C5 (OLD_TOWN_TIERS): a tiered block drawn as its two tiers, each its own plan and LiDAR level, under the block's id
  const tierOf=new Map<object,{top:number;first:boolean}>();
