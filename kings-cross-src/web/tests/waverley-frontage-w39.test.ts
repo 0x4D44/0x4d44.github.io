@@ -23,8 +23,8 @@ const at=(h:number,x=10)=>[x,P+h,-130];
 test('wave 39 F6: the stone greyer by day, most on the street fronts, and greyer storey by storey up to the gables',()=>{
  for(const kind of ['facade','paint','tower'] as const){
   const lo=day(kind,tan,west,at(10)),up=day(kind,tan,west,at(21)),gable=day(kind,tan,west,at(28)),street=day(kind,tan,north,at(10));
-  assert.ok(sat(lo)<.9*sat(tan)&&sat(lo)>.6*sat(tan),`${kind}: the Mound's first floor a little greyer (${sat(tan).toFixed(3)} -> ${sat(lo).toFixed(3)})`);
-  assert.ok(sat(up)<.85*sat(lo),`${kind}: the top storey greyer than the first floor (${sat(up).toFixed(3)})`);
+  assert.ok(sat(lo)<.97*sat(tan)&&sat(lo)>.8*sat(tan),`${kind}: the Mound's first floor a little greyer (${sat(tan).toFixed(3)} -> ${sat(lo).toFixed(3)})`);
+  assert.ok(sat(up)<.88*sat(lo),`${kind}: the top storey greyer than the first floor (${sat(up).toFixed(3)})`);
   assert.ok(sat(gable)<sat(up),`${kind}: the gables greyer again (${sat(gable).toFixed(3)})`);
   assert.ok(sat(street)<.85*sat(lo),`${kind}: the street fronts greyer than the Mound's (${sat(street).toFixed(3)})`);
   assert.ok(Math.abs(luma(lo)/luma(tan)-1)<.06,`${kind}: about its value (${(luma(lo)/luma(tan)).toFixed(3)})`);

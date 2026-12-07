@@ -9,15 +9,19 @@
  *  - wv-balmoral-east-end: the street fronts x 300-940 y 380-660 0.41 hue 34 at every storey, the gables 0.42.
  *  So the stone's chroma about its own luma (linear) times `mound` on the Mound's faces and `street` on the street fronts (as BALMORAL_W38
  *  parts them), and further times `storey` ([0] under `from` m over the street, easing to [1] at `to`, and to [2] at the cornice
- *  `cornice` m and over), with green `tint` (a few degrees redder, hue ~30 as the photo). A script on the boxes' medians gives the Mound's
- *  first floor ~0.26, its top storey ~0.19, its gables ~0.15, the east end's lower floors ~0.25.
+ *  `cornice` m and over), its blue down by `yellow` of the chroma taken, so the hue holds (the sky fill turns greyed stone pink).
+ *  Aim: the Mound's first floor ~0.26, its top storey ~0.19, its gables ~0.15, the east end's lower floors ~0.25 (pass 2 below).
  *  - `vary`: each storey (between the sill courses, `rows` m from `row0`) and each bay (`bay` m along the wall, eased across it) its own
  *    soot: value +/- `vary[0]`, chroma +/- `vary[1]`; no hard edge inside a storey, so it reads as weathering, not a grid of patches.
  *  - `south` (s1/s2: the Mound's side face x 425-530 y 190-425 yellower, flat, a hard change at the corner): MEASURED its top storeys
  *    luma 108 against the front's 90, its lower 112 against 124: one flat tone. The south face's stone over `south.from` m darkened toward
  *    `south.dark` at `south.to` m, as the front's soot runs.
  *  - `frieze` the stone under the main cornice (from `frieze[0]` m to `frieze[1]` m) times `frieze[2]`: the soot that lodges under it. */
-export const BALMORAL_W39={chroma:.62,mound:.82,street:.62,storey:[1,.72,.6] as const,from:12,to:20,cornice:25.5,tint:[1,.985,1] as const,
+// pass 2 (the b1 capture: overshot, the lit colour lost more chroma than the albedo's share and turned pink under the blue sky fill: the
+// Mound's first floor 0.20 hue 27, its top storey 0.09 hue 10, its gables 0.09 hue 16; the east end's lower floors 0.25 hue 29, its
+// upper 0.17 hue 25): the Mound's share .92 (was .82), the storeys .82 and .7 (were .72 and .6), and no green cut but the blue taken down
+// with the chroma (`yellow` of the chroma taken), so the hue holds near 29. Fitted on b1 and the base, line through both points per box.
+export const BALMORAL_W39={chroma:.62,mound:.92,street:.61,storey:[1,.82,.7] as const,from:12,to:20,cornice:25.5,yellow:.12,
  vary:[.035,.1] as const,rows:3.7,row0:9.0,bay:4.2,
  south:{from:13,to:22,dark:.86},
  frieze:[23.2,25.4,.92] as const} as const;
@@ -58,7 +62,7 @@ ${kind==='paint'?'#ifdef USE_COLOR':'#ifdef USE_MAP'}
   float ySouth = smoothstep(0.45,0.8,yN.z)*(1.0-yStreet)*yWall;
   float yG = (1.0-${f(B.vary[0])}*yV)*mix(1.0,${f(S.dark)},ySouth*smoothstep(${f(S.from)},${f(S.to)},yH))
    *mix(1.0,${f(R[2])},yWall*smoothstep(${f(R[0])},${f(R[0]+.6)},yH)*(1.0-smoothstep(${f(R[1]-.3)},${f(R[1])},yH)));
-  vec3 yS = (yL+(yC-yL)*yK)*${v3(B.tint)}*yG;
+  vec3 yS = (yL+(yC-yL)*yK)*vec3(1.0,1.0,1.0-${f(B.yellow)}*max(1.0-yK,0.0))*yG;
   diffuseColor.rgb = mix(diffuseColor.rgb,max(yS,vec3(0.0)),yStone*yDay);
  }
 #endif
