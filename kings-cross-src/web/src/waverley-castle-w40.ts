@@ -6,7 +6,10 @@
 // `low` between two lamps to `high` on one. On the rock's materials only (CASTLE_NIGHT_ROCK.names), inside the night castle wash; the
 // walls' wash and the summit copings are untouched. Pass 2 (own capture c1: the view's night mean 14.4 to 14.2): `low` .3 to .4 and
 // `high` 1.6 to 1.75, the mean back near BASE's, the pools' peaks under the noon face.
-export const CASTLE_ROCK_LAMPS={spacing:46,at:-515.75,sharp:[3,1.1] as [number,number],up:[36,64] as [number,number],low:.4,high:1.75} as const;
+// Pass 3 (own capture c2: the pools' peaks at the noon face's p90, x 970-1110, and the lighter scrub (wave 40, CASTLE_VEG) lit to a
+// lime-yellow under the amber flood): `high` 1.6, and on the rock (over `greenY` m) a green albedo takes `green` of the flood, so the
+// scrub stays an olive shade on the lit rock by night.
+export const CASTLE_ROCK_LAMPS={spacing:46,at:-515.75,sharp:[3,1.1] as [number,number],up:[36,64] as [number,number],low:.4,high:1.6,green:.5,greenY:[33,38] as [number,number]} as const;
 /** The GLSL line for the castle wash (waverley-night.ts, CASTLE_NIGHT_ROCK branch): scales `castleFall` by the lamps' pools. */
 export function castleRockLamps():string{
  const L=CASTLE_ROCK_LAMPS,f=(v:number)=>v.toFixed(3);
@@ -14,5 +17,7 @@ export function castleRockLamps():string{
   // castle-rock-lamps (W40 C6, waverley-castle-w40.ts CASTLE_ROCK_LAMPS): the rock's flood in pools from its lamps, spreading up the face
   { float rlUp = smoothstep( ${f(L.up[0])}, ${f(L.up[1])}, vStationLampWorld.y );
    float rlLamp = pow( 0.5 + 0.5*cos( 6.2832*( vStationLampWorld.x + 0.35*vStationLampWorld.z - ${f(L.at)} )/${f(L.spacing)} ), mix( ${f(L.sharp[0])}, ${f(L.sharp[1])}, rlUp ) );
-   castleFall *= mix( ${f(L.low)}, ${f(L.high)}, rlLamp ); }`;
+   castleFall *= mix( ${f(L.low)}, ${f(L.high)}, rlLamp );
+   float rlGreen = smoothstep( 0.08, 0.2, ( diffuseColor.g - max( diffuseColor.r, diffuseColor.b ) )/max( diffuseColor.g, 1e-3 ) )*smoothstep( ${f(L.greenY[0])}, ${f(L.greenY[1])}, vStationLampWorld.y );
+   castleFall *= mix( 1.0, ${f(L.green)}, rlGreen ); }`;
 }
