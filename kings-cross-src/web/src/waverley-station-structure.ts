@@ -28,6 +28,7 @@ import type {WaverleyFurniturePlan} from './waverley-furniture.ts';
 import {w36SetBack} from './waverley-w36-kiosks.ts';
 import {w41GussetHalf,w41GussetRivets,w41GutterTruss,WAVERLEY_W41_GUSSET} from './waverley-underside-w41.ts';
 import {w41FootOffset,WAVERLEY_W41_RAMPS} from './waverley-platforms-w41.ts';
+import {WAVERLEY_W43_BALLAST,WAVERLEY_W43_TILT} from './waverley-ramps-w43.ts'; // wave 43: the ramps' one tilt gate (1:24 ramps); the west ballast's tints
 import {WAVERLEY_W42_TOES} from './waverley-toes-w42.ts';
 import {w40LeafCorners,WAVERLEY_W40_CAPITAL,WAVERLEY_W40_COLUMN} from './waverley-columns-w40.ts';
 import {footprintRuns,gableEdgePath,roofHeight,waverleyCutVerge,WAVERLEY_GABLE_WALL,WAVERLEY_W33_VERGE,WAVERLEY_ROOF_PROFILE} from './waverley-roof.ts';
@@ -2128,7 +2129,7 @@ export const WAVERLEY_W27_PAVING={walk:{band:[1.7,2.1,2.5,3.0] as const,dark:.18
  *  platforms west of `west` (Waverley Bridge's deck spans about -100 to -52), where a pixel covers more than wave 25's `far` m, are
  *  `dark` darker: dull weathered concrete at the Mound's distance, as wv2-b, the near paving unchanged. Positions untouched (the west-end
  *  stagger is a pending ruling). ASSUMED tones. Shader only; no triangles. */
-export const WAVERLEY_W27_ENDS={ramp:{dark:.2,warm:.04,tilt:[.0008,.002] as const},far:{dark:.12,warm:.03,west:[-40,-55] as const}} as const;
+export const WAVERLEY_W27_ENDS={ramp:{dark:.2,warm:.04,tilt:WAVERLEY_W43_TILT},far:{dark:.12,warm:.03,west:[-40,-55] as const}} as const;
 /** Wave 28, S3 (station baselines b415d3d0, both scorers, S3 items 1-2: "the guidance strip is a constant-width, hard-edged dark
  *  ribbon", wv-platform-5-west x 650-800, y 440-800, wv-platform-signal x 400-640, y 470-800; "the flag joints read as a crisp drawn
  *  grid in the near field", wv-platform-5-west x 450-1100, y 500-800; R-wv1-b2: a narrow dark line with soft, irregular wear spreading
@@ -2383,8 +2384,8 @@ export function addTrackbedWarm(material:THREE.MeshLambertMaterial,part:'ground'
  const body=part==='ground'?` float tbLevel = 1.0 - smoothstep(${f(WAVERLEY_LEVELS.ground+T.ground.level[0])}, ${f(WAVERLEY_LEVELS.ground+T.ground.level[1])}, tbWorld.y);
  float tbVary = 1.0 + ${f(T.ground.vary)} * (trackbedNoise(tbWorld.xz / ${f(T.ground.size)}) - 0.5) * 2.0;
  tbVary += ${f(T.ground.grain)} * (trackbedNoise(tbWorld.xz / ${f(T.ground.grainSize)} + 21.7) - 0.5) * 2.0;
- diffuseColor.rgb *= mix(vec3(1.0), ${v3(T.ground.tint)} * tbVary, tbWest * tbLevel);`
-  :part==='ballast'?` diffuseColor.rgb *= mix(vec3(1.0), ${v3(T.ballast.tint)}, tbWest);`
+ diffuseColor.rgb *= mix(vec3(1.0), ${v3(T.ground.tint.map((k,i)=>k*WAVERLEY_W43_BALLAST.ground[i]!))} * tbVary, tbWest * tbLevel);`
+  :part==='ballast'?` diffuseColor.rgb *= mix(vec3(1.0), ${v3(T.ballast.tint.map((k,i)=>k*WAVERLEY_W43_BALLAST.ballast[i]!))}, tbWest);` // wave 43: toward R-wv2-b's red-brown (WAVERLEY_W43_BALLAST)
   :` float tbFar = smoothstep(${f(T.sleepers.fade[0])}, ${f(T.sleepers.fade[1])}, length(fwidth(tbWorld.xz)));
  diffuseColor.rgb *= mix(vec3(1.0), ${v3(T.sleepers.far)}, tbWest * tbFar);`;
  material.onBeforeCompile=(shader,renderer)=>{

@@ -9,6 +9,7 @@ import * as THREE from 'three';
 import {WAVERLEY_W38_NIGHT} from './waverley-w38-night.ts';
 import {WAVERLEY_LEVELS} from './waverley-mesh.ts';
 import {WAVERLEY_W35_FACE} from './waverley-station-textures.ts';
+import {waverleyW43RampGlsl,WAVERLEY_W43_TILT} from './waverley-ramps-w43.ts';
 
 type Pt=[number,number];
 const f=(x:number)=>x.toFixed(4),v3=(a:readonly number[])=>`vec3(${a.map(f).join(', ')})`;
@@ -35,7 +36,10 @@ export const WAVERLEY_W39_GRIT={base:.008,span:2.6,r:.33,dark:.34,deep:.2,light:
  * same for all, the foot darker than the deck's edge; the left ramp's squared patches blotchy): tone [1.8, 2.9] -> [1, 1.3] (0.62-0.69 of
  * the deck by WAVERLEY_W40_RAMPS), the toe [.7, 1.2] -> [.7, .85] (darker on every ramp), no patches (patchShare .45 -> 0). */
 /* Wave 40 pass 5 (own capture p4, MEASURED 0.51-0.60 of the deck): tone [1, 1.3] -> [1.3, 1.6]. */
-export const WAVERLEY_W39_RAMPS={tone:[1.3,1.6] as const,warm:.07,tread:.55,treadShare:.6,treadLift:.15,patch:[1.3,.9] as const,patchShare:0,
+/* Wave 43 pass 3 (waverley-ramps-w43.ts; the w43-ramps p1 score, the lead's ask: with the 1:24 ramps gated again every ramp read 0.6-0.7
+ * of the deck, MEASURED 87-102 against 146; R-wv2-b's concrete ends 0.75-1.0 of its deck, only its tarmac patch about 0.6): tone
+ * [1.3, 1.6] -> [2.2, 3.2] (0.79-0.94 by WAVERLEY_W40_RAMPS); the dark kept for the patches (WAVERLEY_W43_RAMPS.pad). */
+export const WAVERLEY_W39_RAMPS={tone:[2.2,3.2] as const,warm:.07,tread:.55,treadShare:.6,treadLift:.15,patch:[1.3,.9] as const,patchShare:0,
  patchTone:[.75,1.25] as const,toe:.6,toeTone:[.7,.85] as const,max:24} as const;
 
 /** The ramps' frames for the shader: per ramp (top middle x, z; downhill unit x, z) and (half width, length, seed, 0). */
@@ -88,7 +92,7 @@ ${level('w39N','(1.0 - w39T)')}
 ${level('(w39N + 1.0)','w39T')}
  diffuseColor.rgb *= 1.0 + w39Grit * (1.0 - smoothstep(${f(G.far[0])}, ${f(G.far[1])}, w39Px));
 ${n?` vec3 w39Up = normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
- float w39Ramp = smoothstep(0.0008, 0.002, 1.0 - dot(normalize(vNormal), w39Up));
+ float w39Ramp = smoothstep(${f(WAVERLEY_W43_TILT[0])}, ${f(WAVERLEY_W43_TILT[1])}, 1.0 - dot(normalize(vNormal), w39Up)); // wave 43: the shared gate (1:24 ramps)
  if (w39Ramp > 0.0) {
   // the nearest ramp's frame
   float w39Best = 1e9; vec4 w39At = vec4(0.0), w39Sz = vec4(1.0);
@@ -121,6 +125,7 @@ ${n?` vec3 w39Up = normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
   // the toe: a drain channel or a pale apron, by ramp
   float w39Toe = smoothstep(w39Sz.y - ${f(R.toe)} - w39Aa, w39Sz.y - ${f(R.toe)} + w39Aa, w39Along);
   w39K *= mix(1.0, mix(${f(R.toeTone[0])}, ${f(R.toeTone[1])}, step(0.5, w39H2)), w39Toe);
+${waverleyW43RampGlsl()}
   diffuseColor.rgb *= mix(vec3(1.0), w39K, w39Ramp);
  }`:''}
 }

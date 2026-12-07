@@ -7,6 +7,7 @@
 //  (4. Night faces: a flat warm fill was tried in passes 1-2 and withdrawn in pass 3, the p1-cmp score's HOLD: a constant amber band.)
 // Shader and colour only: no triangles, no draws.
 import * as THREE from 'three';
+import {WAVERLEY_W43_TILT} from './waverley-ramps-w43.ts';
 
 const f=(x:number)=>x.toFixed(4);
 
@@ -65,7 +66,7 @@ if (vCoperSlab.y > 0.5) {
  *  about 0.45 of the pale coper's luma; BASE's 127 against its coper's ~200), their linear albedo times `tone` (about 0.7 in luma). ASSUMED sizes and depths, read off
  *  R-wv1-b2's asphalt (std 8-11 at luma 150-167). */
 export const WAVERLEY_W37_DECK={fine:{cell:.03,r:.3,dark:.16,deep:.32,light:.1,lift:.2,px:[3,5] as const},
- coarse:{cell:.07,r:.26,dark:.1,deep:.2,light:.06,lift:.12,px:[3,5] as const},ramp:{tone:.45,tilt:[.0008,.002] as const}} as const;
+ coarse:{cell:.07,r:.26,dark:.1,deep:.2,light:.06,lift:.12,px:[3,5] as const},ramp:{tone:.45,tilt:WAVERLEY_W43_TILT}} as const; // wave 43: the shared gate, so 1:24 ramps take it (waverley-ramps-w43.ts)
 
 /** The deck's grit and the ramps' asphalt (WAVERLEY_W37_DECK), on the paving (after addFlagWear). */
 export function addW37Deck(material:THREE.MeshLambertMaterial):void{

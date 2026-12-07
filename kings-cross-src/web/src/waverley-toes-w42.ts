@@ -5,6 +5,7 @@
 //     along the walking line and stained joints, on the level deck in the near and middle field.
 // Geometry (item 1: the same quads, no triangles, no draws) and shader (item 2: the paving's program, day and night alike).
 import * as THREE from 'three';
+import {WAVERLEY_W43_TILT} from './waverley-ramps-w43.ts';
 
 /** Item 1. `taper`: each ramp foot corner drawn in along the end edge by at least this share of the head's half width (wave 41's
  *  WAVERLEY_W41_RAMPS.taper .55 left the foot about 0.45 of the head, a knife-thin wedge from the Mound). R-wv2-b (read in memory,
@@ -46,7 +47,7 @@ export function waverleyW42DeckGlsl():string{
  vec2 w42Fw = max(fwidth(w42W), vec2(1e-5));
  float w42Px = max(w42Fw.x, w42Fw.y);
  vec3 w42Up = normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
- float w42Level = 1.0 - smoothstep(0.0008, 0.002, 1.0 - dot(normalize(vNormal), w42Up)); // the level deck, not the end ramps
+ float w42Level = 1.0 - smoothstep(${f(WAVERLEY_W43_TILT[0])}, ${f(WAVERLEY_W43_TILT[1])}, 1.0 - dot(normalize(vNormal), w42Up)); // the level deck, not the end ramps (wave 43: the shared gate, so 1:24 ramps count)
  float w42Near = w42Level * (1.0 - smoothstep(${f(D.far[0])}, ${f(D.far[1])}, w42Px)) * step(waverleyW42CoperD, 100.0);
  if (w42Near > 0.0) {
   // the nearest edge's frame: along its run (angle held to steps), across it by the distance to it

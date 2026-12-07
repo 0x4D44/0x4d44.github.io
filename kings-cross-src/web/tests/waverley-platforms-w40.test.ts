@@ -23,7 +23,10 @@ const srgb=(c:readonly number[])=>c.map(x=>x<=.0031308?12.92*x:1.055*Math.pow(x,
 test('W40 S3 1: every Mound ramp pale concrete at the photo\'s ramp-to-deck ratio, not a near-black slab',()=>{
  const [lo,hi]=waverleyW40RampLuma(),R=WAVERLEY_W40_RAMPS;
  assert.ok(lo>=R.luma[0]-.01&&hi<=R.luma[1]+.01,`ramp/deck luma ${lo.toFixed(2)}-${hi.toFixed(2)} within R-wv2-b's ${R.luma.join('-')}`);
- assert.ok(R.luma[0]>=.55&&R.luma[1]<=.75,'concrete clearly darker than the deck, not near black (R-wv2-b, the p1-cmp score: 0.6-0.7)');
+ // Re-pinned wave 43 ramps pass 3 (deliberate, same form; the lead's ask on the w43-ramps p1 score: with every ramp term taking the 1:24
+ // ramps again they read uniformly 0.6-0.7, darker than R-wv2-b's concrete ends at 0.75-1.0; the dark only for the tarmac patches,
+ // waverley-ramps-w43.ts). Was R.luma[0]>=.55&&R.luma[1]<=.75 ('0.6-0.7').
+ assert.ok(R.luma[0]>=.7&&R.luma[1]<=1.05,'concrete ends 0.75-1.0 of the deck, not near black and not above it (R-wv2-b, the w43-ramps p1 score)');
  assert.ok(WAVERLEY_W39_RAMPS.patchShare===0&&WAVERLEY_W39_RAMPS.toeTone[1]<1,'no blotchy patches; every foot darker than the deck');
 });
 

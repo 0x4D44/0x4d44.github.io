@@ -23,7 +23,9 @@ const f=(x:number)=>x.toFixed(4),v3=(a:readonly number[])=>`vec3(${a.map(f).join
  * my earlier boxes caught the pale flank copers): `luma` [.74, .97] -> [.6, .72]; `slope` .63 -> .76, refit on own capture p3 (MEASURED: the
  * palest ramp 143 against 145 at 0.45 x about 2.85 albedo). */
 /* Pass 5 (own capture p4, MEASURED: the ramps 87, 74, 77 against the deck's 145, 0.51-0.60, at tone [1, 1.3]): `slope` .76 -> .6, refit. */
-export const WAVERLEY_W40_RAMPS={luma:[.6,.72] as const,slope:.6} as const;
+/* Wave 43 pass 3 (the w43-ramps p1 score, the lead's ask, R-wv2-b re-read: concrete ends 0.75-1.0 of the deck, tarmac patches about 0.6):
+ * `luma` [.6, .72] -> [.75, 1]. */
+export const WAVERLEY_W40_RAMPS={luma:[.75,1] as const,slope:.6} as const;
 /** The ramps' luma against the deck's at each end of the per-ramp tone (gamma 2.2 on the albedo ratio, times the slope's light). */
 export function waverleyW40RampLuma():[number,number]{
  const k=WAVERLEY_W37_DECK.ramp.tone*WAVERLEY_W40_RAMPS.slope;

@@ -29,6 +29,7 @@ import {buildWaverleyCity,buildWaverleyCityLandmarks,WAVERLEY_CITY_OMIT_IDS,cast
 import {dropCovered,drapeCovers,DRAPE_HIDES} from './waverley-city-ground.ts';
 import {addWaverleyLights} from './station-weather.ts';
 import {addW36Trackbed,waverleyW36BallastUV,waverleyW36Rails} from './waverley-w36-tracks.ts';
+import {WAVERLEY_W43_BALLAST} from './waverley-ramps-w43.ts';
 import {buildWaverleyBackdrop} from './waverley-backdrop.ts';
 import type {Extent} from '../../core/terrain.ts';
 export {polygonSurface} from './waverley-mesh.ts';
@@ -141,7 +142,7 @@ export function buildWaverleyScene(options:WaverleyOptions={}):WaverleyScene {
  for(const [ax,az,bx,bz]of lineSegments(railLines))lines.push(ax,.004,az,bx,.004,bz);
  {const m=material('ballast').clone() as THREE.MeshLambertMaterial;ownedMaterials.add(m);addTrackbedWarm(m,'ballast');addW36Trackbed(m,'ballast');waverleyW36BallastUV(ballast);add(track,ballast,m,'waverley-ballast');} // wave 28: Waverley's own, warmed west of the throat (WAVERLEY_W28_TRACKBED); wave 36: darker under the shed, its stones laid by world x, z
  {const r=material('steel').clone() as THREE.MeshLambertMaterial;ownedMaterials.add(r);waverleyW36Rails(r);add(track,rails,r,'waverley-rail-heads');} // wave 36: Waverley's own, for its polished heads (waverley-w36-tracks.ts)
- if(lines.length){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(lines,3));geometries.add(g);const lineMaterial=new THREE.LineBasicMaterial({color:0xc3c8cc});ownedMaterials.add(lineMaterial);const m=new THREE.LineSegments(g,lineMaterial);m.name='waverley-distant-rails';track.add(m);stats.drawCalls++;}
+ if(lines.length){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(lines,3));geometries.add(g);const lineMaterial=new THREE.LineBasicMaterial({color:WAVERLEY_W43_BALLAST.rails}); /* wave 43: a dull steel, was 0xc3c8cc (waverley-ramps-w43.ts) */ownedMaterials.add(lineMaterial);const m=new THREE.LineSegments(g,lineMaterial);m.name='waverley-distant-rails';track.add(m);stats.drawCalls++;}
  if(sleepers.length){
   // The downward face is buried below the ballast; retain top and four sides. W13 budget: beyond WAVERLEY_SLEEPER_ENDS the open line's
   // sleepers keep the top and the two long sides, as King's Cross draws every sleeper (track.ts), their ends left out.

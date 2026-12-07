@@ -1,5 +1,6 @@
 // Waverley's own luminous glazing and architectural floodlights. Existing
 // geometry and materials only.
+import {waverleyW43RampNight,waverleyW43TrackbedNight} from './waverley-ramps-w43.ts';
 import { cragReliefNight } from './waverley-w35-crag.ts';
 import { waverleyW36MoundFall, waverleyW36NightGlsl } from './waverley-w36-tracks.ts';
 import { w36HallDay } from './waverley-w36-hall.ts';
@@ -895,7 +896,7 @@ export const WAVERLEY_SHOP_FITOUT = {grade:[.08,.3] as const, ceiling:.22, shelf
 /* Pass 9 (w28 p8 cmp score: the night Mound trackbed 22 luma against BASE's 26, x 0-1280 y 650-800 MEASURED 26,21,26, the sleepers
  * hard to read): the fill raised for BASE's luma, warm, and the sleepers' share `sleepers` times it so they stand off the ballast
  * (own capture p9 at 1.9 times p8's fill: 36 luma, over; now 1.43 times, interpolated for about 29). */
-export const WAVERLEY_W28_NIGHT={trackbed:[.072,.057,.043] as const,spill:[.086,.05,.021] as const,spillAt:[-75,-42] as const,sleepers:1.6,rails:0x30343a} as const;
+export const WAVERLEY_W28_NIGHT={trackbed:[.072,.057,.043] as const,spill:[.086,.05,.021] as const,spillAt:[-75,-42] as const,sleepers:1.6,rails:0x24272b} as const; // wave 43 pass 3: 0x30343a -> 0x24272b, a step under the darker day line (WAVERLEY_W43_BALLAST.rails), so it stays well under it
 export const WAVERLEY_W27_NIGHT={fill:[.026,.024,.022] as const,rails:0x474d55,fall:[.3,9] as const} as const;
 /** Wave 29 night (station baseline 47e0174d s1, section 3: "the gaps between pools are very dark for a working station", wv-platform-11-east
  *  x 0-450, y 600-800, MEASURED 18,21,31 on BASE; "the platform ends are dark" in the Mound view): wave 27's fill on the paving after dark
@@ -1108,7 +1109,7 @@ reflectedLight.directDiffuse *= mix(1.0,0.45,uStationLampLevel);
 // waverley-w28-trackbed-night-begin
 {
   vec3 tbnWorld = cameraPosition - vViewPosition * mat3(viewMatrix);
-  float tbnWest = (1.0-smoothstep(${glsl(T.west[1])},${glsl(T.west[0])},tbnWorld.x))${band};
+  float tbnWest = (1.0-smoothstep(${glsl(T.west[1])},${glsl(T.west[0])},tbnWorld.x))${band};${waverleyW43TrackbedNight(part,'uW28TrackbedLevel*tbnWest')}
   float tbnSpill = smoothstep(${glsl(N.spillAt[0])},${glsl(N.spillAt[1])},tbnWorld.x);
   totalEmissiveRadiance += uW28TrackbedLevel*tbnWest*${glsl(part === 'sleepers' ? N.sleepers : 1)}*${waverleyW36MoundFall('tbnWorld.x')}*diffuseColor.rgb*((vec3(${N.trackbed.map(glsl).join(',')})+tbnSpill*vec3(${N.spill.map(glsl).join(',')}))*${w38MoundFill('tbnWorld.x')}${pools ? `+${w38MoundPool('tbnWorld.xz')}` : ''}); // wave 38: falls and cools toward the Mound, the canopies' pools (waverley-w38-night.ts)
 }
@@ -1447,7 +1448,7 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb,fogColor,castleVeil);
   // Wave 27 (station baseline 1abe832f s2, section 3: "long stretches between pools are near-black, p11-east x 0-450, y 600-800",
   // MEASURED 3,6,17 on BASE): a little lamp fill on the paving between the pools (WAVERLEY_W27_NIGHT.fill). Night program only: the day
   // text is main's ('' at level 0).
-  patch('waverley-platform-surfaces',[0,0,0],'1.0',false,lit=>lit?`
+  patch('waverley-platform-surfaces',[0,0,0],'1.0',false,lit=>lit?`${waverleyW43RampNight('uStationLampLevel')}
 // waverley-w27-paving-fill-begin
 totalEmissiveRadiance += uStationLampLevel*diffuseColor.rgb*vec3(${WAVERLEY_W27_NIGHT.fill.map(glsl).join(',')})*vec3(${WAVERLEY_W29_NIGHT.fill.map(glsl).join(',')}) // wave 29: warmer, a step up (WAVERLEY_W29_NIGHT)
   *mix(${glsl(WAVERLEY_W27_NIGHT.fall[0])},1.0,smoothstep(0.2,0.8,flagWearNoise(vStationLampWorld.xz/${glsl(WAVERLEY_W27_NIGHT.fall[1])}+5.3))); // pass 4: falls off across the platform (WAVERLEY_W27_NIGHT.fall)

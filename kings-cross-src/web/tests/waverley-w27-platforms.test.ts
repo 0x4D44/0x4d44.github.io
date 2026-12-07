@@ -37,7 +37,9 @@ test('W27 S3 1: the guidance strip lifted into the worn line, not a hard dark st
 
 test('W27 S3 3: the end ramps (sloping paving) and the far open west platforms dulled; level paving near the eye untouched',()=>{
  const m=new THREE.MeshLambertMaterial();addFlagWear(m,[[[0,0],[10,0]]]);const fs=compile(m).fragmentShader,E=WAVERLEY_W27_ENDS;
- assert.match(fs,/float endsRamp = smoothstep\(0\.0008, 0\.0020, 1\.0 - dot\(normalize\(vNormal\), endsUp\)\);/);
+ // Re-pinned wave 43 ramps (deliberate, same exact match): the gate .0008-.002 missed wave 41's 1:24 ramps (1 - n.y = .00087, .009 of
+ // it), so they drew as the level deck; every ramp term now shares WAVERLEY_W43_TILT .0002-.0005 (waverley-ramps-w43.ts). Was 0.0008, 0.0020.
+ assert.match(fs,/float endsRamp = smoothstep\(0\.0002, 0\.0005, 1\.0 - dot\(normalize\(vNormal\), endsUp\)\);/);
  assert.match(fs,/float endsFar = \(1\.0 - waverleyFar\) \* smoothstep\(-40\.0000, -55\.0000, wp\.x\);/);
  // a 1:12 ramp tilts its normal 1 - cos(atan(1/12)) = .0035 off the vertical, past the gate; a level top 0
  assert.ok(1-Math.cos(Math.atan(1/12))>E.ramp.tilt[1]&&E.ramp.tilt[0]>0);
