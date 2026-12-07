@@ -12,6 +12,7 @@ import type {Rgb,V3} from './materials.ts';
 import {w36PaneTone} from './waverley-w36-hall.ts';
 import {w39CofferRibs,WAVERLEY_W39_HALL,WAVERLEY_W39_WALLS} from './waverley-w39-hall.ts';
 import {WAVERLEY_W38_HALL} from './waverley-w38-hall.ts';
+import {drawW41TopLight,w41TopTint,WAVERLEY_W41_HALL} from './waverley-hall-w41.ts';
 
 export const WAVERLEY_BOOKING_HALL_ID='way/1251687158';
 export const WAVERLEY_HALL={
@@ -588,7 +589,9 @@ export function bookingHallBatches(base:number,roof:number):BookingHallBatches{
    const m=(G[k]+G[k+1])/2,bw=G[k+1]-G[k],count=bw>8.5?3:2,[ww,wh,wy]=H.window;
    for(let i=0;i<count;i++){
     const c=m+(i-(count-1)/2)*bw/count;
-    rect(c-ww/2-.12,c+ww/2+.12,wy-.12,wy+wh+.12,.02,C.winFrame);
+    // Wave 41 (WAVERLEY_W41_HALL): the frame's outer `beadWidth` a lit bead in its plane (0.02 m), the dark frame inside it 5 mm
+    // proud (beadOff), so frame, bead and architrave step out as a moulding.
+    {const fw=.12-WAVERLEY_W41_HALL.beadWidth;rect(c-ww/2-fw,c+ww/2+fw,wy-fw,wy+wh+fw,WAVERLEY_W41_HALL.beadOff,C.winFrame);rect(c-ww/2-.12,c+ww/2+.12,wy-.12,wy+wh+.12,.02,rgb(WAVERLEY_W41_HALL.bead));}
     // Wave 38 (WAVERLEY_W38_HALL): a lit architrave round the frame, and a projecting head over it, its soffit in shade.
     {const ar=WAVERLEY_W38_HALL.architrave,[hh,hd,ho]=WAVERLEY_W38_HALL.hood,x0=c-ww/2-.12-ar-ho,x1=c+ww/2+.12+ar+ho,yh=wy+wh+.12+ar;
      rect(c-ww/2-.12-ar,c+ww/2+.12+ar,wy-.12-ar,yh,.015,K.panel);
@@ -603,12 +606,15 @@ export function bookingHallBatches(base:number,roof:number):BookingHallBatches{
    // Wave 8 (S5 item 4: "flat wall panels ... no moulded frames"): a dark sunk groove inside the moulding, then the field (panelGroove).
    // Wave 38 (WAVERLEY_W38_HALL): the moulding four mitred strips, its foot in the pilaster's darker paint, so it reads raised by tone.
    // Wave 39: the moulding no wider than a quarter of a narrow panel (two 0.44 m panels a long wall), so its field stays open.
-   const side=rgb(WAVERLEY_W39_WALLS.side),panel=(x0:number,x1:number,y0:number,y1:number):void=>{if(x1-x0<.4)return;const m=Math.min(H.panelMould,(x1-x0)/4),q=m+H.panelGroove;
+   const side=rgb(WAVERLEY_W39_WALLS.side),panel=(x0:number,x1:number,y0:number,y1:number):void=>{if(x1-x0<.4)return;const m=Math.min(H.panelMould,(x1-x0)/4),q=m+Math.max(H.panelGroove,WAVERLEY_W41_HALL.bevel);
     const strip=(pts:[number,number][],color:Rgb):void=>face(interior,pts.map(([a,y])=>W(a,.03,y)),inn,color);
     strip([[x0,y1],[x1,y1],[x1-m,y1-m],[x0+m,y1-m]],K.panel);strip([[x0,y0],[x1,y0],[x1-m,y0+m],[x0+m,y0+m]],K.pilaster);
     // Wave 39 (WAVERLEY_W39_WALLS.side): the sides a step under the lit top, so the top corners' mitres read too.
     strip([[x0,y0],[x0+m,y0+m],[x0+m,y1-m],[x0,y1]],side);strip([[x1,y0],[x1,y1],[x1-m,y1-m],[x1-m,y0+m]],side);
-    rect(x0+m,x1-m,y0+m,y1-m,.04,C.flute);rect(x0+q,x1-q,y0+q,y1-q,.045,K.wallPanel);};
+    // Wave 41 (WAVERLEY_W41_HALL): the groove a bevel round a raised field, lit at its head and in shade at its foot, and the field
+    // itself graded the same way: each quad's top corners in a lighter paint (w41TopTint), its foot corners keep the paints above.
+    {const v=interior.count;rect(x0+m,x1-m,y0+m,y1-m,.04,C.flute);w41TopTint(interior,v,rgb(WAVERLEY_W41_HALL.bevelTop));}
+    {const v=interior.count;rect(x0+q,x1-q,y0+q,y1-q,.045,K.wallPanel);w41TopTint(interior,v,rgb(WAVERLEY_W41_HALL.fieldTop));}};
    const fr=Array.from({length:count},(_,i)=>m+(i-(count-1)/2)*bw/count),wf=ww/2+.12+.12,[pl0,pl1]=H.panelLow;
    for(let i=0;i<=count;i++)panel(i===0?e0:fr[i-1]!+wf,i===count?e1:fr[i]!-wf,wy,wy+wh);
    panel(e0,m-ow/2-.32,pl0,pl1);panel(m+ow/2+.32,e1,pl0,pl1);
@@ -888,7 +894,8 @@ export function bookingHallBatches(base:number,roof:number):BookingHallBatches{
 // Null in Node, where the material keeps its colour.
 /** The atlas's glass shades, as CSS colours (ASSUMED from R-wv1-c, against a white daylight emissive in waverley-station.ts). */
 export const WAVERLEY_HALL_GLASS={
- domeRim:'#b9cad3',domeEye:'#f1f6f7',laylight:['#f6ec88','#cdbd70'],scroll:'#1f1912',window:WAVERLEY_W39_WALLS.glass,sash:'#4a3929',
+ domeRim:'#b9cad3',domeEye:'#f1f6f7',laylight:WAVERLEY_W41_HALL.laylight,// wave 41: straw (hue 48), was ['#f6ec88','#cdbd70'] (hue 54.5, read lime)
+ scroll:'#1f1912',window:WAVERLEY_W39_WALLS.glass,sash:'#4a3929',
  /** Wave 14 pass 2: the dim window's sash and glazing bars darker and heavier (block p1 cmp score, "blocks S5" 3); the guard keeps `sash`. */
  windowSash:'#20160e',
  /** The window cell's guard columns (wave 14): main's window, ['#a9b4b9','#8794a0'] glass and 6 px bars, kept at the cell's two edges
@@ -1064,7 +1071,10 @@ export function bookingHallGlassTexture():THREE.CanvasTexture|null{
   g.strokeStyle=sash;g.lineWidth=22;g.strokeRect(11,11,490,490);g.lineWidth=12;g.beginPath();g.moveTo(0,256);g.lineTo(512,256);g.stroke();
   g.lineWidth=bars;for(const f of cols){g.beginPath();g.moveTo(512*f,0);g.lineTo(512*f,512);g.stroke();}for(const f of rows){g.beginPath();g.moveTo(0,512*f);g.lineTo(512,512*f);g.stroke();}
   g.restore();};
- sashCell(GL.windowGuard,6,0,512);sashCell(GL.window,WAVERLEY_W27_WALLS.bars,BOOKING_HALL_WINDOW_GUARD,512-2*BOOKING_HALL_WINDOW_GUARD,GL.windowSash,WAVERLEY_W39_WALLS.cols,WAVERLEY_W39_WALLS.rows);// wave 27: twelve over twelve; wave 39: twenty over twenty
+ sashCell(GL.windowGuard,6,0,512);// wave 27: twelve over twelve; wave 39: twenty over twenty
+ // Wave 41 (WAVERLEY_W41_HALL): the dim window (wave 39's small panes) under a top light of three tall lights and a heavy transom.
+ {const x0=BOOKING_HALL_WINDOW_GUARD,w=512-2*BOOKING_HALL_WINDOW_GUARD,bars=WAVERLEY_W27_WALLS.bars;
+  sashCell(GL.window,bars,x0,w,GL.windowSash,WAVERLEY_W39_WALLS.cols,WAVERLEY_W39_WALLS.rows);drawW41TopLight(g,x0,w,GL.window,GL.windowSash,bars);}
  // 4. The eye.
  const eye=g.createLinearGradient(0,1024,0,0);eye.addColorStop(0,GL.eye[1]);eye.addColorStop(1,GL.eye[0]);g.fillStyle=eye;g.fillRect(1536,0,512,1024);
  // The eye's drum wall (v 0.02-0.1, canvas y 922-1004; a segment 0.128 m wide by 0.6 m high on 512 x 82 px): lozenge leading one
