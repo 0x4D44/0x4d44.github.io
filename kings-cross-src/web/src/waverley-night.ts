@@ -52,6 +52,7 @@ import { castleWallPools } from './waverley-w39-castle.ts';
 import { w38FrontsNight } from './waverley-w34-fronts.ts';
 import { WAVERLEY_LEVELS } from './waverley-mesh.ts';
 import { LAWN_NIGHT } from './waverley-city-ground.ts';
+import { forecourtNight } from './waverley-forecourt-w40.ts'; // W40 F6 night: the east end's lamp pools
 import { concourseCarvingNight } from './waverley-station-block.ts';
 import { bookingHallFrame, bookingHallLamps, bookingHallNightDomeTexture, bookingHallPendants, WAVERLEY_HALL, WAVERLEY_HALL_PAINT, WAVERLEY_W27_WALLS } from './waverley-booking-hall.ts';
 import { WAVERLEY_ROOF_PROFILE, WAVERLEY_ROOF_TONES, WAVERLEY_STATION_SOLID, WAVERLEY_W25_RIDGE_LOUVRE, WAVERLEY_W29_UNDERSIDE_SKY, w38PierNight, w38RoofNightGlass } from './waverley-roof.ts';
@@ -1427,7 +1428,7 @@ ${lit ? `float castleRockZ = smoothstep(${CASTLE_NIGHT.northFrom.toFixed(1)},${C
   totalEmissiveRadiance += uStationLampLevel*vec3(${CASTLE_NIGHT.colour.map(c=>c.toFixed(2)).join(",")})*diffuseColor.rgb*(${(CASTLE_NIGHT.gain*(['waverley-castle-crag','waverley-crag-scrub','waverley-ground','waverley-ground-cover'].includes(name)?CASTLE_NIGHT.rock:1)*(name==='waverley-crag-scrub'?.2:name==='waverley-castle-crag'?.65:1)*(CASTLE_NIGHT_WALLS.gain[name as keyof typeof CASTLE_NIGHT_WALLS.gain]??1)).toFixed(2)}*castleLit*castleFall*castleFace*castleAir);`
   : 'totalEmissiveRadiance += uStationLampLevel*vec3(1.0,0.68,0.37)*diffuseColor.rgb*(0.98*castleZone*castleFace*castleAir);'}
 }
-// castle-wash-end${lit && name === 'waverley-city-monuments' ? CALTON_FLOOD : ''}${lit && name === 'waverley-ground-cover' ? LAWN_NIGHT_GLSL : ''}`,false,undefined,{fog:`
+// castle-wash-end${lit && name === 'waverley-city-monuments' ? CALTON_FLOOD : ''}${lit && name === 'waverley-ground-cover' ? LAWN_NIGHT_GLSL + forecourtNight() : ''}`,false,undefined,{fog:`
 // castle-fog-colour-begin
 // At the dense-fog limit the lit masonry meets the fog colour. The rest of
 // the ridge can keep its silhouette from the skyline fog hook.

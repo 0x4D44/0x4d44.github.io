@@ -980,6 +980,14 @@ export const BALMORAL_W34={hue:{even:.85,street:[150,136,117] as const,mound:[15
  glass:{windows:[[.6,2.4,3.7,1],[5.3,1.5,1.9,0],[9.2,1.7,2.6,0],[13.0,1.5,2.45,0],[16.7,1.4,2.1,0],[20.3,1.32,1.9,1]]/* wave 39: the facade texture's sizes (balmoralFacadeTexture) */ as readonly (readonly [number,number,number,number])[],
   sky:[.1,.122,.15] as const,vary:[.3,1.1] as const,ground:.55,blind:.25,cream:[.15,.135,.11] as const,sash:[.8,.75,.66] as const,jamb:.3,reach:.4,pane:.28,mound:{sky:[.75,.7,.62] as const,sash:[.62,1.6] as const,wall:{knee:.75,south:.46,keep:.4},wide:[1.5,1.17] as const}},
  bow:{stone:[.2,.168,.124] as const,course:.62,block:1.7,joint:.72},lead:[1.06,1.0,.84] as const} as const;
+/** W40 F6 (frontage baseline b3b73706 s1: the hotel's day glazing, wv-balmoral-east-end x 380-940 y 380-650, pale grey, lighter than
+ *  R-wv2-a2's dark panes). MEASURED on BASE: the street fronts' panes (95,107,120) level with the stone beside them (120,106,88), luma
+ *  ratio 1.0; R-wv2-a2's panes about .6 of its stone (its p15 against its median, 27-30 against 45-47, x 700-1500 y 300-700). The sky in
+ *  the street fronts' glass (BALMORAL_W34.glass.sky) scaled by `street`; the Mound's (glass.mound.sky), the sashes and the blinds' share
+ *  are unchanged. A pane's glass is not taken under `floor` (linear luma), so the dimmest windows keep W34's sky (waverley-frontage-w34.test.ts:
+ *  every street window over .02); the street arches keep W34's glass, as their
+ *  variation (max over min, the same test) needs it. Day program only, as BALMORAL_W34. ASSUMED amounts, tuned from the capture. */
+export const BALMORAL_W40_GLASS={street:.45,floor:.026} as const;
 /** BALMORAL_W34 as GLSL for a Lambert fragment program after balmoralStone32: `gate` (a GLSL float) limits it to the hotel's stone; `P` the
  *  hotel's street level; `kind` the program; `tile` the facade texture's bay, foot and cornice (m), and the east front's least x; `paint` the paint's vertex colours
  *  (linear) and the hotel's plan box. Needs vNormal, vViewPosition and the hemisphere light (vMapUv, or the paint's vColor). */
@@ -1052,7 +1060,10 @@ ${kind==='paint'?'':`  vec3 kT = texture2D(map,vMapUv).rgb;
   float kHead = 1.0-0.55*clamp(0.5-(kTop-0.2-kY)/kPy,0.0,1.0)*(1.0-kO.w);
   vec3 kGlass = mix(${v3(G.sky)}*kBright,${v3(G.cream)}*mix(0.7,1.0,kR1),kBlind);
   diffuseColor.rgb = mix(diffuseColor.rgb,mix(vec3(0.02),${v3(G.sash)}*mix(vec3(1.0),mix(vec3(${f(G.mound.sash[0])}),${v3([1,.92,.78].map(v=>v*G.mound.sash[1]))},smoothstep(0.6,0.85,-kN.x)),kM),kSash)*kHead,kOpen*kG);
-  totalEmissiveRadiance += kGlass*(1.0-kSash)*kHead*kOpen*kG*mix(vec3(1.0),${v3(G.mound.sky)},kM);`:kind==='tower'?`
+  // W40 F6 (BALMORAL_W40_GLASS): the street fronts' sky in the glass scaled down, the dimmest panes held at W34's floor
+  float kW40 = max(${f(BALMORAL_W40_GLASS.street)},min(1.0,${f(BALMORAL_W40_GLASS.floor)}/max(dot(kGlass,vec3(0.2126,0.7152,0.0722)),1e-4)));
+  kW40 = mix(kW40,1.0,kGround); // the street arches (shopfronts, under the brief's box) keep W34's glass
+  totalEmissiveRadiance += kGlass*(1.0-kSash)*kHead*kOpen*kG*mix(vec3(kW40),${v3(G.mound.sky)},kM);`:kind==='tower'?`
   // wave 34 (BALMORAL_W34.glass.pane): sky in the tower's lancets
   totalEmissiveRadiance += ${v3(G.sky.map(v=>v*G.pane))}*(1.0-smoothstep(0.02,0.06,kT.r))*(1.0-0.5*kMound)*kDay;`:`
   // wave 34 (BALMORAL_W34.bow): the bow roofs as coursed stone

@@ -15,6 +15,7 @@ import {w38Verge} from './waverley-w38-calton.ts';
 import {w40CrownGrow,w40OffPanorama,WAVERLEY_W40_CROWNS} from './waverley-calton-w40.ts';
 import {onSalisburyFace} from './waverley-salisbury.ts';
 import {hillGrass} from './waverley-hill-grass.ts'; // W34 C6/C3
+import {forecourtGlsl} from './waverley-forecourt-w40.ts'; // W40 F6
 import * as THREE from 'three';
 import {WAVERLEY_W39_BANK_BACK,WAVERLEY_W39_BANK_UNDER} from './waverley-w39-gardens.ts';
 import {leafColour,crownShape,trunkRadius,spriteCrownGeometry,leafSprites,LEAF_SPRITES,barkColour,barkNight,SPECIES,BARK_PALETTE,coniferGeometry,CONIFER,castleCanopyTone,crownLow,CROWN_LOW,leafBloom,LEAF_BLOOM} from './waverley-city-trees.ts';
@@ -1147,6 +1148,7 @@ export function groundCrisp<M extends THREE.MeshLambertMaterial>(m:M):M{
   } }
  diffuseColor.rgb = mix( diffuseColor.rgb, gpTone, gpOn ); // W22 C3 (GARDEN_PATHS)
 ${princesRoadGlsl()}
+${forecourtGlsl()}
 #endif`).replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
  // W21 C3 pass 2: the rock-foot bank's undergrowth broken into shrub masses and dappled leaves (BANK_UNDERGROWTH.detail)
  { vec3 ugN = inverseTransformDirection( normal, viewMatrix );
