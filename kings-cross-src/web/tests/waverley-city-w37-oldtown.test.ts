@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import {FABRIC_SOOT,fabricSootGlsl} from '../src/waverley-city.ts';
+import {FABRIC_SOOT,fabricSootGlsl,WINDOW_MIX,windowMixGlsl,ROOF_FURNITURE,roofFurnitureGlsl} from '../src/waverley-city.ts';
 import {buildWaverleyScene} from '../src/waverley-scene.ts';
 
 const mesh=(g:THREE.Object3D,n:string)=>g.getObjectByName(`waverley-building-${n}`) as THREE.Mesh;
@@ -24,5 +24,20 @@ test('W37 C5: by day the walls and ashlar turn from buff toward grey-brown at th
    assert.ok(f.includes(fabricSootGlsl()+'#include <specularmap_fragment>')||f.includes(fabricSootGlsl()),name);
    assert.match(f,/diffuseColor\.rgb = mix\( sootC, sootR, smoothstep\( 0\.50, 1\.50, dot\( directionalLights\[ 0 \]\.color/,`${name}: by day only (the key light the sun)`);}
   assert.doesNotMatch(program(mesh(s.parts.buildings,'tops').material as THREE.Material).fragmentShader,/sootR/,'the slates keep their own grade');
+ }finally{s.dispose();}
+});
+
+test('W37 C5: far windows vary in tone window by window, every one still a window; flat roofs carry rooflights and plant, by day',()=>{
+ const W=WINDOW_MIX;
+ assert.ok(W.dark+W.sky<=.4&&W.darkTone>=.5&&W.skyTone<=1.8&&W.spread[0]>=.8&&W.spread[1]<=1.2,'a mix, not a repaint: most windows near the map\'s glass');
+ const R=ROOF_FURNITURE;assert.ok(R.light+R.plant<=.4&&R.size[0]<R.cell&&R.plantSize[0]<R.cell-1.2,'one piece a cell, inside it');
+ const s=buildWaverleyScene({lighting:false});try{
+  const walls=program(mesh(s.parts.buildings,'walls').material as THREE.Material).fragmentShader;
+  assert.ok(walls.includes(windowMixGlsl()),'the walls vary their far windows');
+  assert.match(windowMixGlsl(),/mixOn = [^;]*fabGate \* smoothstep\( 0\.50, 1\.50, dot\( directionalLights/,'past the near fade, by day only');
+  assert.ok(!('FABRIC_LOT' in ((mesh(s.parts.buildings,'ashlar').material as THREE.Material).defines??{})),'the plain ashlar has no windows to vary (its copy is compiled out)');
+  const tops=program(mesh(s.parts.buildings,'tops').material as THREE.Material).fragmentShader;
+  assert.ok(tops.includes(roofFurnitureGlsl()),'the flat roofs carry furniture');
+  assert.match(roofFurnitureGlsl(),/rfFlat = smoothstep\( 0\.9000, 0\.9700, vSlateUp \) \* smoothstep\( 0\.50, 1\.50/,'flat faces only, by day only');
  }finally{s.dispose();}
 });

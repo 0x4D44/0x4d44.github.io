@@ -832,7 +832,8 @@ export function slateFar<M extends THREE.Material>(m:M):M{
  { float slateFarK = ${(1-S.keep).toFixed(3)} * smoothstep( ${S.near.toFixed(1)}, ${S.far.toFixed(1)}, length( vViewPosition ) );
   vec3 slateMean = texture2D( map, vMapUv, 12.0 ).rgb;
   diffuseColor.rgb *= mix( vec3( 1.0 ), slateMean / max( sampledDiffuseColor.rgb, vec3( 0.004 ) ), slateFarK ); }
-#endif`);};
+#endif
+${roofFurnitureGlsl()}`);}; // W37 (ROOF_FURNITURE)
  m.customProgramCacheKey=()=>`${key}+waverley-slate-far`;
  return m;
 }
@@ -859,9 +860,56 @@ export const fabricSootGlsl=():string=>{const a=FABRIC_SOOT.hue*Math.PI/180,f=(v
   diffuseColor.rgb = mix( sootC, sootR, ${sunGateGlsl} ); }
 #endif
 `;};
+/** W37 C5 (both af54d1be city baselines, C5 gaps 1-2: the Old Town "a comb of one window pitch", panorama x 0-500, y 385-470; the mid
+ *  blocks "one window grid", x 490-775; the right group "repeated window pairs", x 1030-1280; R-wv3-c2/-c3: window by window the glass
+ *  differs, some dark, some catching the sky, some blinds drawn, a few blind (painted) openings): past FACADE_WINDOWS.near (where the far
+ *  remap is), each window of an aged (windowed Old or New Town) face takes its own glass tone by a hash of the window and the face: `dark`
+ *  of them `darkTone` of the glass, `sky` of them `skyTone` (paler, still under the stone), the rest within `spread`. A pixel spanning a
+ *  quarter of a bay or more takes the glass's share of it, as FACADE_GLASS_TONE_GLSL, so a far wall varies bay by bay rather than
+ *  speckling. Not on a ribbon-glazed office (MODERN_GLASS), by day only (the key light the sun), so night keeps BASE. ASSUMED shares. */
+export const WINDOW_MIX={dark:.2,darkTone:.55,sky:.16,skyTone:1.7,spread:[.85,1.15]} as const;
+export const windowMixGlsl=():string=>{const g=FACADE_GLASS.stone,W=WINDOW_MIX,n=(x:number)=>x.toFixed(4),share=(g[1]-g[0])*(g[3]-g[2]);return `
+#ifdef FABRIC_LOT
+#if NUM_DIR_LIGHTS > 0
+ { vec2 mixF = fract( vMapUv );
+  vec2 mixW = fwidth( vMapUv );
+  float mixIn = step( ${n(g[0])}, mixF.x ) * step( mixF.x, ${n(g[1])} ) * step( ${n(g[2])}, mixF.y ) * step( mixF.y, ${n(g[3])} );
+  float mixH = fract( sin( dot( floor( vMapUv ), vec2( 27.619, 57.583 ) ) + vFabricAge.z * 47.3 ) * 43758.5453 );
+  float mixT = mix( ${n(W.spread[0])}, ${n(W.spread[1])}, fract( mixH * 7.31 ) );
+  mixT = mix( mixT, ${n(W.darkTone)}, step( mixH, ${n(W.dark)} ) );
+  mixT = mix( mixT, ${n(W.skyTone)}, step( ${n(1-W.sky)}, mixH ) );
+  float mixOn = step( 0.001, vFabricAge.y ) * ( 1.0 - step( ${n(FACADE_WINDOWS.new.width[1]+.05)}, vFabricLot.x ) ) * fabGate * ${sunGateGlsl};
+  diffuseColor.rgb *= mix( 1.0, mixT, mixOn * mix( mixIn, ${n(share)}, smoothstep( 0.12, 0.3, max( mixW.x, mixW.y ) ) ) ); }
+#endif
+#endif
+`;};
+/** W37 C5 (both af54d1be city baselines, C5 gap 5: wv-overview's "blank slab roofs", x 690-830, y 260-300 and x 1060-1280, y 420-600):
+ *  a flat roof (OLD_TOWN_SLATE.flat's turned-up face) carries roof furniture on a `cell` m world grid: on `light` of the cells a rooflight,
+ *  `size` m, dark glass (`glass` of the roof) in a pale kerb (`kerb` m wide, `kerbTone`); on `plant` of them a plant box, `plantSize` m,
+ *  pale (`plantTone`) with its shadow side (`shade`) toward +x +z. Crisp rectangles, by day only, so night keeps BASE. ASSUMED sizes after
+ *  R-wv3-c2's flat roofs (rooflights, plant and lift rooms). */
+export const ROOF_FURNITURE={cell:8,light:.22,size:[3.2,1.6],glass:.45,kerb:.3,kerbTone:1.3,plant:.14,plantSize:[2.6,2.2],plantTone:1.35,shade:.6} as const;
+export const roofFurnitureGlsl=():string=>{const R=ROOF_FURNITURE,n=(x:number)=>x.toFixed(4),F=OLD_TOWN_SLATE.flat,[x0,x1,z0,z1]=CASTLE_CRAG.box.map(v=>v.toFixed(1));return `
+#if NUM_DIR_LIGHTS > 0
+ { vec2 rfP = vSlateW.xz / ${n(R.cell)};
+  vec2 rfC = floor( rfP );
+  vec2 rfF = ( rfP - rfC ) * ${n(R.cell)} - ${n(R.cell/2)};
+  float rfH = fract( sin( dot( rfC, vec2( 41.37, 17.91 ) ) ) * 43758.5453 );
+  float rfFlat = smoothstep( ${n(F[0])}, ${n(F[1])}, vSlateUp ) * ${sunGateGlsl} * ( 1.0 - step( ${x0}, vSlateW.x ) * step( vSlateW.x, ${x1} ) * step( ${z0}, vSlateW.z ) * step( vSlateW.z, ${z1} ) );
+  vec2 rfL = abs( rfF ) - vec2( ${n(R.size[0]/2)}, ${n(R.size[1]/2)} );
+  float rfLight = step( rfH, ${n(R.light)} ) * step( max( rfL.x, rfL.y ), 0.0 );
+  float rfGlass = rfLight * step( max( rfL.x, rfL.y ), -${n(R.kerb)} );
+  vec2 rfQ = abs( rfF ) - vec2( ${n(R.plantSize[0]/2)}, ${n(R.plantSize[1]/2)} );
+  float rfPlant = step( ${n(1-R.plant)}, rfH ) * step( max( rfQ.x, rfQ.y ), 0.0 );
+  vec2 rfS = abs( rfF - vec2( 0.6 ) ) - vec2( ${n(R.plantSize[0]/2)}, ${n(R.plantSize[1]/2)} );
+  float rfShade = step( ${n(1-R.plant)}, rfH ) * step( max( rfS.x, rfS.y ), 0.0 ) * ( 1.0 - rfPlant );
+  float rfT = mix( 1.0, ${n(R.kerbTone)}, rfLight - rfGlass ) * mix( 1.0, ${n(R.glass)}, rfGlass ) * mix( 1.0, ${n(R.plantTone)}, rfPlant ) * mix( 1.0, ${n(R.shade)}, rfShade );
+  diffuseColor.rgb *= mix( 1.0, rfT, rfFlat ); }
+#endif
+`;};
 export function fabricSoot<M extends THREE.Material>(m:M):M{
  const before=m.onBeforeCompile,key=m.customProgramCacheKey();
- m.onBeforeCompile=(sh,r)=>{before.call(m,sh,r);sh.fragmentShader=sh.fragmentShader.replace('#include <specularmap_fragment>',`${fabricSootGlsl()}#include <specularmap_fragment>`);};
+ m.onBeforeCompile=(sh,r)=>{before.call(m,sh,r);sh.fragmentShader=sh.fragmentShader.replace('#include <specularmap_fragment>',`${windowMixGlsl()}${fabricSootGlsl()}#include <specularmap_fragment>`);};
  m.customProgramCacheKey=()=>`${key}+waverley-fabric-soot`;
  return m;
 }
