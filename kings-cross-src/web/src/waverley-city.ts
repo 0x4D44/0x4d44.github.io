@@ -778,6 +778,19 @@ export function caltonRockFace<M extends THREE.Material>(m:M):M{
 /** Pass 3 (own capture: the bounce lifted the Governor's House walls, way/239888878, toned dark by GOVERNORS_HOUSE.tone and owned by the
  *  Calton Hill work, to a pale buff in wv-calton-hill-d2): its footprint's box, `keep` m round, takes none. */
 export const FABRIC_BOUNCE={share:.3,keep:6} as const;
+/** W36 C5 (both a0968d69 city baselines, C5 gap 1: the Old Town, panorama x 0-500, y 385-470, "one tiny window pitch on dark slabs"; the
+ *  W12 note above: from Calton Hill every Old Town front faces the camera from the shade). MEASURED, luma medians, the Old Town against the
+ *  Balmoral's body in the same frame: R-wv3-c3 107 over 109 (x 0-440, y 190-290; x 725-800, y 170-290), .98; the BASE panorama 59 over 74
+ *  (x 0-500, y 385-470; x 680-800, y 380-440), .80. The Old Town's shaded walls take `share` more of the sun's bounce (the deep closes and
+ *  pale paving of a hill town), so its shaded fronts lift toward the photo's ratio and its sunlit faces keep their tone. By place, in world
+ *  metres: the Old Town (OLD_TOWN_Z, OLD_TOWN_SLOPE), eased over `ease` m at each edge, and only east of `west` m, so no wall the Castle
+ *  view sees changes (its frame's east edge runs x -600 + .66 (z - 30), past -300 for every z under 480). ASSUMED share. */
+export const OLD_TOWN_BOUNCE={share:.35,ease:20,west:-270} as const;
+/** OLD_TOWN_BOUNCE's place weight at world (x, z), as its shader computes it. */
+export const oldTownBounceAt=(x:number,z:number):number=>{const B=OLD_TOWN_BOUNCE,S=OLD_TOWN_SLOPE,e=B.ease,ss=(a:number,c:number,v:number)=>{const t=Math.max(0,Math.min(1,(v-a)/(c-a)));return t*t*(3-2*t);};
+ return ss(B.west-e,B.west+e,x)*Math.max(ss(OLD_TOWN_Z-e,OLD_TOWN_Z+e,z),ss(S.z-e/2,S.z+e/2,z)*ss(S.x[0]-e,S.x[0]+e,x)*(1-ss(S.x[1]-e,S.x[1]+e,x)));};
+export const oldTownBounceGlsl=(w:string):string=>{const B=OLD_TOWN_BOUNCE,f=(x:number)=>x.toFixed(1),S=OLD_TOWN_SLOPE,e=B.ease;
+ return `smoothstep( ${f(B.west-e)}, ${f(B.west+e)}, ${w}.x ) * max( smoothstep( ${f(OLD_TOWN_Z-e)}, ${f(OLD_TOWN_Z+e)}, ${w}.z ), smoothstep( ${f(S.z-e/2)}, ${f(S.z+e/2)}, ${w}.z ) * smoothstep( ${f(S.x[0]-e)}, ${f(S.x[0]+e)}, ${w}.x ) * ( 1.0 - smoothstep( ${f(S.x[1]-e)}, ${f(S.x[1]+e)}, ${w}.x ) ) )`;};
 export function fabricBounce<M extends THREE.Material>(m:M):M{
  const before=m.onBeforeCompile,key=m.customProgramCacheKey(),[x0,x1,z0,z1]=CASTLE_CRAG.box.map(v=>v.toFixed(1));
  const gh=scene().buildings.find(b=>b.id===GOVERNORS_HOUSE.id),k=FABRIC_BOUNCE.keep,g=gh?[Math.min(...gh.outer.map(p=>p[0]))-k,Math.max(...gh.outer.map(p=>p[0]))+k,Math.min(...gh.outer.map(p=>p[1]))-k,Math.max(...gh.outer.map(p=>p[1]))+k].map(v=>v.toFixed(1)):['0.0','-1.0','0.0','-1.0'];
@@ -788,9 +801,27 @@ export function fabricBounce<M extends THREE.Material>(m:M):M{
  { float bounceOut = ( 1.0 - step( ${x0}, vBounceW.x ) * step( vBounceW.x, ${x1} ) * step( ${z0}, vBounceW.z ) * step( vBounceW.z, ${z1} ) )
    * ( 1.0 - step( ${g[0]}, vBounceW.x ) * step( vBounceW.x, ${g[1]} ) * step( ${g[2]}, vBounceW.z ) * step( vBounceW.z, ${g[3]} ) );
   float bounceAway = 1.0 - clamp( dot( normal, directionalLights[ 0 ].direction ) * 2.0, 0.0, 1.0 );
-  reflectedLight.indirectDiffuse += bounceOut * bounceAway * ${FABRIC_BOUNCE.share.toFixed(3)} * directionalLights[ 0 ].color * BRDF_Lambert( diffuseColor.rgb ); }
+  float bounceOld = ${oldTownBounceGlsl('vBounceW')};
+  reflectedLight.indirectDiffuse += bounceOut * bounceAway * ( ${FABRIC_BOUNCE.share.toFixed(3)} + ${OLD_TOWN_BOUNCE.share.toFixed(3)} * bounceOld ) * directionalLights[ 0 ].color * BRDF_Lambert( diffuseColor.rgb ); }
 #endif`);};
  m.customProgramCacheKey=()=>`${key}+waverley-fabric-bounce`;
+ return m;
+}
+/** W36 C5 (both a0968d69 city baselines, C5 gap 2: the mid blocks' slates, panorama x 490-775, y 410-510, "coarse blotchy tiles"): the
+ *  slate map's 0.3 m slates fall to one or two pixels past a hundred metres, where each slate's own tone reads as a blotch. Past `near`
+ *  m from the eye the city's slates ease toward the map's own mean (its smallest mip), `keep` of the texture left by `far` m, so the
+ *  roof keeps its tone and loses the speckle; near roofs keep every slate. ASSUMED distances. */
+export const SLATE_FAR={near:90,far:200,keep:.35} as const;
+export function slateFar<M extends THREE.Material>(m:M):M{
+ const before=m.onBeforeCompile,key=m.customProgramCacheKey(),S=SLATE_FAR;
+ m.onBeforeCompile=(sh,r)=>{before.call(m,sh,r);
+  sh.fragmentShader=sh.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
+#ifdef USE_MAP
+ { float slateFarK = ${(1-S.keep).toFixed(3)} * smoothstep( ${S.near.toFixed(1)}, ${S.far.toFixed(1)}, length( vViewPosition ) );
+  vec3 slateMean = texture2D( map, vMapUv, 12.0 ).rgb;
+  diffuseColor.rgb *= mix( vec3( 1.0 ), slateMean / max( sampledDiffuseColor.rgb, vec3( 0.004 ) ), slateFarK ); }
+#endif`);};
+ m.customProgramCacheKey=()=>`${key}+waverley-slate-far`;
  return m;
 }
 /** Waverley wave 29 (C6, both city baselines, 47e0174d: the castle view's lit crag about 76-79 luma and its walls about 89-95, where
@@ -1331,14 +1362,22 @@ function mutualStack(b:Batch,x:number,z:number,e:Pt,foot:number,top:number,color
  *  `plant` [x, z, turn, long, deep, height] stand on the roof, and set back on a flat one `attics`, hipped slate roofs (the same). ASSUMED.
  *  Pass 2 (landing scorer: way/62065007's cornice "greyer than the wall"): the ashlar map is greyer than the walls', so its cornice's `tone`
  *  is the wall over the cornice as MEASURED (own capture f2, linear, about .97,.87,.65 of it). W35: greyed with its walls (SAH.grey; both 27fa62cf baselines, "ochre slabs"). */
-export const MID_ROOFS:Readonly<Record<string,{rise:number;inset:number;drop:readonly number[];flat?:boolean;solid?:boolean;slate?:readonly [number,number];lead?:boolean;cornice?:{out:number;under:number;over:number;tone:readonly number[]};stacks:readonly (readonly [number,number,number])[];attics?:readonly (readonly number[])[];plant:readonly (readonly number[])[]}>>={
- 'way/84904098':{slate:[1.75,2],lead:true,rise:4.2,inset:4.8,drop:[0,2,3,4,5],cornice:{out:.7,under:.5,over:.4,tone:[1.15,1.15,1.15]},stacks:[[231,-188.5,1.28],[226.5,-176,1.28],[231.5,-160.5,1.28]],plant:[]},
- 'way/1321444013':{slate:[2.1,2.8],lead:true,rise:3.4,inset:3,drop:[0,3,4,5,6,7,8,9,10,11,13,14,15,16,18,19],cornice:{out:.6,under:.5,over:.4,tone:[1.05,1.05,1.05]},stacks:[[187,-174,1.27]],plant:[[176,-163,-.31,9,5,2.2]]},
+/** W36 C5 (both a0968d69 city baselines, C5 gap 2: the mid blocks, panorama x 490-775, y 410-510, "no cornice, balustrade or roof plant";
+ *  R-wv3-c2: the classical blocks end in a pale moulded cornice under a balustrade before the slates). MEASURED on BASE's panorama: the
+ *  W34 cornices (.9-1 m tall at 1.05-1.15 of the wall) read within 4 luma of the wall, so not at all. The three hipped blocks' cornice
+ *  stands `under` + `over` m (about 7 px at their 185-215 m), `out` m proud, at `tone` of the wall; on it, on the wall line, a
+ *  balustrade (MID_BALUSTRADE) `height` m: a pale plinth and rail (`plinth`, `rail` m, at the cornice's tone) over the balusters' shadowed
+ *  void (`void` of the wall). Every edge, its outer and inner faces. ASSUMED sizes and tones. */
+export const MID_CORNICE={out:.9,under:.8,over:.5,tone:[1.45,1.43,1.4]} as const;
+export const MID_BALUSTRADE={height:1.05,plinth:.25,rail:.22,void:.5} as const;
+export const MID_ROOFS:Readonly<Record<string,{rise:number;inset:number;drop:readonly number[];flat?:boolean;solid?:boolean;slate?:readonly [number,number];lead?:boolean;cornice?:{out:number;under:number;over:number;tone:readonly number[]};balustrade?:boolean;stacks:readonly (readonly [number,number,number])[];attics?:readonly (readonly number[])[];plant:readonly (readonly number[])[]}>>={
+ 'way/84904098':{slate:[1.75,2],lead:true,rise:4.2,inset:4.8,drop:[0,2,3,4,5],cornice:MID_CORNICE,balustrade:true,stacks:[[231,-188.5,1.28],[226.5,-176,1.28],[231.5,-160.5,1.28]],plant:[]},
+ 'way/1321444013':{slate:[2.1,2.8],lead:true,rise:3.4,inset:3,drop:[0,3,4,5,6,7,8,9,10,11,13,14,15,16,18,19],cornice:MID_CORNICE,balustrade:true,stacks:[[187,-174,1.27]],plant:[[176,-163,-.31,9,5,2.2]]},
  'way/62065007':{slate:[1.6,2.4],rise:3.4,inset:0,flat:true,drop:[],cornice:{out:.6,under:.6,over:1,tone:[.9,.87,.8]},stacks:[[191.5,-147,1.17]],attics:[[181,-131,-.41,36,14,3.6],[134,-120,-.29,44,30,3.6]],plant:[[134,-120,-.29,9,6,5.6]]},
  // W35 C5 (both 27fa62cf city baselines: panorama x 890-1080, y 385-460, "flat-topped boxes"): hipped, MEASURED ids (Node raycast). Register
  // House (relation/963741) is one hipped pile over its courts (`solid`: no holes drawn) under REGISTER_DOME, its street front on the recessed
  // line (own capture f1: across the pavilions' corners its eave stood over the eye in wv-balmoral-east-end)
- 'relation/963741':{solid:true,slate:[1.6,2.2],rise:4,inset:5,drop:Array.from({length:36},(_,i)=>i).filter(i=>![0,8,11,16,19,27].includes(i)),cornice:{out:.6,under:.5,over:.4,tone:[1.15,1.15,1.15]},stacks:[],plant:[]},
+ 'relation/963741':{solid:true,slate:[1.6,2.2],rise:4,inset:5,drop:Array.from({length:36},(_,i)=>i).filter(i=>![0,8,11,16,19,27].includes(i)),cornice:MID_CORNICE,balustrade:true,stacks:[],plant:[]},
  'way/289077671':{slate:[1.35,1.7],rise:3.6,inset:4.5,drop:[2,4,5],stacks:[],plant:[]},
  'way/313578857':{slate:[1.6,2.2],rise:4,inset:4,drop:[0,1],stacks:[],plant:[]},
  'way/289203051':{slate:[1.6,2.2],rise:4,inset:4,drop:[1,2,6],stacks:[],plant:[]}};
@@ -1388,6 +1427,14 @@ function cornice(batch:Batch,ring:readonly Pt[],eave:number,color:Rgb,C:{out:num
   batch.poly([[d[0],y1,d[1]],[c[0],y1,c[1]],[b[0],y1,b[1]],[a[0],y1,a[1]]],uv(C.out),{facing:[0,1,0],color:col});
   batch.poly([[d[0],y0,d[1]],[c[0],y0,c[1]],[b[0],y0,b[1]],[a[0],y0,a[1]]],uv(C.out),{facing:[0,-1,0],color:[col[0]*.6,col[1]*.6,col[2]*.6]});
   if(inner)batch.poly([[a[0],eave,a[1]],[b[0],eave,b[1]],[b[0],y1,b[1]],[a[0],y1,a[1]]],uv(C.over),{facing:[-f[0],0,-f[2]],color:[color[0]*.8,color[1]*.8,color[2]*.8]});}
+}
+/** MID_BALUSTRADE round `ring` from `y`: per edge its outer face in three bands (plinth, void, rail) and its inner face. */
+function balustrade(batch:Batch,ring:readonly Pt[],y:number,color:Rgb,tone:readonly number[]):void{
+ const B=MID_BALUSTRADE,r=cleanRing(ring),s=ringSide(r),pale:Rgb=[color[0]*tone[0],color[1]*tone[1],color[2]*tone[2]],dark:Rgb=[color[0]*B.void,color[1]*B.void,color[2]*B.void];
+ const ys=[y,y+B.plinth,y+B.height-B.rail,y+B.height];
+ for(let i=0;i<r.length;i++){const a=r[i],c=r[(i+1)%r.length],l=Math.hypot(c[0]-a[0],c[1]-a[1])||1,f:[number,number,number]=[s*(c[1]-a[1])/l,0,-s*(c[0]-a[0])/l];
+  for(let k=0;k<3;k++)batch.poly([[a[0],ys[k],a[1]],[c[0],ys[k],c[1]],[c[0],ys[k+1],c[1]],[a[0],ys[k+1],a[1]]],[[0,0],[l,0],[l,ys[k+1]-ys[k]],[0,ys[k+1]-ys[k]]],{facing:f,color:k===1?dark:pale});
+  batch.poly([[c[0],ys[0],c[1]],[a[0],ys[0],a[1]],[a[0],ys[3],a[1]],[c[0],ys[3],c[1]]],[[0,0],[l,0],[l,B.height],[0,B.height]],{facing:[-f[0],0,-f[2]],color:[color[0]*.8,color[1]*.8,color[2]*.8]});}
 }
 /** W34 C5 (both city baselines, dc25aa63: the panorama's "near gable", x 640-745, y 525-690, blank): it was way/320807241, a mapped shed of
  *  28 m2 standing the ASSUMED 12 m fallback, and the outhouses beside it the same (footprints under LIDAR_MIN_AREA take no LiDAR height);
@@ -1978,7 +2025,7 @@ export function buildWaverleyCity(city:Pick<WaverleyData,'buildings'>,ground:Pic
  // (R-wv3-c, -c3); the shades and the per-block variation are ASSUMED, not a facade survey.
  const style=options.style;
  const sandstone=cityMaterial('stone').clone() as THREE.MeshLambertMaterial;sandstone.color.setHex(style?.stone??WAVERLEY_CITY_STONE);sandstone.vertexColors=true;if(!style)facadeWindowMaterial(fabricBounce(castleAir(sandstone,'fabric')));
- const slate=material('slate').clone() as THREE.MeshLambertMaterial;slate.color.multiply(new THREE.Color(0xada99f));slate.vertexColors=true;if(!style)castleAir(slate,'fabric');
+ const slate=material('slate').clone() as THREE.MeshLambertMaterial;slate.color.multiply(new THREE.Color(0xada99f));slate.vertexColors=true;if(!style)slateFar(castleAir(slate,'fabric')); // W36 (SLATE_FAR)
  slate.userData.snowRoof=true;
  const snowRoof:number[]=[];
  const wallWindowData:number[]=[];
@@ -2179,7 +2226,7 @@ export function buildWaverleyCity(city:Pick<WaverleyData,'buildings'>,ground:Pic
    for(let i=0;i<lot.lot.dormers;i++){const a=lr.len*(i+.5)/lot.lot.dormers,x=r[0][0]+lr.t[0]*a-lr.out[0],z=r[0][1]+lr.t[1]*a-lr.out[1];
     storeyDormer(buildings,plainWalls,buildingTops,{x,z,y:plan.at(x,z),n:lr.out},plan.at,color,[slates[0]*lot.lot.slate,slates[1]*lot.lot.slate,slates[2]*lot.lot.slate],{seed:cityBlockHash(b.id)*.61803398875%1,wallWindowData,fabricLot,fabricAge,fabricAttic});}}
   // W34 C5 (MID_ROOFS): the mid blocks' cornices, stacks and plant
-  if(mid&&(storeyIn||mid.flat)){if(mid.cornice)cornice(plainWalls,b.outer,plan.eave,color,mid.cornice,!!mid.flat);
+  if(mid&&(storeyIn||mid.flat)){if(mid.cornice)cornice(plainWalls,b.outer,plan.eave,color,mid.cornice,!!mid.flat);if(mid.cornice&&mid.balustrade)balustrade(plainWalls,b.outer,plan.eave+mid.cornice.over,color,mid.cornice.tone); // W36 (MID_BALUSTRADE)
    for(const [x,z,a] of mid.stacks)mutualStack(plainWalls,x,z,[Math.cos(a),Math.sin(a)],plan.eave,plan.top,color);
    for(const [x,z,a,long,deep,tall] of mid.attics??[]){const u:Pt=[Math.cos(a),Math.sin(a)],q=([[-1,-1],[1,-1],[1,1],[-1,1]] as const).map(([i,j])=>[x+u[0]*i*long/2-u[1]*j*deep/2,z+u[1]*i*long/2+u[0]*j*deep/2] as Pt),c0=buildingTops.colors.length;
     ringRoof(buildingTops,q,ringInset(q,tall)!,plan.eave,plan.eave+tall);for(let i=c0;i<buildingTops.colors.length;i++)buildingTops.colors[i]*=slates[(i-c0)%3];}
