@@ -10,7 +10,7 @@ import type {Pt} from '../../core/geo.ts';
 import {Batch} from './materials.ts';
 import type {V3} from './materials.ts';
 import {WAVERLEY_LEVELS} from './waverley-mesh.ts';
-import {WAVERLEY_FURNITURE,WAVERLEY_W12_KIOSK,WAVERLEY_W32_KIOSK} from './waverley-furniture.ts';
+import {WAVERLEY_FURNITURE,WAVERLEY_W12_KIOSK,WAVERLEY_W32_KIOSK,WAVERLEY_W38_KIOSK} from './waverley-furniture.ts';
 import {WAVERLEY_STRUCTURE} from './waverley-station-structure.ts';
 import {w36SetBack,WAVERLEY_W36_KIOSKS} from './waverley-w36-kiosks.ts';
 
@@ -18,7 +18,7 @@ import {w36SetBack,WAVERLEY_W36_KIOSKS} from './waverley-w36-kiosks.ts';
  *  [sill, head]; `end` an office end's [width, head, how far right of the middle it stands as you face it, clear of the column on the
  *  platform's middle line]; `lamp` the lantern's [width, foot, head, how far right]. `glow` is the warm tint the paint shines at, so the
  *  fronts read lit in the shade and after dark, `lantern` the lanterns' glass. */
-export const WAVERLEY_W34_FRONTS={px:[1024,1024],cells:{shop:[0,0,512,440],end:[760,0,180,440],lamp:[950,0,64,96],front:[0,450,1024,200],
+export const WAVERLEY_W34_FRONTS={px:[1024,1024],cells:{shop:[0,0,512,440],door:[520,0,230,440],end:[760,0,180,440],lamp:[950,0,64,96],front:[0,450,1024,200],
   // wave 36 (waverley-w36-kiosks.ts): two posters in their cases, a cabinet's door face, and the cases' and cabinets' plain edges
   poster:[0,660,170,364],poster2:[180,660,170,364],cabinet:[360,660,250,352],caseEdge:[620,660,16,16],cabinetEdge:[640,660,16,16]},
  front:[.75,2.4],end:[.95,2.6,.62],lamp:[.28,2.05,2.5,1.29],glow:'#7a6a4c',lantern:'#d2b075'} as const;
@@ -44,6 +44,8 @@ export function waverleyW34Fronts(kiosks:readonly Box[],offices:readonly Box[]):
     face(sg*(o.length/2+.04),-sg*T.end[2],end,T.end[0],.02,T.end[1],'end');
    }else{
     face(0,sg*(w36SetBack(false)+WAVERLEY_W36_KIOSKS.front),side,o.length-2*K.pier,K.stall+WAVERLEY_W32_KIOSK.ledge[1],K.head,'shop');// wave 36: on the set-back face
+    // wave 38 pass 2: the door's leaf, set back in its opening (waverley-furniture.ts WAVERLEY_W38_KIOSK), from the deck to its rail
+    {const [dw,,rd]=WAVERLEY_W38_KIOSK.door;face(sg*(o.length/2-rd),0,end,dw,.002,WAVERLEY_W38_KIOSK.leaf[2],'door');}
    }
   }
   if(office){const [w,y0,y1,v]=T.lamp,u=-o.length/2;
@@ -92,6 +94,16 @@ export function w34FrontTextures():FrontMaps|null{
   cell('shop',(w,h)=>{const t=102,f=8;
    light(lit,0,0,w,t,'top');light(lit,0,t,w,h-t,'shop');
    for(const x of [w/3,2*w/3])bar(lit,x-9,0,18,h);bar(lit,0,t-9,w,18);bar(lit,0,0,w,f);bar(lit,0,h-f,w,f);bar(lit,0,0,f,h);bar(lit,w-f,0,f,h);});
+  // wave 38 pass 2 (w38 office p1 cmp score: "the leaf a blank slab, its glass dark at night"): a kiosk's door, 0.9 m by 1.78 m (247 px a
+  // metre): green stiles and rails, a glazed light (the side windows' dark glass and room, lit at night like them), a lock rail with a
+  // handle bar, a fielded panel and a kick plate (R-wv1-b's framed glazed doors)
+  cell('door',(w,h)=>{const s=26,[p1,g1,r1]=WAVERLEY_W38_KIOSK.leaf,y=(m:number)=>(r1-m)*h/r1,gt=y(g1),gb=y(p1)-30;
+   if(!lit){R('#3f7356',0,0,w,h);R('#4f8466',0,0,4,h);R('#2c5a3f',w-4,0,4,h);}
+   light(lit,s,gt,w-2*s,gb-gt,'shop');
+   if(!lit){g.globalAlpha=.35;R('#000',s,gt,w-2*s,5);R('#000',s,gt,5,gb-gt);g.globalAlpha=1;
+    const pt=gb+30,pb=h-26;R('#335f47',s,pt,w-2*s,pb-pt-6);R('#5a8d70',s,pt,w-2*s,3);R('#5a8d70',s,pt,3,pb-pt-6);R('#24493a',s+12,pt+12,w-2*s-24,pb-pt-30);R('#46795b',s+16,pt+16,w-2*s-32,pb-pt-38);
+    R('#4a4f53',0,h-26,w,26);R('#6b7175',0,h-26,w,3);
+    R('#1d2a24',w-54,gb-70,12,150);R('#d4d7d9',w-58,gb-74,8,150);R('#9ea4a8',w-52,gb-74,2,150);}});
   // an office's end: a plain green fascia panel (no lettering) over a green door, glazed
   cell('end',(w,h)=>{
    if(!lit){R(W.frame,0,0,w,h);R(W.fascia,0,0,w,88);R('#2f5a45',8,8,w-16,72);R(W.fascia,14,14,w-28,60);R(W.fascia,24,316,w-48,100);R('#c9ccd0',w-20,236,8,56);}

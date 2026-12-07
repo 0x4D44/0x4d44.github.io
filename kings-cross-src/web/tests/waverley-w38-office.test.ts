@@ -56,10 +56,13 @@ test('W38 S4: each end has a door set in an opening: the wall round it, two reve
   // the end wall: nothing at the end face across the opening below its head
   const wall=out.filter(f=>f.u.every(u=>near(u,sg*L/2)));assert.equal(wall.length,3,'the wall in three pieces round the opening');
   for(const f of wall)assert.ok(f.v.every(v=>v<=-dw/2+1e-6)||f.v.every(v=>v>=dw/2-1e-6)||f.y.every(y=>y>=dh-1e-6),'no wall across the opening');
-  // the door, set back rd in the opening, in four bands from the deck to the head: panel, glass, rail, fanlight
-  const leaf=out.filter(f=>f.u.every(u=>near(u,sg*(L/2-rd)))).sort((a,b)=>Math.min(...a.y)-Math.min(...b.y));
-  assert.equal(leaf.length,4);assert.ok(near(Math.min(...leaf[0]!.y),0)&&near(Math.max(...leaf[3]!.y),dh));
-  assert.notDeepEqual(leaf[1]!.c,leaf[0]!.c,'a glazed light over the panel');
+  // the door, set back rd in the opening: its leaf painted on the fronts from the deck to the rail (stiles, rails, a glazed light lit at
+  // night, a panel, a handle; pass 2), the fanlight over it here in two lights to the head
+  const fan=out.filter(f=>f.u.every(u=>near(u,sg*(L/2-rd))));
+  assert.equal(fan.length,2);for(const f of fan)assert.ok(f.y.every(y=>y>=W.leaf[2]-1e-6&&y<=dh+1e-6));
+  const leaf=faces(waverleyW34Fronts([k],[])).filter(f=>f.nu*sg>.99);
+  assert.equal(leaf.length,1);assert.ok(leaf[0]!.u.every(u=>near(u,sg*(L/2-rd)))&&Math.min(...leaf[0]!.y)<.01&&near(Math.max(...leaf[0]!.y),W.leaf[2]),'the leaf in the opening, deck to rail');
+  assert.ok(leaf[0]!.v.every(v=>Math.abs(v)<=dw/2+1e-6)&&near(Math.max(...leaf[0]!.v)-Math.min(...leaf[0]!.v),dw));
   // the reveals face into the opening, the head faces down
   const rev=kiosk.filter(f=>Math.abs(Math.abs(f.nv)-1)<1e-6&&f.u.some(u=>near(u,sg*L/2))&&f.u.some(u=>near(u,sg*(L/2-rd))));
   assert.equal(rev.length,2);for(const f of rev)assert.ok(near(Math.abs(f.v[0]!),dw/2)&&f.nv*Math.sign(f.v[0]!)<0,'facing into the opening');
@@ -67,10 +70,10 @@ test('W38 S4: each end has a door set in an opening: the wall round it, two reve
  }
 });
 
-test('W38 S4: a kiosk is 128 triangles in the fittings and 4 in the fronts, +20 over wave 37 (+220 for the 11), inside the +250 allocation',()=>{
+test('W38 S4: a kiosk is 124 triangles in the fittings and 8 in the fronts, +20 over wave 37 (+220 for the 11), inside the +250 allocation',()=>{
  // MEASURED wave 37 (37a7706a): 104 a kiosk in the fittings, 8 in the fronts (waverley-w32-fitout.test.ts, waverley-w34-hall.test.ts)
- const fronts=waverleyW34Fronts([k],[]).triangles;assert.equal(one.triangles-base.triangles,128);assert.equal(fronts,4);
- assert.equal(fp.kiosks.length,11);assert.ok(fp.kiosks.length*(128+4-104-8)<=250,'the wave-38 office allocation');
+ const fronts=waverleyW34Fronts([k],[]).triangles;assert.equal(one.triangles-base.triangles,124);assert.equal(fronts,8);
+ assert.equal(fp.kiosks.length,11);assert.ok(fp.kiosks.length*(124+8-104-8)<=250,'the wave-38 office allocation');
 });
 
 test('W38 S4: no lettering on any front, and the fascias, frames and doors in the station\'s green',()=>{
@@ -84,6 +87,9 @@ test('W38 S4: no lettering on any front, and the fascias, frames and doors in th
  assert.ok(luma(WAVERLEY_W38_FRONTS.lit[0])>luma(WAVERLEY_W38_FRONTS.lit[1])&&luma(WAVERLEY_W38_FRONTS.lit[1])>2.5*luma(WAVERLEY_W38_FRONTS.glass[1]),'graded, lit');
  assert.ok(new THREE.Color(WAVERLEY_W38_FRONTS.lit[0]).r<=WAVERLEY_W38_FRONTS.litMax+1e-3,'under clipping');
  assert.notEqual(WAVERLEY_W32_KIOSK.awningTop,WAVERLEY_FURNITURE_PAINT.fascia,'the awning reads off the fascia');
+ // pass 2: each plaque in a darker moulding (no empty placard): on both long sides and both ends, a little larger than the plaque
+ const edge=new THREE.Color(W.edgeColor);let ring=0;for(let i=0;i<one.colors.length;i+=3)if(Math.abs(one.colors[i]!-edge.r)<1e-6&&Math.abs(one.colors[i+2]!-edge.b)<1e-6)ring++;
+ assert.equal(ring,16,'four moulding faces');assert.ok(W.edge>=.03&&new THREE.Color(W.edgeColor).getHSL({h:0,s:0,l:0}).l<new THREE.Color(WAVERLEY_FURNITURE_PAINT.fascia).getHSL({h:0,s:0,l:0}).l,'a darker edge');
 });
 
 test('W38 S4: the fronts\' night map is added after dark only; the day program is unchanged',()=>{

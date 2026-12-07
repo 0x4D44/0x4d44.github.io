@@ -158,9 +158,11 @@ export const WAVERLEY_W32_KIOSK={doorGlass:[.35,1.85,.6] as const,endSign:1,ledg
  *  y 455-590; R-wv1-b's office "a long building with deep glazing"): the shopfront's bars made real and the door set in an opening.
  *  `stand` m: how far the mullions and transom stand proud of the painted glass (WAVERLEY_W12_KIOSK.bar wide); `cheek`: the mullions' sides' paint as
  *  a share of the face's. `door` [width, head, reveal depth] m: each end's opening; `leaf` [panel top, glass top,
- *  rail top] m: the door, a fanlight over it to the head. All in the station's green (WAVERLEY_FURNITURE_PAINT frame, fascia, door; the
+ *  rail top] m: the door (pass 2: painted, waverley-w34-fronts.ts 'door'), a fanlight over it to the head. All in the station's green (WAVERLEY_FURNITURE_PAINT frame, fascia, door; the
  *  railings' and pedestals' paint), the plaques a plain cream. Sizes and tones ASSUMED, read off R-wv1-b (no brand, no lettering). */
-export const WAVERLEY_W38_KIOSK={stand:.08,cheek:.62,door:[.9,2.1,.12] as const,leaf:[.85,1.7,1.78] as const} as const;
+export const WAVERLEY_W38_KIOSK={stand:.08,cheek:.62,door:[.9,2.1,.12] as const,leaf:[.85,1.7,1.78] as const,
+ /** pass 2: the plaques' moulding, `edge` m round each, a darker green */
+ edge:.045,edgeColor:0x1b3527} as const;
 // Wave 18, S2 (station baseline 7a84404b s1, defect 4: "salmon-pink blocks on top of vertical hangers" in wv-roof-underside x 275-298,
 // y 205-240; b3 has no such colour): the insulators' brown 0x5b3b2a, lifted by the ironwork's glow, rendered salmon (MEASURED 130,110,100);
 // now a dark neutral grey, a shade off the drop tube's, as R-wv1-b2's dark insulators. ASSUMED shade.
@@ -531,21 +533,23 @@ export function waverleyFurnitureBatches(fp:WaverleyFurniturePlan):WaverleyFurni
   const H=F.kioskHeight,D=F.kioskDepth,L=k.length,along=k.rotY+Math.PI/2,ax=Math.cos(along),az=-Math.sin(along);
   // wave 36 (waverley-w36-kiosks.ts): the long sides are set back behind corner posts there, so the body keeps only its top; wave 38: its
   // ends are built round the door openings below
-  fittings.box([k.x,deck+(H-.35)/2,k.z],[L,H-.35,D],{rotY:along,color:C.kiosk,skip:['-y','+z','-z','+x','-x']});
-  fittings.box([k.x,deck+H-.175,k.z],[L+.04,.35,D+.04],{rotY:along,color:C.fascia,skip:['-y']});
+  // (wave 38 pass 2: the body's top and the fascia's top, hidden under the roof slab, left out)
+  fittings.box([k.x,deck+H-.175,k.z],[L+.04,.35,D+.04],{rotY:along,color:C.fascia,skip:['-y','+y']});
   fittings.box([k.x,deck+H+.04,k.z],[L+.24,.08,D+.24],{rotY:along,color:rgb(WAVERLEY_PAINT.officeRoof)});
   // Wave 12 (station baseline 90b121cd, S4: "bare boxes with blue panes"; R-wv1-b's office has glazed shopfront bays, a fascia and a
   // sign): on each long side a dark stall riser and a plain plaque on the fascia (wave 38: its two rules, read as printed marks, gone).
   // Wave 38 (W38_KIOSK): the lights, the transom lights and the frame are the painted front (waverley-w34-fronts.ts) on the set-back face;
   // the mullions and the transom stand in front of it here.
-  const K=WAVERLEY_W12_KIOSK,gw=L-2*K.pier,side=(c:number,y0:number,y1:number,w:number,d:number,color:Rgb)=>fittings.box([k.x+ax*c,deck+(y0+y1)/2,k.z+az*c],[w,y1-y0,D+d],{rotY:along,color,skip:['+y','-y','+x','-x']});
+  const K=WAVERLEY_W12_KIOSK,W38=WAVERLEY_W38_KIOSK,gw=L-2*K.pier,side=(c:number,y0:number,y1:number,w:number,d:number,color:Rgb)=>fittings.box([k.x+ax*c,deck+(y0+y1)/2,k.z+az*c],[w,y1-y0,D+d],{rotY:along,color,skip:['+y','-y','+x','-x']});
   side(0,0,K.stall,gw,.04,rgb(K.stallColor));
   side(0,H-.35/2-K.sign[1]/2,H-.35/2+K.sign[1]/2,K.sign[0],.08,rgb(K.signFace));
+  // wave 38 pass 2 (w38 office p1 cmp score: "empty tan placards"): a dark green moulding round each plaque, between it and the fascia
+  side(0,H-.35/2-K.sign[1]/2-W38.edge,H-.35/2+K.sign[1]/2+W38.edge,K.sign[0]+2*W38.edge,.06,rgb(W38.edgeColor));
   // Wave 32, S4 item 4 (station baselines 8c4c42f5, both scorers: "the kiosks are plain boxes", wv-roof-underside x 30-190, y 455-590):
   // a sign on each end, a counter ledge under the long sides' glass, and a shallow awning over it with a deep valance (WAVERLEY_W32_KIOSK).
   // Generic: no brand, no lettering.
   const Q=WAVERLEY_W32_KIOSK,end=(y0:number,y1:number,w:number,d:number,color:Rgb)=>fittings.box([k.x,deck+(y0+y1)/2,k.z],[L+d,y1-y0,w],{rotY:along,color,skip:['+y','-y','+z','-z']});
-  end(H-.35/2-K.sign[1]/2,H-.35/2+K.sign[1]/2,Q.endSign,.1,rgb(K.signFace));
+  end(H-.35/2-K.sign[1]/2,H-.35/2+K.sign[1]/2,Q.endSign,.1,rgb(K.signFace));end(H-.35/2-K.sign[1]/2-W38.edge,H-.35/2+K.sign[1]/2+W38.edge,Q.endSign+2*W38.edge,.07,rgb(W38.edgeColor));
   fittings.box([k.x,deck+K.stall+Q.ledge[1]/2,k.z],[gw,Q.ledge[1],D+2*Q.ledge[0]],{rotY:along,color:rgb(Q.ledgeColor),skip:['+x','-x']});
   const P=(u:number,v:number,y:number):V3=>[k.x+ax*u-az*v,deck+y,k.z+az*u+ax*v],quad=(a:V3,b:V3,c:V3,d:V3,facing:V3,color:Rgb)=>fittings.poly([a,b,c,d],undefined,{facing,color});
   // pass 3: per long side a sloped canopy (lit top, darker underside) from the fascia's face, and a cream valance strip at its edge
@@ -567,15 +571,17 @@ export function waverleyFurnitureBatches(fp:WaverleyFurniturePlan):WaverleyFurni
   }
   // and on each end a door opening: the end wall round it, its reveals and head, and the door set back in it (a panel, a glazed light, a
   // rail, a fanlight over)
-  {const [dw,dh,rd]=W.door,top=H-.35,w=dw/2,body=C.kiosk,rev=shade(body,WAVERLEY_W36_KIOSKS.reveal),[p1,g1,r1]=W.leaf;
+  {const [dw,dh,rd]=W.door,top=H-.35,w=dw/2,body=C.kiosk,rev=shade(body,WAVERLEY_W36_KIOSKS.reveal),r1=W.leaf[2];
    for(const sg of [-1,1]){
     const out:V3=[ax*sg,0,az*sg],u=sg*L/2,ui=sg*(L/2-rd);
     quad(P(u,-D/2,0),P(u,-w,0),P(u,-w,top),P(u,-D/2,top),out,body);quad(P(u,w,0),P(u,D/2,0),P(u,D/2,top),P(u,w,top),out,body);
     quad(P(u,-w,dh),P(u,w,dh),P(u,w,top),P(u,-w,top),out,body);
     for(const e of [-1,1])quad(P(ui,e*w,0),P(u,e*w,0),P(u,e*w,dh),P(ui,e*w,dh),[az*e,0,-ax*e],rev);
     quad(P(ui,-w,dh),P(u,-w,dh),P(u,w,dh),P(ui,w,dh),[0,-1,0],shade(body,WAVERLEY_W36_KIOSKS.soffit));
-    const leaf=(y0:number,y1:number,c:Rgb)=>quad(P(ui,-w,y0),P(ui,w,y0),P(ui,w,y1),P(ui,-w,y1),out,c);
-    leaf(0,p1,C.door);leaf(p1,g1,rgb(K.glassLow));leaf(g1,r1,C.door);leaf(r1,dh,rgb(K.glassHigh));
+    // pass 2 (w38 office p1 cmp score: "the leaf a blank slab", its glass dark at night): the leaf to the rail (`leaf[2]`) is painted on
+    // the fronts (waverley-w34-fronts.ts 'door': stiles, rails, a glazed light lit at night like the side windows, a panel, a handle,
+    // a kick plate); here only the fanlight over it, in two lights
+    const fan=(v0:number,v1:number,c:Rgb)=>quad(P(ui,v0,r1),P(ui,v1,r1),P(ui,v1,dh),P(ui,v0,dh),out,c);fan(-w,0,rgb(K.glassLow));fan(0,w,rgb(K.glassHigh));
    }}
  }
  for(const g of fp.gates){

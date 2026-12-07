@@ -46,8 +46,9 @@ test('W32 S4: each kiosk has a glazed door and a sign on each end, a counter led
  // drawn in waverley-w36-kiosks.ts (waverley-w36-kiosks.test.ts pins those, +20 a kiosk).
  // Re-pinned wave 38 office (deliberately, same form; waverley-w38-office.test.ts pins the parts): +24, the hidden inset lights, frame and
  // mullions, the door box and the fascia rules gone (-40, -4 the body's ends), real mullions and transoms (+32) and each end a door in an
- // opening (+40); the painted door faces gone from the fronts (-4), so +20 a kiosk in all.
- assert.equal(b.triangles-base.triangles,76+32-4+24);
+ // opening (+40); the painted door faces gone from the fronts (-4), so +20 a kiosk in all. Pass 2: -4, the leaf painted on the fronts
+ // in its opening (+4 there) with only the fanlight here, the hidden body and fascia tops gone, a moulding round each plaque.
+ assert.equal(b.triangles-base.triangles,76+32-4+20);
  const P=b.positions,C=b.colors,is=(i:number,hex:number)=>{const c=rgb(hex);return Math.abs(C[i]!-c[0]!)<1e-6&&Math.abs(C[i+1]!-c[1]!)<1e-6&&Math.abs(C[i+2]!-c[2]!)<1e-6;};
  const along=k.rotY+Math.PI/2,ax=Math.cos(along),az=-Math.sin(along),u=(i:number)=>(P[i]!-k.x)*ax+(P[i+2]!-k.z)*az,v=(i:number)=>-(P[i]!-k.x)*az+(P[i+2]!-k.z)*ax;
  // the end glass and sign: on both end faces (|u| past half the length)
