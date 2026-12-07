@@ -12,6 +12,7 @@ import {rgb} from './materials.ts';
 import {cap} from './waverley-mesh.ts';
 import {ccw,insetRing,obox,prism,revolve,simplifyRing,slab,unit,wallBox} from './waverley-frontage-mesh.ts';
 import {atticDomeAxis,atticMansardFoot,atticW35,BALMORAL_W35_ATTIC} from './waverley-frontage-w35.ts';
+import {cantedGableW42} from './waverley-balmoral-w42.ts';
 
 /** Heights above P (m). ASSUMED unless marked: see the file header for the scaling. */
 export const BALMORAL_LEVELS={
@@ -1604,14 +1605,16 @@ export function balmoralBody(b:BalmoralBatches,input:BalmoralInput,tower:{centre
    const dl=W24.canted[cantedZ.findIndex(z=>Math.abs(z-(a[1]+(c[1]-a[1])*t))<1e-6)]??0;// wave 24: this bay's head lift (BALMORAL_W24_GABLES)
    // wave 26 (BALMORAL_W26_ROOF.canted): each of the three a different head under the same apex
    const ci=cantedZ.findIndex(z=>Math.abs(z-(a[1]+(c[1]-a[1])*t))<1e-6),[nt,t1,t2]=BALMORAL_W26_ROOF.canted[ci]??[3,5.0,6.6];
-   const wg=wf+.6,dgc=dutchGable(L.cornice-.5,nt===2?[[wg,L.cornice+t1+.3*dl],[1.9,L.cornice+7.5+.85*dl]]:[[wg,L.cornice+t1+.3*dl],[wg-1.0,L.cornice+t2+.6*dl],[1.4,L.cornice+7.7+.85*dl]],L.cornice+8.8+dl);
+   // wave 42 (waverley-balmoral-w42.ts BALMORAL_W42_GABLES): the centre gable dominant, the end gables broad
+   const g42=cantedGableW42(ci,[nt,t1,t2],dl,wf,L.cornice),wg=g42.wg,dgc=dutchGable(L.cornice-.5,g42.tiers,g42.apex);
    const gc=fit(dgc.half,roofCap(m[0],m[1])-.4),bg=gc.map(([x,y])=>[x,P+y] as [number,number]);
    const apex=bg[bg.length-1]![1];
    slab(b.paint,[...bg,...bg.slice(0,-1).reverse().map(([x,y])=>[-x,y] as [number,number])],pt(0,d,0),along,n,d+1.2,stone);
    obox(b.paint,pt(0,d+.12,bg[dgc.ledges[0]!]![1]-.14),along,[0,1,0],n,[wg+.3,.16,.14],cornice);
    {const fm=pt(0,d-.3,0);gableFinials(b,gc,dgc.ledges,[fm[0],fm[2]],along,n,P,0);}
    gableScrolls(b,scrollsOf(gc,dgc.ledges),(x,o,y)=>pt(x,d+o,y),n,P);// wave 27 (GABLE_SCROLL_W27)
-   atticWindow(b,pt(0,0,0),along,n,d+.06,top+2.6,.8,1.1);atticWindow(b,pt(0,0,0),along,n,d+.06,top+5.9,.45,.45);
+   atticWindow(b,pt(0,0,0),along,n,d+.06,top+2.6,.8,1.1);atticWindow(b,pt(0,0,0),along,n,d+.06,top+g42.oculus,.45,.45);
+   if(g42.window[1]!==undefined)atticWindow(b,pt(0,0,0),along,n,d+.06,top+g42.window[1],.6,.8);// wave 42: the centre gable's upper light
    for(const sd of [-1,1])obox(b.paint,pt(sd*1.2,d+.1,top+2.55),along,[0,1,0],n,[.14,1.3,.1],cornice);
    b.paint.poly(segHead(1.45,.55).map(([x,y])=>pt(x,d+.12,top+3.9+y)),undefined,{normal:n,color:cornice});
    obox(b.paint,pt(0,d+.1,top+3.82),along,[0,1,0],n,[1.45,.1,.1],cornice);

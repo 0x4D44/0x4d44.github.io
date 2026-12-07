@@ -52,6 +52,7 @@ import { castleWallPools } from './waverley-w39-castle.ts';
 import { w38FrontsNight } from './waverley-w34-fronts.ts';
 import { WAVERLEY_LEVELS } from './waverley-mesh.ts';
 import { wallNightW42 } from './waverley-wall-w42.ts';
+import { roofGablesW42 } from './waverley-balmoral-w42.ts';
 import { LAWN_NIGHT } from './waverley-city-ground.ts';
 import { forecourtNight } from './waverley-forecourt-w40.ts'; // W40 F6 night: the east end's lamp pools
 import { concourseCarvingNight } from './waverley-station-block.ts';
@@ -1745,7 +1746,7 @@ trimRadiance *= mix(vec3(1.0),vec3(1.10,1.02,0.90),corniceFace);// wave 6: was (
 float soffitTrim = trimZone*(1.0-smoothstep(22.6,23.4,trimHeight));
 trimRadiance = max(trimRadiance,vec3(0.95,0.39,0.085)*max(diffuseColor.rgb,vec3(0.5))*(0.10+0.12*exp(-max(0.0,trimHeight-8.0)/9.0))*soffitTrim);
 // balmoral-soffit-end
-${BALMORAL_ROOFLINE}${lit ? `
+${roofGablesW42(BALMORAL_ROOFLINE,p,((scene.getObjectByName('waverley-frontage')?.userData.frontage?.hotel?.bayGables ?? []) as {x:number;z:number;canted:boolean}[]).filter(g=>g.canted).map(g=>[g.x,g.z] as [number,number]),rgb(BALMORAL_COLOURS.stone))}${lit ? `
 // Wave 19 pass 3 (BALMORAL_BOW_SLATE): the bow roofs' slate takes a faint cool sky glow, not the mansard's near-black. Night program only.
 if (trimZone > 0.0 && trimHeight > 26.05 && trimHeight < 29.0 && length(vColor.rgb-vec3(${rgb(BALMORAL_BOW_SLATE.colour).join(',')})) < 0.003 && vStationLampNormal.y < 0.60) trimRadiance = vec3(${BALMORAL_BOW_SLATE.night.join(',')});
 ` : ''}${corners ? `
