@@ -177,21 +177,27 @@ export const WAVERLEY_ROOF_PLANT={size:[1.5,1.9,2.8],boxes:[[36,10],[60,-46],[20
  *  the furrow at 96, whose foot the ridge at 102 hides from North Bridge, so its upper 1.7 m shows. */
 export const WAVERLEY_W22_ROOF_KIT={
  gantry:{z:10,x:[84,105] as const,width:.8,lift:.15,toe:.12,skirt:grey(.36),knee:.5,handrail:1.05,bar:.045,post:1.5,deck:grey(.2),rail:grey(.66)},
- cabin:{at:[96,17] as const,size:[2.4,3.4,3.2] as const,tone:[.48,.44,.38] as Rgb,door:[.9,2] as const,louvre:[.9,.5] as const,doorTone:[.74,.74,.72] as Rgb,lid:.12,lidTone:grey(.36)},
+ cabin:{at:[96,17] as const,size:[2.4,4.65,3.2] as const,tone:[.48,.44,.38] as Rgb,door:[.9,2] as const,louvre:[.9,.5] as const,doorTone:[.74,.74,.72] as Rgb,lid:.12,lidTone:grey(.36)},
 } as const;
 /** Wave 35, S1 (station baselines 27fa62cf s1 and s2, both: "near ridges are thick dark strips; wv1-a's are slim, pale and railed"; "the
  *  hut is a blank box set on the glass slope; wv1-a's stands on a railed flat roof").
  *  `ridge`: on the near ridges (plan x `at`) a low pale rail, its top `height` over the crest, `bar` m deep on posts about `post` m apart,
  *  broken round the wave 22 gantry (`clear` m each side of its line).
- *  `hut`: a flat railed deck by the wave 22 cabin: its reach `half` [east, north] of the cabin's middle, at `y`;
+ *  `hut`: a flat railed deck by the wave 22 cabin, at `y` (wave 37: its extent is `reach`, below);
  *  a handrail and a knee rail; the deck lies in front of the cabin's door and north
  *  of it (pass 2: round it, its near-left corner read as a blank wedge over the glass);
  *  on the cabin (now 0.7 m taller, buff-grey) a framed pale door, and on all four faces louvres
  *  of pale slats on a dark opening (wv-north-bridge-west sees the west and north ones).
- *  R-wv1-a (form only); every size and tone ASSUMED. */
+ *  R-wv1-a (form only); every size and tone ASSUMED.
+ *  Wave 37 (both af54d1be station baselines, S1: "the plant hut stands straight on the glass slope, x 883-977 y 472-535; wv1-a's stands
+ *  on a railed flat roof"; MEASURED by ray from the frozen camera: the ridge at 102 hides everything under ~9.5 m over the cabin, so
+ *  wave 35's deck at 9.15 never showed): the deck at `y`, the near ridge's height and a little over, reaching `reach` m [east and north of
+ *  the cabin's middle, south and west past its faces], with a fascia down to the glass on every side and a handrail and knee rail round all four edges on posts
+ *  about `post` m apart; the cabin (WAVERLEY_W22_ROOF_KIT.cabin, still footed in the furrow) 1.25 m taller so it stands its full 2.2 m
+ *  on the deck, its lid under the 12.8 m height the wave 35 test holds. ASSUMED. */
 export const WAVERLEY_W35_ROOF_KIT={
  ridge:{at:[78,90,102] as const,height:.5,bar:.06,post:3,tone:grey(.72),clear:.7},
- hut:{half:[2.8,4] as const,y:9.15,rail:1,bar:.05,deck:grey(.37),side:grey(.28),railTone:grey(.7),frame:grey(.18),slat:grey(.6)},
+ hut:{reach:[4.8,4,2.4,.8] as const,y:10.45,post:2,rail:1,bar:.05,deck:grey(.37),side:grey(.28),railTone:grey(.7),frame:grey(.18),slat:grey(.6)},
 } as const;
 /** The roof's height (y) at east coordinate x: gutter at each furrow, ridge midway, straight slopes. */
 export function roofHeight(x:number,profile:RidgeRoofProfile=WAVERLEY_ROOF_PROFILE):number{
@@ -450,16 +456,24 @@ export function roofFurnitureBatch(outer:readonly Pt[],holes:readonly (readonly 
    const louvre=(face:typeof east,a0:number,a1:number,y0:number,y1:number)=>{const n=4,d=(y1-y0)/n;for(let i=0;i<n;i++){face(.01,a0,a1,y0+i*d,y0+(i+.5)*d,H.frame);face(.01,a0,a1,y0+(i+.5)*d,y0+(i+1)*d,H.slat);}};
    louvre(east,cz+.45,cz+.45+Kc.louvre[0],top-1.35,top-.45);louvre(south,cx-.75,cx+.75,top-1.35,top-.45);
    louvre(west,cz-1,cz+1,top-1.35,top-.45);louvre(north,cx-.75,cx+.75,top-1.35,top-.45);
-   // the railed deck: an L in front of the door and north of the cabin
-   const [hx,hz]=H.half,x0=cx-ex/2,x1=cx+hx,xm=cx+ex/2,z0=cz-hz,zm=cz-ez/2,z1=cz+ez/2;
+   // the railed deck: an L in front of the door and north of the cabin. Wave 37 (WAVERLEY_W35_ROOF_KIT.hut `reach`): a flat roof all
+   // round it, at the near ridge's height, with a fascia down to the glass on every side, so it shows over the ridge at 102
+   const R4=H.reach,x0=cx-ex/2-R4[3],x1=cx+R4[0],z0=cz-R4[1],z1=cz+ez/2+R4[2];
    if(over(x0,z0,z1)&&over(x1,z0,z1)){
     rails.poly([[x0,H.y,z0],[x1,H.y,z0],[x1,H.y,z1],[x0,H.y,z1]],undefined,{facing:[0,1,0],color:H.deck}); // runs through under the cabin
-    rails.poly([[xm,height(xm),z1],[x1,height(x1),z1],[x1,H.y,z1],[xm,H.y,z1]],undefined,{facing:[0,0,1],color:H.side});
-    rails.poly([[x0,height(x0),z0],[x0,height(x0),zm],[x0,H.y,zm],[x0,H.y,z0]],undefined,{facing:[-1,0,0],color:H.side});
+    const xs=[x0,...[0,1,2].map(k=>profile.phase+profile.pitch*(Math.floor((x0-profile.phase)/profile.pitch)+k)).filter(x=>x>x0&&x<x1),x1];
+    for(let i=0;i+1<xs.length;i++){const a=xs[i]!,b=xs[i+1]!;
+     rails.poly([[a,height(a),z1],[b,height(b),z1],[b,H.y,z1],[a,H.y,z1]],undefined,{facing:[0,0,1],color:H.side});
+     rails.poly([[b,height(b),z0],[a,height(a),z0],[a,H.y,z0],[b,H.y,z0]],undefined,{facing:[0,0,-1],color:H.side});}
+    rails.poly([[x1,height(x1),z1],[x1,height(x1),z0],[x1,H.y,z0],[x1,H.y,z1]],undefined,{facing:[1,0,0],color:H.side});
+    rails.poly([[x0,height(x0),z0],[x0,height(x0),z1],[x0,H.y,z1],[x0,H.y,z0]],undefined,{facing:[-1,0,0],color:H.side});
     for(const h of [H.rail,H.rail/2]){const y=H.y+h;
-     for(const [x,a,b]of [[x0,z0,zm],[x1,z0,z1]] as const)rails.poly([[x,y-H.bar,a],[x,y-H.bar,b],[x,y,b],[x,y,a]],undefined,{facing:[1,0,0],color:H.railTone});
-     for(const [z,a,b]of [[z0,x0,x1],[z1,xm,x1]] as const)rails.poly([[a,y-H.bar,z],[b,y-H.bar,z],[b,y,z],[a,y,z]],undefined,{facing:[0,0,1],color:H.railTone});}
-    for(const [x,a,b,n]of [[x0,z0,zm,1],[x1,z0,z1,4]] as const)for(let i=0;i<=n;i++){const z=a+(b-a)*i/n;rails.poly([[x,H.y,z-H.bar/2],[x,H.y,z+H.bar/2],[x,H.y+H.rail,z+H.bar/2],[x,H.y+H.rail,z-H.bar/2]],undefined,{facing:[1,0,0],color:H.railTone});}
+     for(const x of [x0,x1])rails.poly([[x,y-H.bar,z0],[x,y-H.bar,z1],[x,y,z1],[x,y,z0]],undefined,{facing:[1,0,0],color:H.railTone});
+     for(const z of [z0,z1])rails.poly([[x0,y-H.bar,z],[x1,y-H.bar,z],[x1,y,z],[x0,y,z]],undefined,{facing:[0,0,1],color:H.railTone});}
+    const post=(x:number,z:number,n:V3)=>rails.poly(n[0]?[[x,H.y,z-H.bar/2],[x,H.y,z+H.bar/2],[x,H.y+H.rail,z+H.bar/2],[x,H.y+H.rail,z-H.bar/2]]:[[x-H.bar/2,H.y,z],[x+H.bar/2,H.y,z],[x+H.bar/2,H.y+H.rail,z],[x-H.bar/2,H.y+H.rail,z]],undefined,{facing:n,color:H.railTone});
+    const nz=Math.max(1,Math.round((z1-z0)/H.post)),nx=Math.max(1,Math.round((x1-x0)/H.post));
+    for(const x of [x0,x1])for(let i=0;i<=nz;i++)post(x,z0+(z1-z0)*i/nz,[1,0,0]);
+    for(const z of [z0,z1])for(let i=1;i<nx;i++)post(x0+(x1-x0)*i/nx,z,[0,0,1]);
    }
    // a lid slab, a shade darker, overhanging
    rails.box([cx,profile.gutter+ey+Kc.lid/2,cz],[ex+.2,Kc.lid,ez+.2],{skip:['-y'],color:Kc.lidTone});
@@ -1001,6 +1015,7 @@ function w30GlareChunk():string{
   float w30Lobe = smoothstep(${f(G.lobe[0])},${f(G.lobe[1])},dot(w30N,w30H));
   float w30G = w30Sun*w30Near*WAVERLEY_SHEEN_DAY;
   float w30K = mix(1.0,mix(${f(G.dark)},${f(G.peak)},w30Lobe*w30Lobe),w30G);
+  w37Glare *= w30K; // wave 37 (WAVERLEY_W37_SLOPE): kept, so the slope chunk can ease the patch back out
   reflectedLight.directDiffuse *= w30K;
   reflectedLight.indirectDiffuse *= w30K;
 }
@@ -1055,6 +1070,7 @@ function w31GlareChunk():string{
   w31Core *= smoothstep(${f(G.gable[0])},${f(G.gable[1])},abs(w31Q.x*w31D.y-w31Q.y*w31D.x));
   float w31Gate = w31Sun*w31Near*WAVERLEY_SHEEN_DAY;
   float w31K = min(mix(1.0,${f(G.peak)},w31Lobe*w31Lobe*w31Gate)*mix(1.0,${f(G.coreGain)},w31Core*w31Core*w31Gate),${f(G.cap)});
+  w37Glare *= w31K; // wave 37 (WAVERLEY_W37_SLOPE)
   reflectedLight.directDiffuse *= w31K;
   reflectedLight.indirectDiffuse *= w31K;
 }
@@ -1123,6 +1139,64 @@ function w35ShineChunk():string{
 }
 #endif
 // waverley-roof-w35-shine-end`;
+}
+/** Wave 37, S1 (both af54d1be station baselines: "the sheen is one soft patch, x 590-760 y 490-540; in wv1-a it runs along whole sunlit
+ *  slopes"; "the glazing bars are flat painted lines that fade mid-slope, x 700-880 y 490-545; wv1-a has raised caps and strong dark
+ *  cross-bars all along"). By day, on the sun-facing slopes seen from above within `far` m (wave 35's gate), after every earlier chunk:
+ *  - `even`: waves 30 and 31's glare gains (w37Glare, their product) are divided back out but for `keep` of them (as a power), and the
+ *    slope takes `shine` x a grade from `fold[0]` at its furrow to `fold[1]` at its crest in their place, so every sunlit slope shines
+ *    along its whole length, brightest toward its ridge, and the hot spot is a softer lift on it, not the only light;
+ *  - `cap`: a raised glazing-bar cap down the fall line, a lit edge (`lit`) and its shadow beside it (`shade`), each `width` m but at
+ *    least `minPx` px wide, every `levels` m: the finest level whose period spans `px[1]` px or more (in from `px[0]`), so where the 0.3 m
+ *    bars close up mid-slope the caps carry on at 0.6 and 1.2 m instead of fading to flat lines;
+ *  - `cross`: dark cross-bars along the ridge (constant plan x) every `cross.every` m from `cross.first` m below the ridge to the
+ *    gutter band, `cross.width` m but at least `cross.minPx` px deep, at `cross.tone`, in place of wave 35's two (divided back out).
+ *  Gains only, so no tint. The night program at full night is unchanged (WAVERLEY_SHEEN_DAY). ASSUMED values, read off R-wv1-a; no
+ *  published section or reflectance. */
+export const WAVERLEY_W37_SLOPE={keep:.35,shine:1.12,fold:[.9,1.1] as const,
+ cap:{levels:[.3,.6,1.2] as const,px:[5,9] as const,width:.04,minPx:1,lit:1.3,shade:.55},
+ cross:{first:1.2,every:1,last:4.3,width:.08,minPx:1.5,tone:.45}} as const;
+function w37SlopeChunk():string{
+ const K=WAVERLEY_W37_SLOPE,W=WAVERLEY_W35_SHINE,S=WAVERLEY_W25_SUN_FACE,P=WAVERLEY_ROOF_PROFILE,E=WAVERLEY_W33_SKY.eye,f=(v:number)=>v.toFixed(4);
+ const cap=(i:number,period:number)=>`  float w37U${i} = w37Plan.y/${f(period)};
+  float w37F${i} = w37Fz/${f(period)};
+  float w37W${i} = min(0.45,max(${f(K.cap.width/period)},${f(K.cap.minPx)}*w37F${i}));
+  float w37In${i} = smoothstep(${f(1/K.cap.px[1])},${f(1/K.cap.px[0])},w37F${i});
+  w37In${i} = 1.0-w37In${i};
+  float w37C${i} = 1.0+${f(K.cap.lit-1)}*waverleyRoofBarFw(w37U${i},w37W${i},w37F${i})-${f(1-K.cap.shade)}*waverleyRoofBarFw(w37U${i}-w37W${i},w37W${i},w37F${i});`;
+ return `// waverley-roof-w37-slope-begin
+#if NUM_DIR_LIGHTS > 0 && defined(USE_MAP)
+{
+  float w37G = smoothstep(${f(S.sun[0])},${f(S.sun[1])},dot(normalize(normal),directionalLights[0].direction))*(1.0-smoothstep(${f(W.far[0])},${f(W.far[1])},length(vViewPosition)))*smoothstep(${f(E[0])},${f(E[1])},cameraPosition.y)*WAVERLEY_SHEEN_DAY;
+  vec2 w37Plan = vMapUv*vec2(${WAVERLEY_STATION_TEXTURES.cassettes.tile.map(v=>v.toFixed(3)).join(',')});
+  float w37Fold = 1.0-2.0*abs(fract((w37Plan.x-${f(P.phase)})/${f(P.pitch)})-0.5);
+  float w37K = ${f(K.shine)}*mix(${f(K.fold[0])},${f(K.fold[1])},w37Fold)/pow(max(w37Glare,1e-3),${f(1-K.keep)});
+  // the caps: pixel footprints from the view-space position along world z (wave 27 pass 5: the map's own fwidth spikes on its UV seams)
+  vec3 w37Zv = normalize((viewMatrix*vec4(0.0,0.0,1.0,0.0)).xyz);
+  float w37Fz = max(fwidth(dot(vViewPosition,w37Zv)),1e-5);
+${cap(0,K.cap.levels[0])}
+${cap(1,K.cap.levels[1])}
+${cap(2,K.cap.levels[2])}
+  float w37S0 = w37In0;
+  float w37S1 = w37In1*(1.0-w37In0);
+  float w37S2 = w37In2*(1.0-w37In1);
+  w37K *= mix(1.0,w37C0,w37S0)*mix(1.0,w37C1,w37S1)*mix(1.0,w37C2,w37S2);
+  // the cross-bars, by distance below the ridge (plan); wave 35's two divided back out (its formula, term for term)
+  float w37Fx = max(fwidth(w37Plan.x),1e-4);
+  float w37R = abs(fract((w37Plan.x-${f(P.phase)})/${f(P.pitch)})*${f(P.pitch)}-${f(P.pitch/2)});
+  float w35N = min(abs(w37R-${f(W.cross.at[0])}),abs(w37R-${f(W.cross.at[1])}));
+  float w35X = clamp((${f(W.cross.width/2)}+0.5*w37Fx-w35N)/w37Fx,0.0,min(1.0,${f(W.cross.width)}/w37Fx));
+  float w37Xw = max(${f(K.cross.width)},${f(K.cross.minPx)}*w37Fx);
+  float w37N = clamp(w37R,${f(K.cross.first)},${f(K.cross.last)});
+  w37N = abs(w37R-(${f(K.cross.first)}+${f(K.cross.every)}*floor((w37N-${f(K.cross.first)})/${f(K.cross.every)}+0.5)));
+  float w37X = clamp((0.5*w37Xw+0.5*w37Fx-w37N)/w37Fx,0.0,1.0);
+  w37K *= (1.0-${f(1-K.cross.tone)}*w37X)/(1.0-${f(1-W.cross.tone)}*w35X);
+  w37K = mix(1.0,w37K,w37G);
+  reflectedLight.directDiffuse *= w37K;
+  reflectedLight.indirectDiffuse *= w37K;
+}
+#endif
+// waverley-roof-w37-slope-end`;
 }
 /** Add the sky sheen to the top cassettes' Lambert program, after the lights (and the roof shade) are summed. */
 export function addRoofSheen(material:THREE.MeshLambertMaterial):void{
@@ -1236,10 +1310,12 @@ ${w26GlassBarsChunk()}
 // waverley-roof-transom-end
 ${w28GlintOutChunk()}
 ${w29GlassChunk()}
+float w37Glare = 1.0; // wave 37: the product of waves 30 and 31's glare gains, read by w37SlopeChunk
 ${w30GlareChunk()}
 ${w31GlareChunk()}
 ${w33SkyChunk()}
-${w35ShineChunk()}`);
+${w35ShineChunk()}
+${w37SlopeChunk()}`);
  };
  material.customProgramCacheKey=()=>key+'-waverley-roof-sheen';
 }

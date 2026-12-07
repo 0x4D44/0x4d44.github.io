@@ -366,6 +366,21 @@ if (abs(vStationLampNormal.x) > 0.10 && uStationLampSnow < 1.0) {
  *  ridges). Night program only. ASSUMED. (A per-cassette variation was tried and withdrawn: the round 28, wave 4-5 and W10 night pins hold
  *  the North Bridge panes to one level with no core.) */
 export const WAVERLEY_W22_ROOF_NIGHT_GRADE = { fold: [.72, 1.12] as const } as const;
+/** Wave 37, S1 night (both af54d1be station baselines: "blue ridge caps, wv-roof-from-north-bridge x 570-1180 y 478-550"; MEASURED
+ *  there on BASE: the pale cap 37,56,101 sRGB and the flashing under it 10,20,44, against the glass's 46,41,37): after dark, the roof
+ *  strips' material (strips and rails) within `reach` m (plan) of a ridge takes `tint` (linear) on its diffuse colour, so the moon's blue
+ *  on the pale metal comes back to a dark neutral grey, a little under the lit glass beside it. Night program only (the strips' day
+ *  program is untouched; this block sits beside wave 22's valley glow). ASSUMED tint, set against those numbers. */
+export const WAVERLEY_W37_RIDGE_NIGHT = { reach: .75, tint: [.8, .42, .14] as const } as const;
+export function w37RidgeNight(): string {
+  const R = WAVERLEY_W37_RIDGE_NIGHT, P = WAVERLEY_ROOF_PROFILE;
+  return `// waverley-roof-w37-ridge-night-begin
+{
+  float w37Ridge = abs(fract((vW22ValleyWorld.x-${glsl(P.phase)})/${glsl(P.pitch)})*${glsl(P.pitch)}-${glsl(P.pitch / 2)});
+  diffuseColor.rgb *= mix(vec3(1.0),vec3(${R.tint.map(glsl).join(',')}),uW22ValleyLevel*(1.0-step(${glsl(R.reach)},w37Ridge)));
+}
+// waverley-roof-w37-ridge-night-end`;
+}
 /** Wave 22, S1 night (both scorers: "the gables glow with no visible source", x 540-720, y 460-605, mean luma 64): after dark the gables'
  *  plain outward face (waverley-roof.ts addGableFaces) takes this factor on its diffuse and glow, so it sits with the dark roof round it
  *  rather than reading lit. Night program only. ASSUMED. */
@@ -1130,7 +1145,8 @@ ${w32PavingLift(glsl(WAVERLEY_W34_EDGE_NIGHT.fill))}
   totalEmissiveRadiance += uW22ValleyLevel*min(w22Sheet,1.0)*vec3(${WAVERLEY_ROOF_POOL_WHITE.map(glsl).join(',')})*${glsl(WAVERLEY_W22_VALLEY_GLOW.gain)}*w22Across*(1.0-w22ValleyFold);
 }
 #endif
-// waverley-roof-w22-valley-end`);
+// waverley-roof-w22-valley-end
+${w37RidgeNight()}`);
     };
     strips.customProgramCacheKey = () => key.call(strips) + (hasNight() ? '-w22-valley' : '');
     nightPrograms.push(strips);
