@@ -16,9 +16,11 @@ const f=(x:number)=>x.toFixed(4);
  *  (STRING_COURSES.cornice, .085 storey at 1.3) a far face's band is widened to at least `lit` pixels at `litK` of the stone, with a shadow
  *  under it at least `shadow` pixels at `shade` of the stone (the soffit's shadow under a cornice in the noon sun). Near the eye both stay
  *  under the physical band (a pixel spans less than a storey's few hundredths), so a near wall is as on BASE; past `from` to `to` storeys
- *  a pixel (the panorama's mid blocks, about 0.2 storey a pixel at 200 m) the line is full. Box-filtered over the pixel's footprint, so
+ *  a pixel (the panorama's mid blocks, about .06 storey a pixel at 200 m) the line is full. Box-filtered over the pixel's footprint, so
  *  it never beads. ASSUMED sizes and tones, after R-wv3-c2 (a pale cornice over a dark soffit shadow under every classical block's eave). */
-export const WAVERLEY_W39_CORNICE={lit:1.2,litK:1.22,shadow:1.3,shade:.58,from:.04,to:.09} as const;
+// Pass 2 (own capture p1: at the panorama's mid blocks and right group, 170-250 m, a pixel spans about .06 storey, so at from .04, to .09
+// the line was under half on and the lit band under the physical one: no change read): `from` .02, `to` .045, `lit` 2 px, `shadow` 1.6 px.
+export const WAVERLEY_W39_CORNICE={lit:2,litK:1.22,shadow:1.6,shade:.58,from:.02,to:.045} as const;
 
 /** The block's weathering grade, past `near` (m from the eye, faded in over the range; the panorama's right group stands 190-210 m off,
  *  its Old Town 400-900 m; the near views' walls under 120 m keep BASE's). Each windowed block (by its dressing draw, so every face of a
