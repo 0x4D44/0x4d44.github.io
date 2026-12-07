@@ -111,7 +111,11 @@ export const STEPS_COLOURS={stone:0x8c8a86,nosing:0xd9b21a,escalator:0x3b3d40,st
   *  R-wv1-d2's are white-silver): pass 2: kept, 0xdfe2e2 (p1's warmer 0xe6e5e0 withdrawn) */tree:0xdfe2e2,mullion:0xc9cdcf,
  /** the mall's side (R-wv1-d2): warm timber panels of varying tone with dark vertical joints, a grey coping, a pale glazed band (a dark
   *  one read as a black stripe the photo does not show); tones ASSUMED */
- cladding:[0xb98a5e,0xa97c54,0xc4966a,0xb28259] as const,joint:0x4a3628,coping:0xa7a9a5,glazing:0x9fb3b2,
+ /** Wave 36 (F5, both frontage scorers on a0968d69: wv-waverley-steps x 660-935 y 110-530, the timber almost one colour, MEASURED
+  *  p10-p90 luma 109-112 a column there; R-wv1-d2's panels, MEASURED in memory at x 990-1230 y 300-900, run column medians 85-106
+  *  luma, yellow-tan (h about 49) to red-brown (h about 27), duller than ours): four tones l 0.47-0.59, s 0.28-0.36, h 27-38 (were
+  *  l 0.50-0.59, s 0.34-0.43, h 28-29). ASSUMED tones. */
+ cladding:[0xb0936d,0xa1754f,0xb49e79,0xad7b52] as const,joint:0x4a3628,coping:0xa7a9a5,glazing:0x9fb3b2,
  /** the head's glazed screen (R-wv2-b3): tinted glass, darker low and catching the sky high, so it reads as glass and hides the terrace */
  screen:[0x4c5c5e,0x7d9497] as const,
  /** the stair: risers a shade darker than the treads, a pale nosing on every step (ASSUMED) */
@@ -164,7 +168,9 @@ export const STEPS_COLOURS={stone:0x8c8a86,nosing:0xd9b21a,escalator:0x3b3d40,st
  /** wave 24 (F5, frontage baseline 915006f2 s1: wv-waverley-steps x 750-940 y 100-450 darker brown than R-wv1-d2's orange-tan panels,
   *  MEASURED median 119,99,80 there): warmer and lighter orange-tan (were 0xa8937c, 0x9c8873, 0xb09b83, 0xa18c76), still under wave 5's
   *  lightness bound (0.62; ASSUMED tones) */
- headTimber:[0xc99a6c,0xbe8f63,0xc69769,0xc19266] as const,headJoint:0x4a3a2e,
+ /** Wave 36 (F5, as `cladding`): the four tones spread in lightness and hue, l 0.45-0.60, h 26-34 (were l 0.57-0.61, h 29-30), each
+  *  panel a distinct board; s held at 0.40-0.43, the wave 24 pin's floor (the photo's panels read about 0.2-0.3). ASSUMED tones. */
+ headTimber:[0xc39f6f,0xb17848,0xbc9262,0xa46c41] as const,headJoint:0x4a3a2e,
  /** wave 6 (R-wv2-b3): the head canopy's fanned glass ribs and point fixings (stainless) and its wavy stone fascia (ASSUMED tones) */
  fin:0x86a3a2,/** wave 12 (FAN): the ribs a glass-green steel (was pale 0xb4babd), so the fan reads as teal blades, not a pale lattice (ASSUMED) */fixing:0xd6dadc,/** wave 7 pass 2: grey stone, not buff. Wave 10 (F5 item 1: from the east end the fan read as a wavy steel frame): pale smooth stone, as R-wv2-b3's fascia (was 0xa9a69f, which read as steel; ASSUMED) */fanFascia:0xc9c5bc,/** wave 9 (frontage baseline 06b3b692, F5 item 2: the steps roof steel near-black, median 92,99,103 at x 230-800, y 0-130 of
   *  wv-waverley-steps, MEASURED; R-wv1-d2 shows it pale grey): the bays behind the fan a pale grey (pass 1's 0xa2a8ac lifted it only
