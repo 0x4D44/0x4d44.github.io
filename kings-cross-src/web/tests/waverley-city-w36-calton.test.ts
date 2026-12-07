@@ -62,7 +62,7 @@ test('W36 C4: by night Nelson rounds from its lit side to its far side and dims 
 test('W36 C4: a Calton hill crown is greyed toward olive at its own brightness, a share in bracken brown',()=>{
  const C=CALTON_HILL_TONE,l=(c:THREE.Color)=>c.r*.2126+c.g*.7152+c.b*.0722,sat=(c:THREE.Color)=>{const h={h:0,s:0,l:0};c.getHSL(h,THREE.SRGBColorSpace);return h;};
  let brown=0,n=0;for(let k=0;k<200;k++){const r=k/200,s=(k*37%200)/200,base=new THREE.Color().setRGB(.3,.45,.15,THREE.SRGBColorSpace),c=caltonHillTone(base.clone(),r,s);n++;
-  assert.ok(Math.abs(l(c)/l(base)-(1-C.spread+2*C.spread*s))<1e-6,'its brightness kept, in the spread');
+  assert.ok(Math.abs(l(c)/l(base)-(1-C.spread+2*C.spread*s)*(r<C.brown?C.lift:1))<1e-6,'its brightness kept, in the spread (the straw lifted)');
   const h=sat(c);assert.ok(h.s<sat(base).s,'greyer');assert.ok(c.r<c.g,'never red over green (the W6 copper-beech pin)');
   if(c.r>.99*c.g)brown++;else assert.ok(h.h<sat(base).h&&h.h>60/360,'toward olive, still green');}
  assert.ok(Math.abs(brown/n-C.brown)<.02,`${brown} of ${n} brown`);
@@ -72,14 +72,18 @@ test('W36 C4: a Calton hill crown is greyed toward olive at its own brightness, 
  assert.ok(caltonHillTone(g.clone(),.1,.5,true,0).equals(g),'unweighted, unchanged');
 });
 
-test('W36 C4: the jail\'s walls stand from the slope\'s foot to the terrace under St Andrew\'s House, the bastion at their east end',()=>{
- const slope={heightAt:(_x:number,z:number)=>(z+140)*-1.2+10};const b=new Batch({colored:true});sahWalls(b,slope);const P=b.positions,S=SAH_WALLS;
- let top=-Infinity,foot=Infinity,bastion=0;for(let i=0;i<P.length;i+=3){top=Math.max(top,P[i+1]);foot=Math.min(foot,P[i+1]);if(Math.hypot(P[i]-S.bastion.at[0],P[i+2]-S.bastion.at[1])<S.bastion.r+.5&&P[i+1]>S.top)bastion++;}
- assert.ok(Math.abs(top-S.bastion.top-S.crenel.height)<1e-9&&bastion>=S.bastion.n,'the bastion stands over the wall, crenellated');
- let merlons=0;for(let i=1;i<P.length;i+=3)if(Math.abs(P[i]-top)<1e-9)merlons++;assert.equal(merlons/perMerlon,S.bastion.merlons);
+test('W36 C4: the jail\'s walls stand from the slope\'s foot to the terrace in coursed dark stone under a pale coping, the bastion squat and crenellated',()=>{
+ const slope={heightAt:(_x:number,z:number)=>(z+140)*-1.2+10};const b=new Batch({colored:true});sahWalls(b,slope);const P=b.positions,S=SAH_WALLS,B=S.bastion;
+ let top=-Infinity,foot=Infinity,bFoot=Infinity;for(let i=0;i<P.length;i+=3){top=Math.max(top,P[i+1]);foot=Math.min(foot,P[i+1]);if(Math.hypot(P[i]-B.at[0],P[i+2]-B.at[1])<B.r+.01)bFoot=Math.min(bFoot,P[i+1]);}
+ assert.ok(Math.abs(top-B.top-S.crenel.height)<1e-9&&B.top<=S.top+1.5,'the bastion crenellated, its parapet just over the wall');
+ assert.ok(B.top-bFoot<=2.6*B.r,`squat: ${(B.top-bFoot).toFixed(1)} m tall, ${2*B.r} m across`);
+ let merlons=0;for(let i=1;i<P.length;i+=3)if(Math.abs(P[i]-top)<1e-9)merlons++;assert.equal(merlons/perMerlon,B.merlons);
  assert.ok(foot<=Math.min(...S.line.map(p=>slope.heightAt(p[0],p[1])))-S.sink+1e-6,'down to the slope\'s foot');
- // in the sooted rubble, darkest at the foot
- const v=(i:number)=>b.colors[i*3],low=[...Array(P.length/3).keys()].sort((x,y)=>P[x*3+1]-P[y*3+1]);
- assert.ok(Math.abs(v(low[0])-S.tone*S.foot)<1e-9&&Math.abs(v(low[low.length-1])-S.tone*S.head)<1e-9&&S.foot<1&&S.head>1,'graded up from the foot');
- assert.ok(b.indices.length/3<=220,`${b.indices.length/3} triangles, inside the allocation`);
+ // the dark grey-brown stone, never the pale map's own tone; the face toward d2 in courses of two tones; a coping paler than the wall under it
+ const lum=(i:number)=>b.colors[i*3]*.2126+b.colors[i*3+1]*.7152+b.colors[i*3+2]*.0722,n=P.length/3;
+ for(let i=0;i<n;i++)assert.ok(lum(i)<.5&&b.colors[i*3]>=b.colors[i*3+2],'dark and warm');
+ const face=new Set<string>();for(let i=0;i<n;i++)if(P[i*3+1]<S.top-S.coping.h&&Math.abs(P[i*3+2]-(S.line[0][1]+S.thick/2))<1e-6)face.add(lum(i).toFixed(3));assert.ok(face.size>=4,`${face.size} course tones`);
+ let cop=0,wall=0;for(let i=0;i<n;i++){const y=P[i*3+1];if(Math.abs(y-S.top-.05)<1e-6)cop=Math.max(cop,lum(i));if(Math.abs(y-S.top)<1e-6&&P[i*3+2]>S.line[0][1])wall=Math.max(wall,lum(i));}
+ assert.ok(cop>1.15*wall,'a coping line');
+ assert.ok(b.indices.length/3<=300,`${b.indices.length/3} triangles, inside the allocation`);
 });

@@ -439,13 +439,16 @@ export const CALTON_CREST={box:[385,525,-305,-248] as const,step:8,gaps:.1,peak:
  *  (the crowns' own leaf program re-tints them): `desat` .7, `olive` .18, `spread` .2, `brown` .3; and, as the W6 copper-beech pin
  *  (waverley-city-w6.test.ts: no red-over-green crown off a mown lawn) requires, no crown's red over `redCap` of its green, so the
  *  dead bracken is a straw `tint` (red just under green) rather than a red-brown. ASSUMED. */
-export const CALTON_HILL_TONE={box:[240,720,-310,-85] as const,desat:.7,olive:.18,brown:.3,tint:[.418,.42,.2] as const,spread:.2,redCap:.97,seed:[91,92] as const,eye:[365,-301] as const,near:[50,90] as const} as const;
+/** W36 pass 2 (landing scorer, waverley-w36-calton-p1-cmp-score.md: "dark brown-grey blots" on the summit lawn, d2 x 0-230, y 300-335,
+ *  where R-wv3-d2's dead bracken is light straw): the gorse on the gentle ground (kind scrub) keeps its own tones, and the hanging wood's
+ *  straw stands `lift` times the crown's luminance, a light patch, not a dark one. ASSUMED. */
+export const CALTON_HILL_TONE={box:[240,720,-310,-85] as const,desat:.7,olive:.18,brown:.3,tint:[.418,.42,.2] as const,lift:1.45,spread:.2,redCap:.97,seed:[91,92] as const,eye:[365,-301] as const,near:[50,90] as const} as const;
 /** The weight of CALTON_HILL_TONE at (x, z): 0 near the panorama eye, 1 from `near[1]` m off it. */
 export function caltonHillWeight(x:number,z:number):number{const C=CALTON_HILL_TONE,t=Math.min(1,Math.max(0,(Math.hypot(x-C.eye[0],z-C.eye[1])-C.near[0])/(C.near[1]-C.near[0])));return t*t*(3-2*t);}
 export function caltonHillTone(col:THREE.Color,r:number,s:number,scrubby=true,w=1):THREE.Color{
  const C=CALTON_HILL_TONE,l=col.r*.2126+col.g*.7152+col.b*.0722,orig=col.clone();
  col.setRGB(col.r+(l-col.r)*C.desat,col.g+(l-col.g)*C.desat,col.b+(l-col.b)*C.desat);col.setRGB(Math.min(col.r*(1+C.olive),col.g*C.redCap),col.g,col.b*(1-1.5*C.olive));
- if(scrubby&&r<C.brown){const t=C.tint,tl=t[0]*.2126+t[1]*.7152+t[2]*.0722,k=(col.r*.2126+col.g*.7152+col.b*.0722)/tl;col.setRGB(t[0]*k,t[1]*k,t[2]*k);}
+ if(scrubby&&r<C.brown){const t=C.tint,tl=t[0]*.2126+t[1]*.7152+t[2]*.0722,k=C.lift*(col.r*.2126+col.g*.7152+col.b*.0722)/tl;col.setRGB(t[0]*k,t[1]*k,t[2]*k);}
  const m=1-C.spread+2*C.spread*s,k=l/Math.max(1e-6,col.r*.2126+col.g*.7152+col.b*.0722);col.multiplyScalar(k*m);return w>=1?col:col.lerpColors(orig,col.clone(),w);
 }
 /** W13 C4: the lawn band's near part (MEASURED, Node raycast from the d2 eye: x 0-240, y 326-345 meets the park on Calton's west shoulder
@@ -1376,7 +1379,7 @@ q.setFromAxisAngle(up,r*6.283);
     // W21 C3: the birch at the top of the lift and the full yellow lean, a fresh birch green against the crag (BIRCH_SPECIMEN)
     else if(wv){const b=!!t.birch; // W19: the birch a fresh light green (the lime palette entry, lifted high, toward yellow)
      const g=t.group,gs=(k:number)=>g?(g.seed*k)%1:0; // W27 C3: a belt crown takes its specimen group's leaf colour, shaded toward the group's edge (BELT_SPECIMEN)
-     leafColour(b?.1:g?g.seed:hash(t.x,t.z,45),b?.6:g?gs(7.31):hash(t.x,t.z,46),col,t.kind==='tree'&&onLawn(t));if(broadleafOnly(t)&&t.kind!=='scrub')castleCanopyTone(col,b?1:g?gs(3.7):hash(t.x,t.z,81),b?1:g?BELT_SPECIMEN.hue[0]+gs(11.3)*(BELT_SPECIMEN.hue[1]-BELT_SPECIMEN.hue[0]):hash(t.x,t.z,82),form==='tall');if(g)col.multiplyScalar(g.shade);}else col.setRGB(.24+r*.1,.36+r*.12,.14+r*.05,THREE.SRGBColorSpace);if(t.kind!=='tree')col.multiplyScalar(.85);if(t.kind!=='tree'&&options.woodland?.tone)options.woodland.tone(t,col);if(wv&&!t.tone&&inBox(t,CALTON_HILL_TONE.box))caltonHillTone(col,hash(t.x,t.z,CALTON_HILL_TONE.seed[0]),hash(t.x,t.z,CALTON_HILL_TONE.seed[1]),!!t.hanging,caltonHillWeight(t.x,t.z)); /* W36 C4 */crowns.setColorAt(i,col);});
+     leafColour(b?.1:g?g.seed:hash(t.x,t.z,45),b?.6:g?gs(7.31):hash(t.x,t.z,46),col,t.kind==='tree'&&onLawn(t));if(broadleafOnly(t)&&t.kind!=='scrub')castleCanopyTone(col,b?1:g?gs(3.7):hash(t.x,t.z,81),b?1:g?BELT_SPECIMEN.hue[0]+gs(11.3)*(BELT_SPECIMEN.hue[1]-BELT_SPECIMEN.hue[0]):hash(t.x,t.z,82),form==='tall');if(g)col.multiplyScalar(g.shade);}else col.setRGB(.24+r*.1,.36+r*.12,.14+r*.05,THREE.SRGBColorSpace);if(t.kind!=='tree')col.multiplyScalar(.85);if(t.kind!=='tree'&&options.woodland?.tone)options.woodland.tone(t,col);if(wv&&!t.tone&&t.kind!=='scrub'&&inBox(t,CALTON_HILL_TONE.box))caltonHillTone(col,hash(t.x,t.z,CALTON_HILL_TONE.seed[0]),hash(t.x,t.z,CALTON_HILL_TONE.seed[1]),!!t.hanging,caltonHillWeight(t.x,t.z)); /* W36 C4 */crowns.setColorAt(i,col);});
    crowns.instanceMatrix.needsUpdate=true;if(crowns.instanceColor)crowns.instanceColor.needsUpdate=true;crowns.name=name;crowns.computeBoundingSphere();
    group.add(crowns);stats.triangles+=list.length*(geo.index?geo.index.count:geo.getAttribute('position').count)/3;stats.drawCalls++;
   };
