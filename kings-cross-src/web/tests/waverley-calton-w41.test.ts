@@ -7,6 +7,7 @@ import {WAVERLEY_W41_GORSE,WAVERLEY_W41_CRAG,WAVERLEY_W41_FAR} from '../src/wave
 import {HILL_COVER,salisburyGlsl} from '../src/waverley-salisbury.ts';
 import {CALTON_CRAG} from '../src/waverley-city-monuments.ts';
 import {FAR_COLOURS} from '../src/waverley-backdrop.ts';
+import {WAVERLEY_W42_FAR_COLOURS,WAVERLEY_W42_GORSE} from '../src/waverley-hills-w42.ts';
 
 const luma=([r,g,b]:readonly number[])=>.2126*r!+.7152*g!+.0722*b!;
 const srgb=(c:readonly number[])=>c.map(v=>255*(v<=.0031308?12.92*v:1.055*Math.pow(v,1/2.4)-.055));
@@ -29,7 +30,9 @@ test('W41 C4: the gorse mask\'s edge about a pixel wide at Arthur\'s Seat, its n
 
 test('W41 C4: the gorse a saturated yellow (R-wv3-d2 hue 40), its gaps a dark green (landing pass 2)',()=>{
  const g=HILL_COVER.seat.gold,{h,s}=hsv(srgb(g));
- assert.equal(g,WAVERLEY_W41_GORSE.gold);
+ // re-pinned W42 (deliberate, the w42 p1 scorer: the gold mustard-ochre): the seat's gold now WAVERLEY_W42_GORSE's, brighter; the same
+ // hue and saturation bounds below hold on it
+ assert.equal(g,WAVERLEY_W42_GORSE.gold);
  assert.ok(h>=39&&h<=44&&s>=.9,`gold hue ${h.toFixed(1)}, saturation ${s.toFixed(2)} (BASE 37.0, .84)`);
  const k=HILL_COVER.seat.scrub;assert.equal(k,WAVERLEY_W41_GORSE.scrub);
  assert.ok(luma(k)>=1.5*.0388&&luma(k)<.4*luma(g),'the gaps lighter than BASE\'s dark scrub, still under .4 of the gold');
@@ -46,7 +49,9 @@ test('W41 C4: the Calton crag less red than the W31 tones, no lighter, inside th
 });
 
 test('W41 C6: the far hills\' own colours bluer and more saturated (R-wv3-c: hue 213-215)',()=>{
- assert.equal(FAR_COLOURS,WAVERLEY_W41_FAR);
+ // re-pinned W42 (deliberate, both e20b453b city baselines: the far hill still a pale grey): FAR_COLOURS now waverley-hills-w42.ts's,
+ // bluer still; the same hue, saturation and darkness bounds hold on them
+ assert.equal(FAR_COLOURS,WAVERLEY_W42_FAR_COLOURS);
  for(const c of [FAR_COLOURS.far,FAR_COLOURS.farWood]){const {h,s}=hsv(srgb(c));assert.ok(h>=210&&h<=218&&s>=.25,`hue ${h.toFixed(1)}, saturation ${s.toFixed(2)} (BASE far 201, .15)`);}
  assert.ok(luma(FAR_COLOURS.far)<=.6*luma([.1,.125,.14]),'landing pass 2: a darker silhouette, at most .6 of BASE');
 });

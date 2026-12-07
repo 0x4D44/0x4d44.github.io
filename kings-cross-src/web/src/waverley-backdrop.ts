@@ -18,7 +18,7 @@ import {flatRing} from './world.ts';
 import type {Pt} from '../../core/geo.ts';
 import file from './data/waverley-backdrop.json' with {type:'json'};
 import {salisburyGlsl} from './waverley-salisbury.ts';
-import {WAVERLEY_W41_FAR} from './waverley-calton-w41.ts';
+import {w42FarGlsl,WAVERLEY_W42_FAR_COLOURS} from './waverley-hills-w42.ts';
 
 export const WAVERLEY_BACKDROP_FILE=file as unknown as TerrainFile;
 export const WAVERLEY_BACKDROP_EXTENT:Extent={...file.extent};
@@ -111,7 +111,7 @@ export const GORSE_PATCH={patch:42,greenAt:[.58,.68],grassMix:.85,green:[.12,.17
  *  as the fields (`veilWood` .05), `veil` .9-1.0, `farTone` .79-1.2 (the w39 test's spread of at least .4 in floating point). */
 export const BACKDROP_BREAKUP={bush:[.06,.1,.04],bushCell:22,bushAt:.66,gorseAt:.6,gorseLift:1.22,steep:[.97,.86],band:[55,3.5],bandAt:[.5,.74],farPatch:240,farFine:80,fineK:.15,farTone:[.79,1.2],veil:[.9,1],veilWood:.05,farWood:110,farWoodAt:.6,soft:.22,bushMix:.72,woodMix:.4} as const;
 export const PARK_AIR={depth:.6,cap:.38,shade:.85} as const, // W16 C6: cap .45 to .38 (the d2 ridge at the right a blue-grey olive, 116,132,137; R-wv3-d2: darker green)
- FAR_AIR={depth:.3,cap:.6,shade:.85} as const, // W26 C6: cap .55 to .6 (FAR_COLOURS)
+ FAR_AIR={depth:.3,cap:.6,shade:.95} as const, // W26 C6: cap .55 to .6 (FAR_COLOURS); W42 C6 landing pass 2: shade .85 to .95, the far hill's haze lighter toward R-wv3-c's .87 of the sky (the cap pinned; waverley-hills-w42.ts)
 FOG_RELAX=[1200,2000] as const;
 /** The land beyond (m): to FAR_REACH round the origin (a square: its corners lie past the camera's 9 km far plane), on a FAR_STEP grid. It
  *  replaces the world's flat ring, which is WORLD_HALF m out (world.ts, a 9 km square), so the scene carves that square away. */
@@ -169,7 +169,7 @@ export const GORSE_AIR={depth:PARK_AIR.depth,cap:.17,shade:PARK_AIR.shade} as co
  *  colours (`far`, `farGold`, `farWood`, linear) a darker blue-grey for the 3-8 km of air in front of them, their green and gold
  *  kept only as a lean (they were .22,.32,.13; .36,.33,.12; .1,.16,.08), and FAR_AIR's cap .55 to .6, so they read as a blue-grey
  *  silhouette a little darker than the horizon sky, its edge soft by low contrast. ASSUMED, after R-wv3-c2. */
-export const FAR_COLOURS=WAVERLEY_W41_FAR; // W41 C6: bluer and a little darker (were far .1,.125,.14; farGold .13,.135,.13; farWood .075,.092,.1)
+export const FAR_COLOURS=WAVERLEY_W42_FAR_COLOURS; // W42 C6 pass 2: bluer than the sky above (waverley-hills-w42.ts; W41's WAVERLEY_W41_FAR before); W41 C6: bluer and a little darker (were far .1,.125,.14; farGold .13,.135,.13; farWood .075,.092,.1)
 const COLOURS={grass:PARK_COVER.grass,gorse:PARK_COVER.gorse,crag:CRAG_FACE.face,town:[.3,.28,.26],roof:[.22,.23,.25],skirt:[.13,.135,.14],land:[.12,.13,.12],...FAR_COLOURS} as const;
 /** Smooth value noise in [0, 1) on a `cell` m lattice (the hash at each lattice corner, eased between): broad patches, not per-vertex speckle. */
 const noise=(x:number,z:number,cell:number,k:number):number=>{const fx=x/cell,fz=z/cell,ix=Math.floor(fx),iz=Math.floor(fz),tx=fx-ix,tz=fz-iz,sx=tx*tx*(3-2*tx),sz=tz*tz*(3-2*tz);
@@ -285,7 +285,8 @@ float cragHash( vec3 p ) { p = fract( p * 0.3183099 + 0.1 ); p *= 17.0; return f
 float cragNoise( vec3 x ) { vec3 i = floor( x ), f = fract( x ); f = f * f * ( 3.0 - 2.0 * f );
  return mix( mix( mix( cragHash( i ), cragHash( i + vec3( 1, 0, 0 ) ), f.x ), mix( cragHash( i + vec3( 0, 1, 0 ) ), cragHash( i + vec3( 1, 1, 0 ) ), f.x ), f.y ),
   mix( mix( cragHash( i + vec3( 0, 0, 1 ) ), cragHash( i + vec3( 1, 0, 1 ) ), f.x ), mix( cragHash( i + vec3( 0, 1, 1 ) ), cragHash( i + vec3( 1, 1, 1 ) ), f.x ), f.y ), f.z ); }
-${salisburyGlsl('cragNoise')}`)
+${salisburyGlsl('cragNoise')}
+${w42FarGlsl()}`)
    // W5 C6: the crag faces' ledges and joints (CRAG_FACE), where the vertices carry CRAG_AIR's cap
    .replace('#include <color_fragment>',`#include <color_fragment>
  { float cragOn = 1.0 - smoothstep( ${f(CRAG_AIR.cap+.005)}, ${f(CRAG_AIR.cap+.03)}, vAir.x );
@@ -313,7 +314,8 @@ ${salisburyGlsl('cragNoise')}`)
    diffuseColor.rgb = mix( diffuseColor.rgb, vec3( ${GP.green.map(f).join(', ')} ), gorseOn * gpGreen * ${f(GP.grassMix)} );
    float gpRock = smoothstep( ${f(GP.rockAt[0])}, ${f(GP.rockAt[1])}, cragNoise( vCragW / ${f(GP.rockCell)} + 4.4 ) );
    diffuseColor.rgb = mix( diffuseColor.rgb, vec3( ${C.face.map(f).join(', ')} ), gorseOn * gpRock * ${f(GP.rockMix)} ); }
-  float bkFar = ${f(1-B.fineK)} * cragNoise( vec3( vCragW.x, 0.0, vCragW.z ) / ${f(B.farPatch)} ) + ${f(B.fineK)} * cragNoise( vec3( vCragW.x, 0.0, vCragW.z ) / ${f(B.farFine)} + 2.7 ), bkWood = cragNoise( vec3( vCragW.x, 0.0, vCragW.z ) / ${f(B.farWood)} + 5.3 );
+  // W42 C6: the fields and woods squeezed along the panorama's line of sight, patches not streaks (waverley-hills-w42.ts WAVERLEY_W42_FAR)
+  float bkFar = ${f(1-B.fineK)} * cragNoise( w42FarW( vCragW ) / ${f(B.farPatch)} ) + ${f(B.fineK)} * cragNoise( w42FarW( vCragW ) / ${f(B.farFine)} + 2.7 ), bkWood = cragNoise( w42FarW( vCragW ) / ${f(B.farWood)} + 5.3 );
   diffuseColor.rgb *= mix( 1.0, mix( ${f(B.farTone[0])}, ${f(B.farTone[1])}, bkFar ), farOn );
   diffuseColor.rgb = mix( diffuseColor.rgb, vec3( ${COLOURS.farWood.map(f).join(', ')} ), farOn * smoothstep( ${f(B.farWoodAt-B.soft/3)}, ${f(B.farWoodAt+B.soft)}, bkWood ) * ${f(B.woodMix)} );
   // W39 C6: the haze lifted off the far hills' darker fields and woods, so the flank keeps their breakup (BACKDROP_BREAKUP.veil)

@@ -6,13 +6,15 @@
 // Calton Hill (HILL_GRASS.box): rough tussocks, worn earth and half-buried stones. The East gardens' mown lawn (LAWN_BLADES): short even
 // blades, the tone's mean held. All sizes and tones ASSUMED (no photo shows the slope under grass).
 import type * as THREE from 'three';
+import {WAVERLEY_W42_TURF,w42TurfGlsl} from './waverley-hills-w42.ts';
 
 /** W35 C6 (both city baselines, 27fa62cf: the panorama's clumps, x 0-1000, y 580-800, "oversized", "cushion-like"): the turf's height and its
  *  tufts' cells about half W34's (tall .27, depth .36, reach 3.6; cells .22 and .075 m). */
 /** `depth` m the layer reaches under the drawn surface; `reach` the longest walk, m; `fade` m from the eye; `cos` the grazing cosine the
  *  relief fades in over; `worn` the noise under which the turf is worn to earth; `stone` the stones' cell (m) and share of cells. */
 export const HILL_GRASS={box:[200,720,-560,-140] as const,edge:30,depth:.2,reach:2,steps:40,fade:[16,26] as const,cos:[.03,.07] as const,green:[.1,.22] as const,
- worn:[0,.06] as const,tall:.145,clump:{cell:.35,base:.55,amp:.6} as const,stone:{cell:2.1,share:0},grass:[.05,.088,.02] as const,dry:[.085,.105,.032] as const,earth:[.075,.06,.037] as const,rock:[.1,.096,.085] as const} as const;
+ worn:[0,.06] as const,tall:.145,clump:{cell:.35,base:.55,amp:.6} as const,stone:{cell:2.1,share:0},grass:WAVERLEY_W42_TURF.grass,dry:WAVERLEY_W42_TURF.dry, // W42 C6: yellower, less saturated (were .05,.088,.02 and .085,.105,.032)
+ earth:[.075,.06,.037] as const,rock:[.1,.096,.085] as const} as const;
 /** W37 C6 (both city baselines, af54d1be: the panorama's near slope, x 0-1000, y 580-800, "coarse repeated cushion tufts" and "a smeared
  *  earth path"). The cushions were the turf's height swelling over W34's 0.6 m lumps (0.3 to 1.2 of `tall`, 50-100 px across at 5-10 m);
  *  the repetition, tuftNoise's lattice hash, whose fract( i x 0.318 ) nearly repeats every 22 cells; the earth path, the worn patches
@@ -51,7 +53,7 @@ vec3 hillTurf( vec2 q ) {
  }
  return vec3( turf, stone, worn );
 }
-float lawnBlade( vec2 q ) { return 0.5 * tuftNoise( q / 0.11 ) + 0.5 * tuftNoise( vec2( q.x * 0.8 - q.y * 0.6, q.x * 0.6 + q.y * 0.8 ) / 0.035 ); }`).replace('#include <color_fragment>',`#include <color_fragment>
+${w42TurfGlsl()}float lawnBlade( vec2 q ) { return 0.5 * tuftNoise( q / 0.11 ) + 0.5 * tuftNoise( vec2( q.x * 0.8 - q.y * 0.6, q.x * 0.6 + q.y * 0.8 ) / 0.035 ); }`).replace('#include <color_fragment>',`#include <color_fragment>
 // hill-grass-begin (W34 C6/C3: HILL_GRASS, LAWN_BLADES)
 #if defined( USE_MAP ) && defined( WAVERLEY_CRISP_LAWN )
 { vec3 hgRay = vCrispW - cameraPosition;
@@ -86,7 +88,7 @@ float lawnBlade( vec2 q ) { return 0.5 * tuftNoise( q / 0.11 ) + 0.5 * tuftNoise
   vec3 t2 = hillTurf( q + vec2( 0.02, 0.045 ) );
   float lean = ( max( t.x, t.y ) - max( t2.x, t2.y ) ) / 0.05;
   float tip = smoothstep( 0.0, 0.11, ${f(H.depth)} - hi * hgCos );
-  vec3 turf = mix( ${v3(H.grass)}, ${v3(H.dry)}, tuftNoise( q / 0.5 + 4.0 ) * ( 0.35 + 0.65 * tip ) ) * ( 0.3 + 1.0 * tip ) * ( 0.72 + 0.56 * tuftNoise( q / 0.03 ) ) * mix( 1.0, 0.6 + 0.8 * tuftNoise( q / 0.011 ), 1.0 - smoothstep( 6.0, 11.0, hgDist ) ); // blades, while one spans a pixel
+  vec3 turf = mix( w42TurfGreen( q, ${v3(H.grass)} ), ${v3(H.dry)}, tuftNoise( q / 0.5 + 4.0 ) * ( 0.35 + 0.65 * tip ) ) * ( 0.3 + 1.0 * tip ) * ( 0.72 + 0.56 * tuftNoise( q / 0.03 ) ) * mix( 1.0, 0.6 + 0.8 * tuftNoise( q / 0.011 ), 1.0 - smoothstep( 6.0, 11.0, hgDist ) ); // blades, while one spans a pixel
   vec3 earth = ${v3(H.earth)} * ( 0.6 + 0.8 * tuftNoise( q / 0.06 ) ) * ( 0.85 + 0.3 * tuftNoise( q / 0.4 ) );
   vec3 hg = mix( earth, turf, t.z );
   if ( t.y > t.x ) hg = ${v3(H.rock)} * ( 0.65 + 0.7 * tuftNoise( q / 0.08 ) ) * clamp( 0.75 + 0.28 * lean, 0.35, 1.5 );

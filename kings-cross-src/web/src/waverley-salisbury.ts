@@ -1,6 +1,7 @@
 import type * as THREE from 'three';
 import {WAVERLEY_W40_GORSE} from './waverley-calton-w40.ts';
 import {WAVERLEY_W41_GORSE,w41GorseGlsl} from './waverley-calton-w41.ts';
+import {WAVERLEY_W42_GORSE} from './waverley-hills-w42.ts';
 // W26 C4 (both city scorers, f3184577: the hill at the right of wv-calton-hill-d2, x 1150-1280, y 290-360, "a streaked brown and green
 // slope with stretched horizontal texture and blue-grey speckle blobs, no dark cliff band"; R-wv3-d2: the dark crag band under the
 // gorse). MEASURED, Node raycast from the d2 eye: that hill is the Salisbury Crags' north-west face, 1.04-1.12 km out, at x 1050-1165,
@@ -50,9 +51,10 @@ const f=(v:number)=>v.toFixed(3);
  *  same frame: the gold share already matches R-wv3-d2's (0.30 against 0.32, x 880-1340, y 310-370 of the photo), but its patches fade into
  *  the scrub over 0.42-0.62 of the patch noise, so most of the hill is an orange-brown blend (luma p10 71, median 137; the photo's 63, 120,
  *  bright gorse clumps between dark scrub). The patch edge is narrowed to `seat.edge` (its middle .53, W34's .52: the share a shade lower). ASSUMED. */
-export const HILL_COVER={across:[-.26,.966] as const,deep:.3,seat:{x:[1600,1700,2150,2250] as const,z:[-160,-60,620,720] as const,y:[14,22] as const,cells:[75,24,10,5.5] as const,
- gold:WAVERLEY_W41_GORSE.gold,edge:[.49,.57] as const,scrub:WAVERLEY_W41_GORSE.scrub,grass:WAVERLEY_W41_GORSE.grass, // W41 C4: gold (was .47,.2,.012), scrub and grass (WAVERLEY_W40_GORSE's) to WAVERLEY_W41_GORSE
-rock:[.07,.06,.047] as const,share:.95},
+export const HILL_COVER={across:[-.26,.966] as const,deep:.3,seat:{x:[1600,1700,2150,2250] as const,z:[-160,-60,620,720] as const,y:[14,22] as const,cells:WAVERLEY_W42_GORSE.cells, // W42 C4: about 1.7 times (were 75, 24, 10, 5.5)
+ 
+ gold:WAVERLEY_W42_GORSE.gold,edge:[.49,.57] as const,scrub:WAVERLEY_W41_GORSE.scrub,grass:WAVERLEY_W41_GORSE.grass, // W41 C4: gold (was .47,.2,.012), scrub and grass (WAVERLEY_W40_GORSE's) to WAVERLEY_W41_GORSE
+rock:WAVERLEY_W42_GORSE.rock,share:.95}, // W42 C4 pass 2: rock a dark green-brown shade (was .07,.06,.047)
  crags:{west:[190,150] as const,y:[18,28] as const,scree:[.1,.092,.074] as const,grass:[.1,.128,.042] as const,scrub:[.05,.063,.026] as const,gorse:[.2,.125,.02] as const,crack:[.55,1.75] as const,share:.95}} as const;
 /** GLSL: `float salisburyBand( vec3 w, vec3 n )`, the band's weight at world point w with world normal n; and `float salisburyJoint( vec3 w )`
  *  and SALISBURY_TONE. Needs a `float salisburyNoise( vec3 )` value noise in [0, 1) declared before it (each program has its own). */
@@ -85,7 +87,7 @@ vec3 seatCover( vec3 c, vec3 w ) {
  float m = ${f(Gw.mix[0])} * ${noise}( p / ${f(A.cells[1])} + 5.0 ) + ${f(Gw.mix[1])} * ${noise}( p / ${f(A.cells[2])} + 1.7 ) + ${f(Gw.mix[2])} * ${noise}( p / ${f(A.cells[3])} + 8.3 ); // W40 pass 2: the finer cells weigh more (WAVERLEY_W40_GORSE.mix)
  float gold = w41GorseEdge( m + ${f(Gw.broad)} * ( ${noise}( p / ${f(A.cells[0])} + 2.1 ) - 0.5 ), w, ${f(A.edge[0])}, ${f(A.edge[1])} ); // W37 C6: crisp patches (HILL_COVER.seat.edge); W40 pass 2: the broad term .55 to WAVERLEY_W40_GORSE.broad; W41 C4: the edge at least a pixel wide (WAVERLEY_W41_GORSE.aa)
  vec3 k = mix( ${v3(A.scrub)}, ${v3(A.grass)}, smoothstep( ${f(WAVERLEY_W40_GORSE.grassAt[0])}, ${f(WAVERLEY_W40_GORSE.grassAt[1])}, ${noise}( p / 13.0 + 3.3 ) ) ); // W40 C4: dark scrub between the gold, grass rarer (WAVERLEY_W40_GORSE)
- k = mix( k, ${v3(A.gold)} * mix( 0.7, 1.25, ${noise}( p / 4.0 + 6.1 ) ), gold );
+ k = mix( k, ${v3(A.gold)} * mix( ${f(WAVERLEY_W42_GORSE.mottle[0])}, ${f(WAVERLEY_W42_GORSE.mottle[1])}, ${noise}( p / 4.0 + 6.1 ) ), gold );
  p = hillFace( w ); // W41 C4: the outcrops' bands on the unturned face, as before
  k = mix( k, ${v3(A.rock)}, 0.6 * smoothstep( 0.56, 0.72, 0.6 * ${noise}( vec3( p.x / 22.0, p.y / 12.0, p.z / 22.0 ) + 9.4 ) + 0.4 * ${noise}( p / 6.0 + 2.7 ) ) );
  return mix( c, k, on * ${f(A.share)} );

@@ -16,10 +16,11 @@
  *  saturation; the gaps (`scrub`, `grass`) an olive-tan about 2.3 times BASE's dark scrub. ASSUMED tones, to the measured ratios. */
 // Landing pass 2 (w41 p1 scorer, its box: the gorse sat .34, share .43 against R-wv3-d2's .50, .48; the soft edges and olive-tan gaps
 // lowered the patch/gap contrast): the gaps (`scrub`) a dark green, as R-wv3-d2's, and the mask lifted .14 (was .1) for the share
-export const WAVERLEY_W41_GORSE={gold:[.47,.215,.003] as const,scrub:[.06,.085,.03] as const,grass:[.1,.095,.045] as const,aa:.045,px:.00096,turn:35,lift:.14} as const;
+export const WAVERLEY_W41_GORSE={gold:[.47,.215,.003] as const,scrub:[.06,.085,.03] as const,grass:[.1,.095,.045] as const,aa:.045,px:.00096,turn:35,lift:.16} as const;
 // own capture c1 (MEASURED, the same box): the gold share fell .54 to .28 (the photo's .58) with the turned noise and softer edge;
 // the mask's value lifted `lift`, so the share comes back without moving the pinned edge (HILL_COVER.seat.edge)
 // own capture c2: at .05 the share .38; `lift` .1
+// W42 C4 landing pass 2 (waverley-hills-w42.ts WAVERLEY_W42_GORSE): `lift` .14 to .16, the share toward R-wv3-d2's
 const f=(v:number)=>v.toFixed(5);
 /** GLSL for the seat cover (waverley-salisbury.ts seatCover): `w41GorseTurn( p )` turns the hill-face noise domain, `w41GorseEdge( v,
  *  w, e0, e1 )` the gold mask with its edge at least a pixel wide at world point w. Needs three's `cameraPosition` uniform. */
