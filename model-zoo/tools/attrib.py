@@ -40,7 +40,8 @@ def maker(m):
 
 
 def openrouter(model, prompt):
-    """One Gemini call through the OpenRouter proxy, shaped like run.call's result; cost is OpenRouter's own."""
+    """One Gemini call (or any "vendor/model" id) through the OpenRouter proxy, shaped like run.call's result;
+    cost is OpenRouter's own."""
     import subprocess
     import time
     import urllib.error
@@ -50,7 +51,7 @@ def openrouter(model, prompt):
                                       capture_output=True, text=True, check=True).stdout.strip().splitlines()[-1])
         _OR.append((d["base_url"].rstrip("/"), d["token"]))
     base, tok = _OR[0]
-    body = json.dumps({"model": "google/" + model, "messages": [{"role": "user", "content": prompt}],
+    body = json.dumps({"model": model if "/" in model else "google/" + model, "messages": [{"role": "user", "content": prompt}],
                        "max_tokens": 2 * detect.MAX_TOKENS, "usage": {"include": True}}).encode()
     t = time.time()
     for attempt in range(6):

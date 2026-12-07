@@ -168,6 +168,60 @@ def gen2():
     print(f"done; {len(bad)} failed or over budget; spent USD {spent['usd']:.2f}", flush=True)
 
 
+FAMILIES = ("deepseek/deepseek-v4.1-flash", "qwen/qwen4-max", "mistralai/mistral-large-4-0", "x-ai/grok-4.7",
+            "z-ai/glm-5.4", "moonshotai/kimi-k3.1-pro", "cohere/command-a-plus")   # makers the reader never trained on
+CONTINUE = ("Continue the text below in the same voice and style for about {n} more words. Reply with only the "
+            "continuation.\n\n{text}")
+
+
+def attack3():
+    """Harder tests, all on held-out titles: model families never trained on (one title each), chained rewrites (a
+    "sound human" rewrite of attack 1, retyped casually by another maker), and half-human texts (a held-out human
+    opening, continued by a model). Writes attacked3.jsonl."""
+    import attrib
+    from concurrent.futures import ThreadPoolExecutor
+    per = int(os.environ.get("READER_ATTACK3_N", "60"))
+    budget = float(os.environ.get("READER_BUDGET3", "6"))
+    p = os.path.join(DIR, "attacked3.jsonl")
+    old = detect.jl(p) if os.path.exists(p) else []
+    have = {r["id"] for r in old if r.get("ok")}
+    spent = {"usd": sum(r.get("cost", 0) for r in old)}
+    hum = [r for r in detect.jl(os.path.join(DIR, "human.jsonl")) if r["split"] == "test"]
+    jobs = []
+    for k, m in enumerate(FAMILIES):
+        for r in sorted(hum, key=lambda r: h("fam%d:" % k + r["id"]))[:per]:
+            jobs.append(("family", m, f"fam-{m}:{r['id']}", PROMPTS[r["domain"]].format(title=r["title"], n=round(r["words"], -1))))
+    a1 = [r for r in detect.jl(os.path.join(DIR, "attacked.jsonl")) if r.get("ok") and r["rewriter"] == "gpt-4o-mini"]
+    for r in sorted(a1, key=lambda r: h("chain:" + r["id"]))[:2 * per]:
+        jobs.append(("chain", "deepseek/deepseek-v4.1-flash", "chain:" + r["id"], HUMANIZE2["casual"].format(text=cut(r["text"]))))
+    for r in sorted(hum, key=lambda r: h("mix:" + r["id"]))[:2 * per]:
+        w = r["text"].split()
+        half = " ".join(w[:len(w) // 2])
+        jobs.append(("mix", FAMILIES[h("mixm:" + r["id"]) % 3], "mix:" + r["id"], CONTINUE.format(n=len(w) - len(w) // 2, text=half)))
+    jobs = [j for j in jobs if j[2] not in have]
+    print(f"{len(jobs)} to write; spent USD {spent['usd']:.2f} of {budget:.2f}", flush=True)
+    lock = threading.Lock()
+    hum_by = {r["id"]: r for r in hum}
+
+    def one(j):
+        kind, m, i, prompt = j
+        if spent["usd"] > budget:
+            return "budget"
+        res = attrib.openrouter(m, prompt)
+        text = detect.prose(res.get("text") or "") if res["ok"] else ""
+        if kind == "mix" and text:
+            w = hum_by[i[4:]]["text"].split()
+            text = " ".join(w[:len(w) // 2]) + " " + text
+        rec = {"id": i, "kind": kind, "model": m, "ok": res["ok"] and bool(text), "text": text, "cost": res.get("or_cost") or 0.0}
+        with lock:
+            spent["usd"] += rec["cost"]
+            jl_write(p, [rec], "a")
+        return "ok" if rec["ok"] else "fail " + m
+    with ThreadPoolExecutor(12) as ex:
+        bad = [x for x in ex.map(one, jobs) if x != "ok"]
+    print(f"done; {len(bad)} failed or over budget; spent USD {spent['usd']:.2f}", flush=True)
+
+
 def zoo_rows():
     """The zoo's own detector set, public parts only: the user's essays, the book library and anything prompted
     from them stay here (author, techbook, the essay set)."""
@@ -263,4 +317,4 @@ def attack():
 
 
 if __name__ == "__main__":
-    {"pick": pick, "gen": gen, "gen2": gen2, "attack": attack, "pack": lambda: pack(sys.argv[2])}[sys.argv[1]]()
+    {"pick": pick, "gen": gen, "gen2": gen2, "attack3": attack3, "attack": attack, "pack": lambda: pack(sys.argv[2])}[sys.argv[1]]()
