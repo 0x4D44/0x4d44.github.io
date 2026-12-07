@@ -1240,18 +1240,29 @@ export function w38GlassChunk():string{
  *  - pooled harder over the lamps: x `pool[0]` where the raw light map is under `raw[0]` to `pool[1]` over `raw[1]`;
  *  - and that reflectance takes the night sky's cool `sky` (linear), so the grazing glass reads as dark reflecting glass, not tan sheet.
  *  Night program only (uStationLampLevel), the day program's bytes untouched. ASSUMED, set against those MEASURED numbers. */
-export const WAVERLEY_W38_NIGHT_GLASS={see:[.3,.65] as const,lo:.3,f0:.04,pool:[.6,1.4] as const,raw:[.25,.8] as const,sky:[.006,.009,.02] as const} as const;
+export const WAVERLEY_W38_NIGHT_GLASS={see:[.3,.65] as const,lo:.3,f0:.04,pool:[.6,1.4] as const,raw:[.25,.8] as const,sky:[.006,.009,.02] as const,bar:.3} as const;
 // pass 2 (own p1 capture: at `see` .08-.5 / `lo` .4 the near slopes moved 49 -> 51, no grade): MEASURED by ray from the frozen
 // wv-roof-from-north-bridge camera, the visible slopes' cosine runs .63 on the nearest row to .39 mid-roof and .33 far, so `see` .3-.65, `lo` .3.
-export function w38RoofNightGlass():string{
- const N=WAVERLEY_W38_NIGHT_GLASS,f=(v:number)=>v.toFixed(4);
+// Pass 3 (own p2 capture, 4x: the near slopes still read as lit ribs on dark panes, x 560-960 y 460-620, wave 29's bars at `lift` 2.4 over
+// panes at .35): the pane glows and the bar is its silhouette, `bar` x the pane, in place of wave 29's split (divided back out, its
+// formula term for term; `bars` is waverley-night.ts WAVERLEY_W29_ROOF_NIGHT_BARS), so the slope reads as lit glass ruled by dark bars.
+export function w38RoofNightGlass(bars:{period:number;width:number;maxPx:number;near:readonly [number,number];pane:number;lift:number}):string{
+ const N=WAVERLEY_W38_NIGHT_GLASS,B=bars,f=(v:number)=>v.toFixed(4);
  return `// waverley-roof-w38-night-begin (wave 38, WAVERLEY_W38_NIGHT_GLASS)
 if (abs(vStationLampNormal.x) > 0.10 && uStationLampSnow < 1.0) {
+  float w38U = vStationLampWorld.z/${f(B.period)};
+  float w38Fw = max(fwidth(w38U),1e-4);
+  float w38Near = 1.0-smoothstep(${f(1/B.near[1])},${f(1/B.near[0])},w38Fw);
+  float w38Wf = min(${f(B.width/B.period)},${f(B.maxPx)}*w38Fw);
+  float w38A = w38U-0.5*w38Fw;
+  float w38B = w38U+0.5*w38Fw;
+  float w38Bar = mix(w38Wf,clamp(((floor(w38B)*w38Wf+min(fract(w38B),w38Wf))-(floor(w38A)*w38Wf+min(fract(w38A),w38Wf)))/w38Fw,0.0,1.0),w38Near);
+  float w38Split = (1.0-${f(1-N.bar)}*w38Bar)/(${f(B.pane)}+${f(B.lift)}*w38Bar);
   float w38Cos = abs(dot(normalize(vStationLampNormal),normalize(cameraPosition-vStationLampWorld)));
   float w38Fres = ${f(N.f0)}+${f(1-N.f0)}*pow(1.0-w38Cos,5.0);
   float w38See = mix(${f(N.lo)},1.0,smoothstep(${f(N.see[0])},${f(N.see[1])},w38Cos))*(1.0-w38Fres);
   float w38Pool = mix(${f(N.pool[0])},${f(N.pool[1])},smoothstep(${f(N.raw[0])},${f(N.raw[1])},texture2D(uWaverleyRoofLight,roofLightUv).r));
-  totalEmissiveRadiance *= mix(1.0,w38See*w38Pool,uStationLampLevel);
+  totalEmissiveRadiance *= mix(1.0,w38Split*w38See*w38Pool,uStationLampLevel);
   totalEmissiveRadiance += uStationLampLevel*(1.0-uStationLampSnow)*w38Fres*vec3(${N.sky.map(f).join(',')});
 }
 // waverley-roof-w38-night-end`;
@@ -1631,8 +1642,11 @@ export const WAVERLEY_W35_WALL={bay:3,across:3.111,height:8.4,half:1.05,spring:6
  *  `tint`) and darkened to `tone`; down the outer face, soot streaks by tone only, vertical runs from the coping (`streak` deep at most,
  *  over `period` m and a coarser 2.3 m run along the wall, the fine one faded to its mean where it spans under ~3 px), weakest at the
  *  foot; a soot band under the cornice's drip (`drip`); the coping a little mottled along its length (`coping`). No geometry. ASSUMED
- *  tones, set against those MEASURED numbers. */
-export const WAVERLEY_W38_WALL={grey:.6,tint:[1.02,1,.96] as const,tone:.7,streak:.35,period:.8,drip:.15,coping:.12} as const; // pass 2 (own p1 capture: at grey .45 / tone .84 the coping read 221 -> 209 and still cream, 209,203,191, the wall to glass ~1.3 against a2's 1.16)
+ *  tones, set against those MEASURED numbers.
+ *  Pass 3 (own p2 capture: at diffuse tone .7 the sunlit coping fell only 221 -> 199, the tone map's shoulder, while the shaded arch
+ *  faces fell 91 -> 65, its toe): the grey stays on the diffuse colour, the tone, streaks, drip and mottling go on the displayed colour
+ *  after the output colour space, so lit and shaded faces darken alike. */
+export const WAVERLEY_W38_WALL={grey:.6,tint:[1.02,1,.96] as const,tone:.82,streak:.3,period:.8,drip:.15,coping:.12} as const; // pass 2 (own p1 capture: at grey .45 / tone .84 the coping read 221 -> 209 and still cream, 209,203,191, the wall to glass ~1.3 against a2's 1.16)
 const WAVERLEY_W38_WALL_DIR=(()=>{const [a,b]=WAVERLEY_GABLE_WALL.ends as [Pt,Pt],L=Math.hypot(b[0]-a[0],b[1]-a[1]);return [(b[0]-a[0])/L,(b[1]-a[1])/L] as const;})();
 export function w38WallChunk():string{
  const W=WAVERLEY_W38_WALL,F=WAVERLEY_GABLE_FACE,f=(x:number)=>x.toFixed(4),D=WAVERLEY_W38_WALL_DIR;
@@ -1651,16 +1665,24 @@ export function w38WallChunk():string{
   w38T *= 1.0-${f(W.drip)}*( 1.0-w38Top )*smoothstep( 6.6, 7.4, w38W.y )*( 1.0-step( 7.6, w38W.y ) );
   w38T *= mix( 1.0, ${f(1-W.coping)}+${f(W.coping)}*w35Noise( vec2( w38A/3.5, 5.0 ) ), w38Top );
   float w38Grey = dot( diffuseColor.rgb, vec3( 0.2126, 0.7152, 0.0722 ) );
-  vec3 w38C = mix( diffuseColor.rgb, vec3( w38Grey )*vec3( ${W.tint.map(f).join(', ')} ), ${f(W.grey)} )*${f(W.tone)}*w38T;
+  vec3 w38C = mix( diffuseColor.rgb, vec3( w38Grey )*vec3( ${W.tint.map(f).join(', ')} ), ${f(W.grey)} );
   diffuseColor.rgb = mix( diffuseColor.rgb, w38C, w38Out );
+  w38WallK = mix( 1.0, ${f(W.tone)}*w38T, w38Out ); // the tone on the displayed colour (w38WallToneChunk)
 }
 #endif
 // waverley-arcade-w38-end`;
 }
+function w38WallToneChunk():string{
+ return `// waverley-arcade-w38-tone-begin
+gl_FragColor.rgb *= w38WallK;
+// waverley-arcade-w38-tone-end`;
+}
 export function addArcadeAshlar(material:THREE.MeshLambertMaterial):void{
  const before=material.onBeforeCompile,key=material.customProgramCacheKey(),A=WAVERLEY_W35_WALL,F=WAVERLEY_GABLE_FACE,f=(x:number)=>x.toFixed(4);
  material.onBeforeCompile=(shader,renderer)=>{before.call(material,shader,renderer);
-  shader.fragmentShader=afterArcadeFill(shader.fragmentShader.replace('#include <common>',`#include <common>
+  shader.fragmentShader=afterArcadeFill(shader.fragmentShader.replace('#include <colorspace_fragment>',`#include <colorspace_fragment>
+${w38WallToneChunk()}`).replace('#include <common>',`#include <common>
+float w38WallK = 1.0; // wave 38 (WAVERLEY_W38_WALL): the wall's tone on the displayed colour
 float w35Hash( vec2 p ) { return fract( sin( dot( p, vec2( 12.9898, 78.233 ) ) )*43758.5453 ); }
 float w35Noise( vec2 p ) {
   vec2 i = floor( p );

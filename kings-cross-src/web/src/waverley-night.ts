@@ -1260,7 +1260,7 @@ ${w28RoofNightUneven()}
 // waverley-roof-transmission-end
 ${w29RoofNightBars()}
 ${w32RoofEdgeGrade()}
-${w38RoofNightGlass()}`, // wave 38: glass over a lit hall (waverley-roof.ts WAVERLEY_W38_NIGHT_GLASS)
+${w38RoofNightGlass(WAVERLEY_W29_ROOF_NIGHT_BARS)}`, // wave 38: glass over a lit hall (waverley-roof.ts WAVERLEY_W38_NIGHT_GLASS)
     fog: `
 // waverley-roof-fog-begin
 if (abs(vStationLampNormal.x) > 0.10) {

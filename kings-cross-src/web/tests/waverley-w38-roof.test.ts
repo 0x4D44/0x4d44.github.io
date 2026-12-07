@@ -33,14 +33,17 @@ test('W38 S1: the gable wall\'s outer face and coping go grey, darker and streak
  const m=new THREE.MeshLambertMaterial({map:new THREE.Texture()});addArcadeInnerFill(m);addArcadeFarHeads(m);addArcadeAshlar(m);
  const fs=compile(m).fragmentShader,W=WAVERLEY_W38_WALL,F=WAVERLEY_GABLE_FACE;
  assert.ok(fs.indexOf('waverley-arcade-w38-begin')>fs.indexOf('waverley-arcade-w35-end'),'after the ashlar');
+ assert.ok(fs.indexOf('waverley-arcade-w38-tone-begin')>fs.indexOf('#include <colorspace_fragment>')&&fs.indexOf('waverley-arcade-w38-tone-begin')<fs.indexOf('#include <fog_fragment>'),'the tone on the displayed colour');
+ assert.match(between(fs,'waverley-arcade-w38-tone'),/gl_FragColor\.rgb \*= w38WallK;/);
  const fns=fs.slice(fs.indexOf('float w35Hash'),fs.indexOf('// waverley-arcade-w35-begin')).split('\n').filter(l=>/^(float|vec|\s|})/.test(l)&&!l.includes('#')).join('\n');
  // the evaluator has no transpose: with an identity view the world position is the view-space one negated
  const code=new Glsl(fns.slice(0,fns.indexOf('\n}\n')+3)).snippet(plain(between(fs,'waverley-arcade-w38')).replace('transpose( mat3( viewMatrix ) )*( -vViewPosition )','( -vViewPosition )'));
  const cream=[.8,.72,.55];
  // the outer face's normal along F.out (world xz), in view space with an identity view
  const run=(n:number[],p:number[],fw=.01)=>{const was=DERIVATIVES.width;DERIVATIVES.width=fw;
-  const vars:Record<string,unknown>={normal:n,viewMatrix:toValue(new THREE.Matrix4()),cameraPosition:[0,0,0],vViewPosition:p.map(v=>-v),diffuseColor:[...cream,1]};
-  try{code({vars:vars as never});return (vars.diffuseColor as number[]).slice(0,3);}finally{DERIVATIVES.width=was;}};
+  const vars:Record<string,unknown>={normal:n,viewMatrix:toValue(new THREE.Matrix4()),cameraPosition:[0,0,0],vViewPosition:p.map(v=>-v),diffuseColor:[...cream,1],w38WallK:1};
+  // pass 3: the grey on the diffuse colour, the tone on the displayed one (w38WallK, after the colour space): their product here
+  try{code({vars:vars as never});return (vars.diffuseColor as number[]).slice(0,3).map(v=>v*(vars.w38WallK as number));}finally{DERIVATIVES.width=was;}};
  const out=[F.out[0],0,F.out[1]],inn=out.map(v=>-v);
  assert.deepEqual(run(inn,[60,7,30]),cream,'the station face (S2) untouched');
  const samples:number[]=[];for(let a=0;a<40;a+=.2){const c=run(out,[60+a*.96,7,30-a*.26]);samples.push(luma(c));
@@ -74,5 +77,10 @@ test('W38 S1 night: the glass glows most where the eye looks down through it and
   const vars:Record<string,unknown>={vStationLampNormal:[.37,.93,0],vStationLampWorld:[0,0,0],cameraPosition:[0,.5,20],uStationLampLevel:1,uStationLampSnow:0,w38RawLight:.5,totalEmissiveRadiance:[0,0,0]};
   code({vars:vars as never});const sky=vars.totalEmissiveRadiance as number[];assert.ok(sky[2]!>sky[0]!&&sky[2]!>0,'a cool reflection at a glance');
   assert.deepEqual(run([10,8,0],.5,0),[1,1,1],'level 0');
+  // pass 3: the pane glows and the bar is its silhouette; wave 29's split (pane .35, bar lift 2.4) is what came in, so multiply it back
+  {const B=night.WAVERLEY_W29_ROOF_NIGHT_BARS,was=DERIVATIVES.width;DERIVATIVES.width=.02; // near: a 0.3 m period over 15 px
+   const at=(z:number)=>{const vars:Record<string,unknown>={vStationLampNormal:[.37,.93,0],vStationLampWorld:[0,0,z],cameraPosition:[10,8,0],uStationLampLevel:1,uStationLampSnow:0,w38RawLight:.5,totalEmissiveRadiance:[1,1,1]};
+    try{code({vars:vars as never});}finally{}return luma(vars.totalEmissiveRadiance as number[]);};
+   try{const bar=at(.01)*(B.pane+B.lift),pane=at(.15)*B.pane;assert.ok(bar<pane*.5,`a dark bar ${bar.toFixed(3)} on a lit pane ${pane.toFixed(3)}`);}finally{DERIVATIVES.width=was;}}
  }finally{glow.dispose();}
 });
