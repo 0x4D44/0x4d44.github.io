@@ -1535,8 +1535,8 @@ if (min(abs(vColor.r-${L.louvre[0].toFixed(3)}),abs(vColor.r-${L.louvre[1].toFix
 ${w35RidgeChunk()}
 }
 #endif
-${w39RidgeChunk()}
-// waverley-roof-grate-end`);
+// waverley-roof-grate-end
+${w39RidgeChunk()}`);
  };
  material.customProgramCacheKey=()=>key+'-waverley-roof-grate';
 }
@@ -1937,15 +1937,15 @@ export function w39GableChunk():string{
 // waverley-gable-w39-end`;
 }
 /** Wave 39, S1 (both 0cbce0ad station baselines: "the near slopes are one even tone with evenly spaced bright bars, x 560-1250 y 440-620;
- *  wv1-a shows darker glazing with darker raised ridge caps"): by day the ridge capping (the strips' ridge tone and the vent's louvre
- *  tones, wave 35's pale cap among them) within `cap` m of each ridge in plan takes a dark capping tone `tone` (linear albedo), so every
- *  ridge reads as R-wv1-a's raised dark cap and not a bright bar. Rails, gutters and sheet keep theirs (picked by vertex tone). Gated by
+ *  wv1-a shows darker glazing with darker raised ridge caps"): by day the ridge capping (the strips' ridge tone; not the vent's louvre
+ *  tones, where wave 35's slim pale cap is pinned by its test) within `cap` m of each ridge in plan takes a dark capping tone `tone`
+ *  (linear albedo), so the ridge reads as R-wv1-a's raised dark cap and not a bright bar. Rails, gutters, vents and sheet keep theirs. Gated by
  *  WAVERLEY_W39_STRIP_DAY, which the strips' night program sets to fade it out as the lamps come on (waverley-night.ts), so the night
  *  output is unchanged. ASSUMED, read off R-wv1-a. */
 export const WAVERLEY_W39_RIDGE={cap:.27,tone:.12} as const;
 export function w39RidgeChunk():string{
- const R=WAVERLEY_W39_RIDGE,P=WAVERLEY_ROOF_PROFILE,L=WAVERLEY_W25_RIDGE_LOUVRE,f=(v:number)=>v.toFixed(4);
- const tones=[WAVERLEY_ROOF_TONES.ridge[0],L.louvre[0],L.louvre[1]];
+ const R=WAVERLEY_W39_RIDGE,P=WAVERLEY_ROOF_PROFILE,f=(v:number)=>v.toFixed(4);
+ const tones=[WAVERLEY_ROOF_TONES.ridge[0]]; // not the vent's louvre tones: wave 35's pale cap on them is pinned (waverley-w35-roof.test.ts:25), lead ruling pending
  return `// waverley-roof-w39-ridge-begin
 #ifndef WAVERLEY_W39_STRIP_DAY
 #define WAVERLEY_W39_STRIP_DAY 1.0
@@ -1977,7 +1977,8 @@ function w39NightBarsChunk():string{
   float w39B${i} = w39U${i}+0.5*w39F${i};
   float w39C${i} = clamp(((floor(w39B${i})*w39W${i}+min(fract(w39B${i}),w39W${i}))-(floor(w39A${i})*w39W${i}+min(fract(w39A${i}),w39W${i})))/w39F${i},0.0,1.0);
   float w39K${i} = (1.0-${f(1-B.bar)}*w39C${i})/(1.0-${f(1-B.bar)}*w39W${i});`;
- return `  // waverley-roof-w39-night-bars-begin (wave 39, WAVERLEY_W39_NIGHT_BARS)
+ return `// waverley-roof-w39-night-bars-begin (wave 39, WAVERLEY_W39_NIGHT_BARS)
+if (abs(vStationLampNormal.x) > 0.10 && uStationLampSnow < 1.0) {
 ${B.levels.map((p,i)=>level(i,p)).join('\n')}
   float w39S0 = w39In0;
   float w39S1 = w39In1*(1.0-w39In0);

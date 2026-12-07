@@ -33,7 +33,7 @@ test('W38 S2 item 1: from wv-platform-signal, under the glass edge east of North
   const h=hitAt(cam,px,py);assert.equal(h.name,'waverley-roof-ironwork',`(${px.toFixed(0)}, ${py.toFixed(0)}) meets ${h.name}`);assert.ok(near(h.color,paint),`(${px.toFixed(0)}, ${py.toFixed(0)}) the valance's paint (the white iron, pass 2), ${h.color}`);
   // Re-pinned wave 39 (deliberately: both 0cbce0ad baselines name the web shading's grime and soot on this plate as a smeared, streaky
   // texture, so the valance takes its own class, WAVERLEY_W39_VALANCE: plain paint with crisp joints, still the ironwork's draw and paint).
-  assert.ok(h.uv&&Math.floor(h.uv.y)===WAVERLEY_W39_VALANCE.cls&&WAVERLEY_W39_VALANCE.cls!==WAVERLEY_W8_IRON_UV.web,`the valance's own plate UV (wave 39), ${h.uv?.toArray()}`);}
+  assert.ok(h.uv&&Math.floor(h.uv.y)===WAVERLEY_W39_VALANCE.cls&&(WAVERLEY_W39_VALANCE.cls as number)!==WAVERLEY_W8_IRON_UV.web,`the valance's own plate UV (wave 39), ${h.uv?.toArray()}`);}
  assert.ok(n>=4,`${n} points in frame`);
  assert.ok(V.depth>=.8&&V.depth<=1.2&&V.post>=3,'a deep plate, sparse struts');
 });
