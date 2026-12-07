@@ -1,0 +1,80 @@
+// Wave 37 frontage (F1, F6; both frontage baselines af54d1be; R-wv2-a2, R-wv2-b): by day the street fronts one sandstone with the Mound's,
+// the Mound's corner one ochre, shopfronts in the Princes Street ground storey by the North Bridge corner, the corner turret's cap in
+// standing-seamed dark lead.
+import assert from 'node:assert/strict';
+import test,{after} from 'node:test';
+import * as THREE from 'three';
+import {rgb} from '../src/materials.ts';
+import {BALMORAL_COLOURS,BALMORAL_LEVELS} from '../src/waverley-frontage-balmoral.ts';
+import {WAVERLEY_REAR_COLUMN_NIGHT} from '../src/waverley-frontage-bridges.ts';
+import {BALMORAL_W37 as B,balmoralStone37} from '../src/waverley-frontage-w37.ts';
+import {buildWaverleyScene} from '../src/waverley-scene.ts';
+import {DERIVATIVES,Glsl,Mat,type Value} from './glsl.ts';
+
+const built=buildWaverleyScene({lighting:false});after(()=>built.dispose());
+const frontage=built.group.getObjectByName('waverley-frontage')!.userData.frontage,P=frontage.P as number;
+const ne=(frontage.hotel as {corners:{ne:number[]}}).corners.ne,lead=rgb(BALMORAL_COLOURS.lead);
+const luma=(c:readonly number[])=>.2126*c[0]!+.7152*c[1]!+.0722*c[2]!;
+const o={P,ne,tile:BALMORAL_LEVELS,lead};
+const T=BALMORAL_LEVELS,span=T.below+T.cornice;
+const code=(kind:'paint'|'facade'|'tower')=>balmoralStone37('1.0',kind,o).split('// balmoral-stone-37-begin')[1]!.split('// balmoral-stone-37-end')[0]!.replace(/^\s*#.*$/gm,'').replaceAll('hemisphereLights[0].skyColor','sky');
+/** the block on one fragment at world `at`, normal n, albedo `albedo`; `uv` the facade tile's (bay index + fraction, height share) */
+const run=(kind:'paint'|'facade'|'tower',albedo:readonly number[],n:readonly number[],at:readonly number[],x:{col?:readonly number[];uv?:readonly number[];sky?:number;em?:readonly number[];fw?:number}={})=>{DERIVATIVES.width=x.fw??.002;
+ const s=x.sky??.7,vars:Record<string,Value>={diffuseColor:[...albedo,1],totalEmissiveRadiance:[...x.em??[0,0,0]],vColor:[...x.col??albedo],vMapUv:[...x.uv??[.5,.5]],vNormal:[...n],viewMatrix:new Mat(4,[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]),cameraPosition:[...at],vViewPosition:[0,0,0],sky:[s,s,s]};
+ new Glsl('').run(code(kind),{vars});return [(vars.diffuseColor as number[]).slice(0,3),vars.totalEmissiveRadiance as number[]] as const;};
+const hue=(c:readonly number[])=>{const [r,g,b]=c.map(v=>Math.pow(v,1/2.2)) as [number,number,number];return 60*((g-b)/(r-b));};// sRGB hue; r is the max for the tans here
+const tan=[.16,.12,.085],far=[ne[0]!-60,P+12,ne[1]!-10];
+
+test('wave 37 F6: the street fronts\' midtones lifted toward the Mound\'s tan, their highlights kept; glass, sashes and the night left',()=>{
+ for(const kind of ['facade','paint','tower'] as const)for(const n of [[0,0,-1],[1,0,0]]){
+  const [c]=run(kind,tan,n,far);
+  assert.ok(luma(c)>1.35*luma(tan),`${kind} ${n}: the midtone up (${(luma(c)/luma(tan)).toFixed(2)})`);
+  assert.ok(hue(c)>hue(tan)-.5,`${kind} ${n}: no redder, so tan, not chocolate (${hue(tan).toFixed(1)} -> ${hue(c).toFixed(1)})`);
+  const pale=tan.map(v=>v*3.2),[h]=run(kind,pale,n,far);
+  assert.ok(luma(h)<1.05*luma(pale),`${kind}: a lit highlight kept (${(luma(h)/luma(pale)).toFixed(3)})`);
+  for(const g of [[.02,.02,.02],[.8,.75,.66]])assert.deepEqual(run(kind,g,n,far)[0],g,`${kind}: glass and sash ${g} kept`);
+  assert.deepEqual(run(kind,tan,n,far,{sky:.05})[0],tan,`${kind}: not at night`);
+ }
+});
+
+test('wave 37 F6: the Mound\'s front richer and its return calmer about their own luma, so the corner is one ochre',()=>{
+ const sat=(c:readonly number[])=>(c[0]!-c[2]!)/luma(c);
+ for(const kind of ['facade','paint'] as const){
+  const [w]=run(kind,tan,[-1,0,0],far),[s]=run(kind,tan,[0,0,1],far);
+  assert.ok(sat(w)>1.15*sat(tan)&&Math.abs(luma(w)/luma(tan)-1)<.03,`${kind}: the front richer at its value`);
+  assert.ok(sat(s)<.95*sat(tan)&&Math.abs(luma(s)/luma(tan)-1)<.03,`${kind}: the return calmer at its value`);
+ }
+});
+
+test('wave 37 F1: shopfronts in the Princes Street ground storey by the North Bridge corner; the arcade further on, upstairs and the east front kept',()=>{
+ const S=B.shop,at=[ne[0]!-8,P+2,ne[1]!],uvAt=(u:number,y:number)=>[3+u,(y+T.below)/span],stone=[.2,.16,.12];
+ const glass=run('facade',stone,[0,0,-1],at,{uv:uvAt(.5+.9/T.bay,1.8),em:[.1,.12,.15]});
+ assert.ok(luma(glass[0])<.05&&luma(glass[1])>.02&&glass[1][0]!>glass[1][2]!,'display glass: dark, a warm interior');
+ assert.ok(luma(run('facade',stone,[0,0,-1],at,{uv:uvAt(.5,.3)})[0])<.05,'a dark stallriser');
+ const fascia=run('facade',stone,[0,0,-1],at,{uv:uvAt(.5+1.3/T.bay,(S.fascia[0]+S.fascia[1])/2),em:[.1,.12,.15]});
+ assert.ok(luma(fascia[0])<.08&&luma(fascia[1])===0,'a painted fascia over it, no sky in it');
+ assert.deepEqual(run('facade',stone,[0,0,-1],at,{uv:uvAt(.5+(S.half+.2)/T.bay,1.8)})[0].map(v=>+v.toFixed(5)),run('facade',stone,[0,0,-1],far)[0].map(v=>+v.toFixed(5)),'the pier between is the wall');
+ for(const [where,n,p,y] of [['beyond the reach',[0,0,-1],[ne[0]!-S.reach-2,P+2,ne[1]!],1.8],['upstairs',[0,0,-1],at,6],['the east front',[1,0,0],[ne[0]!,P+2,ne[1]!+8],1.8]] as const){
+  const em=[.1,.12,.15],[,e]=run('facade',[.02,.02,.02],n,p,{uv:uvAt(.5,y),em});
+  assert.deepEqual(e,em,`${where}: no shopfront`);
+ }
+});
+
+test('wave 37 F6: the corner turret\'s cap in standing seams, darker toward its foot; other lead kept',()=>{
+ const cap=(a:number,y:number,fw=.002)=>{const r=1.8;return run('paint',lead,[Math.cos(a),.4,Math.sin(a)],[ne[0]!+Math.cos(a)*r,P+T.cornice+y,ne[1]!+Math.sin(a)*r],{fw})[0];};
+ const step=2*Math.PI/B.cap.seams,seam=cap(0,5),mid=cap(step/2,5);
+ assert.ok(luma(seam)<.8*luma(mid)&&luma(mid)<.9*luma(lead),'seams darker than the sheet, the sheet darker than plain lead');
+ assert.ok(luma(cap(step/2,2.2))<.85*luma(mid),'darker toward its foot');
+ assert.ok(Math.abs(luma(cap(0,5,.5))/luma(cap(step/2,5,.5))-1)<.01,'no seams where a bay falls under a few pixels');
+ assert.deepEqual(run('paint',lead,[.7,.7,0],[ne[0]!+12,P+50,ne[1]!])[0],lead,'other lead kept');
+});
+
+const programs=(name:string)=>{const m=(built.group.getObjectByName(name) as THREE.Mesh).material as THREE.Material;
+ return (level:number)=>{WAVERLEY_REAR_COLUMN_NIGHT.level.value=level;const s={vertexShader:THREE.ShaderLib.lambert.vertexShader,fragmentShader:THREE.ShaderLib.lambert.fragmentShader,uniforms:{}};
+  try{m.onBeforeCompile(s as never,undefined as never);return s.fragmentShader;}finally{WAVERLEY_REAR_COLUMN_NIGHT.level.value=0;}};};
+
+test('wave 37: in the day programs only, last in each',()=>{
+ for(const name of ['waverley-frontage-structure','waverley-balmoral-facade','waverley-balmoral-tower']){const t=programs(name);
+  assert.ok(t(0).includes('balmoral-stone-37-begin')&&!t(.5).includes('balmoral-stone-37'),name);
+  assert.ok(t(0).indexOf('balmoral-stone-37-begin')>t(0).indexOf('balmoral-stone-34-end'),`${name}: after wave 34`);}
+});

@@ -11,20 +11,22 @@
  *    BASE; `tint` turns its hue from chocolate toward the Mound's tan.
  *  - `mound` (F6 s1/s2 and F1 s1: the return yellower than the front with a hard change at the corner, Mound x 425-530; s1: the front
  *    paler and pinker than the photo's ochre). MEASURED on af54d1be: the front saturation 0.12 hue 37, the return 0.19 hue 31; R-wv2-b
- *    front 0.15 hue 34, return 0.19 hue 28. The front's chroma times `front`, the return's times `ret`, both about their own luma.
+ *    front 0.15 hue 34, return 0.19 hue 28. The front's chroma times `front`, the return's times `ret`, both about their own luma, the front
+ *    turned `red` (pass 1: at 1.25 alone the front went yellower, saturation 0.18 hue 37).
  *  - `shop` (F1 s1/s2: the east end's ground floor one continuous arcade, x 350-960 y 660-715; R-wv2-a2: shopfronts at the corner): the
  *    Princes Street front's ground storey within `reach` m of the North Bridge corner drawn as shopfronts, bay by bay: display glass
  *    `glass` m (from the stallriser's top to its head) `half` m either side of the bay's centre, two mullions, a dark stallriser, and a
  *    painted fascia `fascia` m with a dressed moulding (`dress` albedo) over it to the old arch's head, in one of `paint` (albedo) per bay; the glass shows a dim interior (`shopLight`,
- *    linear radiance). The piers between keep the rusticated stone.
+ *    linear radiance) low and the street's `sky` high and in the transom lights over a bar at `transom` m. The piers between keep the
+ *    rusticated stone. Pass 1 (the b1 capture: at a dim interior alone the glass read as flat brown shutters): the sky and the transom.
  *  - `cap` (F6 s1/s2: the corner turret's lead cap flat blue-grey, east end x 393-448 y 258-330; R-wv2-a2 dark lead): standing seams every
  *    `seams` round the cap's axis (`seam` of the lead in the joint, gone where a bay falls under `fade` px), darker toward its foot (`foot`)
  *    and `dark` overall. */
 export const BALMORAL_W37={chroma:.62,
  street:{lift:1.55,knee:[.16,.42] as const,tint:[1.03,1.0,.95] as const},
- mound:{front:1.25,ret:.88},
+ mound:{front:1.1,ret:.88,red:[1.03,.99,.97] as const},
  shop:{reach:22,half:1.62,glass:[.62,3.15] as const,fascia:[3.3,4.05] as const,moulding:[4.05,4.4] as const,dress:[.3,.255,.2] as const,stall:[.035,.03,.028] as const,
-  paint:[[.025,.05,.035],[.03,.03,.034],[.07,.02,.018],[.02,.03,.06]] as const,sign:[.55,.5,.4] as const,mullion:.05,shopLight:[.06,.05,.035] as const},
+  paint:[[.025,.05,.035],[.03,.03,.034],[.07,.02,.018],[.02,.03,.06]] as const,sign:[.55,.5,.4] as const,mullion:.05,transom:2.55,sky:[.1,.12,.145] as const,shopLight:[.1,.075,.045] as const},
  cap:{seams:24,seam:.62,fade:[2,4] as const,foot:.7,dark:.82}} as const;
 
 /** The same as GLSL: `gate` (a GLSL float) the hotel's stone; `kind` the program; `P` the street (world y); `ne` the North Bridge corner
@@ -53,6 +55,7 @@ ${kind==='paint'?'#ifdef USE_COLOR\n':'#ifdef USE_MAP\n'} {
   vec3 qS = qC*mix(${f(B.street.lift)},1.0,smoothstep(${f(B.street.knee[0])},${f(B.street.knee[1])},qL))*${v3(B.street.tint)};
   // wave 37 (BALMORAL_W37.mound): the Mound's front and return one ochre at the corner
   vec3 qM = qL+(qC-qL)*mix(1.0,mix(${f(B.mound.front)},${f(B.mound.ret)},qSouth),max(qWest,qSouth));
+  qM *= mix(vec3(1.0),${v3(B.mound.red)},qWest*(1.0-qSouth));
   qC = mix(qM,qS,qStreet);
   diffuseColor.rgb = mix(diffuseColor.rgb,qC,qStone*qDay);${kind==='facade'?`
   // wave 37 (BALMORAL_W37.shop): shopfronts in the Princes Street front's ground storey by the North Bridge corner
@@ -69,7 +72,7 @@ ${kind==='paint'?'#ifdef USE_COLOR\n':'#ifdef USE_MAP\n'} {
    float qHd = qIn*step(${f(S.glass[1])},qY)*step(qY,${f(S.fascia[0])});
    float qFa = qIn*clamp(0.5-(${f(S.fascia[0])}-qY)/qPy,0.0,1.0)*clamp(0.5-(qY-${f(S.fascia[1])})/qPy,0.0,1.0);
    float qMo = qIn*step(${f(S.moulding[0])},qY);
-   float qMu = clamp(0.5-(abs(qA-${f(S.half/3)})-${f(S.mullion)})/qPu,0.0,1.0)*qGl;
+   float qMu = max(clamp(0.5-(abs(qA-${f(S.half/3)})-${f(S.mullion)})/qPu,0.0,1.0),clamp(0.5-(abs(qY-${f(S.transom)})-${f(S.mullion)})/qPy,0.0,1.0))*qGl;
    float qId = floor(vMapUv.x);
    float qR = fract(sin(qId*12.9898+3.1)*43758.55);
    vec3 qPaint = mix(mix(${v3(S.paint[0])},${v3(S.paint[1])},step(0.3,qR)),mix(${v3(S.paint[2])},${v3(S.paint[3])},step(0.8,qR)),step(0.55,qR));
@@ -80,7 +83,10 @@ ${kind==='paint'?'#ifdef USE_COLOR\n':'#ifdef USE_MAP\n'} {
    qCol = mix(qCol,mix(qPaint,${v3(S.sign)},qLet*(1.0-step(${f(.06)},qPy))),qFa);
    qCol = mix(qCol,${v3(S.dress)},qMo);
    diffuseColor.rgb = mix(diffuseColor.rgb,qCol,qShop);
-   totalEmissiveRadiance = mix(totalEmissiveRadiance,${v3(S.shopLight)}*(0.7+0.6*qR)*mix(0.6,1.0,clamp((qY-${f(S.glass[0])})/${f(S.glass[1]-S.glass[0])},0.0,1.0)),qGl*(1.0-qMu)*qShop);
+   // the glass: the street's sky in its upper lights and over the top of the display, a lit interior low down
+   float qUp = clamp((qY-${f(S.glass[0])})/${f(S.glass[1]-S.glass[0])},0.0,1.0);
+   vec3 qGlass = mix(${v3(S.shopLight)}*(0.7+0.6*qR),${v3(S.sky)}*(0.8+0.3*fract(qR*7.0)),max(smoothstep(0.35,0.9,qUp),step(${f(S.transom)},qY)));
+   totalEmissiveRadiance = mix(totalEmissiveRadiance,qGlass,qGl*(1.0-qMu)*qShop);
    totalEmissiveRadiance *= 1.0-max(max(max(qSt,qHd),max(qFa,qMo)),qMu)*qShop;
   }`:''}${kind==='paint'?`
   // wave 37 (BALMORAL_W37.cap): the corner turret's cap in standing seams of dark lead, darker toward its foot
