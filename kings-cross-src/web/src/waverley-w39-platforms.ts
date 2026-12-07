@@ -30,7 +30,8 @@ export const WAVERLEY_W39_GRIT={base:.008,span:2.6,r:.33,dark:.34,deep:.2,light:
 /* Wave 40 (waverley-platforms-w40.ts item 1, BASE b3b73706 s1: "two Mound ramps near-black slabs where wv2-b shows pale concrete"): `tone`
  * [.65, 1.75] -> [1.8, 3.2] over wave 37's .45 asphalt, so every ramp reads 0.74-0.97 of the deck's luma (WAVERLEY_W40_RAMPS, MEASURED
  * on R-wv2-b); the toe [.4, 2] -> [.7, 1.2] and the tread .3 -> .15, so no toe band near black or a tread brighter than the deck. */
-export const WAVERLEY_W39_RAMPS={tone:[1.8,3.2] as const,warm:.07,tread:.55,treadShare:.6,treadLift:.15,patch:[1.3,.9] as const,patchShare:.45,
+/* Wave 40 pass 2 (own capture p1, MEASURED wv-waverley-bridge-mound: the ramps 149, 113, 123 against the deck's 145; the palest 1.03 times): tone's top 3.2 -> 2.9. */
+export const WAVERLEY_W39_RAMPS={tone:[1.8,2.9] as const,warm:.07,tread:.55,treadShare:.6,treadLift:.15,patch:[1.3,.9] as const,patchShare:.45,
  patchTone:[.75,1.25] as const,toe:.6,toeTone:[.7,1.2] as const,max:24} as const;
 
 /** The ramps' frames for the shader: per ramp (top middle x, z; downhill unit x, z) and (half width, length, seed, 0). */

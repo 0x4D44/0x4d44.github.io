@@ -36,7 +36,7 @@ test('W40 S3 2: after dark the tactile strip keeps its own buff-yellow hue, a li
  new Glsl('').run(waverleyW40TactileNightGlsl().replaceAll('reflectedLight.directDiffuse','rlDirect').replaceAll('reflectedLight.indirectDiffuse','rlIndirect'),{vars:vars as never});
  const out=vars.totalEmissiveRadiance as number[],ha=hue(srgb(albedo)),hl=hue(srgb(lit)),ho=hue(srgb(out));
  assert.ok(Math.abs(ho-ha)<Math.abs(hl-ha)*.35,`hue ${ho.toFixed(1)} near the albedo's ${ha.toFixed(1)}, not the lamp-lit ${hl.toFixed(1)}`);
- const k=luma(out)/luma(lit);assert.ok(k>1.8&&k<3,`the strip ${k.toFixed(2)} times its old light (BASE: 28 luma against the deck's 33-35; day 1.23 times)`);
+ const k=luma(out)/luma(lit);assert.ok(k>1.3&&k<2,`the strip ${k.toFixed(2)} times its old light (BASE: 28 luma against the deck's 33-35 in one view, 56 against 35 in another; day 1.23 times)`);
  assert.ok(WAVERLEY_W40_TACTILE.keep<1&&WAVERLEY_W40_TACTILE.sat<=1.4,'a touch of the warm light kept; no garish yellow');
 });
 
@@ -47,6 +47,6 @@ test('W40 S3 3: after dark the faces an even dark grey fill, no pools, off the p
  assert.ok('uW40Level' in s.uniforms&&!fs.includes('uW39PoolMap'),'even: no pool map on the faces');
  assert.ok(fs.includes('float w40Pipe'),'eased off the painted pipe (wave 39 pass 5: glossy streaks)');
  const fill=WAVERLEY_W39_NIGHT.face.fill+WAVERLEY_W40_FACE.fill;
- assert.ok(fill>=.25&&fill<=.4,`the faces' fill ${fill.toFixed(2)} of their albedo: dark grey, not black, under the deck`);
+ assert.ok(fill>=.5&&fill<=.7,`the faces' fill ${fill.toFixed(2)} of their albedo: dark grey, not black, under the deck`);
  assert.equal(afterMark('void main() {}','// x-end','y'),'void main() {}');
 });

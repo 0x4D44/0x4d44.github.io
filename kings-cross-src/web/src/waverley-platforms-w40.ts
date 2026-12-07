@@ -30,12 +30,15 @@ export function waverleyW40RampLuma():[number,number]{
  *  deck's 183, 1.23 times); after dark it reads 28 luma, hue 36, darker than the deck's 33-35 (hue 33). After the lamps' light is summed,
  *  the strip's light keeps its luma times `gain` but takes `keep` of the way to its own albedo's chroma (the lamp's amber divided out), its
  *  saturation scaled by `sat` about grey, so a buff and a yellow stay buff and yellow, about 1.3 times the lit deck, far below noon. ASSUMED. */
-export const WAVERLEY_W40_TACTILE={gain:2.4,keep:.85,sat:1.25} as const;
+/* Pass 2 (own capture p1, MEASURED: hue 45-46 against BASE's 33-36, good; but wv-platform-11-east x 840-910 y 740-760 56 -> 109 against the
+ * deck's 35, 3.1 times, and wv-platform-5-west x 470-520 28 -> 63 against 33-35): `gain` 2.4 -> 1.6. */
+export const WAVERLEY_W40_TACTILE={gain:1.6,keep:.85,sat:1.25} as const;
 
 /** Item 3. After dark the faces read 12 luma (p10 2) in wv-platform-5-west x 0-560 y 470-555 (MEASURED BASE), the deck above them 57: a
  *  further even fill `fill` of the faces' albedo (on wave 39's `fill`), in the same light, eased off wave 35's painted pipe (wave 39's
  *  pipeKeep: its highlight read as glossy streaks), for a dark grey about 25, half the deck. No pool map: an even fill. ASSUMED. */
-export const WAVERLEY_W40_FACE={fill:.26} as const;
+/* Pass 2 (own capture p1, MEASURED wv-platform-5-west x 0-560 y 480-555: 12 -> 19, still near black against the deck's 61): `fill` .26 -> .55. */
+export const WAVERLEY_W40_FACE={fill:.55} as const;
 
 const LUMA='vec3(0.2126, 0.7152, 0.0722)';
 /** GLSL after wave 39's strip night block on the tactile strip's night program (uniform uW40Level). */
