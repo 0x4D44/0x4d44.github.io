@@ -18,6 +18,7 @@ import {flatRing} from './world.ts';
 import type {Pt} from '../../core/geo.ts';
 import file from './data/waverley-backdrop.json' with {type:'json'};
 import {salisburyGlsl} from './waverley-salisbury.ts';
+import {WAVERLEY_W41_FAR} from './waverley-calton-w41.ts';
 
 export const WAVERLEY_BACKDROP_FILE=file as unknown as TerrainFile;
 export const WAVERLEY_BACKDROP_EXTENT:Extent={...file.extent};
@@ -168,7 +169,7 @@ export const GORSE_AIR={depth:PARK_AIR.depth,cap:.17,shade:PARK_AIR.shade} as co
  *  colours (`far`, `farGold`, `farWood`, linear) a darker blue-grey for the 3-8 km of air in front of them, their green and gold
  *  kept only as a lean (they were .22,.32,.13; .36,.33,.12; .1,.16,.08), and FAR_AIR's cap .55 to .6, so they read as a blue-grey
  *  silhouette a little darker than the horizon sky, its edge soft by low contrast. ASSUMED, after R-wv3-c2. */
-export const FAR_COLOURS={far:[.1,.125,.14],farGold:[.13,.135,.13],farWood:[.075,.092,.1]} as const;
+export const FAR_COLOURS=WAVERLEY_W41_FAR; // W41 C6: bluer and a little darker (were far .1,.125,.14; farGold .13,.135,.13; farWood .075,.092,.1)
 const COLOURS={grass:PARK_COVER.grass,gorse:PARK_COVER.gorse,crag:CRAG_FACE.face,town:[.3,.28,.26],roof:[.22,.23,.25],skirt:[.13,.135,.14],land:[.12,.13,.12],...FAR_COLOURS} as const;
 /** Smooth value noise in [0, 1) on a `cell` m lattice (the hash at each lattice corner, eased between): broad patches, not per-vertex speckle. */
 const noise=(x:number,z:number,cell:number,k:number):number=>{const fx=x/cell,fz=z/cell,ix=Math.floor(fx),iz=Math.floor(fz),tx=fx-ix,tz=fz-iz,sx=tx*tx*(3-2*tx),sz=tz*tz*(3-2*tz);

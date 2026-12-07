@@ -53,7 +53,9 @@ test('W37 C6: the hill turf swells gently, on a hash with no near period, and we
 });
 test('W37 C6: Arthur\'s Seat\'s gorse patches crisp, about W34\'s middle',()=>{
  const e=HILL_COVER.seat.edge;assert.ok(e[1]-e[0]<=.1&&Math.abs((e[0]+e[1])/2-.52)<=.02);
- assert.ok(fragment('waverley-ground-cover').includes(`smoothstep( ${e[0].toFixed(3)}, ${e[1].toFixed(3)}, m + 0.55`));
+ // re-pinned W41 (deliberate, both 9aad319c city baselines named the gorse's crisp edge as square-pixel blocks): the same edge
+ // (HILL_COVER.seat.edge, its middle and width pinned above) now passed to w41GorseEdge, which widens it to about a pixel at distance
+ assert.ok(fragment('waverley-ground-cover').includes(`w41GorseEdge( m + 0.550 * ( salisburyNoise( p / 75.000 + 2.1 ) - 0.5 ), w, ${e[0].toFixed(3)}, ${e[1].toFixed(3)} )`));
 });
 test('W37 C6: the south wall\'s paving a mid grey in linear colour, not the overview\'s white patch, still over the cab road\'s asphalt',async()=>{
  const {SOUTH_WALL_PAVING}=await import('../src/waverley-south-wall.ts'),{WAVERLEY_W26_CAB_ROAD}=await import('../src/waverley-station-structure.ts');

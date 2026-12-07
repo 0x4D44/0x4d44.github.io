@@ -5,6 +5,7 @@
 // Every proportion no source gives is ASSUMED and says so where it is set.
 import * as THREE from 'three';
 import type {Pt} from '../../core/geo.ts';
+import {WAVERLEY_W41_CRAG} from './waverley-calton-w41.ts';
 import type {Terrain} from '../../core/terrain.ts';
 import {Batch} from './materials.ts';
 import type {V3} from './materials.ts';
@@ -325,7 +326,8 @@ export const CALTON_CRAG={...CASTLE_CRAG,box:[262,356,-160,-100],
   *  tan triangles, the corner tones of neighbouring strips blended across each cell): the five tones drawn half way to their mean and
   *  0.88 of it, so the strips differ less and the face sits darker under the lit block (R-wv3-d2: the crag about 0.55 of the block's
   *  wall, the capture's 0.7). Red 12-14 over green, blue under it, as W29 pinned. ASSUMED. */
- tones:['#5d5043','#625445','#574b3e','#645647','#5b4f41'] as const,smooth:3,lift:-.25,rough:.4,fall:0,band:1,face:.9,
+ /** W41 C4: about 0.75 of the W31 tones ('#5d5043','#625445','#574b3e','#645647','#5b4f41') and less red (WAVERLEY_W41_CRAG). */
+ tones:WAVERLEY_W41_CRAG.tones,smooth:3,lift:-.25,rough:.4,fall:0,band:1,face:.9,
  /** wave 4 (scorer: a faint brown zig-zag stripe along the crag in wv-overview): the face height swings over a 48 m wave, not from one 3 m
   *  section to the next, so the face's foot (where the ground has fallen that far) no longer zig-zags across the slope. ASSUMED. */
  jitterWave:48,

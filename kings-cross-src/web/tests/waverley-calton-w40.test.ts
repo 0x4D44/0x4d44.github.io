@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import {createWaverleyGlow} from '../src/waverley-night.ts';
 import {WAVERLEY_W40_GLASS_NIGHT,WAVERLEY_W40_GORSE,WAVERLEY_W40_CROWNS,WAVERLEY_W40_MODERN,w40CrownGrow,w40OffPanorama} from '../src/waverley-calton-w40.ts';
 import {HILL_COVER,salisburyGlsl} from '../src/waverley-salisbury.ts';
+import {WAVERLEY_W41_GORSE} from '../src/waverley-calton-w41.ts';
 import {buildWaverleyScene} from '../src/waverley-scene.ts';
 import {CALTON_HILL_TONE,caltonHillWeight} from '../src/waverley-city-ground.ts';
 import {buildWaverleyCity,cityBlockColours,MODERN_STONE,MODERN_GLASS} from '../src/waverley-city.ts';
@@ -14,9 +15,14 @@ import {buildWaverleyCity,cityBlockColours,MODERN_STONE,MODERN_GLASS} from '../s
 const luma=([r,g,b]:readonly number[])=>.2126*r!+.7152*g!+.0722*b!;
 
 test('W40 C4: the gorse\'s gaps a dark warm scrub, the grass in them rarer',()=>{
- const s=HILL_COVER.seat.scrub;assert.equal(s,WAVERLEY_W40_GORSE.scrub);
- assert.ok(luma(s)<.65*luma([.065,.075,.024]),'darker than BASE\'s olive');
- assert.ok(s[0]>s[1]&&s[1]>s[2],'warm: red over green over blue');
+ const s=HILL_COVER.seat.scrub;assert.equal(s,WAVERLEY_W41_GORSE.scrub); // re-pinned W41 (deliberate): the seat's gaps now WAVERLEY_W41_GORSE's (see below)
+ // re-pinned W41 (deliberate, both 9aad319c city baselines: the dark gaps made the gorse "camouflage blocks"; MEASURED, R-wv3-d2's
+ // gaps .81 of the gold's luma, the capture's .54): the gaps an olive-tan, so no longer under BASE's olive; still warm and under the
+ // gold by the same .4 bound below (WAVERLEY_W41_GORSE)
+ assert.ok(luma(s)<.4*luma(HILL_COVER.seat.gold)&&luma(s)>luma(WAVERLEY_W40_GORSE.scrub),'between the W40 scrub and .4 of the gold');
+ // re-pinned W41 landing pass 2 (deliberate, the w41 p1 scorer: R-wv3-d2's gaps between the gorse are green, and the olive-tan gaps
+ // lost the patches' contrast): the gaps a dark green, green over red over blue; the grass in them stays the olive-brown below
+ assert.ok(s[1]>s[0]&&s[0]>s[2],'a dark green: green over red over blue');
  assert.ok(luma(s)<.4*luma(HILL_COVER.seat.gold),'well under the gold (R-wv3-d2: gaps about half its luma, under haze)');
  const g=WAVERLEY_W40_GORSE.grassAt,src=salisburyGlsl('n');
  assert.ok(g[0]>.5&&g[1]>g[0],'grass on under half the gaps');
