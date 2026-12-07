@@ -86,7 +86,7 @@ export const ST_GILES_TONE=.58;
  *  tower rises `towerRise` 3.5 to 5 m (still under the square tower's 5.5); each tower carries `windows`: on every face of the square
  *  tower and at four points round the round one, a dark opening `w` m wide and `h` m tall, its sill `sill` m over the parapet, `proud`
  *  m off the wall, in `tone` (linear, the stone's vertex tone scale). ASSUMED sizes, after R-wv3-d2. */
-export const GOVERNORS_HOUSE={id:'way/239888878',towerRise:5,tone:.7,windows:{w:.7,h:1.5,sill:1.3,proud:.04,tone:.05,round:4,
+export const GOVERNORS_HOUSE={id:'way/239888878',towerRise:5,tone:.7,windows:{w:.7,h:1.5,sill:1.3,proud:.04,tone:.02,round:4,
  /** W35 C4 (both 27fa62cf city baselines: "smooth drums with two slots"; R-wv3-d2: coursed stone and white sashes): the towers' stone map in
   *  `course` times its blocks, so the courses read at 210 m, and each opening that looks to `toward` (d2's eye) a white sash round two dark panes; a string course `band.h` m deep, `band.out` m proud and `band.tone` stone at each of `band.at` of its height. ASSUMED. */
  course:.4,band:{at:[.08],h:.45,out:.15,tone:1.05},sash:{toward:[-.93,.36],cos:.1,tone:.98,frame:.18,rail:.2},
@@ -94,7 +94,7 @@ export const GOVERNORS_HOUSE={id:'way/239888878',towerRise:5,tone:.7,windows:{w:
   *  over-bold white frames"; R-wv3-d2: small sashes in tiers up the round towers, corbelled parapets): each opening `w` .9 to .7 m by
   *  `h` 2.1 to 1.5 m, its sash frame `sash.frame` .28 to .18 m in `sash.tone` 1.3 to .98 (a dull sandstone dressing, not a white ring), and
   *  a tower tall enough carries a second tier `tier` m over the first (the west tower's 8.5 m; the bay tower's 5 m keeps one). The
-  *  W36 pass 2 (landing scorer: the sashes need darker reveals to read at d2): the openings' `tone` .12 to .05. The
+  *  W36 pass 2 (landing scorer: the sashes need darker reveals to read at d2): the openings' `tone` .12 to .05 (pass 3: .02). The
   *  tower tops' twelve merlons `crenel` (smaller: 0.55 m, not BATTLEMENT's 0.7), on a corbel course flaring `corbel.out` m over
   *  `corbel.h` m under the top, which stands for W35's upper string course (`band.at`, was [.08, .86]: inside the triangle allocation). ASSUMED. */
  tier:3.4,crenel:{merlon:.55,gap:.6,height:.8,depth:.4},corbel:{out:.3,h:.7,n:12}},
@@ -462,8 +462,15 @@ export function governorsHouse(b:Batch,house:{outer:Pt[]}|undefined,height:numbe
  *  with `bastion.merlons` merlons `crenel`, in the same stone and courses. ASSUMED sizes and tones, after R-wv3-d2.
  *  Own capture c5 (22252e12): at [.34, .32, .29] the sunlit wall read olive-brown (52, 53, 35) beside the house's grey (54, 54, 49),
  *  the pale map being low in blue: `stone`'s blue .29 to .4. */
-export const SAH_WALLS={line:[[372,-133],[418,-133],[421,-126.5],[464,-127]] as readonly Pt[],thick:1.2,top:21,sink:1,stone:[.33,.32,.4] as const,foot:.7,head:1.05,
- course:1.8,courseTone:.82,jitter:.06,bastion:{at:[466,-131] as Pt,r:5.5,top:22.2,batter:.95,n:10,merlons:10},coping:{out:.25,h:.45,tone:1.3},
+/** W36 pass 3 (landing scorer, waverley-w36-calton-p2-cmp-score.md, MEASURED on fe7db7d4: the d2 walls (76, 70, 69) and (66, 62, 59), warm
+ *  and flat beside the house's (67, 66, 62); the bastion a flat-faced mauve-grey box (81, 79, 83) under a near-black navy top band, d2
+ *  x 481-528, y 368-395): the walls' `stone` taken to a neutral cool grey at about 62 luma by those ratios, the bastion's own `bastion.stone`
+ *  (it stands in the shade toward d2, lit by the cool sky); the courses `courseTone` .82 to .72 and the foot `foot` .7 to .55 so they read
+ *  at native size; the coping `coping.tone` 1.3 to 1.45 and flush (`out` .25 to 0: its open underside showed as the dark band), the
+ *  wall's faces stopping under it; and the bastion's stone shaded round its curve by `bastion.round`, its colour times 1 + round x the
+ *  bearing's cosine to the sun's (`bastion.sun`, x, z: the frozen noon sun's, MEASURED in the capture sidecar), so it reads as a drum. */
+export const SAH_WALLS={line:[[372,-133],[418,-133],[421,-126.5],[464,-127]] as readonly Pt[],thick:1.2,top:21,sink:1,stone:[.257,.278,.353] as const,foot:.55,head:1.05,
+ course:1.8,courseTone:.72,jitter:.06,bastion:{at:[466,-131] as Pt,r:5.5,top:22.2,batter:.95,n:10,merlons:10,stone:[.255,.253,.3] as const,round:.22,sun:[.51,.86] as const},coping:{out:0,h:.45,tone:1.45},
  crenel:{merlon:1.3,gap:1.3,height:.9,depth:.6}} as const;
 /** The SAH_WALLS tone at height t (0 foot, 1 top) of course k. */
 const sahTone=(t:number,k:number):number=>{const S=SAH_WALLS,h=((Math.imul(k+7,0x9e3779b1)>>>0)%1000)/1000;return (S.foot+(S.head-S.foot)*Math.min(1,Math.max(0,t)))*(k%2?S.courseTone:1)*(1-S.jitter+2*S.jitter*h);};
@@ -475,19 +482,22 @@ export function sahWalls(b:Batch,ground:Pick<Terrain,'heightAt'>):void{
  for(let i=0;i+1<L.length;i++){const a=L[i],q=L[i+1],len=Math.hypot(q[0]-a[0],q[1]-a[1]),u:Pt=[(q[0]-a[0])/len,(q[1]-a[1])/len],o:Pt=[-u[1],u[0]],h=S.thick/2,lo=lows[i];
   // o: the face toward d2 (south, +z); its courses, then the back, the ends and the coping
   const P=(p:Pt,s:number,y:number):V3=>[p[0]+o[0]*s,y,p[1]+o[1]*s],gt=(y:number)=>(y-base)/(S.top-base);
-  for(let y=lo,k=0;y<S.top-1e-6;y+=S.course,k++){const y1=Math.min(S.top,y+S.course),c=stone(sahTone(gt(y),k));
+  const top=S.top-C.h; // the faces stop under the flush coping
+  for(let y=lo,k=0;y<top-1e-6;y+=S.course,k++){const y1=Math.min(top,y+S.course),c=stone(sahTone(gt(y),k));
    b.poly([P(a,h,y),P(q,h,y),P(q,h,y1),P(a,h,y1)],uv(len,y1-y),{facing:[o[0],0,o[1]],color:c});}
-  b.poly([P(q,-h,lo),P(a,-h,lo),P(a,-h,S.top),P(q,-h,S.top)],uv(len,S.top-lo),{facing:[-o[0],0,-o[1]],color:stone(sahTone(.5,0))});
-  for(const [p,d] of [[a,-1],[q,1]] as const)b.poly([P(p,-h*d,lo),P(p,h*d,lo),P(p,h*d,S.top),P(p,-h*d,S.top)],uv(S.thick,S.top-lo),{facing:[u[0]*d,0,u[1]*d],color:stone(sahTone(.5,1))});
+  b.poly([P(q,-h,lo),P(a,-h,lo),P(a,-h,top),P(q,-h,top)],uv(len,top-lo),{facing:[-o[0],0,-o[1]],color:stone(sahTone(.5,0))});
+  for(const [p,d] of [[a,-1],[q,1]] as const)b.poly([P(p,-h*d,lo),P(p,h*d,lo),P(p,h*d,top),P(p,-h*d,top)],uv(S.thick,top-lo),{facing:[u[0]*d,0,u[1]*d],color:stone(sahTone(.5,1))});
   const w=h+C.out,e=C.out;stoneShell(b,[[a[0]-u[0]*e-o[0]*w,a[1]-u[1]*e-o[1]*w],[q[0]+u[0]*e-o[0]*w,q[1]+u[1]*e-o[1]*w],[q[0]+u[0]*e+o[0]*w,q[1]+u[1]*e+o[1]*w],[a[0]-u[0]*e+o[0]*w,a[1]-u[1]*e+o[1]*w]],S.top-C.h,S.top+.05,stone(S.head*C.tone));}
  // the bastion: two coursed bands to the parapet, the coped parapet, its merlons
  const B=S.bastion,c=B.at,foot=Math.min(...circle(c,B.r,8).map(p=>ground.heightAt(p[0],p[1])))-S.sink,R=B.r*B.batter+C.out,mid=(foot+B.top-C.h)/2,gt=(y:number)=>(y-base)/(S.top-base);
- const band=(r0:number,r1:number,y0:number,y1:number,v:number)=>{const k0=b.positions.length/3;frustum(b,c,r0,r1,y0,y1,B.n);const col=stone(v);for(let k=k0*3;k<b.colors.length;k++)b.colors[k]=col[k%3];};
+ // the bastion's own stone, shaded round its curve by each vertex's bearing to the sun (SAH_WALLS.bastion.round)
+ const tint=(k0:number,v:number)=>{for(let k=k0;k<b.positions.length/3;k++){const dx=b.positions[k*3]-c[0],dz=b.positions[k*3+2]-c[1],l=Math.hypot(dx,dz)||1,m=v*(1+B.round*(dx*B.sun[0]+dz*B.sun[1])/l);for(let j=0;j<3;j++)b.colors[k*3+j]=B.stone[j]*m;}};
+ const band=(r0:number,r1:number,y0:number,y1:number,v:number)=>{const k0=b.positions.length/3;frustum(b,c,r0,r1,y0,y1,B.n);tint(k0,v);};
  const rm=B.r+(B.r*B.batter-B.r)/2;
  band(B.r,rm,foot,mid,sahTone(gt(foot+2),0));band(rm,B.r*B.batter,mid,B.top-C.h,sahTone(gt(mid+2),1));
  const k0=b.positions.length/3;frustum(b,c,R,R,B.top-C.h,B.top,B.n);cap(b,circle(c,R,B.n),()=>B.top);
  merlons(b,circle(c,R-S.crenel.depth/2,B.merlons),()=>B.top,true,m=>{const dx=m[0]-c[0],dz=m[1]-c[1],l=Math.hypot(dx,dz)||1;return [dx/l,dz/l];},undefined,S.crenel);
- {const col=stone(S.head*C.tone);for(let k=k0*3;k<b.colors.length;k++)b.colors[k]=col[k%3];}
+ tint(k0,S.head*C.tone);
 }
 /** W29 C4 (city scorer 2, 47e0174d: Nelson in wv-calton-hill-d2, x 135-155, y 190-260, "should be a taller, slimmer tapering drum";
  *  MEASURED there: its battlements 33 px under the obelisk's tip, 1.65 obelisk widths, where R-wv3-d2 shows them 0.9 widths under):
