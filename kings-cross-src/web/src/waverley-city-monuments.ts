@@ -459,8 +459,10 @@ export function governorsHouse(b:Batch,house:{outer:Pt[]}|undefined,height:numbe
  *  courses `course` m tall on the face toward d2, alternate courses `courseTone` of their neighbours' and each jittered by `jitter`; a coping
  *  `coping.h` m deep standing `coping.out` m proud each side, `coping.tone` lighter, along the top; and the bastion `bastion.r` m in
  *  radius on `bastion.at` (uphill, its foot about 13 m under its top: about its 11 m diameter), to the wall's top plus a coped parapet,
- *  with `bastion.merlons` merlons `crenel`, in the same stone and courses. ASSUMED sizes and tones, after R-wv3-d2. */
-export const SAH_WALLS={line:[[372,-133],[418,-133],[421,-126.5],[464,-127]] as readonly Pt[],thick:1.2,top:21,sink:1,stone:[.34,.32,.29] as const,foot:.7,head:1.05,
+ *  with `bastion.merlons` merlons `crenel`, in the same stone and courses. ASSUMED sizes and tones, after R-wv3-d2.
+ *  Own capture c5 (22252e12): at [.34, .32, .29] the sunlit wall read olive-brown (52, 53, 35) beside the house's grey (54, 54, 49),
+ *  the pale map being low in blue: `stone`'s blue .29 to .4. */
+export const SAH_WALLS={line:[[372,-133],[418,-133],[421,-126.5],[464,-127]] as readonly Pt[],thick:1.2,top:21,sink:1,stone:[.33,.32,.4] as const,foot:.7,head:1.05,
  course:1.8,courseTone:.82,jitter:.06,bastion:{at:[466,-131] as Pt,r:5.5,top:22.2,batter:.95,n:10,merlons:10},coping:{out:.25,h:.45,tone:1.3},
  crenel:{merlon:1.3,gap:1.3,height:.9,depth:.6}} as const;
 /** The SAH_WALLS tone at height t (0 foot, 1 top) of course k. */
