@@ -9,7 +9,7 @@ import {addGableFaces,addRoofSheen,addStripGrating,w38RoofNightGlass,WAVERLEY_RO
 import {WAVERLEY_STATION_TEXTURES} from '../src/waverley-station-textures.ts';
 import {addIronProfile,WAVERLEY_W39_VALANCE,WAVERLEY_W8_IRON_UV} from '../src/waverley-station-structure.ts';
 import {WAVERLEY_W29_ROOF_NIGHT_BARS} from '../src/waverley-night.ts';
-import {DERIVATIVES,Glsl} from './glsl.ts';
+import {DERIVATIVES,Glsl,toValue} from './glsl.ts';
 
 const compile=(m:THREE.Material)=>{const t={vertexShader:THREE.ShaderLib.lambert.vertexShader,fragmentShader:THREE.ShaderLib.lambert.fragmentShader,uniforms:{}} as unknown as THREE.WebGLProgramParametersWithUniforms;
  m.onBeforeCompile(t,{} as THREE.WebGLRenderer);return t;};
@@ -22,7 +22,7 @@ test('W39 S1: by day each glazed slope its own tone, mean near R-wv1-a2\'s glass
  const m=new THREE.MeshLambertMaterial();addRoofSheen(m);const fs=compile(m).fragmentShader,G=WAVERLEY_W39_GLASS,P=WAVERLEY_ROOF_PROFILE,T=WAVERLEY_STATION_TEXTURES.cassettes.tile;
  assert.ok(fs.indexOf('waverley-roof-w39-glass-begin')>fs.indexOf('waverley-roof-w38-glass-end')&&fs.indexOf('waverley-roof-w39-glass-begin')<fs.indexOf('#include <fog_fragment>'),'after wave 38, on the displayed colour');
  const code=new Glsl('').snippet(plain(between(fs,'waverley-roof-w39-glass')));
- const run=(x:number,z:number,v:number,{dist=30,day=1}:{dist?:number;day?:number}={})=>{const vars:Record<string,unknown>={gl_FragColor:[v,v,v,1],vMapUv:[x/T[0],z/T[1]],vViewPosition:[0,0,dist],WAVERLEY_SHEEN_DAY:day};
+ const run=(x:number,z:number,v:number,{dist=30,day=1,look=1}:{dist?:number;day?:number;look?:number}={})=>{const vars:Record<string,unknown>={gl_FragColor:[v,v,v,1],vMapUv:[x/T[0],z/T[1]],vViewPosition:[dist*look,0,dist*Math.sqrt(1-look*look)],viewMatrix:toValue(new THREE.Matrix4()),WAVERLEY_SHEEN_DAY:day};
   code({vars:vars as never});return (vars.gl_FragColor as number[])[0]!;};
  const slope=(k:number,z=5)=>run(P.phase+P.pitch/2*(k+.5),z,.6)/.6;
  const ks=Array.from({length:40},(_,k)=>slope(k));
@@ -36,6 +36,8 @@ test('W39 S1: by day each glazed slope its own tone, mean near R-wv1-a2\'s glass
  assert.equal(run(30,5,.6,{dist:G.far[0]-1}),run(30,5,.6),'the near field not');
  assert.ok(Math.abs(run(30,5,.995)-.995)<1e-9,'the sun\'s glare keeps BASE\'s level');
  assert.equal(run(30,5,.6,{day:0}),.6,'night');
+ // identity view: the ray is -vViewPosition, so look 1 looks west (world -x), -0.5 looks east (wv-calton-hill-d2's way)
+ assert.equal(run(30,5,.6,{look:-.5}),.6,'looking east the glass keeps BASE\'s tone');assert.equal(run(30,5,.6,{look:0}),.6,'and looking square across');
  let last=-1;for(let v=0;v<=1.0001;v+=.01){const o=run(42,5,v);assert.ok(o>=last-1e-9,`monotonic at ${v}`);last=o;}
 });
 

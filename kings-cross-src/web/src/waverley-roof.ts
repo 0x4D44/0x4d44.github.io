@@ -1907,7 +1907,10 @@ export function gableWallBatches(outer:readonly Pt[],tracks:readonly (readonly [
 // Pass 2 (own r2 capture: near p50 161 -> 154 only, the bars held at BASE by the glare guard read brighter still, slope to slope hardly
 // visible; far field p50 144 -> 136, the gables hardly apart): `vary` wider about the same mean, the guard on the true glare only (so
 // the bars fall with the panes, keeping their ratio), the far glass darker.
-export const WAVERLEY_W39_GLASS={vary:[.72,.98] as const,glare:[.93,.99] as const,far:[70,115] as const,farTone:.72} as const;
+// Pass 3 (own r3 capture: the views looking east over the roof, wv-calton-hill-d2 and wv-north-bridge-west, already dark navy glass,
+// fell 121 -> 115 and 110 -> 106 mean luma): only where the eye looks west along the roof (-x of the view ray from `west[0]` to `west[1]`),
+// as in wv-roof-from-north-bridge and wv-overview, where BASE's glass reads pale.
+export const WAVERLEY_W39_GLASS={vary:[.72,.98] as const,glare:[.93,.99] as const,far:[70,115] as const,farTone:.72,west:[.15,.4] as const} as const;
 export function w39GlassChunk():string{
  const G=WAVERLEY_W39_GLASS,P=WAVERLEY_ROOF_PROFILE,f=(v:number)=>v.toFixed(4);
  return `// waverley-roof-w39-glass-begin
@@ -1920,6 +1923,9 @@ export function w39GlassChunk():string{
   w39K *= 1.0-${f(1-G.farTone)}*smoothstep(${f(G.far[0])},${f(G.far[1])},length(vViewPosition));
   float w39L = dot(gl_FragColor.rgb,vec3(0.2126,0.7152,0.0722));
   w39K = mix(w39K,1.0,smoothstep(${f(G.glare[0])},${f(G.glare[1])},w39L));
+  // pass 3: only where the eye looks west along the roof (world x falling), where the glass takes the bright western sky
+  vec3 w39Dir = normalize((vec4(-vViewPosition,0.0)*viewMatrix).xyz);
+  w39K = mix(1.0,w39K,smoothstep(${f(G.west[0])},${f(G.west[1])},-w39Dir.x));
   gl_FragColor.rgb *= mix(1.0,w39K,WAVERLEY_SHEEN_DAY);
 }
 #endif
