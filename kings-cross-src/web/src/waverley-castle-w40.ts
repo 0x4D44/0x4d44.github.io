@@ -4,8 +4,9 @@
 // ground at its foot (ASSUMED: a lamp every `spacing` m along the face, one standing under the curtain at x -640, z 355, the round-7
 // sample), each a cone narrow at the foot (`sharp[0]`, a power of the lamp's cosine) spreading up the rock (`sharp[1]` by `up` m), from
 // `low` between two lamps to `high` on one. On the rock's materials only (CASTLE_NIGHT_ROCK.names), inside the night castle wash; the
-// walls' wash and the summit copings are untouched.
-export const CASTLE_ROCK_LAMPS={spacing:46,at:-515.75,sharp:[3,1.1] as [number,number],up:[36,64] as [number,number],low:.3,high:1.6} as const;
+// walls' wash and the summit copings are untouched. Pass 2 (own capture c1: the view's night mean 14.4 to 14.2): `low` .3 to .4 and
+// `high` 1.6 to 1.75, the mean back near BASE's, the pools' peaks under the noon face.
+export const CASTLE_ROCK_LAMPS={spacing:46,at:-515.75,sharp:[3,1.1] as [number,number],up:[36,64] as [number,number],low:.4,high:1.75} as const;
 /** The GLSL line for the castle wash (waverley-night.ts, CASTLE_NIGHT_ROCK branch): scales `castleFall` by the lamps' pools. */
 export function castleRockLamps():string{
  const L=CASTLE_ROCK_LAMPS,f=(v:number)=>v.toFixed(3);

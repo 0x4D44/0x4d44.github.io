@@ -105,8 +105,10 @@ export const GORSE_PATCH={patch:42,greenAt:[.58,.68],grassMix:.85,green:[.12,.17
  *  hills: .86-.88 of the sky above them, hue 210-215 deg, saturation .12, s.d. 7.8 at luma 215 (3.6%), no patch near the sky's tone): the
  *  light fields no longer veiled past the haze's own amount (`veil` .8-1.2 to .86-1.0) and the fine field noise at `fineK` of the
  *  weight (.33 before), so the flank keeps its darker woods and folds without pale streaks; `farTone` .78-1.18 (the w39 spread of .4) and
- *  the woods' veil `veilWood` .14. ASSUMED amounts, to the measured ratios. */
-export const BACKDROP_BREAKUP={bush:[.06,.1,.04],bushCell:22,bushAt:.66,gorseAt:.6,gorseLift:1.22,steep:[.97,.86],band:[55,3.5],bandAt:[.5,.74],farPatch:240,farFine:80,fineK:.15,farTone:[.78,1.18],veil:[.86,1],veilWood:.14,farWood:110,farWoodAt:.6,soft:.22,bushMix:.72,woodMix:.9} as const;
+ *  the woods' veil `veilWood` .14. ASSUMED amounts, to the measured ratios. Pass 2 (own capture c1: luma s.d. 11.0 to 10.8 only; the dark
+ *  contour streaks are the woods, mixed .9 of the way to their dark blue-grey on the pale ground): the woods at `woodMix` .4 and veiled
+ *  as the fields (`veilWood` .05), `veil` .9-1.0, `farTone` .79-1.2 (the w39 test's spread of at least .4 in floating point). */
+export const BACKDROP_BREAKUP={bush:[.06,.1,.04],bushCell:22,bushAt:.66,gorseAt:.6,gorseLift:1.22,steep:[.97,.86],band:[55,3.5],bandAt:[.5,.74],farPatch:240,farFine:80,fineK:.15,farTone:[.79,1.2],veil:[.9,1],veilWood:.05,farWood:110,farWoodAt:.6,soft:.22,bushMix:.72,woodMix:.4} as const;
 export const PARK_AIR={depth:.6,cap:.38,shade:.85} as const, // W16 C6: cap .45 to .38 (the d2 ridge at the right a blue-grey olive, 116,132,137; R-wv3-d2: darker green)
  FAR_AIR={depth:.3,cap:.6,shade:.85} as const, // W26 C6: cap .55 to .6 (FAR_COLOURS)
 FOG_RELAX=[1200,2000] as const;

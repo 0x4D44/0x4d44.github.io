@@ -32,11 +32,14 @@ import {CASTLE_CRAG} from './waverley-city-monuments.ts';
  *  memory, R-wv3-a's crag x 230-640, y 420-520 and x 820-1200, y 400-520: green on .12-.43 of it, (132-140,152,75-98), hue 77, saturation
  *  .43, at 1.13-1.4x the rock's luma): the scrub wider in the clefts (`cleft` .28 to .36, `cleftK` .6 to .8) and gathered in more clumps
  *  on the shaded faces (`clumpAt` .72-.8 to .62-.72, up to `clumpOpen` openness), and its sunlit tops (`scrubLit`, hue 78, saturation .44)
- *  over the shaded scrub by the relief's light and a 0.8 m clump noise, lit at `scrubLight` (not the turf's `lit`, which took the cleft's
- *  dark), capped at `scrubMax` of the basalt's linear luma (the turf keeps its own `cap`). ASSUMED amounts, to the measured ratios. */
+ *  over the shaded scrub by the relief's light and a clump noise, lit at `scrubLight` (not the turf's `lit`, which took the cleft's
+ *  dark), capped at `scrubMax` of the basalt's linear luma (the turf keeps its own `cap`). ASSUMED amounts, to the measured ratios.
+ *  Pass 2 (own capture c1: green on .21-.24 of the face, but at .75x the rock's luma, saturation .58 on screen, and the lit tops a lime
+ *  speckle 2-3 px wide): both scrub tones lighter and greyer (`scrub` (86,98,64), `scrubLit` (112,124,80), saturation .35, which renders
+ *  near the photo's .43), lit at `scrubLight` 1-1.2 under a `scrubMax` of 1.8, the tops by a 2.2 m clump noise (0.8 m before). */
 export const CASTLE_VEG={box:CASTLE_CRAG.box,up:[.62,.92] as [number,number],upK:.55,foot:[31,43] as [number,number],footK:.42,
  crest:[57,64] as [number,number],crestK:0,clump:[13,9] as [number,number],clumpK:.9,at:.5,edge:.05,detail:.42,
- grass:[106,114,82] as const,dead:[112,104,86] as const,deadK:.6,scrub:[64,76,46] as const,scrubLit:[108,124,70] as const,scrubLight:[.85,1.15] as [number,number],scrubMax:1.45,clumpOpen:[.5,.7] as [number,number],cleftK:.8,jitter:[.3,.07] as [number,number],scrubCap:.32,soft:.1,facet:[.35,.6] as [number,number],treadK:.6,cap:1.13,flat:[.74,.88] as [number,number],clumpAt:[.62,.72] as [number,number],cleft:[.36,.62] as [number,number],lit:[.62,1.1] as [number,number]} as const;
+ grass:[106,114,82] as const,dead:[112,104,86] as const,deadK:.6,scrub:[86,98,64] as const,scrubLit:[112,124,80] as const,scrubLight:[1,1.2] as [number,number],scrubMax:1.8,clumpOpen:[.5,.7] as [number,number],cleftK:.8,jitter:[.3,.07] as [number,number],scrubCap:.32,soft:.1,facet:[.35,.6] as [number,number],treadK:.6,cap:1.13,flat:[.74,.88] as [number,number],clumpAt:[.62,.72] as [number,number],cleft:[.36,.62] as [number,number],lit:[.62,1.1] as [number,number]} as const;
 
 const ease=(a:number,b:number,v:number)=>{const t=Math.min(1,Math.max(0,(v-a)/(b-a)));return t*t*(3-2*t);};
 const hash=(i:number,j:number,k:number)=>{let h=Math.imul(i,374761393)+Math.imul(j,668265263)+Math.imul(k,2147483647)|0;h=Math.imul(h^h>>>13,1274126177);return ((h^h>>>16)>>>0)/4294967296;};
@@ -98,8 +101,8 @@ vec3 castleVeg( vec3 rock, vec3 w, vec3 n, float k ) {
  // the turf a grey olive with brown-grey dead grass through it by place (dead, a 3 m and a 0.9 m noise), lit with the rock
  float dead = smoothstep( 0.35, 0.75, 0.85 * castleBasaltNoise( w / 3.0 + 8.2 ) + 0.15 * castleBasaltNoise( w / 0.9 + 0.6 ) );
  vec3 turf = mix( vec3( ${lin(V.grass)} ), vec3( ${lin(V.dead)} ), ${f(V.deadK)} * dead ) * ( 0.88 + 0.24 * castleBasaltNoise( w / 0.5 + 3.3 ) );
- // W40: the scrub's sunlit tops over its shade, by the relief's light and a 0.8 m clump noise, lit at scrubLight (not the cleft's dark)
- float scrubTop = smoothstep( 0.35, 0.75, 0.45 * r.x + 0.55 * castleBasaltNoise( w / 0.8 + 9.1 ) );
+ // W40: the scrub's sunlit tops over its shade, by the relief's light and a 2.2 m clump noise, lit at scrubLight (not the cleft's dark)
+ float scrubTop = smoothstep( 0.35, 0.75, 0.45 * r.x + 0.55 * castleBasaltNoise( w / 2.2 + 9.1 ) );
  vec3 scrub = mix( vec3( ${lin(V.scrub)} ), vec3( ${lin(V.scrubLit)} ), scrubTop ) * mix( ${f(V.scrubLight[0])}, ${f(V.scrubLight[1])}, r.x );
  // pass 3: the turf dims on up-facing ground as the rock does (CRAG_RELIEF.tread, at treadK) and never rises past the lit rock's
  // level (cap, a share of the basalt tone's luma at its lit end), so no patch reads as a lit sheet
