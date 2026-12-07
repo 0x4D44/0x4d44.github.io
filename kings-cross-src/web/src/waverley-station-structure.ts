@@ -1152,8 +1152,9 @@ function cutValance(b:Batch,c:readonly Pt[],skip:(p:Pt)=>boolean,bottom:number,{
  const at=(h:number)=>Math.max(0,Math.min(half,half*(h-P.gutter)/P.rise));
  for(let i=0;i<c.length;i++){const a=c[i]!,e=c[(i+1)%c.length]!,len=Math.hypot(e[0]-a[0],e[1]-a[1]),n=Math.max(1,Math.ceil(len/step)),p=(t:number):Pt=>[a[0]+(e[0]-a[0])*t,a[1]+(e[1]-a[1])*t];
   const nx=-(e[1]-a[1])/len,nz=(e[0]-a[0])/len,m=p(.5),sg=Math.sign(nx*(cx-m[0])+nz*(cz-m[1]))||1;let facing:V3=[nx*sg,0,nz*sg];
-  // wave 39 pass 2 (w39 roof p1 score: a tone step inside a panel, wv-platform-signal x ~467): a near-straight run of the outline's edges
-  // keeps one facing, so its flat-shaded pieces light alike; a real corner (over WAVERLEY_W39_VALANCE.bend) takes its own
+  // wave 39 pass 2: a near-straight run of the outline's edges keeps one facing, so its flat-shaded pieces light alike; a real corner (over
+  // WAVERLEY_W39_VALANCE.bend) takes its own. (It did not move the tone step the w39 roof p1 score named at wv-platform-signal x ~467:
+  // BASE has the same warm-to-cool step there, MEASURED day 115 -> 138 and night 33 -> 60 at y 110, so it is the lighting, not the valance.)
   if(last&&facing[0]*last[0]+facing[2]*last[2]>Math.cos(WAVERLEY_W39_VALANCE.bend*Math.PI/180))facing=last;last=facing;
   for(let k=0;k<n;){if(skip(p((k+.5)/n))){k++;continue;}let j=k;while(j<n&&!skip(p((j+.5)/n)))j++;
    const t0=k/n,t1=j/n,ts=[t0,t1];k=j;
