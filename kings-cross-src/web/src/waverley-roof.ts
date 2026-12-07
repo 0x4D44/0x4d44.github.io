@@ -1239,7 +1239,7 @@ export function w38GlassChunk():string{
  *    eye looks down through them and fade to dark glass toward the far, grazing rows;
  *  - and that reflectance takes the night sky's cool `sky` (linear), so the grazing glass reads as dark reflecting glass, not tan sheet.
  *  Night program only (uStationLampLevel), the day program's bytes untouched. ASSUMED, set against those MEASURED numbers. */
-export const WAVERLEY_W38_NIGHT_GLASS={see:[.3,.65] as const,lo:.3,f0:.04,sky:[.006,.009,.02] as const,bar:.3} as const;
+export const WAVERLEY_W38_NIGHT_GLASS={see:[.3,.65] as const,lo:.3,f0:.04,sky:[.006,.009,.02] as const,bar:.3,fold:[.45,1.3] as const} as const;
 // Pass 3b: a harder pool over the lamps (the raw light map x .6-1.4) withdrawn: the own p1 capture showed no change on the near slopes (the
 // raw map is near even there), and its extra light-map sample broke waverley-w11-roof.test.ts's count of the bay closing's taps.
 // pass 2 (own p1 capture: at `see` .08-.5 / `lo` .4 the near slopes moved 49 -> 51, no grade): MEASURED by ray from the frozen
@@ -1247,6 +1247,9 @@ export const WAVERLEY_W38_NIGHT_GLASS={see:[.3,.65] as const,lo:.3,f0:.04,sky:[.
 // Pass 3 (own p2 capture, 4x: the near slopes still read as lit ribs on dark panes, x 560-960 y 460-620, wave 29's bars at `lift` 2.4 over
 // panes at .35): the pane glows and the bar is its silhouette, `bar` x the pane, in place of wave 29's split (divided back out, its
 // formula term for term; `bars` is waverley-night.ts WAVERLEY_W29_ROOF_NIGHT_BARS), so the slope reads as lit glass ruled by dark bars.
+// Pass 4 (own p3b capture: with the ribs gone the near slopes read as one even tan sheet, x 580-1250 y 545-610 p10-p90 43-57): each
+// slope graded from `fold[0]` of its glow at the furrow to `fold[1]` at the ridge (smoothstep), over wave 22's gentler fold, so the
+// light from the pendant rows under the ridges falls away down every slope to dark glass at the gutters.
 export function w38RoofNightGlass(bars:{period:number;width:number;maxPx:number;near:readonly [number,number];pane:number;lift:number}):string{
  const N=WAVERLEY_W38_NIGHT_GLASS,B=bars,f=(v:number)=>v.toFixed(4);
  return `// waverley-roof-w38-night-begin (wave 38, WAVERLEY_W38_NIGHT_GLASS)
@@ -1259,10 +1262,11 @@ if (abs(vStationLampNormal.x) > 0.10 && uStationLampSnow < 1.0) {
   float w38B = w38U+0.5*w38Fw;
   float w38Bar = mix(w38Wf,clamp(((floor(w38B)*w38Wf+min(fract(w38B),w38Wf))-(floor(w38A)*w38Wf+min(fract(w38A),w38Wf)))/w38Fw,0.0,1.0),w38Near);
   float w38Split = (1.0-${f(1-N.bar)}*w38Bar)/(${f(B.pane)}+${f(B.lift)}*w38Bar);
+  float w38Fold = mix(${f(N.fold[0])},${f(N.fold[1])},smoothstep(0.0,1.0,1.0-2.0*abs(fract((vStationLampWorld.x-${f(WAVERLEY_ROOF_PROFILE.phase)})/${f(WAVERLEY_ROOF_PROFILE.pitch)})-0.5)));
   float w38Cos = abs(dot(normalize(vStationLampNormal),normalize(cameraPosition-vStationLampWorld)));
   float w38Fres = ${f(N.f0)}+${f(1-N.f0)}*pow(1.0-w38Cos,5.0);
   float w38See = mix(${f(N.lo)},1.0,smoothstep(${f(N.see[0])},${f(N.see[1])},w38Cos))*(1.0-w38Fres);
-  totalEmissiveRadiance *= mix(1.0,w38Split*w38See,uStationLampLevel);
+  totalEmissiveRadiance *= mix(1.0,w38Split*w38Fold*w38See,uStationLampLevel);
   totalEmissiveRadiance += uStationLampLevel*(1.0-uStationLampSnow)*w38Fres*vec3(${N.sky.map(f).join(',')});
 }
 // waverley-roof-w38-night-end`;

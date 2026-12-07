@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import {addArcadeAshlar,addArcadeFarHeads,addArcadeInnerFill,addRoofSheen,WAVERLEY_W38_GLASS,WAVERLEY_W38_NIGHT_GLASS,WAVERLEY_W38_WALL} from '../src/waverley-roof.ts';
+import {addArcadeAshlar,addArcadeFarHeads,addArcadeInnerFill,addRoofSheen,WAVERLEY_ROOF_PROFILE,WAVERLEY_W38_GLASS,WAVERLEY_W38_NIGHT_GLASS,WAVERLEY_W38_WALL} from '../src/waverley-roof.ts';
 import {WAVERLEY_GABLE_FACE} from '../src/waverley-station-textures.ts';
 import * as night from '../src/waverley-night.ts';
 import {DERIVATIVES,Glsl,toValue} from './glsl.ts';
@@ -74,6 +74,9 @@ test('W38 S1 night: the glass glows most where the eye looks down through it and
   const vars:Record<string,unknown>={vStationLampNormal:[.37,.93,0],vStationLampWorld:[0,0,0],cameraPosition:[0,.5,20],uStationLampLevel:1,uStationLampSnow:0,w38RawLight:.5,totalEmissiveRadiance:[0,0,0]};
   code({vars:vars as never});const sky=vars.totalEmissiveRadiance as number[];assert.ok(sky[2]!>sky[0]!&&sky[2]!>0,'a cool reflection at a glance');
   assert.deepEqual(run([10,8,0],.5,0),[1,1,1],'level 0');
+  // pass 4: each slope darker at its furrow than at its ridge (WAVERLEY_ROOF_PROFILE: the ridge at phase + pitch/2)
+  {const P=WAVERLEY_ROOF_PROFILE,at=(x:number)=>{const vars:Record<string,unknown>={vStationLampNormal:[.37,.93,0],vStationLampWorld:[x,0,0],cameraPosition:[x+10,8,0],uStationLampLevel:1,uStationLampSnow:0,totalEmissiveRadiance:[1,1,1]};code({vars:vars as never});return luma(vars.totalEmissiveRadiance as number[]);};
+   const ridge=P.phase+P.pitch/2+5*P.pitch;assert.ok(at(ridge)>2.5*at(ridge+P.pitch/2),`ridge ${at(ridge).toFixed(3)} against furrow ${at(ridge+P.pitch/2).toFixed(3)}`);}
   // pass 3: the pane glows and the bar is its silhouette; wave 29's split (pane .35, bar lift 2.4) is what came in, so multiply it back
   {const B=night.WAVERLEY_W29_ROOF_NIGHT_BARS,was=DERIVATIVES.width;DERIVATIVES.width=.02; // near: a 0.3 m period over 15 px
    const at=(z:number)=>{const vars:Record<string,unknown>={vStationLampNormal:[.37,.93,0],vStationLampWorld:[0,0,z],cameraPosition:[10,8,0],uStationLampLevel:1,uStationLampSnow:0,w38RawLight:.5,totalEmissiveRadiance:[1,1,1]};
