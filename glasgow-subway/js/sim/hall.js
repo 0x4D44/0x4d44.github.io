@@ -246,7 +246,7 @@ export const hallLevel = (lm) => HALL_BAKE.gain * Math.pow(lm.scale, HALL_BAKE.a
  *  scene's lighting (TRAIN_SKIP). `spill` is light from outside coming in at the windows (a station's, set each frame by the simulator from
  *  the hall probe): baked train surfaces take that in place of the ambient, so the saloon is its own lamps in a tunnel and brighter at a platform. */
 export const TRAIN_BAKE = { gain: 1.0, adapt: 0.4, spill: 0.35 };
-export const TRAIN_SKIP = /^(livery_white|subway_orange|skirt_black|glass|rubber_black|bellows_dark|sign_|steel_dark|headlight|taillight|strip_light|led_warm|screen_|dest)/;
+export const TRAIN_SKIP = /^(livery_white|subway_orange|skirt_black|glass|rubber_black|bellows_dark|sign_|steel_dark|headlight|taillight|strip_light|led_warm|led_diffuser|screen_|dest)/;
 export const TRAIN_SPILL = { value: null };   // a THREE.Color, made on first use
 export const trainLevel = (lm) => TRAIN_BAKE.gain * Math.pow(lm.scale, TRAIN_BAKE.adapt);
 

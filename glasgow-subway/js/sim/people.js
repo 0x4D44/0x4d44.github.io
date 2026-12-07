@@ -897,6 +897,7 @@ export class AnimCrowd {
     p.scale = 1; p.ttl = p.ttl ?? Infinity; p.state = p.state || p.mode; if (p.yawT == null) p.yawT = p.yaw; p.sp = p.sp || 0; p.yw = 0;
     p.mixer = new this.THREE.AnimationMixer(obj); p.act = new Map(); p.cur = null; p.yOff = null; p.nextT = 1 + this.rng() * 6;
     p.parent = parent || this.group; p.obj = obj; p.parent.add(obj);
+    obj.add(this._blob());   /* (a soft contact shadow at the feet: graphics review r0 found people floating on the platform with nothing under them) */
     obj.traverse((b) => { if (b.isBone) b.userData.restPos = b.position.clone(); });   // (each bone's own rest position, before any clip has moved it: what a hand-over's pose blend eases a bone the clip does not move back to - _poseBlend)
     if (p.bag === undefined) { p.bag = this._rollBag(ch); for (let k = 0; k < 3 && p.state === 'pole' && p.bag && p.bag.kind === 'trolley'; k++) p.bag = this._rollBag(ch); if (p.state === 'pole' && p.bag && p.bag.kind === 'trolley') p.bag = null; }   /* (nobody holding a pole has a wheeled case: towed from the hand on the pole, it swung up off the floor and round the rider at 0.2 m a frame, and handed over at the door it jumped to the hand - review 63) */   // (before the first pose is chosen: a bag in the hand rules out typing on a phone)
     this._enter(p, p.state, 0);
@@ -908,6 +909,22 @@ export class AnimCrowd {
     this._bagOn(p);
     if (ch.id === PET_OWNER) { p.pet = makeHaggis(this.THREE); this._petStep(p, 0); }
     return p;
+  }
+  /** a soft round shadow for under a person's feet, sharing one texture and material */
+  _blob() {
+    const T = this.THREE;
+    if (!this._blobMat) {
+      let map = null;
+      if (typeof document !== 'undefined') {
+        const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d');
+        const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(0,0,0,0.55)'); gr.addColorStop(0.45, 'rgba(0,0,0,0.32)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+        g.fillStyle = gr; g.fillRect(0, 0, 64, 64); map = new T.CanvasTexture(c); map.colorSpace = T.SRGBColorSpace;
+      }
+      this._blobMat = new T.MeshBasicMaterial({ color: 0x000000, map, transparent: true, opacity: map ? 1 : 0, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+      this._blobGeo = new T.PlaneGeometry(0.85, 0.85).rotateX(-Math.PI / 2);
+    }
+    const m = new T.Mesh(this._blobGeo, this._blobMat); m.name = 'contact_shadow'; m.position.y = 0.012; m.renderOrder = 1; m.frustumCulled = false; m.castShadow = m.receiveShadow = false;
+    return m;
   }
   /** a person's measurements for a bag (bags.js): taken once from the full-detail model, or from the simplified one until the full one has arrived */
   _bagFit(ch) {
@@ -1190,7 +1207,7 @@ export class AnimCrowd {
     const fe = p.fadeEnd, fd = p.fadeDur, yF = p.yFrom, pa = p.prevAct, mid = pa && fe && this._clock < fe && fd > 0, prev = mid ? pa.getClip() : null, pt = mid ? pa.time : 0;   // (in the middle of a blend - sitting down, getting up: it carries on across the swap, from where it was)
     par.remove(old); p.mixer.stopAllAction(); p.lod = lod; undressTee(old); const obj = this._clone(p.char, lod); obj.traverse((o) => { if (o.isMesh) o.frustumCulled = false; }); this._dressTee(p, obj); this._lids(p, obj);
     obj.traverse((b) => { if (b.isBone) b.userData.restPos = b.position.clone(); });   // (the new body's own rest, as add() takes it: without it a body swapped to the full model mid hand-over kept every untracked bone at the clip's, and the pelvis popped 4 - 7 cm - review 65)
-    p.obj = obj; par.add(obj); obj.visible = vis; p.mixer = new this.THREE.AnimationMixer(obj); p.act = new Map(); p.cur = null; if (p.gait) { p.gait.rig = null; const gb = this._gaitBody(p.char, lod); if (gb) { p.gait.gb = gb; p.gait.g.body = gb.body; } }   // the gait lives on, on the new skeleton
+    p.obj = obj; par.add(obj); obj.add(this._blob()); obj.visible = vis; p.mixer = new this.THREE.AnimationMixer(obj); p.act = new Map(); p.cur = null; if (p.gait) { p.gait.rig = null; const gb = this._gaitBody(p.char, lod); if (gb) { p.gait.gb = gb; p.gait.g.body = gb.body; } }   // the gait lives on, on the new skeleton
     if (clip) { this._play(p, clip, 0, p.cur ? 1 : (clip.name.startsWith('walk') ? (p.speed ? p.speed / p.char.walkSpeed : 1) : 1)); if (p.cur) { p.cur.time = t; } }
     if (clip && mid && p.cur) { const o = this._action(p, prev); o.enabled = true; o.play(); o.time = pt; p.fadeEnd = fe; p.fadeDur = fd; p.yFrom = yF; p.prevAct = o; p.manFade = { o, n: p.cur }; this._manFade(p); } p.mixer.update(0.0001); p.dirty = false; if (p.hold) { const r0 = p.hold.rig; p.hold.rig = null; this._holdStep(p, 0, false); const r1 = p.hold.rig; if (r0 && r1 && r0.hasSnap && r0 !== r1) { r1.snap.set(r0.snap); r1.hasSnap = true; } }   /* (the hold goes on from where it was, with the pose it rose from: snapped to its end, the hands jumped 0.18 m at a swap during a put-away - review 62) */ this._place(p, true); this._bagOn(p); if (mid && p.manFade) this._floorFeet(p);
   }

@@ -142,7 +142,7 @@ PALETTE = {
 _matcache = {}
 
 _TEXMAP = {   # palette texture key -> (albedo key, normal key or None, normal strength)
-    'tile': ('tile', 'n_tile', 0.6), 'tile_brick': ('tile_brick', 'n_tile_brick', 0.6), 'flags': ('flags', 'n_flags', 0.8),
+    'tile': ('tile', 'n_tile', 0.6), 'tile_brick': ('tile_brick', 'n_tile_brick', 0.6), 'flags': ('flags', 'n_flags', 0.8), 'floor_brick': ('floor_brick', 'n_floor_brick', 0.6),
     'tactile': ('tactile', 'n_tactile', 1.0), 'concrete': ('concrete', 'n_concrete', 0.7), 'brick': ('brick', 'n_brick', 1.0),
     'iron': ('iron', None, 0), 'plaster': ('plaster', None, 0), 'wood': ('wood', None, 0), 'paint': ('paint', None, 0),
     'rubber': ('rubber', 'n_rubber', 0.8), 'moquette_ring': ('moquette_ring', 'n_moquette', 0.5), 'moquette': ('moquette', 'n_moquette', 0.8), 'ceiling_panel': ('ceiling_panel', None, 0),
@@ -152,6 +152,7 @@ _TEXMAP = {   # palette texture key -> (albedo key, normal key or None, normal s
     'grooves': ('grooves', 'n_grooves', 1.0), 'enamel': ('enamel', 'n_enamel', 0.8), 'lozenge': ('lozenge', 'n_lozenge', 1.0),
     'dest': ('dest', None, 0), 'board_trainstop': ('board_trainstop', None, 0), 'board_station': ('board_station', None, 0), 'board_speed': ('board_speed', None, 0), 'plate_datum': ('plate_datum', None, 0), 'timber': ('timber', None, 0), 'danger': ('danger', None, 0), 'mesh': ('mesh', None, 0),
     'art_hillhead': ('art_hillhead', None, 0), 'art_govan': ('art_govan', None, 0), 'art_partick': ('art_partick', None, 0), 'art_kelvinhall': ('art_kelvinhall', None, 0),
+    'cab_panel': ('cab_panel', None, 0),
     'blank': (None, None, 0),
 }
 _imgcache = {}

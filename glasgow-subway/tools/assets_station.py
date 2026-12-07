@@ -23,6 +23,11 @@ def hexrgb(h):
 def luminance(h):
     r, g, b = hexrgb(h); return 0.2126 * r + 0.7152 * g + 0.0722 * b
 
+def cap_hex(h, top):
+    """Scale a colour so no channel exceeds `top`: pure-white glazed tile burnt out to flat white under the hall lights (Govan, graphics review r0)."""
+    r, g, b = hexrgb(h); k = min(1.0, top / max(r, g, b, 1))
+    return '#%02x%02x%02x' % (round(r * k), round(g * k), round(b * k))
+
 def load_looks():
     p = os.path.join(ROOT, 'data', 'station_looks.json')
     d = json.load(open(p))['stations']
@@ -52,7 +57,7 @@ def derive(look):
     return dict(id=look['id'], name=look['id'].replace('-', ' ').title().replace("St George'S", "St George's").replace("St Georges", "St George's"),
                 type=pt, pw=pw, coved=coved, width=W, vh=vh,
                 vault_hex=look['vault']['colours'][0], vault2_hex=(look['vault']['colours'] + ['#2A2B2D'])[1],
-                wall_hex=wt['hex'], band_outer=outer, band_inner=inner,
+                wall_hex=cap_hex(wt['hex'], 0xdc), band_outer=outer, band_inner=inner,
                 floor_hex=floor_hex, floor_brick=(luminance(floor_hex) > 150 and sat(floor_hex) > 40),
                 soffit=soffit, soffit_hex=look['ceiling']['hex'],
                 pillars=bool(look.get('pillars')), pat=wt.get('pattern', '').lower(),
@@ -114,7 +119,7 @@ def build_hall(cfg, out_json):
     vault_mat = mv(f'vault_{sid_}', 'tile_cream', cfg['vault_hex'], tex='enamel', rough=0.3)
     dado_mat = mv(f'dado_{sid_}', 'tile_cream', cfg['wall_hex'] if not coved else cfg['vault_hex'], tex='tile')
     if cfg['id'] == 'partick': dado_mat = mv(f'dado_{sid_}', 'tile_cream', '#e9e9e6', tex='tile')
-    floor_mat = mv(f'floor_{sid_}', 'platform_floor', cfg['floor_hex'], tex='tile_brick' if cfg['floor_brick'] else 'flags', rough=0.55)
+    floor_mat = mv(f'floor_{sid_}', 'platform_floor', cfg['floor_hex'], tex='floor_brick' if cfg['floor_brick'] else 'flags', rough=0.55)
     edge_mat = mv(f'edge_{sid_}', 'edge_white', '#e6dc9a', rough=0.5)
     tact_mat = mv(f'tactile_{sid_}', 'tactile_yellow', '#59606a' if not cfg['floor_brick'] else '#59606a', tex='tactile')
     loz_mat = mv(f'lozenge_{sid_}', 'tactile_yellow', '#5a6068', tex='lozenge')
@@ -210,7 +215,7 @@ def build_hall(cfg, out_json):
             trim.bbox((min(e - d * 1.1, e - d * 1.4), -PL, PH), (max(e - d * 1.1, e - d * 1.4), PL, PH + 0.012), loz_mat)
         # tiled platform face + danger stencil
         shell.quad((e, -PL, FZ), (e, PL, FZ), (e, PL, PH - 0.02), (e, -PL, PH - 0.02), 'tile_white')
-        f = quad_wall(trim, e + d * 0.003, -PL, PL, 0.12, 0.34, 'stencil_danger', -d, (0, 0, PL * 2 / 7.0, 1))
+        f = quad_wall(trim, e + d * 0.003, -PL, PL, 0.12, 0.34, 'stencil_danger', d, (0, 0, PL * 2 / 7.0, 1))   # (faces the track: with -d it read mirrored - graphics review r0)
     # ------------------------------------------------ tracks
     for tx_ in tracks:
         add_track(shell, tx_, -(HL + 6.2), HL + 6.2, pads=tuple(-(HL + 6.0) + 1.2 + 2.4 * i for i in range(int(2 * (HL + 6.0) / 2.4))))
@@ -233,7 +238,11 @@ def build_hall(cfg, out_json):
                 furn.cyl((0, y, 0.1), 0.34, 0.2, 'steel_dark', seg=16)
     elif t == 'side' or t == 'split':
         for y in col_ys:
-            if t == 'side': furn.box((0, y, (soffit_z + FZ) / 2), (0.5, 0.5, soffit_z - FZ), wall_tile)
+            if t == 'side':
+                furn.box((0, y, (soffit_z + FZ) / 2), (0.5, 0.5, soffit_z - FZ), wall_tile)
+                furn.box((0, y, FZ + 0.12), (0.54, 0.54, 0.24), 'steel_dark')   # kick plinth + corner angles: a bare white box read untextured (graphics review r0)
+                for cx_ in (-0.255, 0.255):
+                    for cy_ in (-0.255, 0.255): furn.box((cx_, y + cy_, (FZ + 2.2) / 2), (0.03, 0.03, 2.2 - FZ), 'steel_bright')
     # fence between the tracks at side stations
     if t == 'side':
         for sgn in (-1, 1):
@@ -466,7 +475,12 @@ def build_entrance(cfg, look):
     new_mat(f'board_{sid_}', '#ffffff', 0, 0.4, em='tex', es=0.5, tex=f'board_{sid_}')
     root = group(f'station_{sid}_entrance')
     # pavement
-    p = M(); p.box((0, -2, -0.1), (14, 14, 0.2), 'platform_stone'); p.to_obj('pavement', parent=root)
+    # pavement: 14 x 14 m with the stairwell's opening (x +-1.1, y 0.2 .. 4.2) left open - a solid slab covered the stairs, so from the street
+    # only the handrails showed (graphics review r0)
+    p = M()
+    for (xa, xb, ya, yb) in ((-7, -1.1, -9, 5), (1.1, 7, -9, 5), (-1.1, 1.1, -9, 0.2), (-1.1, 1.1, 4.2, 5)):
+        p.bbox((xa, ya, -0.2), (xb, yb, 0.0), 'platform_stone')
+    p.to_obj('pavement', parent=root)
     stairwell(root)
     m = M(); gl = M(); sg = M()
     if style == 'brick':

@@ -28,9 +28,16 @@ CFG = dict(seat_mat='seat_moquette', pole_mat='orange_pole')
 FIXTURES = []                                     # (x, y, z, kind) of each light fitting, for the lightmap bake (assets_bake.py)
 SAL_STRIP = ('area', 0.05, 1.3, 18.0, (1.0, 0.97, 0.92))   # saloon ceiling strip: 0.05 x 1.3 m LED, neutral-warm
 CAB_STRIP = ('area', 0.2, 0.6, 2.5, (0.92, 0.96, 1.0))     # the cab's own light, kept low (a driver runs with the cab dim to see out)
+new_mat('panel_seam', '#7f858c', 0.2, 0.5, None, 0, 1.0)   # body panel joints (graphics review r0: the flanks read as one seamless sheet)
+new_mat('bogie_frame', '#24272b', 0.5, 0.6, None, 0, 1.0)
 new_mat('glass_tint', '#05080a', 0.0, 0.05, None, 0, 0.68)   # side / door glazing: dark tinted (the black window band reads black; riders still show faintly)
 new_mat('bellows_dark', '#1e2023', 0.0, 0.92)     # outer bellows sleeve between the cars
 new_mat('bellows_grey', '#62666c', 0.0, 0.92)     # gangway concertina lining
+new_mat('cab_lining', '#5d6570', 0.0, 0.55, None, 0, 1, 'paint')    # cab walls / windscreen surround: matt blue-grey GRP (a driver's cab is dark, to see out)
+new_mat('cab_ceiling', '#7d848d', 0.0, 0.6, None, 0, 1, 'paint')
+new_mat('cab_desk', '#2c3138', 0.0, 0.6)
+new_mat('cab_panel', '#ffffff', 0.0, 0.7, None, 0, 1, 'cab_panel')
+new_mat('led_diffuser', '#fff6e6', 0.0, 0.3, '#fff2d8', 1.15)   # opal diffuser of the window-head LED line
 
 def A(R, a0, a1, step=7.5, sgn=1):
     n = max(1, int(round(abs(a1 - a0) / step)))
@@ -143,6 +150,9 @@ def build_car(idx, yc, s, root, L, DOORS, has_cab):
             S(ext, mir([(1.05, 0.5), (1.10, 0.55), (RO, 0.62), (RO, SKIRT_Z)], sg), a, b, 'skirt_black', away=AX)
             S(ext, mir([(RO, SKIRT_Z), (RO, CZ)] + A(RO, 0, SILL_DEG), sg), a, b, 'livery_white', away=AX)
             S(sal, mir([(RI, FLOOR), (RI, CZ)] + A(RI, 0, SILL_DEG), sg), a, b, 'interior_panel', toward=AX)
+            if Ln > 2.4:   # a panel joint down the middle of each long flank panel, skirt to sill
+                ym = (a + b) / 2
+                S(ext, mir([(RO + 0.0025, SKIRT_Z + 0.01), (RO + 0.0025, CZ)] + A(RO + 0.0025, 0, SILL_DEG - 0.6), sg), ym - 0.004, ym + 0.004, 'panel_seam', away=AX)
             radial(ext, sg, SILL_DEG, a, b, RG, 'glass_black')                                                       # sill face
             radial(ext, sg, HEAD_DEG, a, b, RG, 'glass_black')                                                       # head face
             # ---- the black window band: ONE continuous ribbon along the bay (pillars included), 2.5 deg of black above and below the glazing
@@ -164,7 +174,9 @@ def build_car(idx, yc, s, root, L, DOORS, has_cab):
                 for edge in (ya, yb):
                     reveal(ext, sg, edge, [A(RO, SILL_DEG, HEAD_DEG), A(RG, SILL_DEG, HEAD_DEG), A(RI, SILL_DEG, HEAD_DEG)], ['glass_black', 'interior_panel'])
                 S(sal, mir(A(RI - 0.004, HEAD_DEG + 1, HEAD_DEG + 4, step=3), sg), ya + 0.05, yb - 0.05, 'panel_ceiling', toward=AX)   # vent grille
-                S(sal, mir(A(RI - 0.004, HEAD_DEG - 6, HEAD_DEG - 3, step=3), sg), ya + 0.05, yb - 0.05, 'led_warm', toward=AX)         # LED strip along the window head
+                S(sal, mir(A(RI - 0.006, HEAD_DEG - 5.1, HEAD_DEG - 3.9, step=1.2), sg), ya + 0.07, yb - 0.07, 'led_diffuser', toward=AX)   # LED line along the window head: opal diffuser
+                for (fa, fb) in ((HEAD_DEG - 6.0, HEAD_DEG - 5.1), (HEAD_DEG - 3.9, HEAD_DEG - 3.0)):                                         # ... in an anodised channel
+                    S(sal, mir(A(RI - 0.009, fa, fb, step=0.9), sg), ya + 0.05, yb - 0.05, 'steel_bright', toward=AX)
         for d in DOORS:
             ya, yb = d - DOOR_W / 2, d + DOOR_W / 2
             S(ext, mir([(1.05, 0.5), (1.10, 0.55), (RO, 0.62), (RO, 0.70)], sg), ya, yb, 'skirt_black', away=AX)
@@ -192,6 +204,16 @@ def build_car(idx, yc, s, root, L, DOORS, has_cab):
     sal.box(P(0, (-HALF + CAB_Y) / 2, FLOOR - 0.05), (2 * RI - 0.02, CAB_Y + HALF, 0.02), 'steel_dark')
     for yy in (-HALF * 0.4, 0.0, HALF * 0.4):
         ext.box(P(0.0, yy, 0.55), (1.3, min(1.0, HALF * 0.2), 0.12), 'steel_dark')
+    # bogies: frame, two wheelsets, axleboxes and springs (graphics review r0: nothing under the cars)
+    for by in (-HALF + 2.2, HALF - 2.2):
+        for sx in (-1, 1): ext.box(P(sx * 0.80, by, 0.34), (0.12, 2.1, 0.22), 'bogie_frame')
+        ext.box(P(0, by, 0.36), (1.5, 0.30, 0.16), 'bogie_frame')
+        for wy in (by - 0.8, by + 0.8):
+            for sx in (-1, 1):
+                ext.cyl(P(sx * 0.60, wy, 0.30), 0.30, 0.10, 'steel_dark', axis='x', seg=18)
+                ext.box(P(sx * 0.80, wy, 0.30), (0.20, 0.26, 0.22), 'bogie_frame')
+                ext.cyl(P(sx * 0.80, wy, 0.47), 0.07, 0.12, 'steel_dark', seg=10)
+            ext.cyl(P(0, wy, 0.30), 0.06, 1.1, 'steel_dark', axis='x', seg=10)
     # ---- roof (outer) and ceiling (inner): closed, explicit normals.  Roof panel strip along the crown.
     ext.box(P(0, (ROOFEND - HALF) / 2, 2.644), (0.5, ROOFEND + HALF - 0.4, 0.006), 'panel_ceiling')
     # ---- end walls with a narrow (1.3 m) FULL-HEIGHT gangway aperture (the saloon reads as one continuous space; no door arch), bellows, turn-plate.
@@ -366,7 +388,7 @@ def build_cab(idx, yc, s, car, ext, cab, gls, P, HALF, CAB_Y, ysort):
             y0, y1 = ysort(a, b)
             ext.strip_y(mir([(1.05, 0.5), (1.10, 0.55), (RO, 0.62), (RO, SKIRT_Z)], sg), y0, y1, 'skirt_black', away=AX)
             ext.strip_y(mir([(RO, SKIRT_Z), (RO, CZ)] + A(RO, 0, HEAD_DEG), sg), y0, y1, 'livery_white', away=AX)
-            cab.strip_y(mir([(RI, FLOOR), (RI, CZ)] + A(RI, 0, HEAD_DEG), sg), y0, y1, 'interior_panel', toward=AX)
+            cab.strip_y(mir([(RI, FLOOR), (RI, CZ)] + A(RI, 0, HEAD_DEG), sg), y0, y1, 'cab_lining', toward=AX)
         # door opening reveals and sill
         y0, y1 = ysort(Y(t1), Y(t0))
         ext.strip_y(mir([(1.05, 0.5), (1.10, 0.55), (RO, 0.62), (RO, 0.70)], sg), y0, y1, 'skirt_black', away=AX)
@@ -381,10 +403,10 @@ def build_cab(idx, yc, s, car, ext, cab, gls, P, HALF, CAB_Y, ysort):
         # local y: hinge at 0, door extends rearwards (car-local -y direction) by dw ; mirror for s
         ya_, yb_ = (-dw, 0.0) if s > 0 else (0.0, dw)
         low = [(Ro, 0.70), (Ro, CZ)] + A(Ro, 0, SILL_DEG); lowi = [(Rn, 0.70), (Rn, CZ)] + A(Rn, 0, SILL_DEG)
-        pl(low, ya_, yb_, 'subway_orange', away=axl); pl(lowi, ya_, yb_, 'interior_panel', toward=axl)
+        pl(low, ya_, yb_, 'subway_orange', away=axl); pl(lowi, ya_, yb_, 'cab_lining', toward=axl)
         pl(A(Ro, SILL_DEG, HEAD_DEG), ya_, yb_, 'subway_orange', away=axl) if False else None
         for (u0, u1) in ((ya_, ya_ + 0.1), (yb_ - 0.1, yb_)):
-            pl(A(Ro, SILL_DEG, HEAD_DEG), u0, u1, 'subway_orange', away=axl); pl(A(Rn, SILL_DEG, HEAD_DEG), u0, u1, 'interior_panel', toward=axl)
+            pl(A(Ro, SILL_DEG, HEAD_DEG), u0, u1, 'subway_orange', away=axl); pl(A(Rn, SILL_DEG, HEAD_DEG), u0, u1, 'cab_lining', toward=axl)
         pl(A(Ro, HEAD_DEG - 3, HEAD_DEG, step=3), ya_, yb_, 'subway_orange', away=axl)
         pl(A(1.115, SILL_DEG + 3, HEAD_DEG - 3), ya_ + 0.1, yb_ - 0.1, 'glass_tint', toward=axl)
         nm = 'L' if (sg * s) < 0 else 'R'
@@ -506,25 +528,77 @@ def build_cab(idx, yc, s, car, ext, cab, gls, P, HALF, CAB_Y, ysort):
     for sgn in (-1, 1): ext.box(P(sgn * 0.40, NOSE_Y + CP * 0.65, 0.30), (0.20, CP * 0.8, 0.34), 'plastic_black')
     ext.box(P(0, NOSE_Y + CP * 0.5, 0.49), (0.16, 0.03, 0.03), 'steel_bright')
     # ---- cab interior (compact): ceiling, desk (just behind the glass), controls, seat; driver LEFT of the centre door, eyes ~1.0 m back
-    cab.strip_y(CEIL, *ysort(CAB_Y, Y(0.45)), 'interior_ceiling', toward=AX)
+    cab.strip_y(CEIL, *ysort(CAB_Y, Y(0.80)), 'cab_ceiling', toward=AX)
+    # nose lining: from the cab wall (t=0.80, R=RI) forward to a moulded windscreen surround at t=0.12 (inside the tapering nose skin), so the
+    # driver sees painted GRP round the glass, not the back faces of the outer skin
+    def prof_open(kx, kz, inner):
+        pts = [(RO, FLOOR), (RO, 0.85)] + OUT_FULL + [(-RO, 0.85), (-RO, FLOOR)]
+        out = []
+        for x, z in pts:
+            if inner: out.append((x * RI / RO, CZ + (z - CZ) * RI / RO if z > CZ else z))
+            else: out.append((x * kx, FLOOR if z <= FLOOR + 1e-6 else Z0 + (z - Z0) * kz))
+        return out
+    TM = 0.12
+    fr, rr = prof_open(0.86, 0.946, False), prof_open(0, 0, True)
+    vf = [cab.bm.verts.new(P(x, Y(TM), z)) for x, z in fr]; vb = [cab.bm.verts.new(P(x, Y(0.80), z)) for x, z in rr]
+    lf = []
+    for i in range(len(fr) - 1):
+        f = cab.bm.faces.new((vf[i], vf[i + 1], vb[i + 1], vb[i])); f[cab.fx] = 1
+        c = f.calc_center_median()
+        if f.normal.x * (0 - c.x) + f.normal.z * (1.5 - c.z) < 0: f.normal_flip()
+        lf.append(f)
+    cab._tag(lf, 'cab_lining')
+    # the surround: the front ring closed along the floor, with the glazed opening (shrunk 15 mm, so it overlaps the glass frame) cut out
+    hole_in = []
+    czh = sum(z for _, z in hole) / len(hole)
+    for x, z in hole:
+        ln = math.hypot(x, z - czh) or 1.0
+        hole_in.append((x - x / ln * 0.015, z - (z - czh) / ln * 0.015))
+    mv = [cab.bm.verts.new(P(x, Y(TM), z)) for x, z in fr]
+    me_ = [cab.bm.edges.new((mv[i], mv[(i + 1) % len(mv)])) for i in range(len(mv))]
+    hv2 = [cab.bm.verts.new(P(x, Y(TM), z)) for x, z in hole_in]
+    me_ += [cab.bm.edges.new((hv2[i], hv2[(i + 1) % len(hv2)])) for i in range(len(hv2))]
+    res2 = bm_.ops.triangle_fill(cab.bm, use_beauty=True, edges=me_)
+    for f in res2['geom']:
+        if isinstance(f, bm_.types.BMFace):
+            f.material_index = cab._mi('cab_lining'); f[cab.fx] = 1
+            if f.normal.y * s > 0: f.normal_flip()
+    # reveal: the opening's depth from the surround forward to the glass
+    for (xa_, za_), (xb_, zb_) in zip(hole_in, hole_in[1:] + hole_in[:1]):
+        f = cab.quad(P(xa_, Y(TM), za_), P(xb_, Y(TM), zb_), P(xb_, NOSE_Y - 0.004, zb_), P(xa_, NOSE_Y - 0.004, za_), 'cab_lining'); f[cab.fx] = 1
+        c = f.calc_center_median()
+        if f.normal.x * (0 - c.x) + f.normal.z * (czh - c.z) < 0: f.normal_flip()
     DZ = FLOOR + 0.80                                    # desk top 0.80 m above the floor
     DX = -0.42 * s                                        # driver offset (rear cab: mirrored)
-    cab.box(P(0, Y(0.52), (FLOOR + DZ) / 2), (1.76, 0.40, DZ - FLOOR), 'plastic_black')            # desk body hard against the nose
-    cab.poly([P(-0.88, Y(0.74), DZ + 0.0), P(0.88, Y(0.74), DZ + 0.0), P(0.88, Y(0.32), DZ - 0.05), P(-0.88, Y(0.32), DZ - 0.05)], 'plastic_grey')
+    cab.box(P(0, Y(0.52), (FLOOR + DZ) / 2), (1.76, 0.40, DZ - FLOOR), 'cab_desk')                 # desk body hard against the nose
+    # desk top: one textured panel (assets_tex.tex_cab_panel), u from the driver's left to right, v = 1 at the driver's edge
+    xl, xr = -0.88 * s, 0.88 * s
+    tq = cab.quad(P(xl, Y(0.74), DZ + 0.002), P(xr, Y(0.74), DZ + 0.002), P(xr, Y(0.32), DZ - 0.048), P(xl, Y(0.32), DZ - 0.048), 'cab_panel')
+    uvl = cab.bm.loops.layers.uv.verify()
+    for l, uv in zip(tq.loops, ((0, 1), (1, 1), (1, 0), (0, 0))): l[uvl].uv = uv
+    tq[cab.cuv] = 1; tq[cab.fx] = 1
+    if tq.normal.z < 0: tq.normal_flip()
+    cab.cyl(P(0, Y(0.745), DZ - 0.02), 0.024, 1.76, 'cab_desk', axis='x', seg=12)                 # rounded nosing on the driver's edge
     cab.box(P(0, Y(0.33), DZ + 0.02), (1.76, 0.05, 0.05), 'plastic_black')                          # dash lip under the glass
     mc = DX - 0.28; br = DX - 0.05
-    cab.cyl(P(mc, Y(0.60), DZ + 0.03), 0.065, 0.06, 'steel_dark', seg=14)                          # master controller
-    cab.cyl(P(mc, Y(0.60), DZ + 0.11), 0.015, 0.14, 'steel_bright', seg=8)
-    cab.box(P(mc, Y(0.63), DZ + 0.19), (0.04, 0.11, 0.04), 'plastic_black')
-    cab.cyl(P(br, Y(0.60), DZ + 0.03), 0.055, 0.06, 'steel_dark', seg=14)                          # brake handle
-    cab.cyl(P(br, Y(0.60), DZ + 0.10), 0.013, 0.12, 'steel_bright', seg=8)
-    cab.box(P(br, Y(0.60), DZ + 0.17), (0.10, 0.03, 0.03), 'button_red')
+    def handle(x, grip_axis):
+        cab.cyl(P(x, Y(0.60), DZ - 0.010), 0.062, 0.012, 'steel_dark', seg=16)                      # escutcheon plate
+        cab.cyl(P(x, Y(0.60), DZ + 0.030), 0.045, 0.07, 'rubber_black', seg=14, r2=0.020)          # gaiter
+        cab.cyl(P(x, Y(0.60), DZ + 0.10), 0.012, 0.10, 'steel_bright', seg=10)                     # shaft
+        if grip_axis == 'x':                                                                        # T-handle with a dead-man grip
+            cab.cyl_between(P(x - 0.065, Y(0.60), DZ + 0.155), P(x + 0.065, Y(0.60), DZ + 0.155), 0.017, 'plastic_black', seg=12)
+            cab.sphere(P(x - 0.068, Y(0.60), DZ + 0.155), 0.021, 'button_red', seg=10)
+        else:                                                                                       # brake lever: grip along the car
+            cab.cyl_between(P(x, Y(0.64), DZ + 0.155), P(x, Y(0.55), DZ + 0.155), 0.017, 'plastic_black', seg=12)
+    handle(mc, 'x'); handle(br, 'y')
     # The button row and the emergency mushroom sit on the driver's RIGHT.  The rear cab is the front cab mirrored in x (x -> s*x): built as
     # `DX + dxx + 0.35` / `0.72` the rear row landed at x = 0.97..1.24 - the red button poking through the +x body skin and the amber one floating
     # 0.1 m outside the train beside the nose (two tiny red/yellow "lights" hovering next to the driver's cab).
     for dxx, mm in ((0.20, 'button_green'), (0.29, 'button_green'), (0.38, 'button_red'), (0.47, 'button_amber')):
-        cab.cyl(P(s * (-0.42 + dxx + 0.35), Y(0.56), DZ - 0.03), 0.022, 0.02, mm, seg=12)
-    cab.cyl(P(0.72 * s, Y(0.56), DZ - 0.02), 0.035, 0.05, 'button_red', seg=14)
+        cab.cyl(P(s * (-0.42 + dxx + 0.35), Y(0.56), DZ - 0.024), 0.030, 0.008, 'steel_dark', seg=16)         # bezel ring
+        cab.cyl(P(s * (-0.42 + dxx + 0.35), Y(0.56), DZ - 0.016), 0.021, 0.014, mm, seg=14)
+    cab.cyl(P(0.72 * s, Y(0.56), DZ - 0.010), 0.018, 0.04, 'steel_dark', seg=12)                                # emergency mushroom: stem + head
+    cab.cyl(P(0.72 * s, Y(0.56), DZ + 0.020), 0.042, 0.026, 'button_red', seg=18, r2=0.036)
     cab.box(P(0, Y(1.2), 2.12), (0.0001, 0.0001, 0.0001), 'plastic_black') if False else None
     # driver's seat: cushion centre t=0.98, back t=1.18 (eyes ~1.0 m behind the glass)
     cab.cyl(P(DX, Y(0.98), FLOOR + 0.2), 0.05, 0.3, 'steel_dark', seg=8)

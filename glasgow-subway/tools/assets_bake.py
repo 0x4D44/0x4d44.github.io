@@ -12,9 +12,9 @@ import bpy, os, math
 import numpy as np
 
 STRIP_W = 40.0     # W, one twin-tube ceiling strip (0.16 x 2.1 m)
-LAMP_W = 6.0       # W, a small warm downlight
+LAMP_W = 4.0       # W, a small warm downlight (6 W and a deep amber made orange halos round each one on the vault - graphics review r0)
 STRIP_RGB = (0.93, 0.96, 1.0)
-LAMP_RGB = (1.0, 0.82, 0.6)
+LAMP_RGB = (1.0, 0.9, 0.78)
 
 
 def _uv_explicit(objs, uvname):

@@ -1,0 +1,54 @@
+# Graphics quality rubric — Glasgow Subway
+
+Score each **element** 0–10 from the fixed shot set (`tools/shots.cjs`, 1280×720,
+software-rendered, HUD hidden). Judge what is on screen, not intent.
+
+## Elements and the shots that show them
+
+| # | Element | Shots |
+|---|---------|-------|
+| E1 | Station hall architecture & materials (walls, tiles, floor, ceiling, platform edge) | 01–04 |
+| E2 | Station lighting (baked light, fixtures, contrast, no blowout/banding) | 01–04, 06, 08 |
+| E3 | Signage & boards (roundels, name friezes, departure boards, posters) | 01–04 |
+| E4 | People (figures, clothing, pose, grounding/shadows) | 01–04, 06 |
+| E5 | Train exterior | 02, 03 |
+| E6 | Train saloon interior (seats, poles, panels, windows, lighting) | 05, 06 |
+| E7 | Tunnel (lining, lighting, depth, track) | 05, 07 |
+| E8 | Driver's cab (desk, controls, display, frame) | 07, 08 |
+| E9 | Street / surface | 09 |
+
+## Criteria inside each element (equal weight, then rounded)
+
+1. **Form** — geometry reads as the real thing; silhouettes, proportions, bevels.
+2. **Materials** — believable albedo, roughness, texture density, no stretching.
+3. **Lighting** — plausible light sources, contact shading, no clipping to flat white, no banding.
+4. **Coherence** — elements sit in one world: scale, colour temperature, grounding.
+5. **Artefacts** — absence of z-fighting, seams, aliasing crawl, floating objects, holes, placeholder art.
+
+## Anchors
+
+- **10** — indistinguishable from a polished commercial release of the same scope.
+- **9** — would pass in a shipped indie game; a trained eye finds only nitpicks.
+- **7** — clearly competent; a few visible shortcuts.
+- **5** — reads correctly but obviously programmer art in places.
+- **3** — placeholder or broken in ways a casual player notices.
+- **0** — missing or wrong.
+
+## Not to be marked down
+
+The haggis, the attractive figures' gentle smiles, and woman_midi's slight
+resting smile are deliberate.
+
+## Process
+
+1. `node tools/shots.cjs <outdir>` (preview server on :8631).
+2. Two or more independent reviewers score every element with one-line reasons
+   and the single most damaging defect.
+3. The element score is the **lowest** reviewer score (adversarial).
+4. Fix the lowest elements first; re-shoot, re-review. Target: every element > 9.
+
+## Score log (element score = lowest reviewer)
+
+| Round | E1 | E2 | E3 | E4 | E5 | E6 | E7 | E8 | E9 |
+|---|---|---|---|---|---|---|---|---|---|
+| r0 baseline (2026-12-07) | 6 | 5 | 6 | 6 | 6 | 6 | 5 | 4 | 2 |

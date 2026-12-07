@@ -127,9 +127,16 @@ export class TrainView {
     const std = (c, o = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.85, metalness: 0.05, side: THREE.DoubleSide, ...o });
     // procedural panel textures (seams) so the lining does not read as a flat slab
     const tex = (base, seam, nx, ny) => { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'); x.fillStyle = base; x.fillRect(0, 0, 128, 128); x.strokeStyle = seam; x.lineWidth = 3; x.strokeRect(1, 1, 126, 126); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(nx, ny); return t; };
-    const ceilM = std(0xffffff, { map: tex('#c9ccd0', '#8e9296', 6, 2), emissive: 0x303234 });
-    const wallM = std(0xffffff, { map: tex('#4a5058', '#2a2d31', 4, 1), emissive: 0x141517 });
-    const blackM = std(0x0b0c0e, { roughness: 0.6 }), deskM = std(0x282c32, { emissive: 0x08090a }), deskTop = std(0x32363c, { emissive: 0x0b0c0d, roughness: 0.55 });
+    // painted GRP: a faint mottle, no seams (each profile segment has its own 0..1 UV, so a seamed texture tiled into a tile-like grid)
+    const grp = (base, n) => { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'); x.fillStyle = base; x.fillRect(0, 0, 128, 128);
+      let h = 9; const rnd = () => ((h = Math.imul(h ^ (h >>> 13), 1274126177) + 1) >>> 0) / 4294967296; for (let i = 0; i < n; i++) { const v = rnd() < 0.5 ? 0 : 255; x.fillStyle = `rgba(${v},${v},${v},0.035)`; x.fillRect(rnd() * 128, rnd() * 128, 2 + rnd() * 6, 2 + rnd() * 6); }
+      const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; };
+    void tex;
+    void grp;   // (a mottle map stretches into streaks: each profile segment's UV spans the whole cab length)
+    const ceilM = std(0x8b929b, { emissive: 0x16181b, roughness: 0.7 });
+    const wallM = std(0x4d555f, { emissive: 0x0c0d0f, roughness: 0.7 });
+    const surroundM = std(0x3a414a, { roughness: 0.55, emissive: 0x08090b });
+    const blackM = std(0x0b0c0e, { roughness: 0.6 }), deskM = std(0x3a424b, { emissive: 0x0e1012, roughness: 0.6 }), deskTop = std(0xffffff, { map: this._deskPanel(), emissive: 0x16181b, roughness: 0.65 });
     const R = 1.085, YC = 1.487, FL = 0.695, zf = -19.62, zr = -17.85;
     const add = (o) => { g.add(o); return o; };
     const prof = []; prof.push([-R, FL], [-R, YC]); for (let i = 1; i < 24; i++) { const a = Math.PI - Math.PI * i / 24; prof.push([R * Math.cos(a), YC + R * Math.sin(a)]); } prof.push([R, YC], [R, FL]);
@@ -152,7 +159,9 @@ export class TrainView {
     { const sh = new THREE.Shape(); sh.moveTo(prof[0][0], prof[0][1]); for (const p of prof) sh.lineTo(p[0], p[1]);
       const arch = (x) => Math.abs(x) >= R ? FL : YC + Math.sqrt(R * R - x * x);
       for (const [xa, xb] of [[-0.97, -0.32], [-0.255, 0.255], [0.32, 0.97]]) { const top = (x) => Math.min(2.42, arch(x) - 0.045); const h = new THREE.Path(); h.moveTo(xa, 1.40); h.lineTo(xb, 1.40); h.lineTo(xb, top(xb)); h.lineTo(xa, top(xa)); h.lineTo(xa, 1.40); sh.holes.push(h); }
-      const fm = new THREE.Mesh(new THREE.ShapeGeometry(sh), blackM); fm.position.z = zf - zc; add(fm);
+      // a moulded surround: extruded with a bevel, so each windscreen bay has a rounded reveal that catches the cab light
+      const fg = new THREE.ExtrudeGeometry(sh, { depth: 0.035, bevelEnabled: true, bevelThickness: 0.025, bevelSize: 0.022, bevelSegments: 3, curveSegments: 6 });
+      const fm = new THREE.Mesh(fg, surroundM); fm.position.z = zf - zc - 0.01; add(fm);
       // central door: thin grey handle strip + hinge line
       const hd = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.2, 0.012), std(0x8a8f95)); hd.position.set(0.215, 1.62, zf + 0.02 - zc); add(hd); }
     // rear partition (solid, with a small door window) and floor
@@ -174,11 +183,21 @@ export class TrainView {
     // controls on the driver's right: master controller (traction) and brake handle, door buttons, emergency mushroom
     const cyl = (r, h, x, y, z, m, rx = 0) => { const c = new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, 16), m); c.position.set(x, y, z - zc); c.rotation.x = rx; return add(c); };
     const steel = std(0xb9bdc2, { metalness: 0.6, roughness: 0.35 }), redM = std(0xb02020, { emissive: 0x300808 }), grip = std(0x101113);
-    const handle = (x, u, cap) => { const y0 = deskY(u); cyl(0.055, 0.04, x, y0 + 0.02, zf + u, deskM); cyl(0.010, 0.17, x, y0 + 0.10, zf + u, steel); const k = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.035, 0.07), cap); k.position.set(x, y0 + 0.195, zf + u - zc); add(k); };
-    handle(-0.20, 0.40, grip);      // master controller
-    handle(-0.56, 0.40, redM);      // brake handle
-    [[0x2d9a55], [0x2d9a55], [0xc98a1c], [0xd8d8d0], [0x2c6fb0]].forEach(([c], i) => { const b = cyl(0.016, 0.012, -0.40 + i * 0.075, deskY(0.47) + 0.006, zf + 0.47, std(c, { emissive: c, emissiveIntensity: 0.12 }), 0.4); });
-    cyl(0.032, 0.05, 0.05, deskY(0.34) + 0.025, zf + 0.34, redM);
+    const rubber = std(0x15171a, { roughness: 0.9 });
+    const handle = (x, u, kind) => { const y0 = deskY(u);
+      cyl(0.062, 0.012, x, y0 + 0.004, zf + u, std(0x3d4249, { metalness: 0.4, roughness: 0.45 }));                     // escutcheon plate
+      const ga = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.045, 0.07, 16), rubber); ga.position.set(x, y0 + 0.045, zf + u - zc); add(ga);   // gaiter
+      cyl(0.011, 0.11, x, y0 + 0.13, zf + u, steel);
+      if (kind === 'T') { bar(new THREE.Vector3(x - 0.065, y0 + 0.19, zf + u - zc), new THREE.Vector3(x + 0.065, y0 + 0.19, zf + u - zc), 0.017, grip);   // T-handle, dead-man grip
+        const k = new THREE.Mesh(new THREE.SphereGeometry(0.021, 12, 8), redM); k.position.set(x + 0.068, y0 + 0.19, zf + u - zc); add(k); }
+      else { bar(new THREE.Vector3(x, y0 + 0.19, zf + u - 0.05 - zc), new THREE.Vector3(x, y0 + 0.19, zf + u + 0.05 - zc), 0.017, grip); } };
+    handle(-0.20, 0.40, 'T');       // master controller
+    handle(-0.56, 0.40, 'lever');   // brake handle
+    const bez = std(0x5a5f66, { metalness: 0.5, roughness: 0.4 });
+    [[0x2d9a55], [0x2d9a55], [0xc98a1c], [0xd8d8d0], [0x2c6fb0]].forEach(([c], i) => { cyl(0.024, 0.008, -0.40 + i * 0.075, deskY(0.47) + 0.002, zf + 0.47, bez, 0.4); cyl(0.016, 0.014, -0.40 + i * 0.075, deskY(0.47) + 0.008, zf + 0.47, std(c, { emissive: c, emissiveIntensity: 0.12 }), 0.4); });
+    cyl(0.016, 0.04, 0.05, deskY(0.34) + 0.02, zf + 0.34, bez);                       // emergency mushroom: stem, domed red head
+    { const mh = new THREE.Mesh(new THREE.SphereGeometry(0.04, 18, 8, 0, Math.PI * 2, 0, Math.PI / 2), redM); mh.scale.y = 0.55; mh.position.set(0.05, deskY(0.34) + 0.04, zf + 0.34 - zc); add(mh); }
+    for (let i = 0; i < 4; i++) { const tg = new THREE.Mesh(new THREE.BoxGeometry(0.008, 0.03, 0.008), steel); tg.position.set(0.36 + i * 0.12, deskY(0.44) + 0.016, zf + 0.44 - zc); tg.rotation.x = -0.35; add(tg); }   // toggle switches
     // driver's seat (seen when looking round) and side-wall furniture
     { const sm = std(0x1d2024), sx = ey.x, sz = ey.z + 0.28; const cu = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.09, 0.46), sm); cu.position.set(sx, FL + 0.45, sz - zc); add(cu);
       const bk = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.60, 0.09), sm); bk.position.set(sx, FL + 0.82, sz + 0.24 - zc); bk.rotation.x = -0.12; add(bk);
@@ -191,6 +210,34 @@ export class TrainView {
     { const led = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.012, 1.0), new THREE.MeshBasicMaterial({ color: 0xf4f6ff })); led.position.set(0, YC + R - 0.015, (zf + zr) / 2 - zc); add(led); }
     this.cabKit = g; F.add(g);
     this.setDest('INNER CIRCLE');
+  }
+  /** Desk-top panel (canvas): the BoxGeometry top face maps u along +x and v = 1 at the windscreen edge, so the canvas top is the glass side.
+   *  Laid out under the controls buildCab places: controller wells at x -0.56 / -0.20, the button row at x -0.40..-0.10, the mushroom at 0.05, toggles 0.36..0.72. */
+  _deskPanel() {
+    const THREE = this.THREE, W = 1024, H = 154, c = document.createElement('canvas'); c.width = 2 * W; c.height = 2 * H; const g = c.getContext('2d'); g.scale(2, 2);   /* (drawn at 2x: at 1x the labels were a blur from the driver's seat) */
+    const X = (x) => (x + 1.065) / 2.13 * W, V = (u) => (u - 0.28) / 0.32 * H;
+    g.fillStyle = '#30363e'; g.fillRect(0, 0, W, H);
+    let h = 5; const rnd = () => ((h = Math.imul(h ^ (h >>> 13), 1274126177) + 1) >>> 0) / 4294967296;
+    for (let i = 0; i < 900; i++) { const v = rnd() < 0.5 ? 0 : 255; g.fillStyle = `rgba(${v},${v},${v},0.03)`; g.fillRect(rnd() * W, rnd() * H, 2 + rnd() * 5, 2 + rnd() * 4); }
+    const sub = (x0, x1, u0, u1, fill) => { g.fillStyle = fill || '#272c33'; g.fillRect(X(x0), V(u0), X(x1) - X(x0), V(u1) - V(u0)); g.strokeStyle = '#59616b'; g.lineWidth = 2; g.strokeRect(X(x0), V(u0), X(x1) - X(x0), V(u1) - V(u0));
+      g.fillStyle = '#8c9198'; for (const [x, u] of [[x0, u0], [x1, u0], [x0, u1], [x1, u1]]) { g.beginPath(); g.arc(X(x) + (x === x0 ? 6 : -6), V(u) + (u === u0 ? 6 : -6), 2.6, 0, 7); g.fill(); } };
+    const lab = (x, u, t, px, col) => { g.font = `600 ${px || 11}px Arial, sans-serif`; g.fillStyle = col || '#c4c8ce'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t, X(x), V(u)); };
+    sub(-1.04, -0.68, 0.30, 0.58, '#1f242a');                                     // TMS plinth
+    sub(-0.66, -0.10, 0.31, 0.43);                                                 // controller wells
+    for (const [x, a, b] of [[-0.56, 'REL', 'EMER'], [-0.20, 'OFF', 'MAX']]) { lab(x - 0.075, 0.33, a, 10); lab(x + 0.075, 0.33, b, 10, b === 'EMER' ? '#e0685a' : null);
+      for (let k = 0; k < 7; k++) { g.fillStyle = '#9aa0a7'; g.fillRect(X(x - 0.06 + k * 0.02), V(0.355), 2, 6); } }
+    lab(-0.56, 0.415, 'BRAKE', 11); lab(-0.20, 0.415, 'POWER', 11);
+    sub(-0.45, -0.05, 0.44, 0.585);                                                // door / mode buttons
+    ['DOOR L', 'DOOR R', 'CLOSE', 'OPEN', 'HORN'].forEach((t, i) => lab(-0.40 + i * 0.075, 0.55, t, 7.5));   /* (buttons 36 px apart: 'DOORS L' at 9 px ran into its neighbours - graphics review r1) */
+    g.fillStyle = '#d6a818'; g.beginPath(); g.arc(X(0.05), V(0.34), 26, 0, 7); g.fill(); g.strokeStyle = '#3a300a'; g.lineWidth = 2; g.stroke();
+    lab(0.05, 0.42, 'EMERGENCY', 9, '#e8c850');
+    sub(0.28, 0.80, 0.30, 0.58);                                                   // switch panel
+    ['HEADLT', 'WIPER', 'CAB LT', 'DEMIST', 'RADIO'].slice(0, 4).forEach((t, i) => { lab(0.36 + i * 0.12, 0.50, t, 9); lab(0.36 + i * 0.12, 0.36, 'ON', 8, '#8c9198'); });
+    sub(0.84, 1.04, 0.30, 0.58, '#1f242a');                                        // radio handset recess
+    for (let k = 0; k < 6; k++) { g.fillStyle = '#15181c'; g.fillRect(X(0.87), V(0.33 + k * 0.025), X(1.0) - X(0.87), 3); }
+    lab(0.94, 0.53, 'TRAIN RADIO', 9);
+    g.fillStyle = 'rgba(0,0,0,0.35)'; g.fillRect(0, H - 6, W, 6);                // nosing shadow on the driver's edge
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
   }
   /** Paints the amber LED destination display above the cab glazing (cab_dest / cab_dest_rear, UV 0..1, flipY=false). */
   setDest(text) {

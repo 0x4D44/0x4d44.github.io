@@ -3,6 +3,19 @@
 export const RING = 0.61;
 export const LAMP_EVERY = 8;
 export const FAR_LEN = 2.44;
+const LINING_TINT = [0.50, 0.48, 0.45];
+const LINING_TINT_C = (THREE) => new THREE.Color().setRGB(...LINING_TINT);
+/** Per-slot tone of the lining rings (instance colours): each ring a slightly different grime, some markedly darker (water staining, soot). */
+function ringTones(THREE, im, n, seed) {
+  const c = new THREE.Color();
+  for (let i = 0; i < n; i++) {
+    let h = Math.imul(i + 1, 2654435761) ^ Math.imul(seed, 40503); h = Math.imul(h ^ (h >>> 15), 2246822519); h ^= h >>> 13;
+    const r = ((h >>> 0) % 1000) / 1000, r2 = (((h >>> 10) >>> 0) % 1000) / 1000;
+    const k = 0.82 + r * 0.30 - (r2 > 0.86 ? 0.22 : 0);
+    c.setRGB(k * (1.0 + (r2 - 0.5) * 0.06), k, k * (1.0 - (r2 - 0.5) * 0.06)); im.setColorAt(i, c);
+  }
+  if (im.instanceColor) im.instanceColor.needsUpdate = true;
+}
 
 export async function loadTunnelTemplate(THREE, GLTFLoader, url) {
   try {
@@ -53,6 +66,8 @@ export class TunnelView {
     this._m = new THREE.Matrix4(); this._pa = {}; this._pb = {};
     this.zero = new THREE.Matrix4().makeScale(0, 0, 0);
     { const m = (tpl.parts.seg_plain || []).map((x) => x.material).find((x) => x && x.name === 'ring_concrete'); this.liningMat = m || null; }
+    // a running tunnel is a century of brake dust and soot, not fresh concrete: the lining's base colour down to a warm dark grey (once per template)
+    for (const ms of Object.values(tpl.parts)) for (const x of ms || []) { const mt = x.material; if (mt && /^ring_/.test(mt.name || '') && !mt.userData.sooted) { mt.userData.sooted = true; mt.color.multiply(LINING_TINT_C(THREE)); } }
     this._buildFar();
     this.setWindow(this.ahead, this.behind);
   }
@@ -90,6 +105,7 @@ export class TunnelView {
     const mat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
     this.farCap = 70;
     this.farTube = new THREE.InstancedMesh(tg, tmat, this.farCap); this.farTube.frustumCulled = false; this.group.add(this.farTube);
+    tmat.color.multiply(LINING_TINT_C(THREE)); ringTones(THREE, this.farTube, this.farCap, 11);
     this.far = new THREE.InstancedMesh(g, mat, this.farCap); this.far.frustumCulled = false; this.group.add(this.far);
     // far lamps: emissive boxes on the wall every 4 segments
     const lg = new THREE.BoxGeometry(0.12, 0.3, 0.5);
@@ -119,6 +135,7 @@ export class TunnelView {
       im.frustumCulled = false; im.count = n;
       const zero = new THREE.Matrix4().makeScale(0, 0, 0);
       for (let i = 0; i < n; i++) im.setMatrixAt(i, zero);
+      if (/^ring_/.test((m.material && m.material.name) || '')) ringTones(THREE, im, n, 7);
       // apply the node's own transform baked into instance matrices
       m.updateMatrixWorld(true); im.userData.local = m.matrixWorld.clone();
       this.group.add(im); out.push(im);

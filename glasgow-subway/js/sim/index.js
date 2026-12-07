@@ -25,9 +25,10 @@ import { peopleVariants } from './kit.js';
 
 // Explore-mode shuttle timing (shared by both circles; the platform indicator boards and the HUD count down to the same clock)
 const ARRIVE_S = 31;    // seconds from a train appearing 220 m out to standing in the platform (measured: 30.7-31.3 s at every station)
+const SIM_EXPOSURE = 1.0;
 const TUNNEL_AMB = 0.3;   // the flat fill light away from the halls. It was 2.6, which lit the running tunnels, the cab and the saloon all to the same flat grey; a tunnel is dark but for the train's own light
 const SALOON_POWER = 5, SALOON_REACH = 7;
-const HEAD_POWER = 300;   // headlights, inverse-square (decay 2): bright on the rails and rings a few metres ahead, falling away into the dark. (Was 160 at decay 1.1: an evenly lit tube out to 40 m)
+const HEAD_POWER = 60;   // headlights, inverse-square (decay 2): bright on the rails and rings a few metres ahead, falling away into the dark. (Was 160 at decay 1.1: an evenly lit tube out to 40 m)
 const CLEAR_TAIL = 130;  // a departed train keeps running until its tail is this far (m) past the station centre and only then is recycled. The fog (FogExp2 0.026) decides the figure: at 70 m the tail was ~50 m from someone at the platform end, where 18 % of it still shows, and it was seen to vanish; at 130 m it is over 100 m away (under 0.1 %)
 const OUTSIDE_X = 1.0;   // m from the car's centre line: a boarder further out than this when their walk ends is still outside the car (the side wall is at 1.085)
 const HOV_REACH = 0.35; // m: a boarder handed over further than this from the place they were given is made where they stand and steps there (eased across, the feet floated - review 62)
@@ -67,7 +68,9 @@ class Sim {
     const THREE = this.THREE, r = this.renderer;
     const { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js');
     this.GLTFLoader = GLTFLoader;
-    this.saved = { clear: r.getClearColor(new THREE.Color()), alpha: r.getClearAlpha(), tm: r.toneMapping, exp: r.toneMappingExposure };
+    this.saved = { clear: r.getClearColor(new THREE.Color()), alpha: r.getClearAlpha(), tm: r.toneMapping, exp: r.toneMappingExposure, sh: r.shadowMap.enabled, shT: r.shadowMap.type };
+    // own tone mapping (the host may run ACES at its time-of-day exposure): Khronos Neutral keeps base colours up to ~0.8, rolls off the highlights
+    r.toneMapping = THREE.NeutralToneMapping; r.toneMappingExposure = SIM_EXPOSURE;
     // people: the simplified people_lod.glb (~13 MB) now, the full-detail people.glb (~26 MB) streamed in once the station is drawn (_streamFullPeople)
     const [trainTpl, tunTpl, kitTpl, kioskTpl, peopleLodTpl, vaultTpl, sigWallTpl, boardsTpl] = await Promise.all([
       loadTrainTemplate(THREE, GLTFLoader, this.url('models/train.glb')),
@@ -77,6 +80,7 @@ class Sim {
     // the train's own lamps, baked (tools/assets_train.py): on the template, so both circles' trains share the lit materials
     TRAIN_SPILL.value = new THREE.Vector3();
     try { const tj = await this._json('models/train_lm.json'); if (tj && trainTpl && trainTpl.scene) await applyHallLightmap(THREE, trainTpl.scene, tj, (f) => this.url('models/' + f), { level: trainLevel, skip: TRAIN_SKIP, spill: TRAIN_SPILL, probe: { zMax: 1e9, up: [0.6, 0.8], down: 2.2, side: [1.0, 2.2] } }); } catch (e) { console.warn('[sim] train lightmap', e && e.message); }
+    try { if (trainTpl && trainTpl.scene) this._glassReflections(trainTpl.scene); } catch (e) { console.warn('[sim] glass reflections', e && e.message); }
     setLuggage(await this._optG('models/luggage.glb'));   // (before any crowd is made: the bags people carry, bags.js)
     this.hallIndex = await this._json('models/stations_index.json');
     const looksJ = await this._json('data/station_looks.json');
@@ -104,7 +108,7 @@ class Sim {
     this.trainView.computeHeadroom(PY); if (this.walkable) this.trainView.setWalkable(this.walkable);
     this.trainLen = this.trainView.length; this.stock.lengthM = this.trainLen; this.doorZ = this.trainView.doorZ.length ? this.trainView.doorZ : [-8.15, -3.65, 3.65, 8.15];
     this.tms = new Tms(THREE); this.tms.attach(this.trainView); this.trainView.buildCab(this.tms.tex, this.tms.tex2); this.trainView.setDest(this.line === 'outer' ? 'OUTER CIRCLE' : 'INNER CIRCLE');
-    this.headlight = new THREE.SpotLight(0xfff2d0, HEAD_POWER, 90, 0.7, 0.6, 2); this.scene.add(this.headlight, this.headlight.target);
+    this.headlight = new THREE.SpotLight(0xfff2d0, HEAD_POWER, 90, 1.25, 0.5, 2); this.scene.add(this.headlight, this.headlight.target);
     // the shaft: what gets out of the bore mouth into a station ahead. Lights are not shadowed, so the wide beam above is cut off at the portal instead (see _headlight)
     this.headShaft = new THREE.SpotLight(0xfff2d0, 0, 90, 0.1, 0.35, 2); this.scene.add(this.headShaft, this.headShaft.target);
     this.cabLight = new THREE.PointLight(0xdfe8ff, 1, 5, 1.5); this.scene.add(this.cabLight);
@@ -839,9 +843,23 @@ class Sim {
     const w = this.walker, st = this.street;
     w.headroomFn = null; w.setWorld([], []); w.heightFn = (x, z) => (Math.hypot(x - st.center.x, z - st.center.z) < st.radius ? st.ground(x, z) : null); w.eye = 1.55; w.radius = 0.3;
     w.place(st.spawn.x, st.spawn.z, st.spawn.yaw); w.y = st.spawn.y;
-    this.look.pitch = 0;
+    this.look.yaw = st.spawn.yaw; this.look.pitch = 0;   /* (look.yaw was left as it was below ground, so you came up facing away from the entrance - graphics review r0) */
+    this.renderer.shadowMap.enabled = true; this.renderer.shadowMap.type = this.THREE.PCFSoftShadowMap;   /* (the street sun's shadows; nothing below ground casts) */
     this.hud.toast(`Street level: ${stn.name}. Walk back to the stairwell to descend.`, 'info', 5);
     this.hud.setFade(false); this.fadeLock = false;
+  }
+  /** The side glazing reflects the lit saloon (graphics review r0: in a tunnel the windows were flat black, where a real
+   *  car's show its own lights and seats). One cube capture from the middle of a saloon, at load, on the shared glass. */
+  _glassReflections(root) {
+    const THREE = this.THREE, r = this.renderer; if (!r || typeof r.compile !== 'function') return;
+    const sal = root.getObjectByName('car_1_saloon') || root.getObjectByName('car_0_saloon'); if (!sal) return;
+    root.updateMatrixWorld(true); const box = new THREE.Box3().setFromObject(sal), c = box.getCenter(new THREE.Vector3()); c.y = box.min.y + 1.55;
+    const sc = new THREE.Scene(); sc.background = new THREE.Color(0x050608); sc.add(new THREE.AmbientLight(0xffffff, 1.6));
+    const par = root.parent; sc.add(root); root.updateMatrixWorld(true);
+    const rt = new THREE.WebGLCubeRenderTarget(128), cam = new THREE.CubeCamera(0.05, 60, rt); cam.position.copy(c); sc.add(cam); cam.update(r, sc);
+    if (par) par.add(root); else sc.remove(root);
+    const pm = new THREE.PMREMGenerator(r), env = pm.fromCubemap(rt.texture).texture; pm.dispose(); rt.dispose();
+    root.traverse((m) => { if (!m.isMesh) return; for (const mt of Array.isArray(m.material) ? m.material : [m.material]) if (mt && /^glass_tint/.test(mt.name || '')) { mt.envMap = env; mt.envMapIntensity = 3.2; mt.roughness = 0.04; mt.needsUpdate = true; } });
   }
   _leaveStreetScene() { if (this.street) { this.street.dispose(); this.street = null; } }
   async leaveStreet() {
@@ -1269,15 +1287,16 @@ class Sim {
    *  mouth subtends from the lamp - carries on into the station. (Before: a 40 degree, 90 m cone 12 m ahead of the cab lit the station through the tunnel wall.) */
   _headlight(track, sN, y, power) {
     const H = this.headlight, S = this.headShaft, L = track.length, P = this._hp || (this._hp = [{}, {}, {}]);
-    track.pose(sN + 0.6, P[0]);
+    const LAMP = -0.45;   // the lamp just ahead of the nose glass (clear of the windscreen pillars, which it blew out to white at -0.8) (sN + 0.6 put it 1.4 m ahead of the nose: the first metres of bore beside the cab sat behind it, unlit)
+    track.pose(sN + LAMP, P[0]);
     // sightline: the furthest point of track whose chord from the lamp stays inside the bore (the arc's sagitta is greatest half way)
     let sight = 9;
     for (let d = 12; d <= 90; d += 3) {
-      track.pose(sN + 0.6 + d, P[1]); track.pose(sN + 0.6 + d / 2, P[2]);
+      track.pose(sN + LAMP + d, P[1]); track.pose(sN + LAMP + d / 2, P[2]);
       if (Math.hypot(P[2].x - (P[0].x + P[1].x) / 2, P[2].y - (P[0].y + P[1].y) / 2, P[2].z - (P[0].z + P[1].z) / 2) > 1.1) break;
       sight = d;
     }
-    track.pose(sN + 0.6 + sight, P[1]);
+    track.pose(sN + LAMP + sight, P[1]);
     const dy = y - P[0].y;
     // distance to the next station hall ahead (0 = the nose is in one)
     let dp = 1e9;
@@ -1832,7 +1851,7 @@ class Sim {
     });
     for (const t of [this.tms && this.tms.tex, this.tms && this.tms.tex2]) if (t) t.dispose();
     if (this.street) this.street.dispose();
-    const r = this.renderer, s = this.saved; try { if (this.savedPR) r.setPixelRatio(this.savedPR); } catch (e) {} if (s) { r.setClearColor(s.clear, s.alpha); r.toneMapping = s.tm; r.toneMappingExposure = s.exp; }
+    const r = this.renderer, s = this.saved; try { if (this.savedPR) r.setPixelRatio(this.savedPR); } catch (e) {} if (s) { r.setClearColor(s.clear, s.alpha); r.toneMapping = s.tm; r.toneMappingExposure = s.exp; r.shadowMap.enabled = s.sh; r.shadowMap.type = s.shT; }
     if (window.__sim && window.__sim.sim === this) delete window.__sim;
   }
 }
