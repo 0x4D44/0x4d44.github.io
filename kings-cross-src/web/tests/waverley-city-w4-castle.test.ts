@@ -54,7 +54,10 @@ test('the Governor’s House has a round battlemented west tower beside its roun
  const pip=(px:number,pz:number)=>{let y=false;const o=house.outer;for(let i=0,j=o.length-1;i<o.length;j=i++){const a=o[i],q=o[j];if((a[1]>pz)!==(q[1]>pz)&&px<(q[0]-a[0])*(pz-a[1])/(q[1]-a[1])+a[0])y=!y;}return y;};
  for(let k=0;k<8;k++){const a=k*Math.PI/4;assert.ok(pip(x+Math.cos(a)*r,z+Math.sin(a)*r),`its wall at ${k*45} degrees on the house`);}
  // round, not square: no wall point stands past r from its axis at its top
- let square=0;for(let i=0;i<P.length;i+=3)if(Math.abs(P[i+1]-(17+rise))<1e-6&&Math.hypot(P[i]-x,P[i+2]-z)>r+1e-6&&Math.hypot(P[i]-x,P[i+2]-z)<r*1.6)square++;
+ // re-pinned W36 (deliberate, same tolerance): its top now flares round a corbel course (GOVERNORS_HOUSE.windows.corbel, both 43b84808
+ // city baselines: "oversized crenels", R-wv3-d2's corbelled parapets), whose lip is a circle corbel.out past r; a point there is round
+ const lip=r+GOVERNORS_HOUSE.windows.corbel.out;
+ let square=0;for(let i=0;i<P.length;i+=3){const d=Math.hypot(P[i]-x,P[i+2]-z);if(Math.abs(P[i+1]-(17+rise))<1e-6&&d>r+1e-6&&d<r*1.6&&Math.abs(d-lip)>1e-6)square++;}
  assert.equal(square,0,'no square corners at its top');
 });
 

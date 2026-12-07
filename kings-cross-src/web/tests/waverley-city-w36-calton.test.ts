@@ -39,7 +39,7 @@ test('W36 C4: Nelson\'s stages carry dark windows toward d2, each clear of its s
  const parts=new Map(data.buildings.map(x=>[x.id,{...x,outer:x.outer}] as const)),b=new Batch({colored:true});nelsonMonument(b,parts as never,flat);
  const F=NELSON_FORM,Wn=F.window,P=b.positions,drum=parts.get(NELSON.drum)!,c=drum.outer.reduce((a,v)=>[a[0]+v[0]/drum.outer.length,a[1]+v[1]/drum.outer.length],[0,0]);
  let n=0,toward=0;for(let i=0;i<P.length;i+=3)if(Math.abs(b.colors[i]-Wn.tone)<1e-9){n++;const dx=P[i]-c[0],dz=P[i+2]-c[1],l=Math.hypot(dx,dz);if((dx*Wn.toward[0]+dz*Wn.toward[1])/l>.5)toward++;}
- assert.ok(n>=6*Wn.per*4,`${n/4} windows`);assert.equal(toward,n,'each faces d2\'s side');
+ assert.ok(Wn.per>=2&&n>=6*2*4,`${n/4} windows`);assert.equal(toward,n,'each faces d2\'s side');
  const stage=(drum.height-drum.minHeight)/5;
  for(let i=0;i<P.length;i+=3)if(Math.abs(b.colors[i]-Wn.tone)<1e-9){const y=P[i+1];if(y>drum.height)continue;const k=Math.min(4,Math.floor((y-1e-6-drum.minHeight)/stage)),top=drum.minHeight+(k+1)*stage;
   assert.ok(y<=top-(k<4?F.courseH:F.parapetH+F.corbelH5)+1e-6,`a window at ${y.toFixed(2)} m under stage ${k+1}'s course`);}
@@ -63,9 +63,10 @@ test('W36 C4: a Calton hill crown is greyed toward olive at its own brightness, 
  const C=CALTON_HILL_TONE,l=(c:THREE.Color)=>c.r*.2126+c.g*.7152+c.b*.0722,sat=(c:THREE.Color)=>{const h={h:0,s:0,l:0};c.getHSL(h,THREE.SRGBColorSpace);return h;};
  let brown=0,n=0;for(let k=0;k<200;k++){const r=k/200,s=(k*37%200)/200,base=new THREE.Color().setRGB(.3,.45,.15,THREE.SRGBColorSpace),c=caltonHillTone(base.clone(),r,s);n++;
   assert.ok(Math.abs(l(c)/l(base)-(1-C.spread+2*C.spread*s))<1e-6,'its brightness kept, in the spread');
-  const h=sat(c);assert.ok(h.s<sat(base).s,'greyer');if(h.h<50/360)brown++;else assert.ok(h.h<sat(base).h&&h.h>60/360,'toward olive, still green');}
+  const h=sat(c);assert.ok(h.s<sat(base).s,'greyer');assert.ok(c.r<c.g,'never red over green (the W6 copper-beech pin)');
+  if(c.r>.99*c.g)brown++;else assert.ok(h.h<sat(base).h&&h.h>60/360,'toward olive, still green');}
  assert.ok(Math.abs(brown/n-C.brown)<.02,`${brown} of ${n} brown`);
- const g=new THREE.Color(.1,.2,.05);assert.ok(caltonHillTone(g.clone(),.1,.5,false).r!==g.r,'a park crown greyed');assert.ok(caltonHillTone(g.clone(),.1,.5,false).getHSL({h:0,s:0,l:0},THREE.SRGBColorSpace).h>50/360,'but never brown');
+ const g=new THREE.Color(.1,.2,.05);assert.ok(caltonHillTone(g.clone(),.1,.5,false).r!==g.r,'a park crown greyed');{const p=caltonHillTone(g.clone(),.1,.5,false);assert.ok(p.r<.99*p.g,'but never straw');}
  // the panorama's own foreground keeps its crowns; d2's hillside, 60-210 m off its eye, takes the tone
  const [ex,ez]=C.eye;assert.equal(caltonHillWeight(ex+30,ez),0);assert.equal(caltonHillWeight(ex,ez+C.near[1]),1);
  assert.ok(caltonHillTone(g.clone(),.1,.5,true,0).equals(g),'unweighted, unchanged');

@@ -435,12 +435,16 @@ export const CALTON_CREST={box:[385,525,-305,-248] as const,step:8,gaps:.1,peak:
 /** Own capture c1: the panorama's own foreground crowns, 10-60 m from its eye, turned olive-grey there (wv-calton-hill-panorama x 170-1280,
  *  y 480-800, scored under C6): the tone fades in from `near[0]` to `near[1]` m off the frozen panorama eye `eye`, so its foreground
  *  keeps its look and d2's hillside, 60-210 m off it, takes the tone. ASSUMED. */
-export const CALTON_HILL_TONE={box:[240,720,-310,-85] as const,desat:.4,olive:.12,brown:.2,tint:[.5,.34,.16] as const,spread:.15,seed:[91,92] as const,eye:[365,-301] as const,near:[50,90] as const} as const;
+/** Own capture c3 (15a42f51d): at desat .4, olive .12 the hill's measured saturation fell only .70 to .64 and its hue 85 to 82 degrees
+ *  (the crowns' own leaf program re-tints them): `desat` .7, `olive` .18, `spread` .2, `brown` .3; and, as the W6 copper-beech pin
+ *  (waverley-city-w6.test.ts: no red-over-green crown off a mown lawn) requires, no crown's red over `redCap` of its green, so the
+ *  dead bracken is a straw `tint` (red just under green) rather than a red-brown. ASSUMED. */
+export const CALTON_HILL_TONE={box:[240,720,-310,-85] as const,desat:.7,olive:.18,brown:.3,tint:[.418,.42,.2] as const,spread:.2,redCap:.97,seed:[91,92] as const,eye:[365,-301] as const,near:[50,90] as const} as const;
 /** The weight of CALTON_HILL_TONE at (x, z): 0 near the panorama eye, 1 from `near[1]` m off it. */
 export function caltonHillWeight(x:number,z:number):number{const C=CALTON_HILL_TONE,t=Math.min(1,Math.max(0,(Math.hypot(x-C.eye[0],z-C.eye[1])-C.near[0])/(C.near[1]-C.near[0])));return t*t*(3-2*t);}
 export function caltonHillTone(col:THREE.Color,r:number,s:number,scrubby=true,w=1):THREE.Color{
  const C=CALTON_HILL_TONE,l=col.r*.2126+col.g*.7152+col.b*.0722,orig=col.clone();
- col.setRGB(col.r+(l-col.r)*C.desat,col.g+(l-col.g)*C.desat,col.b+(l-col.b)*C.desat);col.setRGB(col.r*(1+C.olive),col.g,col.b*(1-1.5*C.olive));
+ col.setRGB(col.r+(l-col.r)*C.desat,col.g+(l-col.g)*C.desat,col.b+(l-col.b)*C.desat);col.setRGB(Math.min(col.r*(1+C.olive),col.g*C.redCap),col.g,col.b*(1-1.5*C.olive));
  if(scrubby&&r<C.brown){const t=C.tint,tl=t[0]*.2126+t[1]*.7152+t[2]*.0722,k=(col.r*.2126+col.g*.7152+col.b*.0722)/tl;col.setRGB(t[0]*k,t[1]*k,t[2]*k);}
  const m=1-C.spread+2*C.spread*s,k=l/Math.max(1e-6,col.r*.2126+col.g*.7152+col.b*.0722);col.multiplyScalar(k*m);return w>=1?col:col.lerpColors(orig,col.clone(),w);
 }
