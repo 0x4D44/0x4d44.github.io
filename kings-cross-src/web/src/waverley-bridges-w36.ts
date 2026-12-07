@@ -38,8 +38,8 @@ export const NORTH_SWAG_W36 = { top: -0.46, sag: 0.25, thick: 0.075, end: 0.025,
  *  where a cell's hash passes `chipRate`, more toward the foot), the coping jointed at each bay's ends and middle, grime `foot` up from
  *  the footway and a shadow `under` under the coping. ASSUMED sizes and tones, tuned from captures. */
 export const NORTH_PARAPET_W36 = { aa: [0.045, 0.1] as readonly number[], near: [0.008, 0.03] as readonly number[], bevel: 0.035, bevelShade: 0.3,
-  rivet: 0.012, rivetPitch: 0.15, rivetRows: [0.215, 0.785] as readonly number[], chip: 0.07, chipRate: 0.86, chipColour: [0.33, 0.34, 0.34] as readonly number[],
-  joint: 0.008, foot: [0.19, 0.45, 0.14] as readonly number[], under: [0.8, 0.93, 0.1] as readonly number[] } as const;
+  rivet: 0.012, rivetPitch: 0.15, rivetRows: [0.215, 0.785] as readonly number[], chip: 0.07, chipRate: 0.86, chipSize: 0.22, chipColour: [0.3, 0.36, 0.42] as readonly number[],
+  joint: 0.008, copeTone: 0.06, foot: [0.19, 0.45, 0.14] as readonly number[], under: [0.8, 0.93, 0.1] as readonly number[] } as const;
 
 /** Marks per vertex: [vertex, metres along its bay, the bay's length, height over the deck]. Carried in `paintStone` as
  *  (-0.1 - 0.1 x along, 1000 + 10 x round(bay x 100) + height): x stays in (-0.5, -0.1], which no other mark uses (coursing over 0, the
@@ -93,7 +93,7 @@ export function paintStoneW36(b: Batch, a: Float32Array): void {
 }
 
 /** The day program's chunk (after the paint's other colour work): `c` the parapet's and frieze's paints, linear. */
-export function northBridgeW36(c: { frame: number; border: number; red: number; panel: number; coping: number; band: number }): string {
+export function northBridgeW36(c: { frame: number; border: number; red: number; panel: number; coping: number; band: number }, axis: readonly [number, number] = [0, 1]): string {
   const n = (v: number) => v.toFixed(4), L = NORTH_LAYOUT_W36, W = NORTH_SWAG_W36, K = NORTH_PARAPET_W36;
   const v3 = (x: readonly number[]) => `vec3(${x.map(n).join(',')})`, is = (hex: number) => `(1.0-step(0.003,length(vColor.rgb-${v3(rgb(hex))})))`;
   // each layer's share of a 3 m bay's face, the post and frame band, the border's ring, the red's ring, the panel
@@ -144,11 +144,15 @@ if (vPaintStone.y > 500.0) {
   vec2 n36O = vec2(fract(n36Hs*13.7),fract(n36Hs*71.3))*0.5+0.25;
   float n36Cr = length((fract(n36Q)-n36O)*${n(K.chip)});
   float n36Rate = ${n(K.chipRate)}-0.12*(1.0-smoothstep(0.19,0.4,n36H));
-  float n36Chip = step(n36Rate,n36Hs)*(1.0-smoothstep(0.35*${n(K.chip)}*(n36Hs-n36Rate)/(1.0-n36Rate)+0.006-n36F,0.35*${n(K.chip)}*(n36Hs-n36Rate)/(1.0-n36Rate)+0.006+n36F,n36Cr));
+  float n36Cs = ${n(K.chipSize * K.chip)}*(n36Hs-n36Rate)/(1.0-n36Rate)+0.004;
+  float n36Chip = step(n36Rate,n36Hs)*(1.0-smoothstep(n36Cs-n36F,n36Cs+n36F,n36Cr));
   diffuseColor.rgb = mix(diffuseColor.rgb,${v3(K.chipColour)},n36Chip*n36Frame*n36Up*n36Near);
   // the coping jointed at the bay's ends and middle
   float n36J = min(min(n36U,n36L-n36U),abs(n36U-0.5*n36L));
   n36M *= 1.0-0.45*n36Cope*(1.0-smoothstep(${n(K.joint)},${n(K.joint)}+n36F,n36J))*n36Near;
+  // each coping stone its own tone (the bay found from the bridge's axis, the half from the joint)
+  float n36Bay = floor(dot(n36P.xz,vec2(${n(axis[0])},${n(axis[1])}))-n36U+0.5)+step(0.5*n36L,n36U)*0.5;
+  n36M *= 1.0+${n(K.copeTone)}*n36Cope*(2.0*fract(sin(n36Bay*12.9898+3.1)*43758.5453)-1.0)*(1.0-smoothstep(${n(K.near[1]!)},${n(2 * K.near[1]!)},n36F));
   // grime up from the footway and under the coping
   float n36G = (1.0-smoothstep(${n(2 * K.near[0]!)},${n(K.near[1]!)},n36F))*n36Up;
   n36M *= 1.0-n36G*(${n(K.foot[2]!)}*(1.0-smoothstep(${n(K.foot[0]!)},${n(K.foot[1]!)},n36H))+${n(K.under[2]!)}*smoothstep(${n(K.under[0]!)},${n(K.under[1]!)},n36H)*(1.0-n36Cope));
