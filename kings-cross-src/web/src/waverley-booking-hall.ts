@@ -671,14 +671,9 @@ export function bookingHallBatches(base:number,roof:number):BookingHallBatches{
    for(const [k,dy,color]of [[1,.007,C.stencilShade],[-1,.004,C.stencilLight]] as const)face(interior,pts.map(p=>[p[0]+k*d*dx/l,p[1]+dy,p[2]+k*d*dz/l] as V3),down,color);
    face(interior,pts,down,C.stencil);};
   for(let k=0,NR=H.ringSegments;k<NR;k++){const a=k/NR*Math.PI*2,b=(k+1)/NR*Math.PI*2;orn([at(O.fillet[0],a),at(O.fillet[0],b),at(O.fillet[1],b),at(O.fillet[1],a)]);}
-  // Wave 39 (WAVERLEY_W39_HALL): the lozenge chain left out; the field coffered by ribs instead, each in relief as the rest (a ray's lit
-  // copy shifted across it, towards its quadrant's diagonal).
+  // Wave 39 (WAVERLEY_W39_HALL): the lozenge chain left out; the field coffered by a square grid of ribs instead, each in relief as the rest.
   if(!WAVERLEY_W39_HALL.coffers)for(let k=0,n=O.lozenges;k<n;k++){const th=(k+.5)/n*Math.PI*2,w=O.lozenge[1]/2/O.chain,[r0,r1]=[O.chain-O.lozenge[0]/2,O.chain+O.lozenge[0]/2];orn([at(r0,th),at(O.chain,th+w),at(r1,th),at(O.chain,th-w)]);}
-  else for(const {pts,lit}of w39CofferRibs()){const q=pts.map(([s,t])=>pl(s,t));
-   if(!lit){orn(q);continue;}
-   const d=H.spandrelRelief,dir=D(lit[0],lit[1]);
-   for(const [k,dy,color]of [[-1,.007,C.stencilShade],[1,.004,C.stencilLight]] as const)face(interior,q.map(p=>[p[0]+k*d*dir[0],p[1]+dy,p[2]+k*d*dir[2]] as V3),down,color);
-   face(interior,q,down,C.stencil);}
+  else for(const {pts}of w39CofferRibs())orn(pts.map(([s,t])=>pl(s,t)));
   const [q0,q1]=O.square;
   for(const [sx,sz]of [[1,1],[-1,1],[1,-1],[-1,-1]]){
    orn([pl(sx*q0,sz*q0),pl(sx*q1,sz*q1),pl(0,sz*q1),pl(0,sz*q0)]);orn([pl(sx*q0,sz*q0),pl(sx*q1,sz*q1),pl(sx*q1,0),pl(sx*q0,0)]);
@@ -689,11 +684,13 @@ export function bookingHallBatches(base:number,roof:number):BookingHallBatches{
    for(let j=0;j<8;j++){const a=j/8*Math.PI*2,u:Pt=[Math.cos(a),Math.sin(a)],v:Pt=[-u[1],u[0]],p=(d:number,e:number):V3=>pl(cx+u[0]*d+v[0]*e,cz+u[1]*d+v[1]*e);orn([p(.14,0),p(.5*R,.13*R),p(.92*R,0),p(.5*R,-.13*R)]);}
    orn(Array.from({length:8},(_,j)=>{const a=j/8*Math.PI*2;return pl(cx+.11*Math.cos(a),cz+.11*Math.sin(a));}));
   }}
+ const w39Field=rgb(WAVERLEY_W39_HALL.field);
  for(let k=0,NR=H.ringSegments;k<NR;k++){
   const a=k/NR*Math.PI*2,b=(k+1)/NR*Math.PI*2,sq=(th:number)=>half/Math.max(Math.abs(Math.cos(th)),Math.abs(Math.sin(th)));
   // The coffered ring: the ceiling steps up round the drum, its riser facing in, its ribs below.
   const rc=Rd+H.cofferRing,yc=Y+H.cofferStep;
-  face(interior,[Q(sq(a),a,Y),Q(sq(b),b,Y),Q(rc,b,Y),Q(rc,a,Y)],down,C.ceiling);
+  // Wave 39 pass 2 (WAVERLEY_W39_HALL.field): the coffered field halfway to its ribs' paint, so they read as a faint grid.
+  face(interior,[Q(sq(a),a,Y),Q(sq(b),b,Y),Q(rc,b,Y),Q(rc,a,Y)],down,WAVERLEY_W39_HALL.coffers?w39Field:C.ceiling);
   // The riser at half the ring's segments (a 2 cm chord error on a 0.25 m face; pass 3b: the station's 340,000 share, by 28).
   // Wave 36 pass 2 (w36 hall p1 cmp score: "one-pixel bright slivers on the ring's inner edge", x 975-1000 and 284-305, y 200-350): the
   // riser drawn on every one of the ring's 64 chords (was one quad to two, 2 cm inside the ceiling's edge at its middle, a crack the

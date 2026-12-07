@@ -3,6 +3,7 @@
 import { cragReliefNight } from './waverley-w35-crag.ts';
 import { waverleyW36MoundFall, waverleyW36NightGlsl } from './waverley-w36-tracks.ts';
 import { w36HallDay } from './waverley-w36-hall.ts';
+import { WAVERLEY_W39_WALLS } from './waverley-w39-hall.ts';
 import { parapetNightW34 } from './waverley-bridges-w34.ts';
 import * as THREE from 'three';
 import { surfaceUniforms } from './atmosphere.ts';
@@ -703,7 +704,7 @@ export const WAVERLEY_W8_SOFFIT_NIGHT=[1.6,1.2,.8] as const;
  *  theirs, the dome over the room's middle), falling to the rim. The hall windows go dark. The opal globes glow, and each pools its light
  *  on the floor (a Gaussian `sigma` m wide, `gain` over the floor's colour). The shopfronts' glass is brighter at the top, where the
  *  shop's own lights are, than at the stall riser. ASSUMED amounts, linear. */
-export const WAVERLEY_HALL_NIGHT = {colour:[.95,.66,.36], dome:[.03,.022], domeReach:[0,3.8], laylight:[.24,.012], laylightReach:[0,2.2], window:.04, glassColour:[.85,.72,.55],
+export const WAVERLEY_HALL_NIGHT = {colour:[.95,.66,.36], dome:[.03,.022], domeReach:[0,3.8], laylight:[.24,.012], laylightReach:[0,2.2], window:WAVERLEY_W39_WALLS.nightWindow, glassColour:[.85,.72,.55],
   globe:[2.0,1.7,1.2], pool:{gain:.8,sigma:1.7}, shop:[.30,.62], shopColour:[.95,.70,.40],
   /** Wave 4 (station baseline: the globes threw no light on the walls, so the hall read closed at 22:00): each globe also pools its light
    *  on the upright faces round it, a Gaussian in 3-D about the globe `sigma` m wide, `gain` over the wall's colour. Pools, not a wash:

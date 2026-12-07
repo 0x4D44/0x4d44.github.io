@@ -1,11 +1,12 @@
-// Wave 39, S5 (station baselines 0cbce0ad s1/s2, both scorers): no lozenge ring round the dome, the ceiling's corners coffered instead;
-// wider, mitred wall-panel mouldings; the windows' panes smaller and darker.
+// Wave 39, S5 (station baselines 0cbce0ad s1/s2, both scorers): no lozenge ring round the dome, the ceiling round it coffered on a
+// faint square grid instead; wider, mitred wall-panel mouldings; the windows' panes smaller and darker, their glow at night a step up.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {rgb} from '../src/materials.ts';
 import {WAVERLEY_BLOCK_HEIGHT} from '../src/waverley-station-block.ts';
 import {bookingHallBatches,bookingHallFrame,WAVERLEY_HALL,WAVERLEY_HALL_GLASS,WAVERLEY_HALL_PAINT,WAVERLEY_W27_WALLS} from '../src/waverley-booking-hall.ts';
 import {WAVERLEY_W38_HALL} from '../src/waverley-w38-hall.ts';
+import {WAVERLEY_HALL_NIGHT} from '../src/waverley-night.ts';
 import {w39CofferRibs,WAVERLEY_W39_HALL,WAVERLEY_W39_WALLS} from '../src/waverley-w39-hall.ts';
 
 const {interior}=bookingHallBatches(0,WAVERLEY_BLOCK_HEIGHT);
@@ -18,27 +19,40 @@ const ornament=():[number,number][]=>{const F=bookingHallFrame(),[cx,cz]=F.centr
   out.push([dx*F.u[0]+dz*F.u[1],dx*F.n[0]+dz*F.n[1]]);}
  return out;};
 
-test('W39 S5 1: no chain of studs round the dome - along each axis only the ring and the square fillet',()=>{
- const O=WAVERLEY_HALL.spandrel;let stray=0;
- for(const [s,t]of ornament()){const r=Math.hypot(s,t),a=Math.atan2(Math.abs(t),Math.abs(s))*180/Math.PI,off=Math.min(a,90-a);
-  if(off>12)continue;
-  const onRing=r>=O.fillet[0]-1e-6&&r<=O.fillet[1]+1e-6,onSquare=Math.max(Math.abs(s),Math.abs(t))>=O.square[0]-1e-6;
-  if(!onRing&&!onSquare)stray++;}
- assert.equal(stray,0,`${stray} ornament vertices between the ring and the square near an axis`);
+test('W39 S5 1: no chain of lozenges round the dome - past the ring every ornament vertex is on the square fillet or a grid rib',()=>{
+ const O=WAVERLEY_HALL.spandrel,C=WAVERLEY_W39_HALL,w=C.rib/2;let stray=0;
+ const onGrid=(a:number):boolean=>Math.abs(Math.abs(a)/C.pitch-Math.round(Math.abs(a)/C.pitch))*C.pitch<=w+1e-6&&Math.round(Math.abs(a)/C.pitch)>=1;
+ for(const [s,t]of ornament()){if(Math.hypot(s,t)<=O.fillet[1]+1e-6)continue;
+  if(Math.max(Math.abs(s),Math.abs(t))>=O.square[0]-1e-6||onGrid(s)||onGrid(t))continue;stray++;}
+ assert.equal(stray,0,`${stray} ornament vertices off the ring, the square and the grid`);
 });
 
-test('W39 S5 2: the ceiling\'s corners round the dome coffered - ribs reaching the far corner, coffers 0.4-0.8 m across',()=>{
- const C=WAVERLEY_W39_HALL,deep=ornament().filter(([s,t])=>Math.hypot(s,t)>6.3&&Math.max(Math.abs(s),Math.abs(t))<C.square-.01);// off the square fillet
+// Pass 2 (w39 hall p1 cmp score): a square grid aligned to the compartment's beams (pass 1: rings and rays from the dome), and the
+// ribs about half as far over their field as over the ceiling's paint.
+test('W39 S5 2: the ceiling round the dome coffered on a square grid, 0.6-0.8 m coffers, in every corner, a faint grid',()=>{
+ const C=WAVERLEY_W39_HALL,deep=ornament().filter(([s,t])=>Math.hypot(s,t)>5.5&&Math.max(Math.abs(s),Math.abs(t))<C.square-.01);// off the square fillet
  const corners=new Set(deep.map(([s,t])=>`${Math.sign(s)},${Math.sign(t)}`));
- assert.equal(corners.size,4,`ribs in ${corners.size} corners past 6.3 m`);
- for(let k=1;k<C.arcs.length;k++){const g=C.arcs[k]!-C.arcs[k-1]!-C.rib;assert.ok(g>=.4&&g<=.8,`coffers ${g.toFixed(2)} m deep`);}
- const step=(C.rays[1]!-C.rays[0]!)*Math.PI/180*(C.arcs[0]!+C.arcs[1]!)/2-C.rib;assert.ok(step>=.4&&step<=.8,`coffers ${step.toFixed(2)} m wide`);
+ assert.equal(corners.size,4,`ribs in ${corners.size} corners past 5.5 m`);
+ assert.ok(C.pitch-C.rib>=.6&&C.pitch-C.rib<=.8&&Math.abs(C.square/C.pitch-Math.round(C.square/C.pitch))<1e-9,`coffers ${(C.pitch-C.rib).toFixed(2)} m, the last line on the square`);
+ // Every rib runs along s or along t (its long edges parallel to the compartment's beams).
+ for(const {pts}of w39CofferRibs()){const [a,b,c,d]=pts;
+  assert.ok((Math.abs(a[0]-b[0])<1e-9&&Math.abs(c[0]-d[0])<1e-9)||(Math.abs(a[1]-b[1])<1e-9&&Math.abs(c[1]-d[1])<1e-9),`rib ${pts.map(p=>p.map(x=>x.toFixed(2)).join(','))}`);}
  // Mirror-symmetric about both axes and the diagonals: every rib corner has its mirror images.
  const key=([s,t]:[number,number]):string=>`${s.toFixed(4)},${t.toFixed(4)}`,pts=new Set(w39CofferRibs().flatMap(r=>r.pts.map(key)));
  for(const [s,t]of w39CofferRibs().flatMap(r=>r.pts))for(const m of [[-s,t],[s,-t],[t,s]] as [number,number][])assert.ok(pts.has(key(m)),`mirror of ${key([s,t])}`);
- // The ribs reach the square fillet, and stay on the field (wave 10's bounds).
- for(const [s,t]of w39CofferRibs().flatMap(r=>r.pts)){const r=Math.hypot(s,t);
-  assert.ok(r>=C.from-1e-9&&Math.max(Math.abs(s),Math.abs(t))<=C.square+1e-9,`rib corner at ${s.toFixed(2)},${t.toFixed(2)}`);}
+ // The ribs stay on the field (wave 10's bounds): outside the ring, inside the square.
+ for(const [s,t]of w39CofferRibs().flatMap(r=>r.pts))
+  assert.ok(Math.hypot(s,t)>=C.from-1e-9&&Math.max(Math.abs(s),Math.abs(t))<=C.square+1e-9,`rib corner at ${s.toFixed(2)},${t.toFixed(2)}`);
+ // The field under them halfway (0.4-0.6, linear) from the ceiling's paint to the ornament's, and drawn round the whole ring.
+ const P=WAVERLEY_HALL_PAINT,lin=(hex:number)=>{const c=rgb(hex);return .2126*c[0]!+.7152*c[1]!+.0722*c[2]!;};
+ const k=(lin(C.field)-lin(P.ceiling))/(lin(P.stencil)-lin(P.ceiling));assert.ok(k>=.4&&k<=.6,`field ${k.toFixed(2)} of the way to the ribs`);
+ let field=0;for(let v=0;v<interior.count;v++)if(same(v,C.field))field++;
+ assert.ok(field>=4*WAVERLEY_HALL.ringSegments,`${field} field vertices`);
+});
+
+test('W39 S5 3 night: the hall windows glow 1.6x wave 38\'s, so the pane grid survives, under the s5-wave3 "dark" pin',()=>{
+ const N=WAVERLEY_HALL_NIGHT;assert.equal(N.window,WAVERLEY_W39_WALLS.nightWindow);
+ assert.ok(N.window>=1.5*.04&&N.window*Math.max(...N.glassColour)*.9<.06,`window glow ${N.window}`);
 });
 
 test('W39 S5 3: the wall panels\' mouldings 0.2 m, mitred - top lit, sides a step under it, foot dark - round a groove that draws',()=>{
