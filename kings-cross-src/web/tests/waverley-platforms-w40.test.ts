@@ -49,7 +49,7 @@ test('W40 S3 3: after dark the faces an even dark grey fill, no pools, off the p
  assert.ok(fs.includes('float w40Pipe'),'eased off the painted pipe (wave 39 pass 5: glossy streaks)');
   const W=WAVERLEY_W40_FACE,block=fs.slice(fs.indexOf('waverley-w40-face-night-begin'),fs.indexOf('waverley-w40-face-night-end'));
  assert.ok(!block.includes('diffuseColor'),'a flat warm grey, not the map: its pale beds and painted pipe highlight streaked (the p1-cmp score)');
- const k=W.fill*luma(W.grey);assert.ok(k>=.02&&k<=.04,`the fill ${k.toFixed(3)}: about 15-25 luma, under the deck and the ballast`);
+ const k=W.fill*luma(W.grey);assert.ok(k>=.001&&k<=.003,`the fill ${k.toFixed(4)}: about 15-25 luma after the night exposure (p4 MEASURED: .027 read 60-68), under the deck and the ballast`);
  assert.ok(W.topKeep<=.5&&W.top>=.15&&W.top<=.2&&W.pipeKeep<=.2,'darker in the top 0.15-0.2 m under the lip; nothing on the pipe');
  assert.ok(W.grey[0]>=W.grey[1]&&W.grey[1]>=W.grey[2],'warm');
  assert.equal(afterMark('void main() {}','// x-end','y'),'void main() {}');

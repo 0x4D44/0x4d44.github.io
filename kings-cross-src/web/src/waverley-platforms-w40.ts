@@ -22,7 +22,8 @@ const f=(x:number)=>x.toFixed(4),v3=(a:readonly number[])=>`vec3(${a.map(f).join
 /* Pass 4 (the p1-cmp score: R-wv2-b read in the scorer's boxes puts every ramp at about 0.6-0.7 of the deck, deck 140-150 and ramp 90-100;
  * my earlier boxes caught the pale flank copers): `luma` [.74, .97] -> [.6, .72]; `slope` .63 -> .76, refit on own capture p3 (MEASURED: the
  * palest ramp 143 against 145 at 0.45 x about 2.85 albedo). */
-export const WAVERLEY_W40_RAMPS={luma:[.6,.72] as const,slope:.76} as const;
+/* Pass 5 (own capture p4, MEASURED: the ramps 87, 74, 77 against the deck's 145, 0.51-0.60, at tone [1, 1.3]): `slope` .76 -> .6, refit. */
+export const WAVERLEY_W40_RAMPS={luma:[.6,.72] as const,slope:.6} as const;
 /** The ramps' luma against the deck's at each end of the per-ramp tone (gamma 2.2 on the albedo ratio, times the slope's light). */
 export function waverleyW40RampLuma():[number,number]{
  const k=WAVERLEY_W37_DECK.ramp.tone*WAVERLEY_W40_RAMPS.slope;
@@ -51,7 +52,9 @@ export const WAVERLEY_W40_TACTILE={gain:1.6,keep:.85,sat:1.25} as const;
  * in the top 0.15-0.2 m under the lip, nothing on the pipe): the fill no longer lights the map (whose pale beds, block tops and painted
  * pipe highlight made the streaks) but a flat warm grey `grey` (linear, ASSUMED, the courses' mean a shade darker) times `fill`; `top`
  * m under the deck it eases to `topKeep` over `soft` m (the coper's shadow); none on the pipe's band. */
-export const WAVERLEY_W40_FACE={fill:.25,grey:[.12,.11,.098] as const,top:.18,soft:.05,topKeep:.35,pipeKeep:0} as const;
+/* Pass 5 (own capture p4, MEASURED wv-roof-underside night x 760-1100 y 590-650: the face flat and the lip band darker, good, but at 60-68
+ * luma against the deck's 12-35; the night exposure lifts a low emission far more than assumed): `fill` .25 -> .016, for about 18. */
+export const WAVERLEY_W40_FACE={fill:.016,grey:[.12,.11,.098] as const,top:.18,soft:.05,topKeep:.35,pipeKeep:0} as const;
 
 const LUMA='vec3(0.2126, 0.7152, 0.0722)';
 /** GLSL after wave 39's strip night block on the tactile strip's night program (uniform uW40Level). */

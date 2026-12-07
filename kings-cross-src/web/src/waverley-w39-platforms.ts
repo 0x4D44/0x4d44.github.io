@@ -34,7 +34,8 @@ export const WAVERLEY_W39_GRIT={base:.008,span:2.6,r:.33,dark:.34,deep:.2,light:
 /* Wave 40 pass 4 (the p1-cmp score: the ramps overshoot, the left one 1.0 of its deck, MEASURED by the scorer; R-wv2-b about 0.6-0.7, the
  * same for all, the foot darker than the deck's edge; the left ramp's squared patches blotchy): tone [1.8, 2.9] -> [1, 1.3] (0.62-0.69 of
  * the deck by WAVERLEY_W40_RAMPS), the toe [.7, 1.2] -> [.7, .85] (darker on every ramp), no patches (patchShare .45 -> 0). */
-export const WAVERLEY_W39_RAMPS={tone:[1,1.3] as const,warm:.07,tread:.55,treadShare:.6,treadLift:.15,patch:[1.3,.9] as const,patchShare:0,
+/* Wave 40 pass 5 (own capture p4, MEASURED 0.51-0.60 of the deck): tone [1, 1.3] -> [1.3, 1.6]. */
+export const WAVERLEY_W39_RAMPS={tone:[1.3,1.6] as const,warm:.07,tread:.55,treadShare:.6,treadLift:.15,patch:[1.3,.9] as const,patchShare:0,
  patchTone:[.75,1.25] as const,toe:.6,toeTone:[.7,.85] as const,max:24} as const;
 
 /** The ramps' frames for the shader: per ramp (top middle x, z; downhill unit x, z) and (half width, length, seed, 0). */
