@@ -300,7 +300,17 @@ export function dressCity(THREE, group, centre, seed) {
         const stone = /wall_stone/.test(mt && mt.name || '');
         if (!mt || !(stone || /wall_plain/.test(mt.name || ''))) return;
         const geo = m.geometry, all = { start: 0, count: geo.index ? geo.index.count : geo.attributes.position.count };
-        const grp = Array.isArray(m.material) ? geo.groups.find((g) => (g.materialIndex ?? 0) === gi) : all; if (!grp) return;
+        let grp = Array.isArray(m.material) ? geo.groups.find((g) => (g.materialIndex ?? 0) === gi) : all; if (!grp) return;
+        // most city blocks have no roof material: their pitches came in as wall, so the facade (windows and all) was stretched
+        // up each slope as flat orange triangles (graphics review r57). The sloped faces are split off and slated.
+        const sl = splitSloped(THREE, m, grp);
+        if (sl) {
+          if (!Array.isArray(m.material)) { m.material = [mt]; geo.clearGroups(); grp = { start: 0, count: sl.start, materialIndex: 0 }; geo.groups.push(grp); }
+          else grp.count = sl.start - grp.start;
+          let rm = plainMats.get('slate'); if (!rm) { rm = new THREE.MeshStandardMaterial({ name: 'mat_roof_slate', map: slateTex(THREE, rng), color: 0xb4bac2, roughness: 0.62, metalness: 0.05 }); plainMats.set('slate', rm); }
+          let ri = m.material.indexOf(rm); if (ri < 0) { ri = m.material.length; m.material.push(rm); }
+          const sg = { start: sl.start, count: sl.count, materialIndex: ri }; geo.groups.push(sg); roofUVs(THREE, m, sg);
+        }
         const verts = wallUVs(THREE, m, grp); if (!stone) liftColours(THREE, geo, verts); else weatherStone(THREE, geo, verts);
         let nm = plainMats.get(mt); if (!nm) { nm = new THREE.MeshStandardMaterial({ name: stone ? 'mat_wall_stone_dressed' : 'mat_wall_plain_dressed', map: facade, normalMap: facadeN, normalScale: new THREE.Vector2(1.4, 1.4), vertexColors: true, roughness: 0.88 }); facadeParallax(THREE, nm, facadeN && facadeN.userData.height); plainMats.set(mt, nm); }
         if (Array.isArray(m.material)) m.material[gi] = nm; else m.material = nm;
@@ -788,6 +798,34 @@ function leafTex(THREE) {
 }
 
 /* uv for a roof: u along the eaves, v up the pitch (4 m of slate a tile across, 3 m up); flat roofs take plan coordinates */
+// a vertical gable apex: two corners level on the eave, the third well above and between them (not plumb over one, as a wall
+// quad's top corner is). From the street these read as roof, and in the facade they cut the window grid off at a slant.
+function gableApex(a, b, c, n) {
+  const hl = Math.hypot(n.x, n.z); if (hl < 1e-9 || Math.abs(n.y) > 0.15 * n.length()) return false;
+  const tx = -n.z / hl, tz = n.x / hl, P = [a, b, c].sort((p, q) => p.y - q.y);
+  if (Math.abs(P[0].y - P[1].y) > 0.05 || P[2].y - P[1].y < 0.8) return false;
+  const s0 = P[0].x * tx + P[0].z * tz, s1 = P[1].x * tx + P[1].z * tz, sa = P[2].x * tx + P[2].z * tz;
+  return sa > Math.min(s0, s1) + 0.3 && sa < Math.max(s0, s1) - 0.3;
+}
+
+// reorders a group's triangles so its sloped ones (a pitch, |n.y| 0.15-0.98, or a gable apex) come last; returns their range, or null if none
+function splitSloped(THREE, mesh, grp) {
+  const geo = mesh.geometry, P = geo.attributes.position;
+  if (!geo.index) { const ix = new Uint32Array(P.count); for (let i = 0; i < P.count; i++) ix[i] = i; geo.setIndex(new THREE.BufferAttribute(ix, 1)); }
+  const idx = geo.index, M = mesh.matrixWorld, a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), n = new THREE.Vector3(), t = new THREE.Vector3();
+  const flat = [], slope = [];
+  for (let k = grp.start; k < grp.start + grp.count; k += 3) {
+    const tri = [idx.getX(k), idx.getX(k + 1), idx.getX(k + 2)];
+    a.fromBufferAttribute(P, tri[0]).applyMatrix4(M); b.fromBufferAttribute(P, tri[1]).applyMatrix4(M); c.fromBufferAttribute(P, tri[2]).applyMatrix4(M);
+    n.subVectors(b, a).cross(t.subVectors(c, a)); const l = n.length(); const ny = l > 1e-9 ? Math.abs(n.y) / l : 1;
+    (ny > 0.15 && ny < 0.98 || gableApex(a, b, c, n) ? slope : flat).push(tri);
+  }
+  if (!slope.length) return null;
+  let k = grp.start; for (const tri of flat.concat(slope)) for (const i of tri) idx.setX(k++, i);
+  idx.needsUpdate = true;
+  return { start: grp.start + flat.length * 3, count: slope.length * 3 };
+}
+
 function roofUVs(THREE, mesh, grp) {
   const geo = mesh.geometry, P = geo.attributes.position, idx = geo.index, n0 = P.count, uv = new Float32Array(n0 * 2), old = geo.attributes.uv;
   if (old) for (let i = 0; i < n0; i++) { uv[2 * i] = old.getX(i); uv[2 * i + 1] = old.getY(i); }
