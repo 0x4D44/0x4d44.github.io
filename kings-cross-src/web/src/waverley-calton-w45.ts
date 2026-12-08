@@ -23,6 +23,7 @@
 // Day only (night keeps BASE's output). No triangles, no draws.
 import type * as THREE from 'three';
 import type {Pt} from '../../core/geo.ts';
+import {w47Governor} from './waverley-governor-w47.ts';
 
 const f=(x:number)=>x.toFixed(4);
 const DAY='smoothstep( 0.50, 1.50, dot( directionalLights[ 0 ].color, vec3( 0.3333 ) ) )';
@@ -89,7 +90,7 @@ const patch=<M extends THREE.Material>(m:M,glsl:(stage:'pane'|'light')=>string):
 /** Patch a city material (the walls, the ashlar or the monuments) with the Governor's House shade bounce (`box`, w45GovernorBox) and,
  *  on the walls' FABRIC_LOT program, the ribbon faces' spandrels and panes (`glass`, FACADE_GLASS.stone). */
 export function w45Calton<M extends THREE.Material>(m:M,box:readonly number[],glass:readonly number[]):M{
- return patch(m,stage=>stage==='pane'?`
+ return w47Governor(patch(m,stage=>stage==='pane'?`
 #if NUM_DIR_LIGHTS > 0 && defined( FABRIC_LOT ) && defined( USE_COLOR )
 // waverley-w45-modern-begin (WAVERLEY_W45_MODERN)
  { float w45Day = ${DAY};
@@ -113,5 +114,5 @@ export function w45Calton<M extends THREE.Material>(m:M,box:readonly number[],gl
   reflectedLight.indirectDiffuse += w45Add; }
 // waverley-w45-governor-end
 #endif
-`);
+`),box); // W47 C4: the house's stone grey and sooted (waverley-governor-w47.ts)
 }
