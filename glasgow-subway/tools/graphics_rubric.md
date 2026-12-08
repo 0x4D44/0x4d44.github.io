@@ -76,3 +76,4 @@ resting smile are deliberate.
 | r22 (2026-12-08): round 25 - city roof pitches and gable apexes split off the wall material onto slate (they had the facade stretched up them) | 6 | 5 | 7 | 6 | 5 | 6 | 5 | 5 | 4 |
 | r23 (2026-12-08): round 26 - carriageway let down a kerb's height in the square, forecourt and terrain cut away over it, walker steps down onto it | 6 | 5 | 7 | 6 | 5 | 6 | 5 | 5 | 4 |
 | r24 (2026-12-08): round 27 - fine 4 mm tarmac with chippings and cracks, contact shade under parked cars, zebra crossing with Belisha beacons outside the entrance | 6 | 5 | 7 | 6 | 5 | 6 | 5 | 5 | 4 |
+| r25 (2026-12-08): round 28 - raised stone jambs and head round every street window, painted sash frames, meeting rail and glazing bar proud of the glass | 6 | 5 | 7 | 6 | 5 | 6 | 5 | 5 | 4 |

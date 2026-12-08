@@ -404,7 +404,7 @@ export function facadeTrim(THREE, group, centre, R = 75, plazaY = null) {   // (
     pl.tris.sort((p, q) => p.s0 - q.s0);
     const runs = []; for (const t of pl.tris) { const r = runs[runs.length - 1]; if (r && t.s0 <= r.s1 + 0.05) { r.s1 = Math.max(r.s1, t.s1); r.tris.push(t); } else runs.push({ s0: t.s0, s1: t.s1, tris: [t] }); }
     const base = pl.col[3] ? pl.col.slice(0, 3).map((v) => v / pl.col[3]) : [0.8, 0.75, 0.66];
-    const stone = [0.61, 0.52, 0.39].map((k, i) => Math.min(1, base[i] * k * 1.12)), dark = stone.map((v) => v * 0.84);   // (the wall's tint times the facade texture's mean, in linear: as pale as the walls, not paler)
+    const stone = [0.61, 0.52, 0.39].map((k, i) => Math.min(1, base[i] * k * 1.12)), dark = stone.map((v) => v * 0.84), paint = [0.5, 0.49, 0.45];   // (the wall's tint times the facade texture's mean, in linear: as pale as the walls, not paler)
     for (const r of runs) {
       if (r.s1 - r.s0 < 2.5) continue;
       let y0 = Infinity, yMax = -Infinity; for (const t of r.tris) for (const y of t.ys) { y0 = Math.min(y0, y); yMax = Math.max(yMax, y); }
@@ -455,6 +455,13 @@ export function facadeTrim(THREE, group, centre, R = 75, plazaY = null) {   // (
           if (s + 0.69 < L0 || !cov(s + 1.7, sb + 1.7) || sb + 0.6 < shopTop) continue;
           box(pl.n, pl.d, s + 0.69, s + 2.71, sb + 0.61, sb + 0.74, 0.09, stone);   // sill
           box(pl.n, pl.d, s + 0.83, s + 2.57, sb + 2.79 + 0.12, sb + 2.79 + 0.26, 0.06, stone);   // a moulded hood over the architrave
+          // the architrave's jambs and head stand 7 cm proud, and the painted sashes 3 cm: the glass reads set back in a reveal
+          // instead of painted flat on the wall (graphics review r24: "windows with no depth at grazing angles")
+          box(pl.n, pl.d, s + 0.74, s + 0.9, sb + 0.74, sb + 2.91, 0.07, stone); box(pl.n, pl.d, s + 2.5, s + 2.66, sb + 0.74, sb + 2.91, 0.07, stone);
+          box(pl.n, pl.d, s + 0.9, s + 2.5, sb + 2.79, sb + 2.91, 0.07, stone);
+          box(pl.n, pl.d, s + 0.93, s + 2.47, sb + 0.744, sb + 0.81, 0.03, paint); box(pl.n, pl.d, s + 0.93, s + 2.47, sb + 2.72, sb + 2.79, 0.03, paint);
+          box(pl.n, pl.d, s + 0.93, s + 1.0, sb + 0.81, sb + 2.72, 0.03, paint); box(pl.n, pl.d, s + 2.4, s + 2.47, sb + 0.81, sb + 2.72, 0.03, paint);
+          box(pl.n, pl.d, s + 1.0, s + 2.4, sb + 1.72, sb + 1.82, 0.035, paint); box(pl.n, pl.d, s + 1.675, s + 1.725, sb + 0.81, sb + 2.72, 0.025, paint);
         }
       }
       band(eave - 0.42, eave - 0.18, 0.12, dark); band(eave - 0.2, eave - 0.02, 0.3, stone, 0.1);   // cornice: a frieze and a projecting cap
