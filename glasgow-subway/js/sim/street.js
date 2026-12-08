@@ -140,6 +140,7 @@ export async function buildStreet(THREE, o) {
   const center = new THREE.Vector3(ex, y0, ez);
   let spawn = { x: ex + (kiosk ? -1.5 : 0), z: ez - 7.5, yaw: Math.PI, y: y0 };
   if (kiosk) { const sp = kiosk.localToWorld(new THREE.Vector3(0, 0, newEntrance ? -(kiosk.userData.spawnDist || 7.5) : 9)); const dx = ex - sp.x, dz = ez - sp.z; spawn = { x: sp.x, z: sp.z, yaw: Math.atan2(-dx, -dz), y: gh(sp.x, sp.z) }; }
+  { const near = []; group.traverse((o) => { if (o.name === 'street_bollard' && Math.hypot(o.position.x - spawn.x, o.position.z - spawn.z) < 4.5) near.push(o); }); near.forEach((o) => o.parent.remove(o)); }   // (not a bollard at your feet as you come up the stairs)
   return {
     scene, ground: gh, spawn, stair: stairPos, center, radius: 85,
     update(t) {}, dispose() { scene.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); },
