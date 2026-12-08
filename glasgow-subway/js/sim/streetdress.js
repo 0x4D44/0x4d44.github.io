@@ -306,6 +306,75 @@ export function dressCity(THREE, group, centre, seed) {
   try { group.add(kerbs(THREE, group, centre)); } catch (e) { console.warn('kerbs', e); }
 }
 
+/* Stone trim in relief on the dressed tenement walls near the entrance (graphics review r14: "flat-faced boxes with painted
+   windows, no cornices or sills"): a projecting sill under every window of the facade texture, a string course along each storey
+   and a moulded cornice at the eaves, laid to the texture's own layout (two 3.4 m bays a storey, window 0.93-2.47 m along a bay
+   and 0.74-2.79 m up it, string course 0.11-0.27 m up). Walls are found as runs of coplanar wall triangles. */
+export function facadeTrim(THREE, group, centre, R = 75) {   // (built once the entrance's own building is cleared: street.js clears it a second time after the kiosk loads)
+  group.updateMatrixWorld(true);
+  const planes = new Map(), a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), n = new THREE.Vector3(), e = new THREE.Vector3();
+  group.traverse((m) => {
+    if (!m.isMesh || !/^buildings/.test(m.name || '')) return;
+    const mats = Array.isArray(m.material) ? m.material : [m.material], geo = m.geometry, P = geo.attributes.position, C = geo.attributes.color, idx = geo.index;
+    mats.forEach((mt, gi) => {
+      if (!mt || !/^mat_wall_(stone|plain)_dressed$/.test(mt.name || '')) return;
+      const grp = Array.isArray(m.material) ? geo.groups.find((g) => (g.materialIndex ?? 0) === gi) : { start: 0, count: idx ? idx.count : P.count }; if (!grp) return;
+      for (let k = grp.start; k < grp.start + grp.count; k += 3) {
+        const ii = [0, 1, 2].map((j) => (idx ? idx.getX(k + j) : k + j));
+        a.fromBufferAttribute(P, ii[0]).applyMatrix4(m.matrixWorld); b.fromBufferAttribute(P, ii[1]).applyMatrix4(m.matrixWorld); c.fromBufferAttribute(P, ii[2]).applyMatrix4(m.matrixWorld);
+        if (Math.hypot(a.x - centre.x, a.z - centre.z) > R) continue;
+        n.subVectors(b, a).cross(e.subVectors(c, a)); n.y = 0; if (n.lengthSq() < 1e-6) continue; n.normalize();
+        const tx = -n.z, tz = n.x, d = a.x * n.x + a.z * n.z, key = Math.round(Math.atan2(n.z, n.x) * 200) + '|' + Math.round(d * 10);
+        let pl = planes.get(key); if (!pl) planes.set(key, pl = { n: n.clone(), d, tris: [], col: [0, 0, 0, 0] });
+        const ss = [a, b, c].map((p) => p.x * tx + p.z * tz), ys = [a.y, b.y, c.y];
+        pl.tris.push({ s0: Math.min(...ss), s1: Math.max(...ss), ys, ss });
+        if (C) for (const i of ii) { pl.col[0] += C.getX(i); pl.col[1] += C.getY(i); pl.col[2] += C.getZ(i); pl.col[3]++; }
+      }
+    });
+  });
+  const pos = [], col = [];
+  const box = (n, d, s0, s1, y0, y1, out, rgb, inset = 0) => {   // a slab proud of the wall plane: s along the wall, y up, out from the face
+    const tx = -n.z, tz = n.x, P = (s, y, o) => [n.x * (d + o) + tx * s, y, n.z * (d + o) + tz * s];
+    const q = (p0, p1, p2, p3) => { pos.push(...p0, ...p1, ...p2, ...p0, ...p2, ...p3); for (let i = 0; i < 6; i++) col.push(...rgb); };
+    const f0 = P(s0, y0, out), f1 = P(s1, y0, out), f2 = P(s1, y1, out), f3 = P(s0, y1, out), b0 = P(s0 - inset, y0, 0), b1 = P(s1 + inset, y0, 0), b2 = P(s1 + inset, y1, 0), b3 = P(s0 - inset, y1, 0);
+    q(f0, f1, f2, f3); q(f3, f2, b2, b3); q(b0, b1, f1, f0); q(b0, f0, f3, b3); q(f1, b1, b2, f2);   // front, top, underside, ends
+  };
+  for (const pl of planes.values()) {
+    pl.tris.sort((p, q) => p.s0 - q.s0);
+    const runs = []; for (const t of pl.tris) { const r = runs[runs.length - 1]; if (r && t.s0 <= r.s1 + 0.05) { r.s1 = Math.max(r.s1, t.s1); r.tris.push(t); } else runs.push({ s0: t.s0, s1: t.s1, tris: [t] }); }
+    const base = pl.col[3] ? pl.col.slice(0, 3).map((v) => v / pl.col[3]) : [0.8, 0.75, 0.66];
+    const stone = [0.61, 0.52, 0.39].map((k, i) => Math.min(1, base[i] * k * 1.12)), dark = stone.map((v) => v * 0.84);   // (the wall's tint times the facade texture's mean, in linear: as pale as the walls, not paler)
+    for (const r of runs) {
+      if (r.s1 - r.s0 < 2.5) continue;
+      let y0 = Infinity, yMax = -Infinity; for (const t of r.tris) for (const y of t.ys) { y0 = Math.min(y0, y); yMax = Math.max(yMax, y); }
+      // the eaves: the lowest of the wall's upper corners (a gable's apex stands above them)
+      let eave = yMax; for (const t of r.tris) t.ys.forEach((y, j) => { if (y > y0 + 2.5 && (Math.abs(t.ss[j] - r.s0) < 0.3 || Math.abs(t.ss[j] - r.s1) < 0.3)) eave = Math.min(eave, y); });
+      if (eave - y0 < 3) continue;
+      const L0 = r.s0 + 0.02, L1 = r.s1 - 0.02;
+      const cov = (sq, y) => r.tris.some((t) => { const [s0, s1, s2] = t.ss, [y0_, y1_, y2_] = t.ys, d = (s1 - s0) * (y2_ - y0_) - (s2 - s0) * (y1_ - y0_); if (Math.abs(d) < 1e-9) return false;
+        const u = ((sq - s0) * (y2_ - y0_) - (s2 - s0) * (y - y0_)) / d, v = ((s1 - s0) * (y - y0_) - (sq - s0) * (y1_ - y0_)) / d; return u >= -1e-3 && v >= -1e-3 && u + v <= 1 + 1e-3; });
+      const band = (y0b, y1b, out, rgb, ext = 0) => {   // a horizontal member, only along the stretches where the wall stands at that height
+        const ym = (y0b + y1b) / 2; let a0 = null;
+        for (let sq = L0; sq <= L1 + 0.25; sq += 0.25) { const ok = sq <= L1 && cov(sq, ym);
+          if (ok && a0 === null) a0 = sq; else if (!ok && a0 !== null) { const a1 = Math.min(L1, sq - 0.25); if (a1 - a0 > 0.4) box(pl.n, pl.d, a0 - (a0 <= L0 + 0.01 ? ext : 0), a1 + (a1 >= L1 - 0.01 ? ext : 0), y0b, y1b, out, rgb); a0 = null; } } };
+      for (let k = 0; 0.3 + k * FLOOR + 0.27 < eave - 0.4; k++) {
+        const sb = 0.3 + k * FLOOR; if (k > 0 && sb + 0.27 > y0 + 0.3) band(sb + 0.11, sb + 0.27, 0.07, dark);   // string course
+        if (sb + FLOOR > eave + 0.05 || sb + 0.6 < y0) continue;
+        for (let s = Math.ceil((L0 - 0.69) / FLOOR) * FLOOR; s + 2.71 <= L1; s += FLOOR) {
+          if (s + 0.69 < L0 || !cov(s + 1.7, sb + 1.7)) continue;
+          box(pl.n, pl.d, s + 0.69, s + 2.71, sb + 0.61, sb + 0.74, 0.09, stone);   // sill
+          box(pl.n, pl.d, s + 0.83, s + 2.57, sb + 2.79 + 0.12, sb + 2.79 + 0.26, 0.06, stone);   // a moulded hood over the architrave
+        }
+      }
+      band(eave - 0.42, eave - 0.18, 0.12, dark); band(eave - 0.2, eave - 0.02, 0.3, stone, 0.1);   // cornice: a frieze and a projecting cap
+    }
+  }
+  if (!pos.length) return null;
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.computeVertexNormals();
+  const mesh = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ name: 'mat_facade_trim', vertexColors: true, roughness: 0.85, side: THREE.DoubleSide }));
+  mesh.name = 'street_facade_trim'; mesh.castShadow = true; mesh.receiveShadow = true; return mesh;
+}
+
 /* granite kerbs along the carriageway's edge near the entrance (graphics review r6: "no kerbs, no road edge" - the tarmac met the
    flags in a bare seam). An edge of the road's triangles is a kerb only where no road lies just beyond it (not across a junction
    or where one road tile meets the next). */

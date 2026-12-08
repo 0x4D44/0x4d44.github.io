@@ -413,6 +413,7 @@ export function contactShade(THREE, hg) {
       quad(new THREE.Vector3(p0.x, FY, p0.z), new THREE.Vector3(q0.x, FY, q0.z), new THREE.Vector3(q0.x, FY + up, q0.z), new THREE.Vector3(p0.x, FY + up, p0.z), 0.3, 0);
     }
   }
+  try { lightPools(THREE, hg, meshes, M, inv, FY, inFloor); } catch (e) { console.warn('[sim] light pools', e && e.message); }
   if (!idx.length) return null;
   const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 4)); geo.setIndex(idx);
   const mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ name: 'contact_shade', vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
@@ -447,4 +448,37 @@ function dangerStencil() {
   const tw = parts.reduce((t, p) => t + (p ? g.measureText(p).width : bw) + gap, -gap);
   for (let k = 0; k < 2; k++) { let x = w * (0.25 + 0.5 * k) - tw / 2; for (const p of parts) { if (p) { g.fillText(p, x, h / 2 + 1); x += g.measureText(p).width + gap; } else { bolt(x + bw / 2); x += bw + gap; } } }
   return c;
+}
+
+/* Pools of light on the platform under each ceiling fixture (graphics review r14: "the fixtures don't light the floor: no pools,
+   no falloff"): the lightmap is soft and even, so each strip lamp and downlight lays an additive soft-edged pool on the floor -
+   an ellipse along a strip, a disc under a downlight - sized by its height and kept to the floor. */
+let _poolTex = null;
+function lightPools(THREE, hg, meshes, M, inv, FY, inFloor) {
+  if (!_poolTex && typeof document !== 'undefined') { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'), gr = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+    for (let i = 0; i <= 10; i++) { const t = i / 10, a = Math.pow(1 - t, 2.2) * (1 - 0.15 * t); gr.addColorStop(t, `rgba(255,255,255,${a.toFixed(3)})`); }
+    g.fillStyle = gr; g.fillRect(0, 0, 128, 128); _poolTex = new THREE.CanvasTexture(c); _poolTex.colorSpace = THREE.SRGBColorSpace; }
+  if (!_poolTex) return;
+  const pos = [], uv = [], col = [], idx = [], v = new THREE.Vector3();
+  for (const m of meshes) {
+    const mn = m.material.name || ''; if (!/^(strip_light|lamp_warm)$/.test(mn)) continue; const warm = mn === 'lamp_warm';
+    M.multiplyMatrices(inv, m.matrixWorld); const P = m.geometry.attributes.position;
+    const boxes = quadGroups(m.geometry).map((grp) => { const bx = [Infinity, -Infinity, Infinity, -Infinity, 0, grp.length];
+      for (const i of grp) { v.fromBufferAttribute(P, i).applyMatrix4(M); bx[0] = Math.min(bx[0], v.x); bx[1] = Math.max(bx[1], v.x); bx[2] = Math.min(bx[2], v.z); bx[3] = Math.max(bx[3], v.z); bx[4] += v.y; } return bx; });
+    for (let merged = true; merged;) { merged = false;   // a fixture's faces may not share corners: one pool per fixture, not one per face
+      for (let i = 0; i < boxes.length && !merged; i++) for (let j = i + 1; j < boxes.length; j++) { const A = boxes[i], B = boxes[j];
+        if (A[0] <= B[1] + 0.1 && B[0] <= A[1] + 0.1 && A[2] <= B[3] + 0.1 && B[2] <= A[3] + 0.1) { boxes[i] = [Math.min(A[0], B[0]), Math.max(A[1], B[1]), Math.min(A[2], B[2]), Math.max(A[3], B[3]), A[4] + B[4], A[5] + B[5]]; boxes.splice(j, 1); merged = true; break; } } }
+    for (const [x0, x1, z0, z1, ys, nv] of boxes) {
+      const y = ys / nv, h = y - FY; if (h < 1.5 || h > 9) continue;
+      const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2; if (!inFloor(cx, cz)) continue;
+      const r = h * (warm ? 0.55 : 0.6), hx = (x1 - x0) / 2 + r, hz = (z1 - z0) / 2 + r, k = (warm ? [1.0, 0.82, 0.6] : [0.85, 0.9, 1.0]).map((c) => c * (warm ? 0.34 : 0.26) * Math.min(1, 4 / h));
+      const b = pos.length / 3, Y = FY + 0.006;
+      pos.push(cx - hx, Y, cz - hz, cx + hx, Y, cz - hz, cx + hx, Y, cz + hz, cx - hx, Y, cz + hz); uv.push(0, 0, 1, 0, 1, 1, 0, 1); for (let j = 0; j < 4; j++) col.push(...k);
+      idx.push(b, b + 2, b + 1, b, b + 3, b + 2);
+    }
+  }
+  if (!idx.length) return;
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); geo.setIndex(idx);
+  const mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ name: 'light_pool', map: _poolTex, vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3, toneMapped: false }));
+  mesh.name = 'light_pool'; mesh.renderOrder = 2; mesh.userData.noBake = true; hg.add(mesh);
 }
