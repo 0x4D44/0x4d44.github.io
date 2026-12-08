@@ -142,10 +142,10 @@ export class TrainView {
       for (let i = 0; i < 5000; i++) { const v = rnd() < 0.5 ? 0 : 255; x.fillStyle = `rgba(${v},${v},${v},${0.05 + rnd() * 0.05})`; x.fillRect(rnd() * N, rnd() * N, 1, 1); }
       x.fillStyle = 'rgba(0,0,0,0.55)'; x.fillRect(0, 0, N, 2); x.fillStyle = 'rgba(255,255,255,0.18)'; x.fillRect(0, 2, N, 1);   // joint + its lit lip
       const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; t.repeat.set(1 / 0.9, 1 / 0.9); return t; })();
-    const ceilM = std(0x8b929b, { emissive: 0x16181b, roughness: 0.7, map: lining });
-    const wallM = std(0x4d555f, { emissive: 0x0c0d0f, roughness: 0.7, map: lining });
-    const surroundM = std(0x3a414a, { roughness: 0.55, emissive: 0x08090b, map: lining });
-    const blackM = std(0x0b0c0e, { roughness: 0.6 }), deskM = std(0x3a424b, { emissive: 0x0e1012, roughness: 0.6 }), deskTop = std(0xffffff, { map: this._deskPanel(), emissive: 0x16181b, roughness: 0.65 });
+    const ceilM = std(0xb3b1ac, { emissive: 0x1a1918, roughness: 0.62, map: lining });   /* warm light grey GRP (the blue-navy palette read as flat unlit boxes - graphics review r4) */
+    const wallM = std(0x6b6a67, { emissive: 0x0e0d0c, roughness: 0.66, map: lining });
+    const surroundM = std(0x2b2c2e, { roughness: 0.5, emissive: 0x060606, map: lining });
+    const blackM = std(0x0b0c0e, { roughness: 0.6 }), deskM = std(0x34353a, { emissive: 0x0d0d0f, roughness: 0.48, metalness: 0.15 }), deskTop = std(0xffffff, { map: this._deskPanel(), emissive: 0x16181b, roughness: 0.65 });
     const R = 1.085, YC = 1.487, FL = 0.695, zf = -19.62, zr = -17.85;
     const add = (o) => { g.add(o); return o; };
     const prof = []; prof.push([-R, FL], [-R, YC]); for (let i = 1; i < 24; i++) { const a = Math.PI - Math.PI * i / 24; prof.push([R * Math.cos(a), YC + R * Math.sin(a)]); } prof.push([R, YC], [R, FL]);
@@ -170,9 +170,9 @@ export class TrainView {
     // front wall with three windscreen bays (driver / centre evacuation door / right); frames are the black wall between them
     { const sh = new THREE.Shape(); sh.moveTo(prof[0][0], prof[0][1]); for (const p of prof) sh.lineTo(p[0], p[1]);
       const arch = (x) => Math.abs(x) >= R ? FL : YC + Math.sqrt(R * R - x * x);
-      for (const [xa, xb] of [[-0.97, -0.32], [-0.255, 0.255], [0.32, 0.97]]) { const top = (x) => Math.min(2.42, arch(x) - 0.045); const h = new THREE.Path(); h.moveTo(xa, 1.40); h.lineTo(xb, 1.40); h.lineTo(xb, top(xb)); h.lineTo(xa, top(xa)); h.lineTo(xa, 1.40); sh.holes.push(h); }
+      for (const [xa, xb] of [[-0.99, -0.295], [-0.245, 0.245], [0.295, 0.99]]) { const top = (x) => Math.min(2.42, arch(x) - 0.045); const h = new THREE.Path(); h.moveTo(xa, 1.40); h.lineTo(xb, 1.40); h.lineTo(xb, top(xb)); h.lineTo(xa, top(xa)); h.lineTo(xa, 1.40); sh.holes.push(h); }
       // a moulded surround: extruded with a bevel, so each windscreen bay has a rounded reveal that catches the cab light
-      const fg = new THREE.ExtrudeGeometry(sh, { depth: 0.035, bevelEnabled: true, bevelThickness: 0.025, bevelSize: 0.022, bevelSegments: 3, curveSegments: 6 });
+      const fg = new THREE.ExtrudeGeometry(sh, { depth: 0.035, bevelEnabled: true, bevelThickness: 0.02, bevelSize: 0.012, bevelSegments: 3, curveSegments: 6 });
       const fm = new THREE.Mesh(fg, surroundM); fm.position.z = zf - zc - 0.01; add(fm);
       // central door: thin grey handle strip + hinge line
       const hd = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.2, 0.012), std(0x8a8f95)); hd.position.set(0.215, 1.62, zf + 0.02 - zc); add(hd); }
@@ -234,7 +234,11 @@ export class TrainView {
     { const led = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.012, 1.0), new THREE.MeshBasicMaterial({ color: 0xf4f6ff })); led.position.set(0, YC + R - 0.015, (zf + zr) / 2 - zc); add(led); }
     // a dimmed cab light over the desk: in a tunnel the cab took only the bore's faint ambient, so the desk, handles and labels were a black slab.
     // Short range, so it lights the cab and not the lining outside the glass.
-    { const cl = new THREE.PointLight(0xe8ecf5, 1.6, 2.4, 2); cl.position.set(-0.15, YC + R - 0.45, zf + 0.85 - zc); cl.name = 'cab_fill'; add(cl); }
+    { const cl = new THREE.PointLight(0xfff0dc, 2.2, 2.6, 2); cl.position.set(-0.15, YC + R - 0.45, zf + 0.85 - zc); cl.name = 'cab_fill'; add(cl); }
+    // instrument glow: the TMS and button legends wash the desk top (a dark desk in a dark bore read as one flat slab)
+    { const gl = new THREE.PointLight(0xbcd2ee, 0.18, 0.9, 2); gl.position.set(-0.78, 1.62, zf + 0.42 - zc); gl.name = 'cab_tms_glow'; add(gl);
+      const lip = new THREE.Mesh(new THREE.BoxGeometry(2 * R - 0.3, 0.006, 0.01), new THREE.MeshBasicMaterial({ color: 0xffd9a8 })); lip.position.set(0, 1.495, zf + 0.285 - zc); add(lip);
+      const ll = new THREE.PointLight(0xffd9a8, 0.6, 0.7, 2); ll.position.set(-0.2, 1.47, zf + 0.33 - zc); add(ll); }
     this.cabKit = g; F.add(g);
     this.setDest('INNER CIRCLE');
   }
@@ -243,13 +247,13 @@ export class TrainView {
   _deskPanel() {
     const THREE = this.THREE, W = 1024, H = 154, c = document.createElement('canvas'); c.width = 2 * W; c.height = 2 * H; const g = c.getContext('2d'); g.scale(2, 2);   /* (drawn at 2x: at 1x the labels were a blur from the driver's seat) */
     const X = (x) => (x + 1.065) / 2.13 * W, V = (u) => (u - 0.28) / 0.32 * H;
-    g.fillStyle = '#30363e'; g.fillRect(0, 0, W, H);
+    g.fillStyle = '#303033'; g.fillRect(0, 0, W, H);
     let h = 5; const rnd = () => ((h = Math.imul(h ^ (h >>> 13), 1274126177) + 1) >>> 0) / 4294967296;
     for (let i = 0; i < 900; i++) { const v = rnd() < 0.5 ? 0 : 255; g.fillStyle = `rgba(${v},${v},${v},0.03)`; g.fillRect(rnd() * W, rnd() * H, 2 + rnd() * 5, 2 + rnd() * 4); }
-    const sub = (x0, x1, u0, u1, fill) => { g.fillStyle = fill || '#272c33'; g.fillRect(X(x0), V(u0), X(x1) - X(x0), V(u1) - V(u0)); g.strokeStyle = '#59616b'; g.lineWidth = 2; g.strokeRect(X(x0), V(u0), X(x1) - X(x0), V(u1) - V(u0));
+    const sub = (x0, x1, u0, u1, fill) => { g.fillStyle = fill || '#28282b'; g.fillRect(X(x0), V(u0), X(x1) - X(x0), V(u1) - V(u0)); g.strokeStyle = '#5f5f62'; g.lineWidth = 2; g.strokeRect(X(x0), V(u0), X(x1) - X(x0), V(u1) - V(u0));
       g.fillStyle = '#8c9198'; for (const [x, u] of [[x0, u0], [x1, u0], [x0, u1], [x1, u1]]) { g.beginPath(); g.arc(X(x) + (x === x0 ? 6 : -6), V(u) + (u === u0 ? 6 : -6), 2.6, 0, 7); g.fill(); } };
     const lab = (x, u, t, px, col) => { g.font = `600 ${px || 11}px Arial, sans-serif`; g.fillStyle = col || '#c4c8ce'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t, X(x), V(u)); };
-    sub(-1.04, -0.68, 0.30, 0.58, '#1f242a');                                     // TMS plinth
+    sub(-1.04, -0.68, 0.30, 0.58, '#202022');                                     // TMS plinth
     sub(-0.66, -0.10, 0.31, 0.43);                                                 // controller wells
     for (const [x, a, b] of [[-0.56, 'REL', 'EMER'], [-0.20, 'OFF', 'MAX']]) { lab(x - 0.075, 0.33, a, 10); lab(x + 0.075, 0.33, b, 10, b === 'EMER' ? '#e0685a' : null);
       for (let k = 0; k < 7; k++) { g.fillStyle = '#9aa0a7'; g.fillRect(X(x - 0.06 + k * 0.02), V(0.355), 2, 6); } }
@@ -260,7 +264,7 @@ export class TrainView {
     lab(0.05, 0.42, 'EMERGENCY', 9, '#e8c850');
     sub(0.28, 0.80, 0.30, 0.58);                                                   // switch panel
     ['HEADLT', 'WIPER', 'CAB LT', 'DEMIST', 'RADIO'].slice(0, 4).forEach((t, i) => { lab(0.36 + i * 0.12, 0.50, t, 9); lab(0.36 + i * 0.12, 0.36, 'ON', 8, '#8c9198'); });
-    sub(0.84, 1.04, 0.30, 0.58, '#1f242a');                                        // radio handset recess
+    sub(0.84, 1.04, 0.30, 0.58, '#202022');                                        // radio handset recess
     for (let k = 0; k < 6; k++) { g.fillStyle = '#15181c'; g.fillRect(X(0.87), V(0.33 + k * 0.025), X(1.0) - X(0.87), 3); }
     lab(0.94, 0.53, 'TRAIN RADIO', 9);
     g.fillStyle = 'rgba(0,0,0,0.35)'; g.fillRect(0, H - 6, W, 6);                // nosing shadow on the driver's edge

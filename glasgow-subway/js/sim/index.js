@@ -872,7 +872,20 @@ class Sim {
     sc.add(new THREE.Mesh(room, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide })));
     for (let k = -3; k <= 3; k++) { const s = new THREE.Mesh(new THREE.BoxGeometry(3, 0.1, 0.3), new THREE.MeshBasicMaterial({ color: 0xffffff })); s.material.color.setScalar(3); s.position.set(k * 6, 3.9, 0); sc.add(s); }
     const pm = new THREE.PMREMGenerator(r), env = pm.fromScene(sc, 0.02).texture; pm.dispose();
-    root.traverse((m) => { if (!m.isMesh) return; for (const mt of Array.isArray(m.material) ? m.material : [m.material]) if (mt && /^livery_/.test(mt.name || '') && !mt.envMap) { mt.envMap = env; mt.envMapIntensity = 0.45; mt.roughness = Math.min(mt.roughness ?? 1, 0.3); mt.needsUpdate = true; } });
+    root.traverse((m) => { if (!m.isMesh) return; for (const mt of Array.isArray(m.material) ? m.material : [m.material]) if (mt && /^livery_/.test(mt.name || '') && !mt.envMap) { mt.envMap = env; mt.envMapIntensity = 0.45; mt.roughness = Math.min(mt.roughness ?? 1, 0.3); mt.needsUpdate = true; } })
+    // panel joints and service grime (graphics review r4: "the bodyside is a flat white slab with no panel lines"): in the shader, on the
+    // mesh's own coordinates (z along the car), a fine dark joint every 1.85 m and a soft brake-dust darkening up from the solebar
+    const panel = (mt) => { if (!mt || mt.userData.panelled) return; mt.userData.panelled = true; const prev = mt.onBeforeCompile;
+      mt.onBeforeCompile = (sh, r2) => { if (prev) prev.call(mt, sh, r2);
+        sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vPanelP;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvPanelP = position;');
+        sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vPanelP;').replace('#include <color_fragment>', `#include <color_fragment>
+          { float u = vPanelP.z / 1.85; float d = abs(fract(u) - 0.5) * 1.85; float w = max(fwidth(vPanelP.z), 0.002);
+            float seam = 1.0 - smoothstep(0.0, 0.006 + w, 0.925 - d);
+            float grime = (1.0 - smoothstep(0.25, 1.15, vPanelP.y)) * 0.22;
+            float streak = (1.0 - smoothstep(0.0, 0.9, vPanelP.y)) * 0.06 * (0.5 + 0.5 * sin(vPanelP.z * 7.3 + sin(vPanelP.z * 1.7) * 3.0));
+            diffuseColor.rgb *= (1.0 - 0.45 * seam) * (1.0 - grime - streak); }`); };
+      mt.customProgramCacheKey = () => 'panelled1'; mt.needsUpdate = true; };
+    root.traverse((m) => { if (!m.isMesh) return; for (const mt of Array.isArray(m.material) ? m.material : [m.material]) if (mt && /^(livery_white|subway_orange)$/.test(mt.name || '')) panel(mt); });;
   }
   _leaveStreetScene() { if (this.street) { this.street.dispose(); this.street = null; } }
   async leaveStreet() {

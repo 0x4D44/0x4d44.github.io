@@ -8,7 +8,7 @@ import { mulberry32 } from './util.js';
 import { canvasTex } from './gfx.js';
 
 const FLOOR = 3.4;   // m, one storey of the facade texture (the city build's levels x 3.4 m)
-const PAVE_M = 2.4;  // m per repeat of the paving texture (4 courses of 0.6 m flags)
+const PAVE_M = 1.8;  // m per repeat of the paving texture (4 courses of 0.45 m flags: at 0.6 m the reviewers read them as oversized - graphics review r4)
 let _pav = null, _pavT = null;
 /* the one paving texture (forecourt, ground, the entrance model's own square), so they meet without a seam */
 function paving(THREE, rng) { if (!_pav || _pavT !== THREE) { _pav = pavingTex(THREE, rng); _pavT = THREE; } return _pav; }
