@@ -66,6 +66,7 @@ import { w42WalkwayNight } from './waverley-roof-w42.ts';
 import { w46WalkwayNight } from './waverley-gables-w46.ts';
 import { w48SheetNightChunk } from './waverley-roofnight-w48.ts';
 import { w49RoofGlassChunk, w49SheetChunk } from './waverley-roofglass-w49.ts';
+import { w52RoofGlowChunk } from './waverley-roofglow-w52.ts';
 import { waverleyW30CutDay, waverleyW35NightDeck } from './waverley-w30-sun.ts';
 import { w38CaltonNight } from './waverley-w38-calton.ts';
 import { w40GlassNight } from './waverley-calton-w40.ts';
@@ -1304,7 +1305,8 @@ if (abs(vStationLampNormal.x) > 0.10) {
   gl_FragColor.rgb = mix(gl_FragColor.rgb,fogColor,0.45*roofFog);
 }
 // waverley-roof-fog-end
-${w49RoofGlassChunk(WAVERLEY_W29_ROOF_NIGHT_BARS)}`, // wave 49: the night glass cool, its bars lit (waverley-roofglass-w49.ts)
+${w49RoofGlassChunk(WAVERLEY_W29_ROOF_NIGHT_BARS)}
+${w52RoofGlowChunk(WAVERLEY_W29_ROOF_NIGHT_BARS)}`, // wave 49: the night glass cool, its bars lit (waverley-roofglass-w49.ts); wave 52: the panes glow (waverley-roofglow-w52.ts)
   });
   // From below the glass is dark at night: its daylight glow (the milky pane, waverley-station.ts) fades with the lamps coming on, so the
   // roof never reads brighter than the lit floor; only lamplit steel and a faint sky stay.
