@@ -469,10 +469,14 @@ function lightPools(THREE, hg, meshes, M, inv, FY, inFloor) {
     for (let merged = true; merged;) { merged = false;   // a fixture's faces may not share corners: one pool per fixture, not one per face
       for (let i = 0; i < boxes.length && !merged; i++) for (let j = i + 1; j < boxes.length; j++) { const A = boxes[i], B = boxes[j];
         if (A[0] <= B[1] + 0.1 && B[0] <= A[1] + 0.1 && A[2] <= B[3] + 0.1 && B[2] <= A[3] + 0.1) { boxes[i] = [Math.min(A[0], B[0]), Math.max(A[1], B[1]), Math.min(A[2], B[2]), Math.max(A[3], B[3]), A[4] + B[4], A[5] + B[5]]; boxes.splice(j, 1); merged = true; break; } } }
+    const ctr = boxes.map((B) => [(B[0] + B[1]) / 2, (B[2] + B[3]) / 2, B[4] / B[5] - FY]);
     for (const [x0, x1, z0, z1, ys, nv] of boxes) {
       const y = ys / nv, h = y - FY; if (h < 1.5 || h > 9) continue;
+      /* a run of close-set fixtures: their pools stack additively into one white stripe (graphics review r16: "the Hillhead opposite edge blows out"), so share the light between the pools that overlap */
+      const ccx = (x0 + x1) / 2, ccz = (z0 + z1) / 2, rr = h * 0.6; let over = 0; for (const [ox, oz] of ctr) { const d = Math.hypot(ox - ccx, oz - ccz); if (d > 1e-3 && d < rr * 1.2) over += 1 - d / (rr * 1.2); }
+      const share = 1 / (1 + over);
       const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2; if (!inFloor(cx, cz)) continue;
-      const r = h * (warm ? 0.55 : 0.6), hx = (x1 - x0) / 2 + r, hz = (z1 - z0) / 2 + r, k = (warm ? [1.0, 0.82, 0.6] : [0.85, 0.9, 1.0]).map((c) => c * (warm ? 0.3 : 0.17) * Math.min(1, 4 / h));
+      const r = h * (warm ? 0.55 : 0.6), hx = (x1 - x0) / 2 + r, hz = (z1 - z0) / 2 + r, k = (warm ? [1.0, 0.82, 0.6] : [0.85, 0.9, 1.0]).map((c) => c * (warm ? 0.3 : 0.17) * Math.min(1, 4 / h) * share);
       const b = pos.length / 3, Y = FY + 0.006;
       pos.push(cx - hx, Y, cz - hz, cx + hx, Y, cz - hz, cx + hx, Y, cz + hz, cx - hx, Y, cz + hz); uv.push(0, 0, 1, 0, 1, 1, 0, 1); for (let j = 0; j < 4; j++) col.push(...k);
       idx.push(b, b + 2, b + 1, b, b + 3, b + 2);

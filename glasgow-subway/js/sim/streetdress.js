@@ -177,6 +177,27 @@ function wallUVs(THREE, mesh, grp) {
   return touched;
 }
 
+/* a 3 m tile of mown park grass: dark and light tufts over a mid green, a few bare scuffs */
+function grassTex(THREE, rng) {
+  if (typeof document === 'undefined') return null;
+  const S = 256, c = document.createElement('canvas'); c.width = c.height = S; const g = c.getContext('2d');
+  g.fillStyle = '#4f6b37'; g.fillRect(0, 0, S, S);
+  for (let i = 0; i < 40; i++) { const x = rng() * S, y = rng() * S, r = 18 + rng() * 40, l = rng() < 0.5;
+    for (const dx of [-S, 0, S]) for (const dy of [-S, 0, S]) { const gr = g.createRadialGradient(x + dx, y + dy, 0, x + dx, y + dy, r); gr.addColorStop(0, l ? 'rgba(122,142,74,0.22)' : 'rgba(40,62,30,0.22)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(x + dx - r, y + dy - r, 2 * r, 2 * r); } }
+  for (let i = 0; i < 6000; i++) { const x = rng() * S, y = rng() * S, l = rng(); g.strokeStyle = l < 0.45 ? 'rgba(34,54,24,0.5)' : l < 0.9 ? 'rgba(104,132,62,0.45)' : 'rgba(150,160,96,0.5)'; g.lineWidth = 1;
+    g.beginPath(); g.moveTo(x, y); g.lineTo(x + (rng() - 0.5) * 2.5, y - 1.5 - rng() * 3); g.stroke(); }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; return t;
+}
+
+/* Glasgow sandstone is soot-dulled: pull the stone tint toward its own grey, a little toward grey-pink (graphics review r16: "oversaturated mustard or orange") */
+function weatherStone(THREE, geo, verts) {
+  const C = geo.attributes.color; if (!C) return; const done = geo.userData.weathered || (geo.userData.weathered = new Set());
+  const tone = [0.74, 0.66, 0.62];
+  for (const i of verts) { if (done.has(i)) continue; done.add(i); const r = C.getX(i), g = C.getY(i), b = C.getZ(i), L = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    C.setXYZ(i, 0.5 * r + 0.3 * L + 0.2 * L * tone[0] / 0.68, 0.5 * g + 0.3 * L + 0.2 * L * tone[1] / 0.68, 0.5 * b + 0.3 * L + 0.2 * L * tone[2] / 0.68); }
+  C.needsUpdate = true;
+}
+
 /* lift a dark vertex tint to a facade-render brightness, keeping some of its hue, warmed toward Glasgow sandstone */
 function liftColours(THREE, geo, verts) {
   const C = geo.attributes.color; if (!C) return;
@@ -269,19 +290,20 @@ export function dressCity(THREE, group, centre, seed) {
       mats.forEach((mt, gi) => {
         // plain walls and the city build's stone walls (its 128 px facade had black holes for windows) both take the ashlar facade;
         // the stone walls keep their own tint (red and blond sandstone), the plain ones are lifted out of their dark tint
-        const stone = /wall_stone/.test(mt && mt.name || '');
-        if (!mt || !(stone || /wall_plain/.test(mt.name || ''))) return;
-        const geo = m.geometry, all = { start: 0, count: geo.index ? geo.index.count : geo.attributes.position.count };
-        const grp = Array.isArray(m.material) ? geo.groups.find((g) => (g.materialIndex ?? 0) === gi) : all; if (!grp) return;
-        const verts = wallUVs(THREE, m, grp); if (!stone) liftColours(THREE, geo, verts);
-        let nm = plainMats.get(mt); if (!nm) { nm = new THREE.MeshStandardMaterial({ name: stone ? 'mat_wall_stone_dressed' : 'mat_wall_plain_dressed', map: facade, normalMap: facadeN, normalScale: new THREE.Vector2(1.4, 1.4), vertexColors: true, roughness: 0.88 }); facadeParallax(THREE, nm, facadeN && facadeN.userData.height); plainMats.set(mt, nm); }
-        if (Array.isArray(m.material)) m.material[gi] = nm; else m.material = nm;
         if (mt && /roof/.test(mt.name || '')) {   // Welsh slate in courses running along each pitch (graphics review r15: "flat untextured roofs")
           const geo = m.geometry, grp = Array.isArray(m.material) ? geo.groups.find((g) => (g.materialIndex ?? 0) === gi) : { start: 0, count: geo.index ? geo.index.count : geo.attributes.position.count }; if (!grp) return;
           roofUVs(THREE, m, grp);
           let rm = plainMats.get(mt); if (!rm) { rm = new THREE.MeshStandardMaterial({ name: 'mat_roof_slate', map: slateTex(THREE, rng), color: 0xb4bac2, roughness: 0.62, metalness: 0.05 }); plainMats.set(mt, rm); }
           if (Array.isArray(m.material)) m.material[gi] = rm; else m.material = rm;
+          return;
         }
+        const stone = /wall_stone/.test(mt && mt.name || '');
+        if (!mt || !(stone || /wall_plain/.test(mt.name || ''))) return;
+        const geo = m.geometry, all = { start: 0, count: geo.index ? geo.index.count : geo.attributes.position.count };
+        const grp = Array.isArray(m.material) ? geo.groups.find((g) => (g.materialIndex ?? 0) === gi) : all; if (!grp) return;
+        const verts = wallUVs(THREE, m, grp); if (!stone) liftColours(THREE, geo, verts); else weatherStone(THREE, geo, verts);
+        let nm = plainMats.get(mt); if (!nm) { nm = new THREE.MeshStandardMaterial({ name: stone ? 'mat_wall_stone_dressed' : 'mat_wall_plain_dressed', map: facade, normalMap: facadeN, normalScale: new THREE.Vector2(1.4, 1.4), vertexColors: true, roughness: 0.88 }); facadeParallax(THREE, nm, facadeN && facadeN.userData.height); plainMats.set(mt, nm); }
+        if (Array.isArray(m.material)) m.material[gi] = nm; else m.material = nm;
       });
     } else if (/^(roads|terrain|green|rail|water)/.test(name)) {
       m.receiveShadow = true;
@@ -290,6 +312,9 @@ export function dressCity(THREE, group, centre, seed) {
         // (paved like the forecourt: tarmac here met the forecourt's flags in a hard seam across the view)
         groundUVs(THREE, m, PAVE_M);
         m.material = new THREE.MeshStandardMaterial({ name: 'mat_terrain_dressed', map: paving(THREE, rng), color: 0xd4d0c8, roughness: 0.92 });
+      } else if (/^green/.test(name)) {   // park grass: tufted, patchy, with worn edges (graphics review r16: "the grass is a flat green pad")
+        groundUVs(THREE, m, 3);
+        m.material = new THREE.MeshStandardMaterial({ name: 'mat_grass_dressed', map: grassTex(THREE, rng), color: 0xdfe6d4, roughness: 0.95 });
       } else if (/^roads/.test(name)) {
         groundUVs(THREE, m, 4);
         mats.forEach((mt, gi) => {
