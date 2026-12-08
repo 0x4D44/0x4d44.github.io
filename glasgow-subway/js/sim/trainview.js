@@ -88,7 +88,21 @@ export class TrainView {
       // the route-diagram strips above the windows were baked mirrored left-to-right (text reads backwards): flip the map in U
       for (const m of (Array.isArray(o.material) ? o.material : [o.material])) {
         if (m && m.name === 'route_map_panel' && m.map && !m.map.userData.flipped) { m.map.repeat.x = -1; m.map.offset.x = 1; m.map.userData.flipped = true; m.map.needsUpdate = true; }
-        if (m && m.name === 'interior_ceiling' && !m.userData.toned) { m.userData.toned = true; m.map = null; m.color.set(0xc4c2bc); m.roughness = 0.62; m.needsUpdate = true; }   /* (0xc4c2bc from 0xe9e7e1, rougher: the dome clipped to flat white under the LED strips - graphics review r9) */   /* (the perforated-dot map read as the station's acoustic panels, noisy - graphics review r2: smooth moulded panels) */
+        if (m && m.name === 'interior_ceiling' && !m.userData.toned) { m.userData.toned = true; m.map = null; m.color.set(0xc4c2bc); m.roughness = 0.62;
+          /* moulded panels: a shut line every 1.2 m, each panel a shade apart, a slotted vent grille either side of the light and the coves shaded where the dome meets the cant rail
+             (blind graphics review r30: "the ceiling is a bare smooth grey shell") */
+          const prevC = m.onBeforeCompile, prevK = m.customProgramCacheKey ? m.customProgramCacheKey() : '';
+          m.onBeforeCompile = function (sh, r) { if (prevC) prevC.call(this, sh, r);
+            sh.vertexShader = 'varying vec3 vCeilP;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvCeilP = position;');
+            sh.fragmentShader = 'varying vec3 vCeilP;\n' + sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+{ float pz = vCeilP.z / 1.2, fz = fract(pz), jw = max(fwidth(pz) * 1.2, 0.004);
+  float joint = smoothstep(0.0, jw, fz) * smoothstep(1.0, 1.0 - jw, fz);
+  float ax = abs(vCeilP.x), id = floor(pz);
+  float tone = 0.955 + 0.07 * fract(sin(id * 12.9898 + 4.1) * 43758.5453);
+  float gs = vCeilP.z / 0.028, sw = fwidth(gs), slot = mix(0.5, smoothstep(0.35, 0.65, abs(fract(gs) - 0.5) * 2.0), clamp(1.0 - sw * 1.5, 0.0, 1.0));
+  float gx = smoothstep(0.395, 0.405, ax) * (1.0 - smoothstep(0.475, 0.485, ax)) * step(0.22, fz) * step(fz, 0.78);
+  diffuseColor.rgb *= tone * mix(0.5, 1.0, joint) * mix(1.0, 0.7, smoothstep(0.5, 0.77, ax)) * (1.0 - gx * (0.22 + 0.5 * slot)); }`); };
+          m.customProgramCacheKey = () => prevK + 'ceilpanels1'; m.needsUpdate = true; }   /* (0xc4c2bc from 0xe9e7e1, rougher: the dome clipped to flat white under the LED strips - graphics review r9) */   /* (the perforated-dot map read as the station's acoustic panels, noisy - graphics review r2: smooth moulded panels) */
         if (m && m.name === 'livery_white' && !m.userData.shaded) { const g = o.geometry; g.computeBoundingBox(); const y0 = g.boundingBox.min.y, y1 = g.boundingBox.max.y;   // the body read as an unshaded white box clipping to flat white (graphics review r12): darken toward the solebar (the underframe's occlusion) and over the roof curve, and take the base down a touch
           const c = m.clone(); c.userData.shaded = true; c.color.multiplyScalar(0.9); const prevC = m.onBeforeCompile, prevK = m.customProgramCacheKey ? m.customProgramCacheKey() : ''; c.onBeforeCompile = function (sh, r) { if (prevC) prevC.call(this, sh, r); sh.uniforms.uBodyY = { value: new THREE.Vector2(y0, Math.max(y1, y0 + 0.01)) };
             sh.vertexShader = 'varying float vBodyY;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvBodyY = position.y;');
