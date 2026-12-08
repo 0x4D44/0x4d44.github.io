@@ -59,3 +59,4 @@ resting smile are deliberate.
 | r5 (2026-12-08): cab recolour + slimmer pillars + glow lights, livery panel seams and grime, finer paving | 6 | 5 | 6 | 6 | 5 | 6 | 4 | 4 | 4 |
 | r6 (2026-12-08): street pedestrians, arched cab windscreen (no X), headlights, thinner saloon glass tint, shot 10 reframed | 6 | 5 | 6 | 6 | 5 | 6 | 5 | 4 | 4 |
 | r7 (2026-12-08): cab controllers + CCTV + grey shell, street kerbs + ground UV fix, backless seats | 6 | 5 | 6 | 6 | 5 | 6 | 5 | 5 | 4 |
+| r8 (2026-12-08): road through forecourt + kerbs, facade normal relief, cab lining panels, galvanised fence repaint, track pit lift | 6 | 5 | 6 | 6 | 5 | 6 | 5 | 5 | 4 |

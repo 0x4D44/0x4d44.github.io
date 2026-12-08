@@ -419,11 +419,11 @@ export function lightenFence(THREE, tpl) {
   tpl.traverse((m) => {
     if (!m.isMesh || !m.material || !/^fence_mesh/.test(m.material.name || '')) return;
     if (!tex) { const N = 128, c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d');
-      g.fillStyle = 'rgba(150,154,156,1)'; for (let k = 0; k < N; k += 16) { g.fillRect(k, 0, 1, N); g.fillRect(0, k, N, 1); }
+      g.fillStyle = 'rgba(150,154,156,1)'; for (let k = 0; k < N; k += 16) { g.fillRect(k, 0, 2, N); g.fillRect(0, k, N, 2); }
       g.fillStyle = 'rgba(210,214,216,1)'; for (let k = 0; k < N; k += 16) for (let j = 0; j < N; j += 16) g.fillRect(k, j, 1, 1);
-      tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.anisotropy = 8; tex.generateMipmaps = true;
+      tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.anisotropy = 16; tex.generateMipmaps = true; tex.minFilter = THREE.LinearMipmapLinearFilter;
       const o = m.material.map; if (o) { tex.repeat.copy(o.repeat); tex.offset.copy(o.offset); tex.flipY = o.flipY; } }
-    m.material.map = tex; m.material.transparent = false; m.material.alphaTest = 0.3; m.material.side = THREE.DoubleSide; m.material.metalness = 0.5; m.material.roughness = 0.5; m.material.needsUpdate = true; n++;
+    m.material.map = tex; m.material.transparent = true; m.material.alphaTest = 0; m.material.depthWrite = false;   /* (blended, not alpha-tested: the cut 1 px bars crawled into moire at a distance - graphics review r8) */ m.material.side = THREE.DoubleSide; m.material.metalness = 0.5; m.material.roughness = 0.5; m.material.needsUpdate = true; n++;
   });
   return n;
 }
