@@ -461,10 +461,19 @@ function lightPools(THREE, hg, meshes, M, inv, FY, inFloor) {
     for (let i = 0; i <= 10; i++) { const t = i / 10, a = Math.pow(1 - t, 2.2) * (1 - 0.15 * t); gr.addColorStop(t, `rgba(255,255,255,${a.toFixed(3)})`); }
     g.fillStyle = gr; g.fillRect(0, 0, 128, 128); _poolTex = new THREE.CanvasTexture(c); _poolTex.colorSpace = THREE.SRGBColorSpace; }
   if (!_poolTex) return;
-  const pos = [], uv = [], col = [], idx = [], v = new THREE.Vector3();
+  const pos = [], uv = [], col = [], idx = [], v = new THREE.Vector3(), halo = [];
   for (const m of meshes) {
     const mn = m.material.name || ''; if (!/^(strip_light|lamp_warm)$/.test(mn)) continue; const warm = mn === 'lamp_warm';
     M.multiplyMatrices(inv, m.matrixWorld); const P = m.geometry.attributes.position;
+    if (!warm) for (const grp of quadGroups(m.geometry)) { if (grp.length !== 4) continue;   // a soft glow on the ceiling round each strip's face: the strips were flat white bars with no bloom (graphics review r18)
+      const c4 = grp.map((i) => new THREE.Vector3().fromBufferAttribute(P, i).applyMatrix4(M)), cen = c4.reduce((a, b) => a.add(b), new THREE.Vector3()).multiplyScalar(0.25);
+      const pr = []; for (let a = 0; a < 4; a++) for (let b2 = a + 1; b2 < 4; b2++) pr.push(c4[b2].clone().sub(c4[a])); pr.sort((p1, p2) => p1.length() - p2.length());   // (corners in any order: the two shortest pairs are the ends, the next two the sides, the longest the diagonals)
+      const e1 = pr[2], e2 = pr[0]; if (e1.length() < 0.05 || e2.length() < 0.02 || Math.abs(e1.clone().normalize().dot(e2.clone().normalize())) > 0.2) continue;
+      const nrm = e1.clone().cross(e2).normalize(); if (Math.abs(nrm.y) < 0.3) continue; if (nrm.y > 0) nrm.negate();
+      const [U, W] = e1.length() >= e2.length() ? [e1, e2] : [e2, e1], hu = U.length() / 2 + 0.1, hw = W.length() / 2 + 0.28, u = U.clone().normalize(), w = W.clone().normalize();
+      const at = cen.clone().addScaledVector(nrm, 0.01), dup = halo.findIndex((h) => Math.hypot(h[0].x - at.x, h[0].z - at.z) < 0.06 && Math.abs(h[0].y - at.y) < 0.2);   // (a box's top and bottom faces: one halo, at the lower)
+      if (dup >= 0) { if (at.y < halo[dup][0].y) halo[dup][0] = at; continue; }
+      halo.push([at, u, w, hu, hw, U.length() / (2 * hu), W.length() / (2 * hw)]); }
     const boxes = quadGroups(m.geometry).map((grp) => { const bx = [Infinity, -Infinity, Infinity, -Infinity, 0, grp.length];
       for (const i of grp) { v.fromBufferAttribute(P, i).applyMatrix4(M); bx[0] = Math.min(bx[0], v.x); bx[1] = Math.max(bx[1], v.x); bx[2] = Math.min(bx[2], v.z); bx[3] = Math.max(bx[3], v.z); bx[4] += v.y; } return bx; });
     for (let merged = true; merged;) { merged = false;   // a fixture's faces may not share corners: one pool per fixture, not one per face
@@ -483,10 +492,21 @@ function lightPools(THREE, hg, meshes, M, inv, FY, inFloor) {
       idx.push(b, b + 2, b + 1, b, b + 3, b + 2);
     }
   }
+  for (let i = halo.length - 1; i >= 0; i--) { const [c, u, w, hu, hw, fu, fw] = halo[i];   // a face over others (a long top face spanning two strips and the gap between): only the lowest faces glow
+    if (halo.some((g, j) => j !== i && g[0].y < c.y - 0.004 && Math.abs((g[0].x - c.x) * u.x + (g[0].z - c.z) * u.z) < hu * fu && Math.abs((g[0].x - c.x) * w.x + (g[0].z - c.z) * w.z) < hw * fw)) halo.splice(i, 1); }
+  if (halo.length) {   // each halo a ring: full at the strip's edge, nothing at its rim (one shared texture fitted only one size of strip)
+    const hp = [], hc = [], hi = [], K = 0.32;
+    for (const [c, u, w, hu, hw, fu, fw] of halo) { const b = hp.length / 3, iu = hu * fu, iw = hw * fw;
+      for (const [su, sw] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { const q = c.clone().addScaledVector(u, su * iu).addScaledVector(w, sw * iw); hp.push(q.x, q.y, q.z); hc.push(K, K, K * 1.08, 1); }
+      for (const [su, sw] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { const q = c.clone().addScaledVector(u, su * hu).addScaledVector(w, sw * hw); hp.push(q.x, q.y, q.z); hc.push(0, 0, 0, 0); }
+      for (let k = 0; k < 4; k++) { const i0 = b + k, i1 = b + (k + 1) % 4, o0 = b + 4 + k, o1 = b + 4 + (k + 1) % 4; hi.push(i0, o0, o1, i0, o1, i1); } }
+    const hg_ = new THREE.BufferGeometry(); hg_.setAttribute('position', new THREE.Float32BufferAttribute(hp, 3)); hg_.setAttribute('color', new THREE.Float32BufferAttribute(hc, 4)); hg_.setIndex(hi);
+    const hm = new THREE.Mesh(hg_, new THREE.MeshBasicMaterial({ name: 'light_halo', vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false }));
+    hm.name = 'light_halo'; hm.renderOrder = 0; hm.userData.noBake = true; hg.add(hm); }
   if (!idx.length) return;
   const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); geo.setIndex(idx);
   const mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ name: 'light_pool', map: _poolTex, vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3, toneMapped: false }));
-  mesh.name = 'light_pool'; mesh.renderOrder = 2; mesh.userData.noBake = true; hg.add(mesh);
+  mesh.name = 'light_pool'; mesh.renderOrder = 0;   /* (before the contact shadows: drawn after them, the added light washed out the shade under people - graphics review r18) */ mesh.userData.noBake = true; hg.add(mesh);
 }
 
 /* average the normals of coincident corners whose faces meet at a shallow angle (cos > minDot), so a faceted curve shades smoothly */
