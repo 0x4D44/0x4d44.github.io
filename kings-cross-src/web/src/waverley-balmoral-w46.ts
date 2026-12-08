@@ -157,7 +157,20 @@ export function balmoralSurroundW46(gate:string,o:{below:number;cornice:number;b
   sCo = max(sCo,${inn(`(sY-${f(y-S.courses.h)})`)}*${inn(`(${f(y)}-sY)`)});`).join('')}
   vec3 sK = vec3(mix(1.0,${f(A.k)},sArch*(1.0-eU))*mix(1.0,${f(E.k)},sPil*(1.0-sArch))*mix(1.0,sFk,sFil*(1.0-sPil)));
   sK *= mix(1.0,${f(E.dress)},max(eB,eC))*mix(1.0,${f(E.dark)},eS)*mix(1.0,${f(E.tym)},eT)*mix(1.0,${f(E.udark)},eU)*mix(1.0,${f(S.courses.k)},sCo*(1.0-sOpen));
-  // the soot: washes under the sills, courses and frieze, streaked by column, weighted by storey and bay; the face's mean held
+${sootGlslW46(o.bay)}
+  float sootK = ${f(lift)}*(1.0-${f(K.depth)}*sSoot);
+  diffuseColor.rgb *= mix(vec3(1.0),sK,sOn)*mix(1.0,sootK,sWall*(1.0-sOpen));
+ }
+#endif
+#endif
+// balmoral-surround-46-end`;
+}
+
+/** BALMORAL_W46_SOOT's GLSL: declares sSoot (and its working floats) from vMapUv, sY and sAx, for a facade tile `bay` m wide. Shared with
+ *  wave 48's weathering (waverley-balmoral-w48.ts), which reads the same streaks. */
+export function sootGlslW46(bay:number):string{
+ const K=BALMORAL_W46_SOOT,o={bay};
+ return `  // the soot: washes under the sills, courses and frieze, streaked by column, weighted by storey and bay; the face's mean held
   float sU = vMapUv.x*${f(o.bay)};
   float sC = floor(sU/${f(K.cell)});
   float sT = smoothstep(0.0,1.0,sU/${f(K.cell)}-sC);
@@ -169,11 +182,5 @@ export function balmoralSurroundW46(gate:string,o:{below:number;cornice:number;b
   float sSoot = 0.0;
   float sd = 0.0;${K.at.map((a,i)=>`
   sd = ${f(a)}-sY;
-  sSoot = max(sSoot,step(0.0,sd)*step(sd,${f(K.reach)})*mix(${f(K.weight[0])},${f(K.weight[1])},mix(fract(sin(sBay*12.9898+${f(i+.5)}*78.233)*43758.5453),fract(sin((sBay+1.0)*12.9898+${f(i+.5)}*78.233)*43758.5453),sTb))*sWin*exp(-sd/${f(K.fall)})*(0.35+0.65*sStr)*pow(max(0.0,1.0-sd/sLen),0.7));`).join('')}
-  float sootK = ${f(lift)}*(1.0-${f(K.depth)}*sSoot);
-  diffuseColor.rgb *= mix(vec3(1.0),sK,sOn)*mix(1.0,sootK,sWall*(1.0-sOpen));
- }
-#endif
-#endif
-// balmoral-surround-46-end`;
+  sSoot = max(sSoot,step(0.0,sd)*step(sd,${f(K.reach)})*mix(${f(K.weight[0])},${f(K.weight[1])},mix(fract(sin(sBay*12.9898+${f(i+.5)}*78.233)*43758.5453),fract(sin((sBay+1.0)*12.9898+${f(i+.5)}*78.233)*43758.5453),sTb))*sWin*exp(-sd/${f(K.fall)})*(0.35+0.65*sStr)*pow(max(0.0,1.0-sd/sLen),0.7));`).join('')}`;
 }
