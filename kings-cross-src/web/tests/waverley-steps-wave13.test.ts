@@ -40,8 +40,10 @@ test('wave 13 F5 item 2 (R-wv1-d2): a roof on horizontal ties; each tree four he
  // are 0.18 m; the floor 0.17 m, was 0.2, still well over the 0.11 m twigs wave 13 removed)
  assert.ok(STEPS_ROOF.arm*WAVERLEY_STEPS.tree>=.17,'heavy arms, at least 0.17 m');
  // a level tie: structure vertices at the same height at both edges of the strip mid-bay
- const f=st.frame,cp=st.canopy as {s:number;y:number}[],k=cp[3],m=(k.s+cp[4].s)/2,P=mesh('waverley-frontage-structure').geometry.getAttribute('position');
- const ys=(t:number)=>{const p=f.at(m,t),o:number[]=[];for(let i=0;i<P.count;i++)if(Math.hypot(P.getX(i)-p[0],P.getZ(i)-p[1])<.25)o.push(+P.getY(i).toFixed(3));return o;};
+ // re-pinned wave 45 (deliberate, F5 night, both frontage scorers on 6e336ca8: navy beams beside cream trees; the flat bays' steel moved
+ // to the steps wall's mesh, lit by the lamps): both meshes are searched, was the structure's; same 0.25 m and 1 cm
+ const f=st.frame,cp=st.canopy as {s:number;y:number}[],k=cp[3],m=(k.s+cp[4].s)/2,PS=['waverley-frontage-structure','waverley-steps-wall'].map(n=>mesh(n).geometry.getAttribute('position'));
+ const ys=(t:number)=>{const p=f.at(m,t),o:number[]=[];for(const P of PS)for(let i=0;i<P.count;i++)if(Math.hypot(P.getX(i)-p[0],P.getZ(i)-p[1])<.25)o.push(+P.getY(i).toFixed(3));return o;};
  const eave=k.y+(cp[4].y-k.y)/2,under=eave-STEPS_ROOF.tie;
  for(const t of [.02,.98])assert.ok(ys(t).some(y=>Math.abs(y-under)<.01),`the tie's underside at t ${t}`);
 });

@@ -18,7 +18,8 @@ test.after(()=>real?.dispose());
 const same=(c:THREE.BufferAttribute|THREE.InterleavedBufferAttribute,i:number,h:number)=>{const [r,g,b]=rgb(h);return Math.abs(c.getX(i)-r)<1e-3&&Math.abs(c.getY(i)-g)<1e-3&&Math.abs(c.getZ(i)-b)<1e-3;};
 
 test('wave 10 (F5 item 2, R-wv1-d2): across each flight a stair, an escalator, a middle stair, an escalator and a stair; each unit\'s steps clear of anything over them',()=>{
- const st=frontage().steps,f=st.frame,g=mesh('waverley-frontage-structure').geometry,P=g.getAttribute('position'),C=g.getAttribute('color');
+ // re-pinned wave 45 (deliberate, F5 night, both frontage scorers on 6e336ca8: blue-lit escalator treads; the units' steps, comb plates and body moved to the steps wall's mesh, lit by the lamps, not the structure's navy): this reads that mesh, was the structure's; same tolerances
+ const st=frontage().steps,f=st.frame,g=mesh('waverley-steps-wall').geometry,P=g.getAttribute('position'),C=g.getAttribute('color');
  const tOf=(s:number,x:number,z:number)=>{const a=f.at(s,0),b=f.at(s,1);return ((x-a[0])*(b[0]-a[0])+(z-a[1])*(b[1]-a[1]))/((b[0]-a[0])**2+(b[1]-a[1])**2);};
  for(const fl of st.flights as {s0:number;s1:number;y0:number;y1:number}[]){const sm=(fl.s0+fl.s1)/2,steps:number[]=[];
   for(let i=0;i<C.count;i++)if(same(C,i,STEPS_COLOURS.escStep)){const p=f.at(sm,.5);if(Math.abs(P.getX(i)-p[0])+Math.abs(P.getZ(i)-p[1])<4){const c=f.at(sm,tOf(sm,P.getX(i),P.getZ(i)));
@@ -81,7 +82,8 @@ test('wave 10 (F5 item 1, R-wv2-b3): the head fan\'s blades teal glass, its fasc
 });
 
 test('wave 10 pass 2 (scorer: a buff plane cut through the steps in wv-waverley-steps): no ground stands above any escalator step',()=>{
- const g=mesh('waverley-frontage-structure').geometry,C=g.getAttribute('color'),P=g.getAttribute('position');
+ // re-pinned wave 45 (deliberate, F5 night, both frontage scorers on 6e336ca8: blue-lit escalator treads; the units' steps, comb plates and body moved to the steps wall's mesh, lit by the lamps, not the structure's navy): this reads that mesh, was the structure's; same tolerances
+ const g=mesh('waverley-steps-wall').geometry,C=g.getAttribute('color'),P=g.getAttribute('position');
  const ground=scene().group.getObjectByName('waverley-ground') as THREE.Mesh;scene().group.updateMatrixWorld(true);
  const ray=new THREE.Raycaster();let checked=0;const bad:string[]=[];
  for(let i=0;i<C.count;i+=3)if(same(C,i,STEPS_COLOURS.escStep)){const x=P.getX(i),y=P.getY(i),z=P.getZ(i);checked++;

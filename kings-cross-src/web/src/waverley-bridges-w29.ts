@@ -6,6 +6,7 @@ import type { Batch, V3 } from './materials.ts';
 import { northRibEdges } from './waverley-bridges-w31.ts';
 import { northRibLight } from './waverley-bridges-w32.ts';
 import { markNorthRibW39 } from './waverley-bridges-w39.ts';
+import { stepsGrainFragment, stepsGrainFragmentDecl, stepsGrainVertex, stepsGrainVertexDecl } from './waverley-steps-w45.ts';
 
 /** Wave 29 (F3, frontage baseline 47e0174d s2 gap 2: the right span's arch ribs plain grey bands, wv-north-bridge-west x 930-1120
  *  y 305-370, with no plate or rivet detail; R-wv1-a: a riveted plate rib, its web in plates butted at cover-plate joints): each outer
@@ -54,19 +55,21 @@ export const STEPS_SKIN_RELIEF = { low: 0.7, high: 1.0, course: 0.1, pitch: 0.6 
 /** The day hook for the steps wall's material: `skin` its stone's colour, `top` the lining's top (the courses' datum), `night()` true
  *  after dark (then the program is left as it was). */
 export function stepsSkinRelief(material: THREE.Material,
-  skin: number, top: number, night: () => boolean): void {
+  skin: number, top: number, night: () => boolean, plain = 0xcbcfd1): void {// (wave 45: plain, ROOF_STEEL_W45, kept out of the grain)
   const R = STEPS_SKIN_RELIEF, [r, g, b] = rgb(skin);
   material.onBeforeCompile = (s) => {
     if (night()) return;
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying float vSkinY;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvSkinY = (modelMatrix * vec4(transformed, 1.0)).y;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vSkinY;').replace('#include <color_fragment>', `#include <color_fragment>
+    // (wave 45: the steps' grain rides along, waverley-steps-w45.ts)
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying float vSkinY;\n' + stepsGrainVertexDecl()).replace('#include <begin_vertex>', '#include <begin_vertex>\nvSkinY = (modelMatrix * vec4(transformed, 1.0)).y;\n' + stepsGrainVertex());
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vSkinY;\n' + stepsGrainFragmentDecl()).replace('#include <color_fragment>', `#include <color_fragment>
 // steps-skin-relief-begin (wave 29)
 float skinCourse = (vSkinY - ${top.toFixed(3)}) / ${R.pitch.toFixed(2)};
 float skinK = smoothstep(0.1, 0.85, fract(skinCourse));
 float skinHash = fract(sin(floor(skinCourse) * 12.9898) * 43758.5453);
 float skinIs = 1.0 - step(0.002, length(vColor.rgb - vec3(${[r, g, b].map((v) => v!.toFixed(5)).join(',')})));
 diffuseColor.rgb *= mix(1.0, mix(${R.low.toFixed(2)}, ${R.high.toFixed(2)}, skinK) * (1.0 + ${R.course.toFixed(2)} * (skinHash - 0.5)), skinIs);
-// steps-skin-relief-end`);
+// steps-skin-relief-end
+${stepsGrainFragment(plain)}`);
   };
   material.customProgramCacheKey = () => 'waverley-steps-wall' + (night() ? '' : '+skin-relief');
 }

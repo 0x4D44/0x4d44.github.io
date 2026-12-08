@@ -34,7 +34,8 @@ test('wave 5 steps: darker slabs and ribbed, seamed steel comb plates toned to t
  assert.ok(lum(STEPS_COLOURS.comb)>=.45&&lum(STEPS_COLOURS.comb)<=.6&&hsl(STEPS_COLOURS.comb).s<=.2,'comb plates a dull steel, not cream');
  // ribs within 8% of the plate's lightness (so they average out at distance); seams darker
  assert.ok(Math.abs(lum(STEPS_COLOURS.combRib)-lum(STEPS_COLOURS.comb))<=.08&&lum(STEPS_COLOURS.combSeam)<lum(STEPS_COLOURS.comb)-.05);
- const s='waverley-frontage-structure';
+ // re-pinned wave 45 (deliberate, F5 night, both frontage scorers on 6e336ca8: blue-lit escalator treads; the units' steps, comb plates and body moved to the steps wall's mesh, lit by the lamps, not the structure's navy): this reads that mesh, was the structure's; same tolerances
+ const s='waverley-steps-wall';
  assert.ok(where(s,[STEPS_COLOURS.combSeam]).length>=8*st.escalator.combs,'two seams on every comb plate');
  assert.ok(where(s,[STEPS_COLOURS.combRib]).length>=4*5*st.escalator.combs,'ribs on every comb plate');
 });
@@ -143,7 +144,8 @@ test('wave 5 steps pass 2c: the first flight\'s red and green indicators project
   const to=new THREE.Vector3(l.x,l.y+.001,l.z),dir=to.clone().sub(c.position),d=dir.length(),ray=new THREE.Raycaster(c.position.clone(),dir.normalize(),.1,d-.02);
   const hit=ray.intersectObject(mesh('waverley-frontage-structure'))[0];assert.ok(!hit,`${l.red?'red':'green'} lamp hidden ${hit?.distance.toFixed(2)} m from the eye`);}
  // pass 2d (scorer): the units' steps run edge to edge, across the middle and up to the skirts, so no dark body shows between them
- const sp=mesh('waverley-frontage-structure').geometry,P=sp.getAttribute('position'),Cc=sp.getAttribute('color'),f=st.frame,sE=fl.s0-ESC_HEAD;
+ // re-pinned wave 45 (deliberate, F5 night, both frontage scorers on 6e336ca8: blue-lit escalator treads; the units' steps, comb plates and body moved to the steps wall's mesh, lit by the lamps, not the structure's navy): this reads that mesh, was the structure's; same tolerances
+ const sp=mesh('waverley-steps-wall').geometry,P=sp.getAttribute('position'),Cc=sp.getAttribute('color'),f=st.frame,sE=fl.s0-ESC_HEAD;
  // re-pinned wave 10 (deliberate, F5 item 2: two units either side of a middle stair, was a pair edge to edge at t 0.33-0.67): each
  // unit's first step reaches both its skirts; same 2 cm match
  for(const t of WAVERLEY_STEPS.escalator.flat()){const p=f.at(sE,t);let hit=false;

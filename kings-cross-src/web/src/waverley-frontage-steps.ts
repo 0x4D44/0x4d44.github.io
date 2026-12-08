@@ -21,6 +21,7 @@ import {rgb} from './materials.ts';
 import {bridgeFrame} from './waverley-frontage-bridges.ts';
 import {obox,unit} from './waverley-frontage-mesh.ts';
 import {STEPS_POOL_DIM,stepsTreeAlong} from './waverley-night.ts';
+import {ESC_SIDE_W45,GALLERY_W45,ROOF_STEEL_W45,STEPS_FRAMING_W45} from './waverley-steps-w45.ts';
 
 /** Wave 10 (frontage baseline 9ae434f3, F5 item 2: from the frozen head eye the middle pair hid under its middle balustrade; R-wv1-d2
  *  shows two escalators either side of a stair run): across the 6.3 m strip a stair each side, an escalator (1.0 m), a middle stair
@@ -296,6 +297,8 @@ export const lobbyNightDepth=(h:number,inner:boolean)=>7.9+6*Math.max(0,Math.min
 /** Wave 14 (F5 item 3, R-wv1-d2): the hazard-warning band at the heads, `depth` m deep and `back` m from the stair's first riser (the
  *  corduroy rule's 800 mm band 400 mm back from the nosing, Approved Document M / BS 8300; ASSUMED here), drawn in `cell` m cells. */
 export const TACTILE={depth:.8,back:.4,cell:.25} as const;
+/** Wave 45: on the head landing the west plinth band ends here (the first unit's edge; was 0.2, as on the other landings). */
+export const HEAD_PLINTH_EDGE=WAVERLEY_STEPS.escalator[0][0];
 /** Wave 29 (F5, frontage baseline 47e0174d s2 gap 2: the tactile area one flat yellow slab, wv-waverley-steps x 370-780 y 530-585;
  *  R-wv1-d2: pale yellow strips at the heads): every other row of cells across each band a paler cream-yellow, so a band reads as strips
  *  across the walking line, the cell rows' 0.25 m (about 17 px from the head eye). ASSUMED tone. */
@@ -452,7 +455,9 @@ export function waverleySteps(paint:Batch,glass:Batch,input:StepsInput,wallBatch
  // the escalators: two units, each a dark belt with steel tread lines (below), steel sides closing the sawtooth between the pitch line
  // and the treads (R-wv1-d2)
  let escSteps=0,combs=0,escFlat=0;const heads:number[]=[];
- for(const fl of flights){const q=(s:number,t:number,y:number):V3=>{const p=f.at(s,t);return [p[0],y,p[1]];};
+ for(const fl of flights){const q=(s:number,t:number,y:number):V3=>{const p=f.at(s,t);return [p[0],y,p[1]];},escV0=wallBatch.count;
+  // wave 45 (F5 night, both scorers on 6e336ca8: x 415-740 y 480-530 of wv-waverley-steps, blue-lit treads): the units' steps, comb
+  // plates and body in the wall's mesh with their skirts and decking (DECK_NIGHT, warm under the lamps, falling off down the incline)
   const line=(s:number)=>escLine(fl,s);
   // wave 4 (R-wv1-d2): grooved aluminium steps with a yellow front edge and a dark riser, as many as the flight has treads (ASSUMED),
   // and a stainless comb plate on the landing at the head and the foot of each unit. Wave 5 pass 2: the unit runs from its own head,
@@ -463,19 +468,19 @@ export function waverleySteps(paint:Batch,glass:Batch,input:StepsInput,wallBatch
   // squares; the level step's yellow side bands go: a yellow front edge only, on a mid stainless step)
   for(const [u0,u1] of S.escalator){let prevY=fl.y0-.015;
    for(let k=0;k<nT;k++){const sa=sE+k*gE,sb=sa+gE,y=line(sb)-.015;
-    paint.poly([q(sa,u0,y),q(sa,u1,y),q(sb-.04,u1,y),q(sb-.04,u0,y)],undefined,{facing:[0,1,0],color:C(STEPS_COLOURS.escStep)});
-    paint.poly([q(sb-.04,u0,y),q(sb-.04,u1,y),q(sb,u1,y),q(sb,u0,y)],undefined,{facing:[0,1,0],color:C(STEPS_COLOURS.escEdge)});
+    wallBatch.poly([q(sa,u0,y),q(sa,u1,y),q(sb-.04,u1,y),q(sb-.04,u0,y)],undefined,{facing:[0,1,0],color:C(STEPS_COLOURS.escStep)});
+    wallBatch.poly([q(sb-.04,u0,y),q(sb-.04,u1,y),q(sb,u1,y),q(sb,u0,y)],undefined,{facing:[0,1,0],color:C(STEPS_COLOURS.escEdge)});
     if(y>=fl.y0-.016)escFlat++;
     const a=f.at(sa,u0),b=f.at(sa+.3,u0),down=unit([b[0]-a[0],0,b[1]-a[1]]),o=(v:V3):V3=>[v[0]+down[0]*.005,v[1],v[2]+down[2]*.005];
-    if(prevY-y>.005)paint.poly([o(q(sa,u0,y)),o(q(sa,u1,y)),o(q(sa,u1,prevY)),o(q(sa,u0,prevY))],undefined,{normal:down,color:C(STEPS_COLOURS.escRiser)});escSteps++;prevY=y;}
+    if(prevY-y>.005)wallBatch.poly([o(q(sa,u0,y)),o(q(sa,u1,y)),o(q(sa,u1,prevY)),o(q(sa,u0,prevY))],undefined,{normal:down,color:C(STEPS_COLOURS.escRiser)});escSteps++;prevY=y;}
    for(const [sa,sb,y] of [[sE-.9,sE,fl.y0],[fl.s1,fl.s1+.9,fl.y1]] as [number,number,number][]){
-    paint.poly([q(sa,u0,y+.006),q(sa,u1,y+.006),q(sb,u1,y+.006),q(sb,u0,y+.006)],undefined,{facing:[0,1,0],color:C(STEPS_COLOURS.comb)});combs++;
+    wallBatch.poly([q(sa,u0,y+.006),q(sa,u1,y+.006),q(sb,u1,y+.006),q(sb,u0,y+.006)],undefined,{facing:[0,1,0],color:C(STEPS_COLOURS.comb)});combs++;
     // wave 5 (R-wv1-d2): ribbed steel plates: faint ribs along the travel every 0.1 m and a darker seam between plates every 0.3 m
     // (the ribs differ from the plate by about 6%, so at distance they average out rather than read as slats, pass 2's defect)
-    for(let u=u0+.03;u<u1-.02;u+=.1/f.width((sa+sb)/2))paint.poly([q(sa,u,y+.007),q(sa,u+.02/f.width(sa),y+.007),q(sb,u+.02/f.width(sb),y+.007),q(sb,u,y+.007)],undefined,{facing:[0,1,0],color:C(STEPS_COLOURS.combRib)});
-    for(const ss of [sa+.3,sa+.6])paint.poly([q(ss-.008,u0,y+.0075),q(ss-.008,u1,y+.0075),q(ss+.008,u1,y+.0075),q(ss+.008,u0,y+.0075)],undefined,{facing:[0,1,0],color:C(STEPS_COLOURS.combSeam)});
+    for(let u=u0+.03;u<u1-.02;u+=.1/f.width((sa+sb)/2))wallBatch.poly([q(sa,u,y+.007),q(sa,u+.02/f.width(sa),y+.007),q(sb,u+.02/f.width(sb),y+.007),q(sb,u,y+.007)],undefined,{facing:[0,1,0],color:C(STEPS_COLOURS.combRib)});
+    for(const ss of [sa+.3,sa+.6])wallBatch.poly([q(ss-.008,u0,y+.0075),q(ss-.008,u1,y+.0075),q(ss+.008,u1,y+.0075),q(ss+.008,u0,y+.0075)],undefined,{facing:[0,1,0],color:C(STEPS_COLOURS.combSeam)});
     // pass 3: a yellow band on the plate's flight edge (R-wv1-d2: a cream and yellow plate zone; pass 2's dark grooves read as decking slats)
-    const se=sb===sE?sb-.12:sa;paint.poly([q(se,u0,y+.008),q(se,u1,y+.008),q(se+.12,u1,y+.008),q(se+.12,u0,y+.008)],undefined,{facing:[0,1,0],color:C(STEPS_COLOURS.escEdge)});}}
+    const se=sb===sE?sb-.12:sa;wallBatch.poly([q(se,u0,y+.008),q(se,u1,y+.008),q(se+.12,u1,y+.008),q(se+.12,u0,y+.008)],undefined,{facing:[0,1,0],color:C(STEPS_COLOURS.escEdge)});}}
   // the unit's dark body under its steps, and its stainless skirts either side from below the steps to 0.25 m over them (wave 5 pass 2:
   // seen from the head as the steel sides of the incline; ASSUMED height)
   // (wave 10: with two units apart, drawn on the escalator line's knots, as the balustrades are, not step by step: the line is straight
@@ -485,10 +490,11 @@ export function waverleySteps(paint:Batch,glass:Batch,input:StepsInput,wallBatch
   const wells=S.escalator.filter((u,i)=>S.escalator.findIndex(v=>escWell(v).a===escWell(u).a)===i);
   for(let k=0;k+1<kn.length;k++)for(const u of S.escalator){const sa=kn[k],sb=kn[k+1],W=escWell(u),[t0,t1]=u,dk=C(STEPS_COLOURS.escalator),ya=line(sa)-.03,yb=line(sb)-.03;
    const n=unit([f.at(sa,t1)[0]-f.at(sa,t0)[0],0,f.at(sa,t1)[1]-f.at(sa,t0)[1]]);
-   if(wells.includes(u)){paint.poly([q(sa,W.a,ya),q(sa,W.b,ya),q(sb,W.b,yb),q(sb,W.a,yb)],undefined,{facing:[0,1,0],color:dk});
-    for(const [t,sd] of [[W.a,-1],[W.b,1]] as [number,number][])paint.poly([q(sa,t,ya),q(sb,t,yb),q(sb,t,yb-.9),q(sa,t,ya-.9)],undefined,{normal:[n[0]*sd,0,n[2]*sd],color:dk});}
+   if(wells.includes(u)){wallBatch.poly([q(sa,W.a,ya),q(sa,W.b,ya),q(sb,W.b,yb),q(sb,W.a,yb)],undefined,{facing:[0,1,0],color:dk});
+    for(const [t,sd] of [[W.a,-1],[W.b,1]] as [number,number][])wallBatch.poly([q(sa,t,ya),q(sb,t,yb),q(sb,t,yb-.9),q(sa,t,ya-.9)],undefined,{normal:[n[0]*sd,0,n[2]*sd],color:dk});}
    for(const [t,sd] of [[t0,-1],[t1,1]] as [number,number][])
     {const v=wallBatch.count;wallBatch.poly([q(sa,t,line(sa)+.25),q(sb,t,line(sb)+.25),q(sb,t,line(sb)-.5),q(sa,t,line(sa)-.5)],undefined,{normal:[n[0]*sd,0,n[2]*sd],color:C(STEPS_COLOURS.steel)});deckVerts.push([v,wallBatch.count,fl.s0-ESC_HEAD,fl.y0]);}}
+  deckVerts.push([escV0,wallBatch.count,fl.s0-ESC_HEAD,fl.y0]);
  }
  // the mall's wall: the s range where the strip's west edge lies on the mall's outline (within 0.5 m)
  let w0=Infinity,w1=-Infinity;
@@ -537,7 +543,7 @@ export function waverleySteps(paint:Batch,glass:Batch,input:StepsInput,wallBatch
  // lower walk; the lit interiors read dull brown in the cutting's shade by day): their glass's normal tipped up toward the sky light as
  // the skin's (by night they glow whole, as before). ASSUMED.
  const shopLitNormal=(n:V3)=>unit([n[0],SHOP_LIT_TIP,n[2]]);
- const lining={top:treads[0].y-.3,shopfronts:0,area:0,signs:0,coping:0,lit:0,low:0,gallery:0};
+ const lining={top:treads[0].y-.3,shopfronts:0,area:0,signs:0,coping:0,lit:0,low:0,gallery:0,galleryWidth:Infinity};
  {const T=.97,east=(s:number)=>unit([f.at(s,0)[0]-f.at(s,1)[0],0,f.at(s,0)[1]-f.at(s,1)[1]]),tt=(s:number,k:number)=>T-k/f.width(s),q=(s:number,k:number,y:number):V3=>{const p=f.at(s,tt(s,k));return [p[0],y,p[1]];};
   // wave 22 (F5 item 4, the w21 steps p2 scorer and the s2 frontage scorer on d2579a64: x 300-560, y 350-470 of wv-waverley-steps, the
   // shop panes and their frames nearly one orange, so the gallery read only hinted): over each lit pane, its top SHOP_HEAD of the glass a
@@ -589,14 +595,21 @@ export function waverleySteps(paint:Batch,glass:Batch,input:StepsInput,wallBatch
    // R-wv1-d2 shows a lit gallery of shopfronts along it): the lowest window of a column, its sill within GALLERY_LIT m of the run's foot, is a lit
    // shop window in an orange frame, its glass lit as the shopfronts' (by night whole); higher windows stay dark. ASSUMED.
    for(let s=r.s0+1.5;s<=r.s1-.6;s+=3)for(let y=Math.max(base,foot(s))+1,row=0;y+1.8<top-.5;y+=3.6,row++)if(y-1>=foot(s-.55)&&y-1>=foot(s+.55)){
-    if(row===0&&y-foot(s)<=GALLERY_LIT){const n=east(s),g0=wallBatch.count;quad(s-.63,s+.63,y-.08,y+1.88,.01,STEPS_COLOURS.shopFrame);
+    if(row===0&&y-foot(s)<=GALLERY_LIT){
+     // wave 45 (F5, both scorers on 6e336ca8: x 350-540 y 370-460 of wv-waverley-steps, the shopfronts slivers; R-wv1-d2 shows a full
+     // shop row): the gallery window as wide as its run allows, GALLERY_W45 (was 0.55 m either side), its sill clear of the run's foot
+     const G=GALLERY_W45,a=Math.max(r.s0+G.margin+.08,s-G.half),b=Math.min(r.s1-G.margin-.08,s+G.half),wide=y-1>=foot(a)&&y-1>=foot(b)&&b-a>1.1,sa=wide?a:s-.55,sb=wide?b:s+.55;
+     const n=east(s),g0=wallBatch.count;quad(sa-.08,sb+.08,y-.08,y+1.88,.012,STEPS_COLOURS.shopFrame);// (2 mm off the course joints it now spans)
      // (pass 2, the w21 steps p1 scorer: one warm pane per window, no pale-over-orange split)
-     wallBatch.poly([q(s-.55,.014,y),q(s+.55,.014,y),q(s+.55,.014,y+1.8*(1-SHOP_HEAD)),q(s-.55,.014,y+1.8*(1-SHOP_HEAD))],undefined,{normal:shopLitNormal(n),color:C(STEPS_COLOURS.shopLit[0])});
-     glowVerts.push([g0,wallBatch.count]);lining.gallery++;shopHead(s-.55,s+.55,y+1.8*(1-SHOP_HEAD),y+1.8,.014,n);}
+     wallBatch.poly([q(sa,.014,y),q(sb,.014,y),q(sb,.014,y+1.8*(1-SHOP_HEAD)),q(sa,.014,y+1.8*(1-SHOP_HEAD))],undefined,{normal:shopLitNormal(n),color:C(STEPS_COLOURS.shopLit[0])});
+     glowVerts.push([g0,wallBatch.count]);lining.gallery++;lining.galleryWidth=Math.min(lining.galleryWidth,sb-sa);shopHead(sa,sb,y+1.8*(1-SHOP_HEAD),y+1.8,.014,n);}
     else quad(s-.55,s+.55,y,y+1.8,.012,STEPS_COLOURS.window);}}}
  // the plinths: along either edge band, wherever the ground stands above the tread, a stone plinth 5 cm over it
  const plinths:{s0:number;s1:number;t0:number;t1:number;y:number}[]=[];
- for(const tr of treads)for(const [t0,t1] of [[STEPS_WALL.share,.2],[.8,.97]] as [number,number][]){let gy=-Infinity;
+ // (wave 45, F5: both scorers on 6e336ca8, wv-waverley-steps x 725-780 y 525-585, a ragged edge on the tactile strip: the units' band
+ // crossed the head's west plinth 5 cm up at t 0.185-0.2, so its end stood offset; on the head that plinth now ends at the first unit's
+ // edge, HEAD_PLINTH_EDGE, so the whole band lies on the landing)
+ for(const tr of treads)for(const [t0,t1] of [[STEPS_WALL.share,tr===treads[0]?HEAD_PLINTH_EDGE:.2],[.8,.97]] as [number,number][]){let gy=-Infinity;
   for(let k=0;k<=6;k++)for(let j=0;j<=4;j++){const p=f.at(tr.s0+(tr.s1-tr.s0)*k/6,t0+(t1-t0)*j/4);gy=Math.max(gy,g.heightAt(p[0],p[1]));}
   // pass 3 lead: on a landing the plinth is the landing's dark slab (a pale stone strip read as a threshold before the mall door)
   if(gy>tr.y-.005){const y=gy+.05;box(tr.s0,tr.s1,t0,t1,low(tr.s0,tr.s1)-.3,y,C(tr.flight?STEPS_COLOURS.stone:STEPS_COLOURS.paving));plinths.push({s0:tr.s0,s1:tr.s1,t0,t1,y});}}
@@ -615,7 +628,7 @@ export function waverleySteps(paint:Batch,glass:Batch,input:StepsInput,wallBatch
  // glass reads tinted): each pane drawn as its two faces 12 mm apart, so the shared canopy glass's tint shows about twice as strong here
  const paneTwice=(q:V3[],n:V3)=>{for(let l=0;l<BALUSTRADE.layers;l++)glass.poly(q.map(p=>[p[0]+n[0]*.012*l,p[1],p[2]+n[2]*.012*l] as V3),undefined,{normal:n});};// (wave 21: BALUSTRADE.layers)
  // R-wv1-d2: a pair of escalators in the middle, so a balustrade on either side and one down the middle between them
- let lamps2=0,stairPosts=0;const indicatorVerts=glowVerts,indicatorAt:{x:number;y:number;z:number;red:boolean}[]=[];
+ let lamps2=0,stairPosts=0,escSides=0;const indicatorVerts=glowVerts,indicatorAt:{x:number;y:number;z:number;red:boolean}[]=[];
  // wave 10: each escalator between two balustrades, every one with a stair on its far side
  for(const fl of flights)for(const t of ESC_BALUSTRADES){
   // wave 5: the balustrade follows the escalator (escLine): level over its flat steps, then down; the pitch line is straight, so four
@@ -624,7 +637,15 @@ export function waverleySteps(paint:Batch,glass:Batch,input:StepsInput,wallBatch
   const pt=(p:Pt,y:number):V3=>[p[0],y,p[1]],n=4,sE=fl.s0-ESC_HEAD,sF=sE+ESC_FLAT,sY=sF+(fl.y0-fl.y1)/Math.tan(ESC_PITCH*Math.PI/180);
   const knotsB=[...new Set([sE,...Array.from({length:n+1},(_,k)=>sF+(Math.min(sY,fl.s1)-sF)*k/n),fl.s0,fl.s1].map(v=>+v.toFixed(6)))].sort((a,b)=>a-b);
   for(let k=0;k+1<knotsB.length;k++){const sa=knotsB[k],sb=knotsB[k+1],a=f.at(sa,t),b=f.at(sb,t),ya=escLine(fl,sa),yb=escLine(fl,sb);
-   paneTwice([pt(a,ya),pt(b,yb),pt(b,yb+1.0),pt(a,ya+1.0)],unit([-(b[1]-a[1]),0,b[0]-a[0]]));}
+   const nn=unit([-(b[1]-a[1]),0,b[0]-a[0]]);
+   // wave 45 (F5, both scorers on 6e336ca8: the escalator sides glass, R-wv1-d2's steel): down the incline the side is a brushed
+   // stainless panel, ESC_SIDE_W45, both faces, darker at its foot, in the wall's mesh with the decking (DECK_NIGHT, so warm at night,
+   // not the structure's navy); the head, to the flight's first riser, keeps its glass
+   if(sb>fl.s0+1e-6){const E=ESC_SIDE_W45,lo=C(E.low),hi=C(E.high),v0=wallBatch.count;
+    for(const o of [-E.gap,E.gap]){const P=(p:Pt,y:number):V3=>[p[0]+nn[0]*o,y,p[1]+nn[2]*o];
+     wallBatch.poly([P(a,ya+E.foot),P(b,yb+E.foot),P(b,yb+E.top),P(a,ya+E.top)],undefined,{normal:[nn[0]*Math.sign(o),0,nn[2]*Math.sign(o)],colors:[lo,lo,hi,hi]});}
+    deckVerts.push([v0,wallBatch.count,fl.s0-ESC_HEAD,fl.y0]);escSides++;}
+   else paneTwice([pt(a,ya),pt(b,yb),pt(b,yb+1.0),pt(a,ya+1.0)],nn);}
   for(let k=0;k+1<knotsB.length;k++){const p=f.at(knotsB[k],t),q=f.at(knotsB[k+1],t),y0=escLine(fl,knotsB[k])+1.0,y1=escLine(fl,knotsB[k+1])+1.0;
    const d=unit([q[0]-p[0],y1-y0,q[1]-p[1]]),side=unit([-(q[1]-p[1]),0,q[0]-p[0]]),hl=Math.hypot(q[0]-p[0],y1-y0,q[1]-p[1])/2;
    // (wave 5 pass 2c: the rail 7 cm square, was 10 x 9 cm: the head-landing eye stands nearly over the near balustrade, and the old
@@ -711,9 +732,9 @@ export function waverleySteps(paint:Batch,glass:Batch,input:StepsInput,wallBatch
  // S.barrel to a ridge on the centreline, so every transverse beam is straight
  const arch=(t:number)=>S.barrel*(1-Math.abs(2*Math.max(0,Math.min(1,(t-.02)/.96))-1));
  const pitch=(t:number)=>FAN.back*(1-Math.abs(2*Math.max(0,Math.min(1,(t-.02)/.96))-1));
- let beams=0,fan:{ribs:number;fixings:number;s1:number;front:number[]}|null=null;
+ const roofVerts:[number,number][]=[];let diagonals=0,beams=0,fan:{ribs:number;fixings:number;s1:number;front:number[]}|null=null;
  const row=(s:number,t:number,y:number):V3=>{const p=f.at(s,t);return [p[0],y,p[1]];};
- const steelOf=(i:number)=>C(i<=STEPS_WALL.darkBays?STEPS_COLOURS.headSteel:STEPS_COLOURS.mullion);
+ const steelOf0=(i:number)=>C(i<=STEPS_WALL.darkBays?STEPS_COLOURS.headSteel:STEPS_COLOURS.mullion);
  for(let i=0;i+1<knots.length;i++){
   const s0=knots[i],s1=knots[i+1],y0=ch[i],y1=ch[i+1];
   // wave 6 (R-wv2-b3): over the head, the first bay is the fanned glass canopy: ribs fanning from the bay's back toward a wavy front
@@ -724,6 +745,9 @@ export function waverleySteps(paint:Batch,glass:Batch,input:StepsInput,wallBatch
   // it (STEPS_WALL.darkBays) keep that ridge too, as BASE drew them, and the roof flattens only past them, under a glazed gable (A, below)
   if(i===0){fan=fanCanopy(paint,glass,f,s0,s1,y0,y1,pitch,treads[0].y);continue;}
   const A=i<=STEPS_WALL.darkBays?pitch:arch;
+  // wave 45 (F5 night, both scorers on 6e336ca8: x 320-780 y 0-280 of wv-waverley-steps, navy beams beside cream trees): past the dark
+  // bays the bay's steel goes in the wall's mesh, lit at night as the trees' arm tops are (roofVerts), not the structure's navy
+  const rb=i>STEPS_WALL.darkBays&&wallBatch!==paint?wallBatch:paint,rv0=rb.count,steelOf=(k:number)=>rb===paint?steelOf0(k):C(ROOF_STEEL_W45);
   // the gable where the ridged bays meet the flat roof: glass in ROOF_LAYERS layers 2 cm apart, sky-lit (normals up)
   if(i===STEPS_WALL.darkBays+1){const back=unit([f.at(s0+1,.5)[0]-f.at(s0,.5)[0],0,f.at(s0+1,.5)[1]-f.at(s0,.5)[1]]),G=(t:number,y:number,k:number):V3=>{const p=row(s0,t,y);return [p[0]-back[0]*.02*k,p[1],p[2]-back[2]*.02*k];};
    for(let l=0;l<ROOF_LAYERS;l++)for(const [ta,tb] of [[.02,.5],[.5,.98]])glass.poly([G(ta,y0+arch(ta),l),G(tb,y0+arch(tb),l),G(tb,y0+pitch(tb),l),G(ta,y0+pitch(ta),l)],undefined,{facing:[-back[0],0,-back[2]],normals:[[0,1,0],[0,1,0],[0,1,0],[0,1,0]]});}
@@ -742,13 +766,13 @@ export function waverleySteps(paint:Batch,glass:Batch,input:StepsInput,wallBatch
    if(i===1)glass.poly([row(s0,ta,y0+A(ta)),row(s1,ta,y1+A(ta)),row(s1,tb,y1+A(tb)),row(s0,tb,y0+A(tb))],undefined,{facing:[0,1,0]});
    else for(let l=0;l<ROOF_LAYERS;l++)for(const dy of [-.02*l])glass.poly([row(s0,ta,y0+A(ta)+dy),row(s1,ta,y1+A(ta)+dy),row(s1,tb,y1+A(tb)+dy),row(s0,tb,y0+A(tb)+dy)],undefined,{facing:[0,-1,0],normals:[[0,1,0],[0,1,0],[0,1,0],[0,1,0]]});}
   for(const t of [.02,.5,.98]){const a=row(s0,t,y0+A(t)),b=row(s1,t,y1+A(t));
-   obox(paint,[(a[0]+b[0])/2,(a[1]+b[1])/2-.06,(a[2]+b[2])/2],unit([b[0]-a[0],b[1]-a[1],b[2]-a[2]]),up,unit([-(b[2]-a[2]),0,b[0]-a[0]]),[Math.hypot(b[0]-a[0],b[1]-a[1],b[2]-a[2])/2,.07,.07],steelOf(i));}
+   obox(rb,[(a[0]+b[0])/2,(a[1]+b[1])/2-.06,(a[2]+b[2])/2],unit([b[0]-a[0],b[1]-a[1],b[2]-a[2]]),up,unit([-(b[2]-a[2]),0,b[0]-a[0]]),[Math.hypot(b[0]-a[0],b[1]-a[1],b[2]-a[2])/2,.07,.07],steelOf(i));}
   // wave 4 (R-wv1-d2): the pane grid, flat bars 6 cm wide just under the glass: one along each strip edge between the three mullions,
   // and one across every strip every PANE m between the beams (seen from below only: they face down)
   const bar=(sa:number,ta:number,sb:number,tb:number,ya:number,yb:number)=>{const a=row(sa,ta,ya-.03),b=row(sb,tb,yb-.03),d=unit([b[0]-a[0],0,b[2]-a[2]]),w:V3=[-d[2]*.03,0,d[0]*.03];
    // wave 9 (F5 item 2: the bars read near-black lines over the head landing; R-wv1-d2's are pale): shaded as lit through the glass
    // (normals up; the face still turned down, to the eye below), so a thin bar reads its paint's pale grey, not its unlit underside
-   paint.poly([[a[0]-w[0],a[1],a[2]-w[2]],[a[0]+w[0],a[1],a[2]+w[2]],[b[0]+w[0],b[1],b[2]+w[2]],[b[0]-w[0],b[1],b[2]-w[2]]],undefined,{facing:[0,-1,0],normals:[[0,1,0],[0,1,0],[0,1,0],[0,1,0]],color:steelOf(i)});};
+   rb.poly([[a[0]-w[0],a[1],a[2]-w[2]],[a[0]+w[0],a[1],a[2]+w[2]],[b[0]+w[0],b[1],b[2]+w[2]],[b[0]-w[0],b[1],b[2]-w[2]]],undefined,{facing:[0,-1,0],normals:[[0,1,0],[0,1,0],[0,1,0],[0,1,0]],color:steelOf(i)});};
   for(let j=1;j<STEPS_ROOF.strips;j++)if(2*j!==STEPS_ROOF.strips){const t=.02+.96*j/STEPS_ROOF.strips;bar(s0,t,s1,t,y0+A(t),y1+A(t));}// wave 13: a bar down every strip (wave 6 had one every half strip)
   const n=Math.max(1,Math.round((s1-s0)/PANE));
   for(let k=1;k<n;k++){const s=s0+(s1-s0)*k/n,y=y0+(y1-y0)*k/n;for(const [ta,tb] of [[.02,.5],[.5,.98]])bar(s,ta,s,tb,y+A(ta),y+A(tb));}// (one bar a plane: the planes are flat)
@@ -757,10 +781,16 @@ export function waverleySteps(paint:Batch,glass:Batch,input:StepsInput,wallBatch
   // wave 6: one straight beam a plane, and a second beam mid-bay (R-wv1-d2: transverse beams every 2 m or so; ASSUMED)
   for(const sb of [s0,(s0+s1)/2]){const yb=y0+(y1-y0)*(sb-s0)/(s1-s0);
    // wave 13: mid-bay, a horizontal tie at the eave across the strip, where the trees' arms meet it (R-wv1-d2)
-   if(sb!==s0){const a=row(sb,.02,yb-STEPS_ROOF.tie/2),b=row(sb,.98,yb-STEPS_ROOF.tie/2);obox(paint,[(a[0]+b[0])/2,a[1],(a[2]+b[2])/2],unit([b[0]-a[0],0,b[2]-a[2]]),up,unit([-(b[2]-a[2]),0,b[0]-a[0]]),[Math.hypot(b[0]-a[0],b[2]-a[2])/2,STEPS_ROOF.tie/2,.11],steelOf(i));beams++;continue;}
+   if(sb!==s0){const a=row(sb,.02,yb-STEPS_ROOF.tie/2),b=row(sb,.98,yb-STEPS_ROOF.tie/2);obox(rb,[(a[0]+b[0])/2,a[1],(a[2]+b[2])/2],unit([b[0]-a[0],0,b[2]-a[2]]),up,unit([-(b[2]-a[2]),0,b[0]-a[0]]),[Math.hypot(b[0]-a[0],b[2]-a[2])/2,STEPS_ROOF.tie/2,.11],steelOf(i));beams++;continue;}
    for(const [ta,tb] of [[.02,.5],[.5,.98]]){const a=row(sb,ta,yb+A(ta)-.2),b=row(sb,tb,yb+A(tb)-.2),d=unit([b[0]-a[0],b[1]-a[1],b[2]-a[2]]);
-    obox(paint,[(a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2],d,unit([-d[1]*d[0],1-d[1]*d[1],-d[1]*d[2]]),unit([-(b[2]-a[2]),0,b[0]-a[0]]),[Math.hypot(b[0]-a[0],b[1]-a[1],b[2]-a[2])/2+.03,.16,.08],steelOf(i));}
+    obox(rb,[(a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2],d,unit([-d[1]*d[0],1-d[1]*d[1],-d[1]*d[2]]),unit([-(b[2]-a[2]),0,b[0]-a[0]]),[Math.hypot(b[0]-a[0],b[1]-a[1],b[2]-a[2])/2+.03,.16,.08],steelOf(i));}
    beams++;}
+  // wave 45 (F5, both scorers on 6e336ca8: x 320-780 y 0-280 of wv-waverley-steps, plain crossbeams where R-wv1-d2 has triangulated
+  // framing): under each plane a diamond of round diagonals, from the knot beam's ends to the plane's middle at the mid-bay tie and on
+  // to the next knot's beam, STEPS_FRAMING_W45, in the bay's steel
+  if(i>STEPS_WALL.darkBays&&s0<STEPS_FRAMING_W45.to){const D=STEPS_FRAMING_W45,sm=(s0+s1)/2,P=(s:number,t:number):V3=>row(s,t,y0+(y1-y0)*(s-s0)/(s1-s0)+A(t)-D.drop);
+   for(const [ta,tb] of [[.02,.5],[.5,.98]]){const tm=(ta+tb)/2;for(const [p,q] of [[P(s0,ta),P(sm,tm)],[P(sm,tm),P(s1,ta)],[P(s0,tb),P(sm,tm)],[P(sm,tm),P(s1,tb)]] as [V3,V3][]){tube(rb,p,q,D.r,D.sides,steelOf(i));diagonals++;}}}
+  if(rb!==paint)roofVerts.push([rv0,rb.count]);
  }
  // the trees: a round white tube on every second landing's centre below the head landing (one on the head stood full height in the
  // head-landing eye's face), splaying in six round arms to the canopy (R-wv1-d2)
@@ -1041,7 +1071,7 @@ export function waverleySteps(paint:Batch,glass:Batch,input:StepsInput,wallBatch
   // (pass 2: in three bands, each edge band on its plinth's top where one stands, 5 cm up: pass 1's floor lay under the west plinth)
   // (wave 14, F5 item 3: in slabs on the joints' grid, each one of STEPS_COLOURS.slabs, slabTone)
   if(i===0){const v0=wb.count,sW=tr.s1-ESC_HEAD,sCuts=[2,...[...Array(8).keys()].map(k=>tr.s1-1-k).filter(v=>v>2.05&&v<sW-.05).sort((a,b)=>a-b),sW];
-   for(const [ta,tb] of [[.03,STEPS_WALL.share>.03?STEPS_WALL.share:.03],[STEPS_WALL.share,.2],[.2,.8],[.8,.97]] as [number,number][]){if(tb-ta<1e-6)continue;const y=headAt((ta+tb)/2)+.001,q=(s:number,t:number):V3=>{const p=f.at(s,t);return [p[0],y,p[1]];};
+   for(const [ta,tb] of [[.03,STEPS_WALL.share>.03?STEPS_WALL.share:.03],[STEPS_WALL.share,HEAD_PLINTH_EDGE],[HEAD_PLINTH_EDGE,.8],[.8,.97]] as [number,number][]){if(tb-ta<1e-6)continue;const y=headAt((ta+tb)/2)+.001,q=(s:number,t:number):V3=>{const p=f.at(s,t);return [p[0],y,p[1]];};
     const tCuts=[ta,...[...Array(6).keys()].map(k=>.03+.94*(k+1)/7).filter(v=>v>ta+1e-6&&v<tb-1e-6),tb];
     for(let a=0;a+1<sCuts.length;a++)for(let b=0;b+1<tCuts.length;b++){const [s0,s1,t0,t1]=[sCuts[a],sCuts[a+1],tCuts[b],tCuts[b+1]];
      wb.poly([q(s0,t0),q(s1,t0),q(s1,t1),q(s0,t1)],undefined,{facing:[0,1,0],color:C(slabTone(tr.s1,(s0+s1)/2,(t0+t1)/2))});}
@@ -1074,7 +1104,7 @@ export function waverleySteps(paint:Batch,glass:Batch,input:StepsInput,wallBatch
  // its pools, in cells TACTILE.cell m square whose pool depth follows the nearest pool's (so at night the bands take the pools' light)
  const tactile:{s0:number;s1:number;t0:number;t1:number}[]=[];
  if(wb!==paint){const hd=treads[0],sE=hd.s1-ESC_HEAD,T=TACTILE,E=S.escalator;
-  const add=(s0:number,s1:number,a:number,b:number)=>{const cut=[a,...[.2,.8].filter(v=>v>a+1e-6&&v<b-1e-6),b];for(let k=0;k+1<cut.length;k++)tactile.push({s0,s1,t0:cut[k],t1:cut[k+1]});};// (split at the plinth bands' edges)
+  const add=(s0:number,s1:number,a:number,b:number)=>{const cut=[a,...[HEAD_PLINTH_EDGE,.8].filter(v=>v>a+1e-6&&v<b-1e-6),b];for(let k=0;k+1<cut.length;k++)tactile.push({s0,s1,t0:cut[k],t1:cut[k+1]});};// (split at the plinth bands' edges)
   for(const [a,b] of S.stairs)add(hd.s1-T.back-T.depth,hd.s1-T.back,a,b);
   add(sE-.9-T.depth,sE-.9,E[0][0],E[E.length-1][1]);
   for(const z of tactile){const ns=Math.max(1,Math.round((z.s1-z.s0)/T.cell)),w=f.width((z.s0+z.s1)/2),nt=Math.max(1,Math.round((z.t1-z.t0)*w/T.cell)),a=wb.count;
@@ -1099,6 +1129,8 @@ export function waverleySteps(paint:Batch,glass:Batch,input:StepsInput,wallBatch
    // hotel's face in the run's pools, falling off faster down the wall (SKIN_NIGHT; it took the entrance's scallops near the head)
    {const dk=deckVerts.find(([a,b])=>v>=a&&v<b);if(dk){const u=Math.min(DECK_FALL.max,DECK_FALL.fall*Math.max(0,dk[3]+.25-y)+DECK_FALL.along*Math.max(0,s-dk[2]));
     pool[2*v]=stepsTreeAlong(2,DECK_FALL.fill);pool[2*v+1]=DECK_NIGHT+u;continue;}}
+   // wave 45: the flat bays' steel lit as the trees' arm tops (TREE_NIGHT: the top's depth, the fill falling off down the run)
+   if(roofVerts.some(([a,b])=>v>=a&&v<b)){const far=Math.max(0,s-NEAR_TREE.s),[F0,F1]=TREE_NIGHT.fill;pool[2*v]=stepsTreeAlong(2,F0+(F1-F0)*Math.min(1,far/TREE_NIGHT.fade));pool[2*v+1]=TREE_NIGHT.top+TREE_NIGHT.deeper*far;continue;}
    if(fittingVerts.some(([a,b])=>v>=a&&v<b)){pool[2*v]=2;pool[2*v+1]=s<FITTING_HEAD_NIGHT.to?FITTING_HEAD_NIGHT.depth:FITTING_NIGHT;continue;}
    if(dimCols.some(c=>Math.abs(wb.colors[3*v]-c[0])<1e-6&&Math.abs(wb.colors[3*v+1]-c[1])<1e-6&&Math.abs(wb.colors[3*v+2]-c[2])<1e-6)&&s<glassTo+1){pool[2*v]=2;pool[2*v+1]=SCREEN_NIGHT;continue;}
    if(v>=skinV0&&v<skinV1&&!glowVerts.some(([a,b])=>v>=a&&v<b)){pool[2*v]=s;pool[2*v+1]=SKIN_NIGHT[0]+Math.max(0,eave(s)-y)*SKIN_NIGHT[1];continue;}
@@ -1126,7 +1158,7 @@ export function waverleySteps(paint:Batch,glass:Batch,input:StepsInput,wallBatch
    if(fp.cut){const u=Math.min(1,Math.hypot(wb.positions[3*v]-fp.x,wb.positions[3*v+2]-fp.z)/fp.r);pool[2*v]=fp.near?2:2+.9*u;pool[2*v+1]=fp.near?.3+(HEAD_FLOOR_DEPTH-.3)*u:.3;}}}
  wall.glassTo=headEnd;// the head's screen ends at a panel edge
  return {frame:f,treads,flights,canopy:knots.map((s,i)=>({s,y:ch[i]})),trees,wall:{...wall,inward:STEPS_WALL.share},plinths,lamps,pool,
-  grid:{along:f.width(f.length/2)*.96/STEPS_ROOF.strips,across:PANE,beams},fan,skin,floorPools,tactile,nearTree,escalator:{steps:escSteps,combs,newel:NEWEL_R,flat:escFlat,heads,indicatorAt,indicators:lamps2,stairPosts},entrance,lining};
+  grid:{along:f.width(f.length/2)*.96/STEPS_ROOF.strips,across:PANE,beams,diagonals},fan,skin,floorPools,tactile,nearTree,escalator:{steps:escSteps,combs,newel:NEWEL_R,flat:escFlat,heads,indicatorAt,indicators:lamps2,stairPosts,sides:escSides},entrance,lining};
 }
 /** Wave 6 (R-wv2-b3): the canopy over the head, a fan of glass. FAN.ribs stainless ribs fan out from the bay's back (gathered into
  *  FAN.gather of the width there) to the front edge, which waves FAN.wave m up and down across the strip and stands FAN.lift m over the
