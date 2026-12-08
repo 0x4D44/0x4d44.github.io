@@ -11,7 +11,10 @@ import {waverleyW44Gusset,WAVERLEY_W44_GUSSETS,WAVERLEY_W44_PLATE_U} from '../sr
 const flat={rangeUnder:()=>({min:WAVERLEY_LEVELS.ground,max:WAVERLEY_LEVELS.ground,mean:WAVERLEY_LEVELS.ground})};
 const built=waverleyFootbridges({data:unpackWaverleyScene(dataFile as never),ground:flat} as never),F=WAVERLEY_FOOTBRIDGE;
 /** The ironwork on 6e336ca8 on this flat ground (MEASURED); the wave's allocation is 600 triangles (brief), this item uses none. */
-const BASE_PAINT=25853;
+// Re-pinned wave 47 footbridge (deliberately, the same exact form): the globe hangers (+4 a lamp, 78 lamps), the end posts' moulded caps
+// and the free spurs' arched stub heads (waverley-footbridge-w47.ts) add 576 MEASURED, inside wave 47's +1,500 allocation (brief); 25,853 before.
+// Wave 47 pass 2: the arched heads full spandrel plates (segmental arch, +96 MEASURED; the hangers unchanged in count): 26,429 -> 26,525.
+const BASE_PAINT=26525;
 
 test('W45 S6 gap 2: the bearing plates over the columns meet chord to chord, a plated post among the working plates',()=>{
  const P=WAVERLEY_W44_GUSSETS.plates,clear=F.girder-2*F.chord;
