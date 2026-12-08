@@ -5,6 +5,7 @@ import { cragReliefNight } from './waverley-w35-crag.ts';
 import { waverleyW36MoundFall, waverleyW36NightGlsl } from './waverley-w36-tracks.ts';
 import { w36HallDay } from './waverley-w36-hall.ts';
 import { WAVERLEY_W39_WALLS } from './waverley-w39-hall.ts';
+import { w43OrnBand } from './waverley-hall-w43.ts';
 import { parapetNightW34 } from './waverley-bridges-w34.ts';
 import { girderNightW39 } from './waverley-wbridge-w39.ts';
 import { MALL_WINDOW_VERTEX_W40, mallWindowsNightW40 } from './waverley-wbridge-w40.ts';
@@ -805,8 +806,8 @@ float hallUpright = (1.0-step(0.3,abs(vStationLampNormal.y)))*(1.0-smoothstep(${
 totalEmissiveRadiance += uStationLampLevel*hallUpright*min(1.0,${walls})*${glsl(N.wall.gain)}*vec3(${N.colour.map(glsl).join(',')})*diffuseColor.rgb;
 ${w9?`// Wave 9: each globe's pool on the beams and ceiling round it (WAVERLEY_HALL_NIGHT.halo); not on the globes themselves.
 totalEmissiveRadiance += uStationLampLevel*(1.0-hallGlobe)*min(1.0,${halos})*${glsl(N.halo.gain)}*vec3(${N.halo.colour.map(glsl).join(',')})*mix(diffuseColor.rgb,vec3(dot(diffuseColor.rgb,vec3(0.2126,0.7152,0.0722))),${glsl(N.halo.grey)});
-// Wave 12: the ceiling ornament round the dome subdued (WAVERLEY_HALL_NIGHT.ornament).
-float hallOrn = step(0.5,-vStationLampNormal.y)*step(${glsl(floor+H.height-.016)},vStationLampWorld.y)*(1.0-step(${glsl(floor+H.height-.003)},vStationLampWorld.y));
+// Wave 12: the ceiling ornament round the dome subdued (WAVERLEY_HALL_NIGHT.ornament). (Wave 43: and under the sunk ribs, w43OrnBand.)
+float hallOrn = step(0.5,-vStationLampNormal.y)*${w43OrnBand(floor+H.height)};
 totalEmissiveRadiance *= 1.0-${glsl(N.ornament)}*uStationLampLevel*hallOrn;
 `:''}// booking-hall-lamps-end`;
 }

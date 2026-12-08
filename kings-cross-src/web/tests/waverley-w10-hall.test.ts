@@ -1,6 +1,7 @@
 // Wave 10, the booking hall (station baseline 9ae434f3, "What blocks 9", S5 items 1-4): taller, chubbier putti with curls and fruit
 // clusters (R-wv1-c2), bolder dentils and rosettes, a brass gallery round each globe's crown, and ornament on the dark ceiling round the
 // dome (R-wv1-c).
+import {WAVERLEY_W43_HALL} from '../src/waverley-hall-w43.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {rgb} from '../src/materials.ts';
@@ -54,7 +55,9 @@ test('W10 S5: the ceiling round the dome is ornamented in every quarter, just un
  const H=WAVERLEY_HALL,F=bookingHallFrame(),[cx,cz]=F.centre,orn=verts(WAVERLEY_HALL_PAINT.stencil);
  const quarters=new Set<string>();
  for(const p of orn){const dx=p[0]!-cx,dz=p[2]!-cz,s=dx*F.u[0]+dz*F.u[1],t=dx*F.n[0]+dz*F.n[1],r=Math.hypot(s,t);
-  assert.ok(Math.abs(p[1]!-(H.height-.012))<1e-9,'just under the ceiling');
+  // re-pinned (Waverley wave 43 hall: coffers sunk 0.16 m, deliberately; same intent; was only H.height-0.012): a sunk coffer rib's
+  // soffit hangs WAVERLEY_W43_HALL.ribDrop under that, still on the field.
+  assert.ok([H.height-.012,H.height-.012-WAVERLEY_W43_HALL.ribDrop].some(y=>Math.abs(p[1]!-y)<1e-9),'just under the ceiling');
   assert.ok(r>H.drumRadius+H.cofferRing&&Math.max(Math.abs(s),Math.abs(t))<H.centralBay/2-H.beamWidth/2-.05,`at ${s.toFixed(2)},${t.toFixed(2)} on the field`);
   if(r>5.3)quarters.add(`${Math.sign(s)},${Math.sign(t)}`);}
  // Re-pinned wave 38 (deliberate; station baselines 37a7706a s1/s2 S5: the corner paterae "do not appear in c", so WAVERLEY_W38_HALL leaves them out):

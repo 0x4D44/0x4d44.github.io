@@ -49,6 +49,15 @@ export function w43GarlandSqueeze(t:number,o:number,h:number):[number,number]{
  *  back to the field, so no rib end shows past the coffered field. */
 export function w43RibDrop([s,t]:Pt):number{return Math.abs(Math.max(Math.abs(s),Math.abs(t))-WAVERLEY_W39_HALL.square)<1e-6?0:WAVERLEY_W43_HALL.ribDrop;}
 
+/** Pass 3b (the w43 station stack's suite: waverley-w10-hall / w12-hall pin the ceiling ornament, and wave 12's night subdual, to a band
+ *  0.3-1.6 cm under the ceiling): the night program's ornament band (waverley-night.ts hallOrn), now also the same band under the sunk
+ *  ribs' soffit (ribDrop lower), so the ribs and their relief copies lose wave 12's 30% after dark as they did at the field. A GLSL
+ *  factor, 1 in either band; `top` is the ceiling's height in world space. */
+export function w43OrnBand(top:number):string{
+ const f=(n:number):string=>`(${n.toFixed(3)})`,band=(y:number):string=>`step(${f(y-.016)},vStationLampWorld.y)*(1.0-step(${f(y-.003)},vStationLampWorld.y))`;
+ return `(${band(top)}+${band(top-WAVERLEY_W43_HALL.ribDrop)})`;
+}
+
 /** One wall of a dropped rib, in the hall's (s, t) about the dome's axis: its two ends on the rib's axis side, and its facing. */
 export interface W43RibWall {ends:[Pt,Pt];facing:Pt}
 

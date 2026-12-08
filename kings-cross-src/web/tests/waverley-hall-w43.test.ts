@@ -6,6 +6,7 @@ import {rgb} from '../src/materials.ts';
 import {WAVERLEY_BLOCK_HEIGHT} from '../src/waverley-station-block.ts';
 import {bookingHallBatches,bookingHallFrame,bookingHallFriezeParts,bookingHallSwag,WAVERLEY_HALL,WAVERLEY_HALL_PAINT,WAVERLEY_W30_GARLAND,WAVERLEY_W8_FRIEZE} from '../src/waverley-booking-hall.ts';
 import {w39CofferRibs,WAVERLEY_W39_HALL} from '../src/waverley-w39-hall.ts';
+import {bookingHallRoomNight} from '../src/waverley-night.ts';
 import {w43RibWalls,WAVERLEY_W43_HALL} from '../src/waverley-hall-w43.ts';
 
 const {interior}=bookingHallBatches(0,WAVERLEY_BLOCK_HEIGHT),F=bookingHallFrame(),[cx,cz]=F.centre,H=WAVERLEY_HALL;
@@ -70,4 +71,11 @@ test('W43 S5 2: the garland slimmer - its middle at most 0.75 of wave 30\'s dept
  const swag=bookingHallFriezeParts().filter(p=>p.kind==='swag'),i=swag.length/2,deep=swag[i]!.pts[3]![1]-swag[i]!.pts[0]![1];
  assert.ok(deep<=.75*1.8*1.2*bookingHallSwag(i/swag.length)[2],`the middle segment ${deep.toFixed(3)} deep`);
  assert.ok(WAVERLEY_W43_HALL.cast<=.6*WAVERLEY_W8_FRIEZE.cast,`cast ${WAVERLEY_W43_HALL.cast}`);
+});
+
+// Pass 3b: wave 12's night subdual reaches the sunk ribs - the night program's ornament band also under their soffit, the day's has none.
+test('W43 S5 1 pass 3b: after dark the sunk ribs lose wave 12\'s ornament light as they did at the field',()=>{
+ const Y=H.height,night=bookingHallRoomNight(0,true),day=bookingHallRoomNight(0,false),line=night.split('\n').find(l=>l.startsWith('float hallOrn'))??'';
+ for(const y of [Y-.016,Y-.003,Y-.016-WAVERLEY_W43_HALL.ribDrop,Y-.003-WAVERLEY_W43_HALL.ribDrop])assert.ok(line.includes(`(${y.toFixed(3)})`),`band edge ${y.toFixed(3)} in ${line}`);
+ assert.doesNotMatch(day,/hallOrn/);
 });

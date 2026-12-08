@@ -1,5 +1,6 @@
 // Wave 12, the booking hall (station baseline 90b121cd, "What blocks 9", S5 items 1-4): amber-yellow laylight glass and dark radial
 // dome ribs (R-wv1-c), small carved rosettes on the drum's cornice (R-wv1-c2), and the ceiling ornament subdued at night (R-wv1-c).
+import {WAVERLEY_W43_HALL} from '../src/waverley-hall-w43.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {rgb} from '../src/materials.ts';
@@ -66,7 +67,9 @@ test('W12 S5 night: the ceiling ornament loses 30% of its night light, in the ni
  const H=WAVERLEY_HALL,P=WAVERLEY_HALL_PAINT,orn=[P.stencil,P.stencilLight,P.stencilShade].map(rgb);
  let inBand=0,ornTotal=0;
  for(let v=0;v<hall.count;v++){const y=hall.positions[v*3+1]!,down=hall.normals[v*3+1]!<-.5,c=hall.colors.slice(v*3,v*3+3),isOrn=orn.some(o=>same(c,o));
-  const hit=down&&y>=H.height-.016&&y<H.height-.003;
+  // re-pinned (Waverley wave 43 hall: coffers sunk 0.16 m, deliberately; same intent; was the one band under the ceiling): the same
+  // band again under the sunk ribs' soffit, WAVERLEY_W43_HALL.ribDrop lower, which the night program now subdues too (w43OrnBand).
+  const hit=down&&[0,WAVERLEY_W43_HALL.ribDrop].some(d=>y>=H.height-d-.016&&y<H.height-d-.003);
   if(isOrn){ornTotal++;assert.ok(hit,`ornament vertex at ${y.toFixed(4)} outside the band`);}else assert.ok(!hit,`a non-ornament vertex in the band at ${y.toFixed(4)}`);
   if(hit)inBand++;}
  // Re-pinned wave 38 (deliberate; station baselines 37a7706a s1/s2 S5: the corner paterae "do not appear in c", so WAVERLEY_W38_HALL leaves them out):
