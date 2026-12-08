@@ -142,7 +142,7 @@ export class TrainView {
       for (let i = 0; i < 5000; i++) { const v = rnd() < 0.5 ? 0 : 255; x.fillStyle = `rgba(${v},${v},${v},${0.05 + rnd() * 0.05})`; x.fillRect(rnd() * N, rnd() * N, 1, 1); }
       x.fillStyle = 'rgba(0,0,0,0.55)'; x.fillRect(0, 0, N, 2); x.fillStyle = 'rgba(255,255,255,0.18)'; x.fillRect(0, 2, N, 1);   // joint + its lit lip
       const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; t.repeat.set(1 / 0.9, 1 / 0.9); return t; })();
-    const ceilM = std(0xb3b1ac, { emissive: 0x1a1918, roughness: 0.62, map: lining });   /* warm light grey GRP (the blue-navy palette read as flat unlit boxes - graphics review r4) */
+    const ceilM = std(0x9c9fa3, { emissive: 0x141518, roughness: 0.55, map: lining });   /* (cool grey laminate: beige read as an untextured shell - graphics review r6) */   /* warm light grey GRP (the blue-navy palette read as flat unlit boxes - graphics review r4) */
     const wallM = std(0x6b6a67, { emissive: 0x0e0d0c, roughness: 0.66, map: lining });
     const surroundM = std(0x2b2c2e, { roughness: 0.5, emissive: 0x060606, map: lining });
     const blackM = std(0x0b0c0e, { roughness: 0.6 }), deskM = std(0x34353a, { emissive: 0x0d0d0f, roughness: 0.48, metalness: 0.15 }), deskTop = std(0xffffff, { map: this._deskPanel(), emissive: 0x16181b, roughness: 0.65 });
@@ -202,12 +202,16 @@ export class TrainView {
     const steel = std(0xb9bdc2, { metalness: 0.6, roughness: 0.35 }), redM = std(0xb02020, { emissive: 0x300808 }), grip = std(0x101113);
     const rubber = std(0x15171a, { roughness: 0.9 });
     const handle = (x, u, kind) => { const y0 = deskY(u);
-      cyl(0.062, 0.012, x, y0 + 0.004, zf + u, std(0x3d4249, { metalness: 0.4, roughness: 0.45 }));                     // escutcheon plate
-      const ga = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.045, 0.07, 16), rubber); ga.position.set(x, y0 + 0.045, zf + u - zc); add(ga);   // gaiter
-      cyl(0.011, 0.11, x, y0 + 0.13, zf + u, steel);
-      if (kind === 'T') { bar(new THREE.Vector3(x - 0.065, y0 + 0.19, zf + u - zc), new THREE.Vector3(x + 0.065, y0 + 0.19, zf + u - zc), 0.017, grip);   // T-handle, dead-man grip
-        const k = new THREE.Mesh(new THREE.SphereGeometry(0.021, 12, 8), redM); k.position.set(x + 0.068, y0 + 0.19, zf + u - zc); add(k); }
-      else { bar(new THREE.Vector3(x, y0 + 0.19, zf + u - 0.05 - zc), new THREE.Vector3(x, y0 + 0.19, zf + u + 0.05 - zc), 0.017, grip); } };
+      // a quadrant housing standing proud of the desk, the lever in a slot along it (graphics review r6: "cones on stalks")
+      { const hs = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.05, 0.22), std(0x2a2c30, { metalness: 0.35, roughness: 0.5 })); hs.position.set(x, y0 + 0.022, zf + u - zc); hs.rotation.x = -0.4; add(hs);
+        const sl = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.004, 0.18), std(0x050506)); sl.position.set(x, y0 + 0.048, zf + u - zc); sl.rotation.x = -0.4; add(sl);
+        for (let k = 0; k < 6; k++) { const nt = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.003, 0.004), std(0xd8d8d0, { emissive: 0x202020 })); nt.position.set(x + 0.032, y0 + 0.048 + (k - 2.5) * 0.026 * Math.sin(0.4), zf + u - zc + (k - 2.5) * 0.026 * Math.cos(0.4)); nt.rotation.x = -0.4; add(nt); } }
+      const ga = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.022, 0.025, 12), rubber); ga.position.set(x, y0 + 0.06, zf + u - zc); add(ga);   // boot
+      { const st = cyl(0.009, 0.12, x, y0 + 0.12, zf + u + 0.02, steel); st.rotation.x = 0.35; }
+      const ty = y0 + 0.12 + 0.06 * Math.cos(0.35) + 0.008, tz = zf + u + 0.02 + 0.06 * Math.sin(0.35) - zc;   // the raked stem's tip: the grip sits on it
+      if (kind === 'T') { bar(new THREE.Vector3(x - 0.065, ty, tz), new THREE.Vector3(x + 0.065, ty, tz), 0.017, grip);   // T-handle, dead-man grip
+        const k = new THREE.Mesh(new THREE.SphereGeometry(0.021, 12, 8), redM); k.position.set(x + 0.068, ty, tz); add(k); }
+      else { bar(new THREE.Vector3(x, ty, tz - 0.05), new THREE.Vector3(x, ty, tz + 0.05), 0.017, grip); } };
     handle(-0.20, 0.40, 'T');       // master controller
     handle(-0.56, 0.40, 'lever');   // brake handle
     const bez = std(0x5a5f66, { metalness: 0.5, roughness: 0.4 });
@@ -226,6 +230,22 @@ export class TrainView {
         const rim = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.056, 0.03, 24), std(0x2a2e33, { metalness: 0.5, roughness: 0.4 })); rim.rotation.x = Math.PI / 2; gr.add(rim);
         const face = new THREE.Mesh(new THREE.CircleGeometry(0.046, 24), new THREE.MeshStandardMaterial({ map: dial(lab, red), roughness: 0.3, emissive: 0xffffff, emissiveIntensity: 0.08, emissiveMap: null })); face.position.z = 0.016; gr.add(face);
         add(gr); gr.lookAt(eyeV.x, eyeV.y, eyeV.z - zc); }); }
+    // on the cowl, right of the gauges: the platform CCTV monitor (four camera tiles) and a strip of lit rocker switches
+    { const cv = document.createElement('canvas'); cv.width = 256; cv.height = 160; const x = cv.getContext('2d'); x.fillStyle = '#050607'; x.fillRect(0, 0, 256, 160);
+      let h = 77; const rnd = () => ((h = Math.imul(h ^ (h >>> 13), 1274126177) + 1) >>> 0) / 4294967296;
+      for (let k = 0; k < 4; k++) { const ox = 6 + (k % 2) * 124, oy = 6 + Math.floor(k / 2) * 76, w = 118, hh = 70;
+        const gr = x.createLinearGradient(0, oy, 0, oy + hh); gr.addColorStop(0, '#6f7780'); gr.addColorStop(0.55, '#9aa1a6'); gr.addColorStop(1, '#4a4f55'); x.fillStyle = gr; x.fillRect(ox, oy, w, hh);
+        x.fillStyle = '#d9d6cc'; x.beginPath(); x.moveTo(ox, oy + hh); x.lineTo(ox + w * 0.55, oy + hh * 0.45); x.lineTo(ox + w * 0.62, oy + hh * 0.45); x.lineTo(ox + w * 0.35, oy + hh); x.fill();   /* platform edge running away */
+        x.fillStyle = '#e8e2a0'; x.fillRect(ox + w * 0.3, oy + hh * 0.5, w * 0.4, 2);
+        for (let q = 0; q < 3; q++) { const px = ox + 10 + rnd() * (w - 30), py = oy + hh * (0.45 + rnd() * 0.3), sc = 0.5 + (py - oy) / hh; x.fillStyle = '#2a2d33'; x.fillRect(px, py - 16 * sc, 6 * sc, 16 * sc); x.beginPath(); x.arc(px + 3 * sc, py - 18 * sc, 3 * sc, 0, 7); x.fill(); }
+        x.fillStyle = '#e6e6e6'; x.font = '600 9px monospace'; x.fillText('CAM ' + (k + 1), ox + 4, oy + 11); }
+      const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace;
+      const gr = new THREE.Group(); gr.position.set(0.52, 1.575, zf + 0.12 - zc);
+      const bz = new THREE.Mesh(new THREE.BoxGeometry(0.27, 0.18, 0.035), blackM); bz.position.z = -0.018; gr.add(bz);
+      const sc = new THREE.Mesh(new THREE.PlaneGeometry(0.24, 0.15), new THREE.MeshBasicMaterial({ map: tx, toneMapped: false, color: 0xcfcfcf })); sc.position.z = 0.001; gr.add(sc);
+      add(gr); gr.lookAt(eyeV.x, eyeV.y, eyeV.z - zc);
+      for (let i = 0; i < 6; i++) { const on = i % 3 !== 2, rk = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.012, 0.034), std(on ? 0x3fbf6a : 0x5a5d62, on ? { emissive: 0x1f7a3c, emissiveIntensity: 0.8 } : {})); rk.position.set(0.25 + i * 0.035, 1.507, zf + 0.2 - zc); add(rk); }
+      const pl = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.006, 0.06), std(0x1b1c1f, { roughness: 0.4 })); pl.position.set(0.338, 1.502, zf + 0.2 - zc); add(pl); }
     /* (a roller sun blind here hung clear of the windscreen frame: both reviewers read it as a floating black plank - graphics review r3; removed) */
     // driver's seat (seen when looking round) and side-wall furniture
     { const sm = std(0x1d2024), sx = ey.x, sz = ey.z + 0.28; const cu = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.09, 0.46), sm); cu.position.set(sx, FL + 0.45, sz - zc); add(cu);

@@ -120,9 +120,13 @@ function liftColours(THREE, geo, verts) {
 }
 
 /* planar world UVs (x, z) for a ground mesh, at `scale` m per texture repeat */
+// ground UVs are taken from a local origin (a multiple of 72 m, which every paving scale here divides, so the flags still run on across meshes):
+// in raw world metres they reached -1100, and across the long triangles of the forecourt's disc they smeared into stripes (graphics review r6)
+let UV_O = null;
+export function setGroundOrigin(x, z) { UV_O = { x: Math.round(x / 72) * 72, z: Math.round(z / 72) * 72 }; }
 export function groundUVs(THREE, mesh, scale) {
-  const geo = mesh.geometry, P = geo.attributes.position, uv = new Float32Array(P.count * 2), v = new THREE.Vector3();
-  for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i).applyMatrix4(mesh.matrixWorld); uv[2 * i] = v.x / scale; uv[2 * i + 1] = v.z / scale; }
+  const geo = mesh.geometry, P = geo.attributes.position, uv = new Float32Array(P.count * 2), v = new THREE.Vector3(), ox = UV_O ? UV_O.x : 0, oz = UV_O ? UV_O.z : 0;
+  for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i).applyMatrix4(mesh.matrixWorld); uv[2 * i] = (v.x - ox) / scale; uv[2 * i + 1] = (v.z - oz) / scale; }
   geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
 }
 
@@ -181,6 +185,7 @@ export function clearEntranceBuilding(THREE, group, centre, y0) {
 }
 
 export function dressCity(THREE, group, centre, seed) {
+  setGroundOrigin(centre.x, centre.z);
   const rng = mulberry32(seed);
   const facade = facadeTex(THREE, rng), tarmac = tarmacTex(THREE, rng);
   const plainMats = new Map();
@@ -227,18 +232,49 @@ export function dressCity(THREE, group, centre, seed) {
       }
     }
   });
+  try { group.add(kerbs(THREE, group, centre)); } catch (e) { console.warn('kerbs', e); }
+}
+
+/* granite kerbs along the carriageway's edge near the entrance (graphics review r6: "no kerbs, no road edge" - the tarmac met the
+   flags in a bare seam). An edge of the road's triangles is a kerb only where no road lies just beyond it (not across a junction
+   or where one road tile meets the next). */
+function kerbs(THREE, group, centre, R = 45) {
+  group.updateMatrixWorld(true);
+  const roads = []; group.traverse((m) => { if (m.isMesh && /^roads/.test(m.name)) roads.push(m); });
+  const isRoad = (m, fi) => { const mt = Array.isArray(m.material) ? (m.geometry.groups.find((g) => fi * 3 >= g.start && fi * 3 < g.start + g.count) || {}).materialIndex : null; const x = mt == null ? m.material : m.material[mt]; return !!x && /road/.test(x.name || '') && !/pavement/.test(x.name || ''); };
+  const rc = new THREE.Raycaster(), o = new THREE.Vector3(), dn = new THREE.Vector3(0, -1, 0);
+  const roadAt = (x, z, y) => { o.set(x, y + 3, z); rc.set(o, dn); rc.far = 6; for (const h of rc.intersectObjects(roads, false)) if (isRoad(h.object, h.faceIndex)) return true; return false; };
+  const pos = [], idx = [], H = 0.13, W = 0.24, a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3();
+  const quad = (p0, p1, p2, p3) => { const n = pos.length / 3; pos.push(...p0, ...p1, ...p2, ...p3); idx.push(n, n + 1, n + 2, n, n + 2, n + 3); };
+  for (const m of roads) {
+    const g = m.geometry, P = g.attributes.position, I = g.index; if (!I) continue; const cnt = new Map(), key = (i, j) => (i < j ? i + ',' + j : j + ',' + i);
+    for (let f = 0; f < I.count / 3; f++) { if (!isRoad(m, f)) continue; const t = [I.getX(3 * f), I.getX(3 * f + 1), I.getX(3 * f + 2)];
+      for (let e = 0; e < 3; e++) { const i = t[e], j = t[(e + 1) % 3], k = key(i, j); const q = cnt.get(k); if (q) q.n++; else cnt.set(k, { n: 1, i, j, o: t[(e + 2) % 3] }); } }
+    for (const { n, i, j, o: ko } of cnt.values()) { if (n !== 1) continue;
+      a.fromBufferAttribute(P, i).applyMatrix4(m.matrixWorld); b.fromBufferAttribute(P, j).applyMatrix4(m.matrixWorld); c.fromBufferAttribute(P, ko).applyMatrix4(m.matrixWorld);
+      const mx = (a.x + b.x) / 2, mz = (a.z + b.z) / 2, L = Math.hypot(b.x - a.x, b.z - a.z); const dc = Math.min(Math.hypot(a.x - centre.x, a.z - centre.z), Math.hypot(b.x - centre.x, b.z - centre.z)); if (L < 0.2 || dc > R || dc < 18.6) continue;   /* (not under the forecourt's disc, which paves over the road there) */
+      let nx = -(b.z - a.z) / L, nz = (b.x - a.x) / L; if ((c.x - mx) * nx + (c.z - mz) * nz > 0) { nx = -nx; nz = -nz; }   // outward, away from the road
+      if (roadAt(mx + nx * 0.4, mz + nz * 0.4, (a.y + b.y) / 2)) continue;
+      const ya = a.y + 0.005, yb = b.y + 0.005, ox = nx * W, oz = nz * W;
+      quad([a.x, ya + H, a.z], [b.x, yb + H, b.z], [b.x + ox, yb + H, b.z + oz], [a.x + ox, ya + H, a.z + oz]);   // top
+      quad([a.x, ya - 0.05, a.z], [b.x, yb - 0.05, b.z], [b.x, yb + H, b.z], [a.x, ya + H, a.z]);                 // face to the road
+    }
+  }
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setIndex(idx); geo.computeVertexNormals();
+  const k = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ name: 'mat_kerb', color: 0x8f8d88, roughness: 0.8, side: THREE.DoubleSide })); k.name = 'street_kerbs'; k.receiveShadow = true; k.castShadow = true;
+  return k;
 }
 
 /* a paved forecourt round the entrance and the furniture on it; returns the group */
 export function streetFurniture(THREE, centre, y0, blockers, seed) {
   const rng = mulberry32(seed + 7), G = new THREE.Group(); G.name = 'street_furniture';
   const pmat = new THREE.MeshStandardMaterial({ name: 'mat_paving', map: paving(THREE, rng), color: 0xd4d0c8, roughness: 0.9, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
-  const plaza = new THREE.Mesh(new THREE.CircleGeometry(18, 56).rotateX(-Math.PI / 2), pmat);
+  const plaza = new THREE.Mesh(new THREE.RingGeometry(0, 18, 56, 12).rotateX(-Math.PI / 2), pmat)   /* (rings, not a fan of 18 m slivers) */;
   plaza.position.set(centre.x, y0 + 0.035, centre.z); plaza.receiveShadow = true; plaza.name = 'street_plaza'; plaza.updateMatrixWorld(true); groundUVs(THREE, plaza, PAVE_M); G.add(plaza);
   G.userData.paving = pmat;
   // under everything, a ground of the same flags: the city's road and terrain pieces do not quite meet once lowered round the entrance, and the sky showed in the cracks
   { const um = new THREE.MeshStandardMaterial({ name: 'mat_underlay', map: pmat.map, color: 0xb8b4ac, roughness: 0.95 });
-    const ul = new THREE.Mesh(new THREE.CircleGeometry(160, 48).rotateX(-Math.PI / 2), um); ul.position.set(centre.x, y0 - 0.45, centre.z); ul.name = 'street_underlay'; ul.receiveShadow = true; ul.updateMatrixWorld(true); groundUVs(THREE, ul, PAVE_M); G.add(ul); }
+    const ul = new THREE.Mesh(new THREE.RingGeometry(0, 160, 64, 40).rotateX(-Math.PI / 2), um); ul.position.set(centre.x, y0 - 0.45, centre.z); ul.name = 'street_underlay'; ul.receiveShadow = true; ul.updateMatrixWorld(true); groundUVs(THREE, ul, PAVE_M); G.add(ul); }
   const green = new THREE.MeshStandardMaterial({ color: 0x1f2a24, roughness: 0.45, metalness: 0.6 });
   const black = new THREE.MeshStandardMaterial({ color: 0x1a1b1d, roughness: 0.5, metalness: 0.5 });
   const glow = new THREE.MeshStandardMaterial({ color: 0xfff1d6, emissive: 0xffe2b0, emissiveIntensity: 0.6, roughness: 0.3 });

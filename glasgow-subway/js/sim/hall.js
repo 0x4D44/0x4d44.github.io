@@ -206,6 +206,29 @@ export function stripIslandFurniture(THREE, tpl, info) {
 }
 
 /**
+ * The platform benches' backrests (a timber board 0.57 - 0.87 m above the deck, against the wall) stood across the station's name band, so the
+ * name read "OVAN" over a bench (graphics review r6). The seats stay; the boards go: the benches become backless platform seats. Applied once.
+ */
+export function stripBenchBacks(THREE, tpl, info) {
+  if (!tpl || tpl.userData.benchBacks) return 0; tpl.userData.benchBacks = true;
+  const node = tpl.getObjectByName('hall_furniture'); if (!node) return 0;
+  tpl.updateMatrixWorld(true);
+  const py = info && info.platformTopY != null ? info.platformTopY : 0.695, y0 = py + 0.55, y1 = py + 0.9; let dropped = 0;
+  node.traverse((m) => {
+    if (!m.isMesh || !m.geometry || !m.geometry.index || !m.material || !/^wood_bench/.test(m.material.name || '')) return;
+    const g = m.geometry, pos = g.attributes.position, idx = g.index, e = m.matrixWorld.elements, nT = idx.count / 3, keep = [];
+    for (let t = 0; t < nT; t++) {
+      const a = idx.getX(t * 3), b = idx.getX(t * 3 + 1), c = idx.getX(t * 3 + 2); let ymin = 1e9, ymax = -1e9;
+      for (const vi of [a, b, c]) { const yy = e[1] * pos.getX(vi) + e[5] * pos.getY(vi) + e[9] * pos.getZ(vi) + e[13]; ymin = Math.min(ymin, yy); ymax = Math.max(ymax, yy); }
+      if (ymin >= y0 && ymax <= y1) dropped++; else keep.push(a, b, c);
+    }
+    if (keep.length === idx.count) return;
+    g.setIndex(new THREE.BufferAttribute(pos.count > 65535 ? new Uint32Array(keep) : new Uint16Array(keep), 1));
+  });
+  return dropped;
+}
+
+/**
  * Logos and lettering are baked as ONE quad on a double-sided material, so walking round behind a sign (entrance pylon roundel, fascia boards,
  * wall bands, train-side roundels) showed the texture mirror-imaged. Draw only the face that reads correctly (the generator reverses U, so that is
  * the quad's BACK face, i.e. THREE.BackSide): the sign is simply absent from behind instead of mirrored. (Verified per triangle across every shipped GLB:
