@@ -27,7 +27,7 @@ import { peopleVariants } from './kit.js';
 const ARRIVE_S = 31;    // seconds from a train appearing 220 m out to standing in the platform (measured: 30.7-31.3 s at every station)
 const SIM_EXPOSURE = 1.0;
 const TUNNEL_AMB = 0.3;   // the flat fill light away from the halls. It was 2.6, which lit the running tunnels, the cab and the saloon all to the same flat grey; a tunnel is dark but for the train's own light
-const SALOON_POWER = 5, SALOON_REACH = 7;
+const SALOON_POWER = 9, SALOON_REACH = 7;   // (9, was 5: the lining outside the windows - graphics review r5)
 const HEAD_POWER = 38;   // headlights (60 blew the first rings out to near white), inverse-square (decay 2): bright on the rails and rings a few metres ahead, falling away into the dark. (Was 160 at decay 1.1: an evenly lit tube out to 40 m)
 const CLEAR_TAIL = 130;  // a departed train keeps running until its tail is this far (m) past the station centre and only then is recycled. The fog (FogExp2 0.026) decides the figure: at 70 m the tail was ~50 m from someone at the platform end, where 18 % of it still shows, and it was seen to vanish; at 130 m it is over 100 m away (under 0.1 %)
 const OUTSIDE_X = 1.0;   // m from the car's centre line: a boarder further out than this when their walk ends is still outside the car (the side wall is at 1.085)
@@ -846,6 +846,7 @@ class Sim {
     w.place(st.spawn.x, st.spawn.z, st.spawn.yaw); w.y = st.spawn.y;
     this.look.yaw = st.spawn.yaw; this.look.pitch = 0;   /* (look.yaw was left as it was below ground, so you came up facing away from the entrance - graphics review r0) */
     this.renderer.shadowMap.enabled = true; this.renderer.shadowMap.type = this.THREE.PCFSoftShadowMap;   /* (the street sun's shadows; nothing below ground casts) */
+    try { this._streetCrowd(st, stn); } catch (e) { console.error('street crowd failed', e); }
     this.hud.toast(`Street level: ${stn.name}. Walk back to the stairwell to descend.`, 'info', 5);
     this.hud.setFade(false); this.fadeLock = false;
   }
@@ -860,7 +861,7 @@ class Sim {
     const rt = new THREE.WebGLCubeRenderTarget(128), cam = new THREE.CubeCamera(0.05, 60, rt); cam.position.copy(c); sc.add(cam); cam.update(r, sc);
     if (par) par.add(root); else sc.remove(root);
     const pm = new THREE.PMREMGenerator(r), env = pm.fromCubemap(rt.texture).texture; pm.dispose(); rt.dispose();
-    root.traverse((m) => { if (!m.isMesh) return; for (const mt of Array.isArray(m.material) ? m.material : [m.material]) if (mt && /^glass_tint/.test(mt.name || '')) { mt.envMap = env; mt.envMapIntensity = 1.8; mt.roughness = 0.22;   /* (a mirror-sharp one capture from mid-car smeared into streaks on the curved glass - graphics review r2: softened, like worn acrylic) */ mt.needsUpdate = true; } });
+    root.traverse((m) => { if (!m.isMesh) return; for (const mt of Array.isArray(m.material) ? m.material : [m.material]) if (mt && /^glass_tint/.test(mt.name || '')) { mt.envMap = env; mt.envMapIntensity = 1.5; mt.roughness = 0.22; mt.opacity = Math.min(mt.opacity, 0.5);   /* (0.68: in a tunnel the windows were black, the lit lining a foot away hidden - graphics review r5) */   /* (a mirror-sharp one capture from mid-car smeared into streaks on the curved glass - graphics review r2: softened, like worn acrylic) */ mt.needsUpdate = true; } });
   }
   /** The bodyside paint takes a soft gloss (graphics review r2: a flat matte white, read as a vector illustration): a small procedural
    *  station-like room - tiled walls, a pale vault with strip lights, a dark floor - prefiltered once and set on the livery. */
@@ -887,7 +888,34 @@ class Sim {
       mt.customProgramCacheKey = () => 'panelled1'; mt.needsUpdate = true; };
     root.traverse((m) => { if (!m.isMesh) return; for (const mt of Array.isArray(m.material) ? m.material : [m.material]) if (mt && /^(livery_white|subway_orange)$/.test(mt.name || '')) panel(mt); });;
   }
-  _leaveStreetScene() { if (this.street) { this.street.dispose(); this.street = null; } }
+  /** a few people on the forecourt (graphics review r5: "there is nothing alive in the scene"): pairs talking and people on their own,
+   *  standing, on open ground beside the entrance - a spot is kept only where a ray straight down meets the paving, not a building or the kiosk */
+  _streetCrowd(st, stn) {
+    if (!this._peopleOk()) return;
+    const THREE = this.THREE, sc = new AnimCrowd(THREE, this.SU, this.peopleGltf, this.quality === 'low' ? 5 : 10, this.quality, this.peopleLod); sc.unique = true;
+    if (this._saloonMeas) sc.meas = this._saloonMeas;
+    st.scene.add(sc.group); st.crowd = sc;
+    const solid = []; st.scene.traverse((m) => { if (m.isMesh && !/^(street_(plaza|underlay)|terrain|roads|green)/.test(m.name) && !/paving|terrain|underlay/.test((m.material && m.material.name) || '')) solid.push(m); });
+    const rc = new THREE.Raycaster(), o = new THREE.Vector3(), down = new THREE.Vector3(0, -1, 0);
+    const open = (x, z) => { const gy = st.ground(x, z); if (gy == null) return null;
+      for (const [dx, dz] of [[0, 0], [0.45, 0], [-0.45, 0], [0, 0.45], [0, -0.45]]) { o.set(x + dx, gy + 30, z + dz); rc.set(o, down); rc.far = 40; const h = rc.intersectObjects(solid, false)[0]; if (h && h.point.y > gy + 0.08) return null; }
+      return gy; };
+    const rng = mulberry32([...String(stn.id)].reduce((h, c) => (h * 31 + c.charCodeAt(0)) | 0, 7) + 31), sp = st.spawn, cx = st.center.x, cz = st.center.z;
+    const base = Math.atan2(cx - sp.x, cz - sp.z), used = [];   /* (in the view as you come up: from the top of the stairs out toward the entrance, either side of it) */
+    const free = (x, z, r) => Math.hypot(x - sp.x, z - sp.z) > 2.2 && used.every((u) => Math.hypot(u[0] - x, u[1] - z) > r);
+    let groups = 0;
+    for (let k = 0; k < 160 && groups < (this.quality === 'low' ? 3 : 6) && sc.people.length < sc.max; k++) {
+      const a = base + (rng() - 0.5) * 1.5, d = 4 + rng() * 14, x = sp.x + Math.sin(a) * d, z = sp.z + Math.cos(a) * d;
+      if (!free(x, z, 2.4)) continue; const gy = open(x, z); if (gy == null) continue;
+      const pair = rng() < 0.55, yaw = rng() * Math.PI * 2;
+      if (pair) { const x2 = x + Math.sin(yaw) * 1.0, z2 = z + Math.cos(yaw) * 1.0, gy2 = open(x2, z2); if (gy2 == null || !free(x2, z2, 2.4)) continue;
+        sc.add({ x, z, y: gy, yaw, mode: 'stand', static: true }, sc.group); sc.add({ x: x2, z: z2, y: gy2, yaw: yaw + Math.PI, mode: 'stand', static: true }, sc.group); used.push([x, z], [x2, z2]); }
+      else { sc.add({ x, z, y: gy, yaw, mode: 'stand', static: true }, sc.group); used.push([x, z]); }
+      groups++;
+    }
+    sc.group.traverse((m) => { if (m.isMesh) m.castShadow = true; });
+  }
+  _leaveStreetScene() { if (this.street) { if (this.street.crowd) this.street.crowd.clear(); this.street.dispose(); this.street = null; } }
   async leaveStreet() {
     if (this.fadeLock) return; this.fadeLock = true; this.hud.setFade(true);
     await new Promise((r) => setTimeout(r, 480));
@@ -1453,7 +1481,7 @@ class Sim {
     if (this.mode !== 'explore' && this.mode !== 'street' && svc.phase === 'run' && !this.annDone && svc.distToStop < 250) {
       this.annDone = true; this._announce(`Approaching ${svc.station.name}`);
     }
-    if (this.mode === 'street' && this.street) { /* nothing */ }
+    if (this.mode === 'street' && this.street && this.street.crowd) this.street.crowd.update(dt, this.time, null, this.camera.position);
   }
 
   _shuttle(dt) {

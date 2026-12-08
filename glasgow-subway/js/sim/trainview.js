@@ -170,7 +170,12 @@ export class TrainView {
     // front wall with three windscreen bays (driver / centre evacuation door / right); frames are the black wall between them
     { const sh = new THREE.Shape(); sh.moveTo(prof[0][0], prof[0][1]); for (const p of prof) sh.lineTo(p[0], p[1]);
       const arch = (x) => Math.abs(x) >= R ? FL : YC + Math.sqrt(R * R - x * x);
-      for (const [xa, xb] of [[-0.99, -0.295], [-0.245, 0.245], [0.295, 0.99]]) { const top = (x) => Math.min(2.42, arch(x) - 0.045); const h = new THREE.Path(); h.moveTo(xa, 1.40); h.lineTo(xb, 1.40); h.lineTo(xb, top(xb)); h.lineTo(xa, top(xa)); h.lineTo(xa, 1.40); sh.holes.push(h); }
+      // each bay's head follows the arch (straight heads between two corners crossed the bays as a black X - graphics review r5), corners rounded
+      for (const [xa, xb] of [[-1.0, -0.27], [-0.235, 0.235], [0.27, 1.0]]) { const top = (x) => arch(x) - 0.07, rc = 0.05, h = new THREE.Path();
+        h.moveTo(xa + rc, 1.40); h.lineTo(xb - rc, 1.40); h.quadraticCurveTo(xb, 1.40, xb, 1.40 + rc); h.lineTo(xb, top(xb) - rc);
+        h.quadraticCurveTo(xb, top(xb), xb - Math.sign(xb - xa) * rc * 0.7, top(xb - rc * 0.7));
+        for (let k = 1; k < 16; k++) { const x = (xb - rc * 0.7) + ((xa + rc * 0.7) - (xb - rc * 0.7)) * k / 16; h.lineTo(x, top(x)); }
+        h.lineTo(xa + rc * 0.7, top(xa + rc * 0.7)); h.quadraticCurveTo(xa, top(xa), xa, top(xa) - rc); h.lineTo(xa, 1.40 + rc); h.quadraticCurveTo(xa, 1.40, xa + rc, 1.40); sh.holes.push(h); }
       // a moulded surround: extruded with a bevel, so each windscreen bay has a rounded reveal that catches the cab light
       const fg = new THREE.ExtrudeGeometry(sh, { depth: 0.035, bevelEnabled: true, bevelThickness: 0.02, bevelSize: 0.012, bevelSegments: 3, curveSegments: 6 });
       const fm = new THREE.Mesh(fg, surroundM); fm.position.z = zf - zc - 0.01; add(fm);
@@ -239,6 +244,8 @@ export class TrainView {
     { const gl = new THREE.PointLight(0xbcd2ee, 0.18, 0.9, 2); gl.position.set(-0.78, 1.62, zf + 0.42 - zc); gl.name = 'cab_tms_glow'; add(gl);
       const lip = new THREE.Mesh(new THREE.BoxGeometry(2 * R - 0.3, 0.006, 0.01), new THREE.MeshBasicMaterial({ color: 0xffd9a8 })); lip.position.set(0, 1.495, zf + 0.285 - zc); add(lip);
       const ll = new THREE.PointLight(0xffd9a8, 0.6, 0.7, 2); ll.position.set(-0.2, 1.47, zf + 0.33 - zc); add(ll); }
+    // headlights: the bore ahead lit 20 - 40 m out, so the lining rings and the running rails read from the cab (graphics review r5: "a murky ring tunnel with no track readable")
+    { const hl = new THREE.SpotLight(0xfff2dc, 90, 55, 0.42, 0.65, 1.3); hl.position.set(0, 1.05, zf - 0.35 - zc); hl.target.position.set(0, 0.55, zf - 30 - zc); hl.name = 'cab_headlight'; add(hl); add(hl.target); }
     this.cabKit = g; F.add(g);
     this.setDest('INNER CIRCLE');
   }

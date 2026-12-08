@@ -56,3 +56,4 @@ resting smile are deliberate.
 | r2 (2026-12-07): isotropic tunnel lining, cab light, sandstone facades + paving, Hillhead foyer cleared | 6 | 5 | 6 | 5 | 5 | 6 | 5 | 4 | 3 |
 | r3 (2026-12-07): LED boards, painted murals, sky dome + rooflines + furniture, cab lining/gauges, livery gloss, lightmap desat | 6 | 5 | 6 | 6 | 4 | 6 | 4 | 4 | 3 |
 | r4 (2026-12-08): stair railings + canopy, fBm sky, hall contact shading, neutral tunnel + rail sheen, cab blind removed, shot 10 fixed | 6 | 5 | 6 | 6 | 4 | 6 | 4 | 4 | 3 |
+| r5 (2026-12-08): cab recolour + slimmer pillars + glow lights, livery panel seams and grime, finer paving | 6 | 5 | 6 | 6 | 5 | 6 | 4 | 4 | 4 |
