@@ -107,13 +107,51 @@ function facadeNormals(THREE) {
     }
   }
   const src = g.getImageData(0, 0, N, N).data, out = g.createImageData(N, N), o = out.data, K = 6;
+  const hc = document.createElement('canvas'); hc.width = hc.height = N; hc.getContext('2d').drawImage(c, 0, 0);
+  const ht = new THREE.CanvasTexture(hc); ht.wrapS = ht.wrapT = THREE.RepeatWrapping; ht.anisotropy = 8;
   const h = (x, y) => src[(((y + N) % N) * N + ((x + N) % N)) * 4] / 255;
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
     const nx = -(h(x + 1, y) - h(x - 1, y)) * K, ny = (h(x, y + 1) - h(x, y - 1)) * K, l = Math.hypot(nx, ny, 1), i = (y * N + x) * 4;
     o[i] = (nx / l * 0.5 + 0.5) * 255; o[i + 1] = (ny / l * 0.5 + 0.5) * 255; o[i + 2] = (1 / l * 0.5 + 0.5) * 255; o[i + 3] = 255;
   }
   g.putImageData(out, 0, 0);
-  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; return t;
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; t.userData.height = ht; return t;
+}
+
+/* parallax occlusion on the dressed walls: the height map above marches the texture lookup into the wall, so the window
+ * reveals read as recesses ~0.25 m deep and the architraves stand proud as you walk past (graphics review r8: the normal
+ * map alone left "flat textured boxes"). The tangent frame comes from screen derivatives; flat faces fall back to plain uv. */
+const POM_DEPTH = 0.6 / (2 * FLOOR);   /* (0.25 m did not read at street distance; 2.5 m stepped on oblique walls) */
+function facadeParallax(THREE, mat, height) {
+  if (!height) return;
+  mat.onBeforeCompile = (sh) => {
+    sh.uniforms.pomHeight = { value: height }; sh.uniforms.pomDepth = { value: POM_DEPTH };
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D pomHeight; uniform float pomDepth;')
+      .replace('#include <map_fragment>', `
+      vec2 pomUv = vMapUv;
+      {
+        vec3 dp1 = dFdx(-vViewPosition), dp2 = dFdy(-vViewPosition); vec2 du1 = dFdx(vMapUv), du2 = dFdy(vMapUv);
+        vec3 Ng = normalize(cross(dp1, dp2));
+        vec3 d2p = cross(dp2, Ng), d1p = cross(Ng, dp1);
+        vec3 T = d2p * du1.x + d1p * du2.x, B = d2p * du1.y + d1p * du2.y; float m2 = max(dot(T, T), dot(B, B));
+        if (m2 > 1e-14) {
+          float im = inversesqrt(m2); vec3 V = normalize(vViewPosition);
+          vec3 vt = vec3(dot(V, T * im), dot(V, B * im), dot(V, Ng));
+          if (vt.z > 0.05) {
+            vec2 dir = -vt.xy / max(vt.z, 0.25) * pomDepth; const int L = 14; float stepD = 1.0 / float(L), d = 0.0;
+            vec2 uv = vMapUv, duv = dir * stepD; float h = 1.0 - texture2D(pomHeight, uv).r, prevH = h; vec2 prevUv = uv;
+            for (int i = 0; i < L; i++) { if (d >= h) break; prevUv = uv; prevH = h; uv += duv; d += stepD; h = 1.0 - texture2D(pomHeight, uv).r; }
+            float a = h - d, b = prevH - (d - stepD); float w = a / (a - b + 1e-5); pomUv = mix(uv, prevUv, clamp(w, 0.0, 1.0));
+          }
+        }
+      }
+      #ifdef USE_MAP
+        vec4 sampledDiffuseColor = texture2D(map, pomUv);
+        diffuseColor *= sampledDiffuseColor;
+      #endif`)
+      .replace('#include <normal_fragment_maps>', THREE.ShaderChunk.normal_fragment_maps.replace(/vNormalMapUv/g, 'pomUv'));
+  };
+  mat.customProgramCacheKey = () => 'facadePOM1';
 }
 
 function wallUVs(THREE, mesh, grp) {
@@ -236,7 +274,7 @@ export function dressCity(THREE, group, centre, seed) {
         const geo = m.geometry, all = { start: 0, count: geo.index ? geo.index.count : geo.attributes.position.count };
         const grp = Array.isArray(m.material) ? geo.groups.find((g) => (g.materialIndex ?? 0) === gi) : all; if (!grp) return;
         const verts = wallUVs(THREE, m, grp); if (!stone) liftColours(THREE, geo, verts);
-        let nm = plainMats.get(mt); if (!nm) { nm = new THREE.MeshStandardMaterial({ name: stone ? 'mat_wall_stone_dressed' : 'mat_wall_plain_dressed', map: facade, normalMap: facadeN, normalScale: new THREE.Vector2(1.4, 1.4), vertexColors: true, roughness: 0.88 }); plainMats.set(mt, nm); }
+        let nm = plainMats.get(mt); if (!nm) { nm = new THREE.MeshStandardMaterial({ name: stone ? 'mat_wall_stone_dressed' : 'mat_wall_plain_dressed', map: facade, normalMap: facadeN, normalScale: new THREE.Vector2(1.4, 1.4), vertexColors: true, roughness: 0.88 }); facadeParallax(THREE, nm, facadeN && facadeN.userData.height); plainMats.set(mt, nm); }
         if (Array.isArray(m.material)) m.material[gi] = nm; else m.material = nm;
       });
     } else if (/^(roads|terrain|green|rail|water)/.test(name)) {
