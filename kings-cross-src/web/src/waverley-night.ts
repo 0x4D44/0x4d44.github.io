@@ -71,6 +71,7 @@ import { nightW43 } from './waverley-night-w43.ts';
 import { nightW44 } from './waverley-bridges-w44.ts';
 import { nightW45 } from './waverley-bridges-w45.ts';
 import { nightW45Castle } from './waverley-castle-night-w45.ts';
+import { nightW46Front } from './waverley-frontnight-w46.ts';
 
 /** The share of the roof underside's daylight glow left at full night (waverley-underside-night). ASSUMED: dark glass, a trace of sky. */
 export const WAVERLEY_UNDERSIDE_NIGHT_GLOW = .1;
@@ -2009,6 +2010,7 @@ vWaverleyRoofAirWorld = (modelMatrix*roofAirPosition).xyz;`);
   nightW44(scene, hasNight, nightPrograms, undo); // wave 44: Waverley Bridge's west parapet graded from its lamps (waverley-bridges-w44.ts)
   nightW45(scene, hasNight, nightPrograms, undo); // wave 45: bridge night pools, the east parapet and lantern (waverley-bridges-w45.ts)
   nightW45Castle(scene, hasNight, nightPrograms, undo); // wave 45: the Castle's floods, darker rock and lit range windows (waverley-castle-night-w45.ts)
+  nightW46Front(scene, hasNight, nightPrograms, undo); // wave 46: frontage night faults: bridge-east glow, North Bridge arcade pools, Balmoral stage (waverley-frontnight-w46.ts)
   return {
     setLevel(next) {
       const wasNight = hasNight();
