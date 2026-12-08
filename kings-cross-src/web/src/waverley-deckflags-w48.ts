@@ -14,6 +14,7 @@
 import type * as THREE from 'three';
 import {rng} from './materials.ts';
 import {WAVERLEY_W43_TILT} from './waverley-ramps-w43.ts';
+import {waverleyW49DeckWearGlsl} from './waverley-deckwear-w49.ts';
 
 /** ASSUMED, read off R-wv1-b and R-wv1-b2 (in memory). Linear factors on the paving's albedo.
  *  `group`: a tone field over the flags' indices, `size` [along, across] flags a cell, +- `amp` (the value noise, which mostly sits near
@@ -62,20 +63,24 @@ export function waverleyW48DeckFlagsGlsl():string{
   vec2 w48F = vec2(fract(w48Uv.x - w48Shift), fract(w48Uv.y)); // within the flag, 0..1 each way
   vec2 w48C = vec2(w48Col + 0.5 + w48Shift, w48Row + 0.5); // the flag's centre, in flags
   float w48H = flagWearHash(vec2(w48Col, w48Row) + vec2(17.3, 61.9));
-  float w48G = clamp((0.65 * flagWearNoise(w48C / vec2(${f(G.size[0])}, ${f(G.size[1])}) + 5.1) + 0.35 * flagWearNoise(w48C / vec2(${f(G.size[0]*.45)}, ${f(G.size[1]*.45)}) + 33.7) - 0.5) * ${f(G.spread)}, -1.0, 1.0);
+  float w48N1 = flagWearNoise(w48C / vec2(${f(G.size[0])}, ${f(G.size[1])}) + 5.1); // the coarse octave (wave 49 holds it)
+  float w48G = clamp((0.65 * w48N1 + 0.35 * flagWearNoise(w48C / vec2(${f(G.size[0]*.45)}, ${f(G.size[1]*.45)}) + 33.7) - 0.5) * ${f(G.spread)}, -1.0, 1.0);
   float w48K = 1.0 + ${f(D.lift)} + ${f(G.amp)} * w48G + ${f(D.own.amp)} * (fract(w48H * 71.3) - 0.5) * 2.0;
   // a few stained flags, darkest toward one end
   float w48S = step(${f(1-S.share)}, fract(w48H * 13.7));
   float w48End = fract(w48H * 5.9) < 0.5 ? w48F.x : 1.0 - w48F.x;
   float w48Sd = mix(${f(S.dark[0])}, ${f(S.dark[1])}, fract(w48H * 29.3)) * mix(${f(S.keep)}, 1.0, smoothstep(0.0, 1.0, w48End));
-  w48K *= 1.0 - w48S * w48Sd;
+  float w48Sf = 1.0 - w48S * w48Sd;
+  w48K *= w48Sf;
   // each flag's rim a little darker than its trodden middle
   vec2 w48E = 1.0 - abs(w48F - 0.5) * 2.0; // 0 at the rim, 1 in the middle
   float w48Rim = 1.0 - smoothstep(0.0, ${f(D.rim.band)}, min(w48E.x * 3.0, w48E.y)); // the along-axis band scaled to the 1.2 m length
   float w48RimNear = smoothstep(${f(D.rim.px[0])}, ${f(D.rim.px[1])}, min(${f(D.rim.band*.5)} / w48Fw.y, ${f(D.rim.band*.5/3)} / w48Fw.x)); // the band's pixels: none under rim.px[0]
-  w48K *= 1.0 - ${f(D.rim.dark)} * w48Rim * w48RimNear * (0.5 + 0.5 * fract(w48H * 47.1));
+  float w48Rk = 1.0 - ${f(D.rim.dark)} * w48Rim * w48RimNear * (0.5 + 0.5 * fract(w48H * 47.1));
   vec3 w48Tint = mix(vec3(1.0), vec3(1.0 + ${f(S.warm)}, 1.0, 1.0 - ${f(S.warm)}), w48S);
-  diffuseColor.rgb *= mix(vec3(1.0), w48K * w48Tint, w48Near);
+  vec3 w48T = w48K * w48Tint; // the tone and stains (wave 49 scales them by the flag's size on screen; the rims kept)
+${waverleyW49DeckWearGlsl(D)}
+  diffuseColor.rgb *= mix(vec3(1.0), w48T * w48Rk, w48Near);
  }
 }
 // waverley-w48-deckflags-end`;
