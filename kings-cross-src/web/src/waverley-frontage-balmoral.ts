@@ -364,7 +364,7 @@ ${w19?` // wave 19 (F6, the w18 weathering p1 score: soot patches with hard rect
   mix(fract(sin(dot(wI+vec2(0.0,1.0),vec2(12.99,78.23)))*43758.55),fract(sin(dot(wI+vec2(1.0,1.0),vec2(12.99,78.23)))*43758.55),wF.x),wF.y);
  wPatch = 0.2+1.6*wPatch;
  float wSoot = 0.0;
- const float wBands[6] = float[6](4.3,8.2,12.0,15.6,19.2,23.6);
+ const float wBands[6] = float[6](${w19?'4.3,8.2,12.78,16.48,20.08,23.6':'4.3,8.2,12.0,15.6,19.2,23.6'});// wave 50 balmorcourse: by day the films under the storey courses at the courses' own levels (BALMORAL_SILL_COURSES; wave 7's 12.0/15.6/19.2 left a detached band ~0.8 m under each); the night program keeps its bytes
  for (int i = 0; i < 6; i++) {
   float d = wBands[i]-wH;
   if (d < 0.0 || d > 4.5) continue;

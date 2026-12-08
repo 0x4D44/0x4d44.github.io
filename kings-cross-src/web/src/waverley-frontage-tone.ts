@@ -129,7 +129,7 @@ export function frontagePaint22(P:number,box:readonly [number,number,number,numb
  *  Pass 2 (the p1 capture: east end x 300-940 y 380-620 MEASURED median L 0.345 -> 0.339, barely moved): the stains and the shadow
  *  heavier (were cornice .3, course .16, shade .42, edge .015-.07).
  *  ASSUMED weights, tuned from captures. */
-export const BALMORAL_W22_FACADE={stain:{cornice:[.42,2.4] as const,course:[.26,1.1] as const,bands:[4.3,8.2,12.0,15.6,19.2] as const,along:2.2,pale:.5},
+export const BALMORAL_W22_FACADE={stain:{cornice:[.42,2.4] as const,course:[.26,1.1] as const,bands:[4.3,8.2,12.78,16.48,20.08] as const,along:2.2,pale:.5}/* wave 50 balmorcourse (F6; W49 balmorsoot p2: the drip bands read only under the first course): the stains under the storey courses at the courses' own levels (BALMORAL_SILL_COURSES, 12.78/16.48/20.08 since wave 9), not wave 7's 12.0/15.6/19.2, where they hung as a detached dark band ~0.8 m under each course; 4.3 and 8.2 unchanged */,
  relief:{reach:[.08,.2,.34] as const,edge:[.012,.06] as const,shade:.55}} as const;
 /** BALMORAL_W22_FACADE as GLSL for the facade's day program, after the map step: `below` and `cornice` the facade texture's span (m under
  *  and over P), `texH` its height in texels. Needs `map`, `vMapUv` and the hemisphere light. */
@@ -500,7 +500,7 @@ export const BALMORAL_W28={gable:[.58,.57,.63] as const,gableFrom:26.0,
  // the Mound's gables, x 60-520 y 130-200): no streaks hang from over the cornice (25.5, 29.0, 32.5 dropped); the gables take one even soot
  streak:{sources:[8.2,12.78,16.48,20.08,23.6] as const,cells:[1.6,2.7] as const,on:[.4,.35] as const,skip:.4,width:[.5,.95] as const,len:[1.4,4.6] as const,dark:.48,fade:[6,10] as const},
  bays:{group:3,back:.85,shadow:[1.0,.5] as const,side:1,far:[.5,.8] as const},
- soffit:{cornice:[.9,.5] as const,mound:.6,courses:[4.3,8.2,12.0,15.6,19.2] as const,course:[.5,.7] as const},lift:1.22} as const;
+ soffit:{cornice:[.9,.5] as const,mound:.6,courses:[4.3,8.2,12.78,16.48,20.08] as const,course:[.5,.7] as const}/* wave 50 balmorcourse: the soffit shadows under the storey courses at the courses' own levels (was 12.0/15.6/19.2, MEASURED in wv-balmoral-east-end as a dark line and ramp ~12 px under each course, x 700/745) */,lift:1.22} as const;
 // wave 36 (F1, both frontage baselines a0968d69 s1/s2: heavy black shadows under every course stripe the east end, x 290-940 y 380-660;
 // R-wv2-a2 MEASURED: the darkest row median 0.69 of the wall's, 0.56 here after pass 1): the string courses' shadow 0.7 (was 0.55). ASSUMED.
 /** BALMORAL_W28 as GLSL for a Lambert fragment program after balmoralStone27: `gate` (a GLSL float) limits it to the hotel's stone (not
