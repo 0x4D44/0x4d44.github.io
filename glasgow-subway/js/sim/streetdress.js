@@ -128,11 +128,18 @@ function facadeNormals(THREE) {
  * reveals read as recesses ~0.25 m deep and the architraves stand proud as you walk past (graphics review r8: the normal
  * map alone left "flat textured boxes"). The tangent frame comes from screen derivatives; flat faces fall back to plain uv. */
 const POM_DEPTH = 0.6 / (2 * FLOOR);   /* (0.25 m did not read at street distance; 2.5 m stepped on oblique walls) */
-function facadeParallax(THREE, mat, height) {
+function facadeParallax(THREE, mat, height, ground = null) {
   if (!height) return;
   mat.onBeforeCompile = (sh) => {
     sh.uniforms.pomHeight = { value: height }; sh.uniforms.pomDepth = { value: POM_DEPTH };
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D pomHeight; uniform float pomDepth;')
+    /* the walls met the ground in a clean seam, lit as brightly at the pavement as at the eaves (graphics review r87: "no ambient
+       occlusion where buildings meet the ground"): darken the bottom 1.2 m, near the entrance where the ground is the square's level */
+    sh.uniforms.uGround = { value: new THREE.Vector3(ground ? ground.x : 0, ground && ground.y != null ? ground.y : -1e4, ground ? ground.z : 0) };
+    sh.vertexShader = 'varying vec3 vFacW;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvFacW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <aomap_fragment>', `#include <aomap_fragment>
+      { float gh = vFacW.y - uGround.y, gr = length(vFacW.xz - uGround.xz), gk = 1.0 - smoothstep(55.0, 75.0, gr);
+        float occ = mix(0.55, 1.0, smoothstep(-0.25, 1.2, gh)); reflectedLight.indirectDiffuse *= mix(1.0, occ, gk); reflectedLight.directDiffuse *= mix(1.0, mix(0.8, 1.0, smoothstep(-0.25, 0.7, gh)), gk); }`);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D pomHeight; uniform float pomDepth; uniform vec3 uGround; varying vec3 vFacW;')
       .replace('#include <map_fragment>', `
       vec2 pomUv = vMapUv;
       {
@@ -157,7 +164,7 @@ function facadeParallax(THREE, mat, height) {
       #endif`)
       .replace('#include <normal_fragment_maps>', THREE.ShaderChunk.normal_fragment_maps.replace(/vNormalMapUv/g, 'pomUv'));
   };
-  mat.customProgramCacheKey = () => 'facadePOM1';
+  mat.customProgramCacheKey = () => 'facadePOM2';
 }
 
 function wallUVs(THREE, mesh, grp) {
@@ -318,7 +325,7 @@ export function dressCity(THREE, group, centre, seed) {
           const sg = { start: sl.start, count: sl.count, materialIndex: ri }; geo.groups.push(sg); roofUVs(THREE, m, sg);
         }
         const verts = wallUVs(THREE, m, grp); if (!stone) liftColours(THREE, geo, verts); else weatherStone(THREE, geo, verts);
-        let nm = plainMats.get(mt); if (!nm) { nm = new THREE.MeshStandardMaterial({ name: stone ? 'mat_wall_stone_dressed' : 'mat_wall_plain_dressed', map: facade, normalMap: facadeN, normalScale: new THREE.Vector2(1.4, 1.4), vertexColors: true, roughness: 0.88 }); facadeParallax(THREE, nm, facadeN && facadeN.userData.height); plainMats.set(mt, nm); }
+        let nm = plainMats.get(mt); if (!nm) { nm = new THREE.MeshStandardMaterial({ name: stone ? 'mat_wall_stone_dressed' : 'mat_wall_plain_dressed', map: facade, normalMap: facadeN, normalScale: new THREE.Vector2(1.4, 1.4), vertexColors: true, roughness: 0.88 }); facadeParallax(THREE, nm, facadeN && facadeN.userData.height, centre); plainMats.set(mt, nm); }
         if (Array.isArray(m.material)) m.material[gi] = nm; else m.material = nm;
       });
     } else if (/^(roads|terrain|green|rail|water)/.test(name)) {

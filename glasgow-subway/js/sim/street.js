@@ -27,7 +27,7 @@ export async function buildStreet(THREE, o) {
     }
   } catch (e) { /* no city yet: procedural */ }
   const rng = mulberry32(hashStr(station.id));
-  if (cityLoaded) { clearEntranceBuilding(THREE, group, { x: ex, z: ez }, y0); dressCity(THREE, group, { x: ex, z: ez }, hashStr(station.id)); }
+  if (cityLoaded) { clearEntranceBuilding(THREE, group, { x: ex, z: ez }, y0); dressCity(THREE, group, { x: ex, z: ez, y: y0 }, hashStr(station.id)); }
   // the sun casts shadows over the ground round the entrance (graphics review r0: nothing in the street was grounded)
   sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.04;
   { const c = sun.shadow.camera; c.left = c.bottom = -70; c.right = c.top = 70; c.near = 1; c.far = 400; c.updateProjectionMatrix(); }
