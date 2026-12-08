@@ -517,26 +517,37 @@ function kerbs(THREE, group, centre, R = 45) {
   const roadAt = (x, z, y) => { o.set(x, y + 3, z); rc.set(o, dn); rc.far = 6; for (const h of rc.intersectObjects(roads, false)) if (isRoad(h.object, h.faceIndex)) return true; return false; };
   const lpos = [], grates = []; let run = 0;
   const pos = [], idx = [], H = 0.13, W = 0.24, a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3();
-  const quad = (p0, p1, p2, p3) => { const n = pos.length / 3; pos.push(...p0, ...p1, ...p2, ...p3); idx.push(n, n + 1, n + 2, n, n + 2, n + 3); };
+  const nrm = [], quad = (p0, p1, p2, p3, nv) => { const n = pos.length / 3; pos.push(...p0, ...p1, ...p2, ...p3); for (let q = 0; q < 4; q++) nrm.push(...nv);
+    const ux = p1[0] - p0[0], uy = p1[1] - p0[1], uz = p1[2] - p0[2], vx = p2[0] - p0[0], vy = p2[1] - p0[1], vz = p2[2] - p0[2];   /* wind each quad to face its normal (DoubleSide flips a back face's) */
+    if ((uy * vz - uz * vy) * nv[0] + (uz * vx - ux * vz) * nv[1] + (ux * vy - uy * vx) * nv[2] >= 0) idx.push(n, n + 1, n + 2, n, n + 2, n + 3); else idx.push(n, n + 2, n + 1, n, n + 3, n + 2); };
   for (const m of roads) {
     const g = m.geometry, P = g.attributes.position, I = g.index; if (!I) continue; const cnt = new Map(), key = (i, j) => (i < j ? i + ',' + j : j + ',' + i);
     for (let f = 0; f < I.count / 3; f++) { if (!isRoad(m, f)) continue; const t = [I.getX(3 * f), I.getX(3 * f + 1), I.getX(3 * f + 2)];
       for (let e = 0; e < 3; e++) { const i = t[e], j = t[(e + 1) % 3], k = key(i, j); const q = cnt.get(k); if (q) q.n++; else cnt.set(k, { n: 1, i, j, o: t[(e + 2) % 3] }); } }
+    // the outward normals summed at each corner, so neighbouring lengths meet in a mitre instead of a sawtooth of
+    // offset rectangles (graphics review r25: "the kerb's stepped, sawtooth edge, like stacked rectangles")
+    const vn = new Map(), addN = (i, x, z) => { const q = vn.get(i) || [0, 0]; q[0] += x; q[1] += z; vn.set(i, q); };
+    for (const { n, i, j, o: ko } of cnt.values()) { if (n !== 1) continue;
+      a.fromBufferAttribute(P, i).applyMatrix4(m.matrixWorld); b.fromBufferAttribute(P, j).applyMatrix4(m.matrixWorld); c.fromBufferAttribute(P, ko).applyMatrix4(m.matrixWorld);
+      const L = Math.hypot(b.x - a.x, b.z - a.z); if (L < 1e-4) continue; let nx = -(b.z - a.z) / L, nz = (b.x - a.x) / L;
+      if ((c.x - (a.x + b.x) / 2) * nx + (c.z - (a.z + b.z) / 2) * nz > 0) { nx = -nx; nz = -nz; } addN(i, nx, nz); addN(j, nx, nz); }
+    const miter = (i, nx, nz) => { const q = vn.get(i); if (!q) return [nx * W, nz * W]; const l = Math.hypot(q[0], q[1]); if (l < 1e-6) return [nx * W, nz * W];
+      const mx = q[0] / l, mz = q[1] / l, cos = Math.max(0.5, mx * nx + mz * nz); return [mx * W / cos, mz * W / cos]; };
     for (const { n, i, j, o: ko } of cnt.values()) { if (n !== 1) continue;
       a.fromBufferAttribute(P, i).applyMatrix4(m.matrixWorld); b.fromBufferAttribute(P, j).applyMatrix4(m.matrixWorld); c.fromBufferAttribute(P, ko).applyMatrix4(m.matrixWorld);
       const mx = (a.x + b.x) / 2, mz = (a.z + b.z) / 2, L = Math.hypot(b.x - a.x, b.z - a.z); const dc = Math.min(Math.hypot(a.x - centre.x, a.z - centre.z), Math.hypot(b.x - centre.x, b.z - centre.z)); if (L < 0.2 || dc > R) continue;   /* (not under the forecourt's disc, which paves over the road there) */
       let nx = -(b.z - a.z) / L, nz = (b.x - a.x) / L; if ((c.x - mx) * nx + (c.z - mz) * nz > 0) { nx = -nx; nz = -nz; }   // outward, away from the road
       if (roadAt(mx + nx * 0.4, mz + nz * 0.4, (a.y + b.y) / 2)) continue;
-      const ya = a.y + 0.005, yb = b.y + 0.005, ox = nx * W, oz = nz * W;
-      quad([a.x, ya + H, a.z], [b.x, yb + H, b.z], [b.x + ox, yb + H, b.z + oz], [a.x + ox, ya + H, a.z + oz]);   // top
-      quad([a.x, ya - 0.05, a.z], [b.x, yb - 0.05, b.z], [b.x, yb + H, b.z], [a.x, ya + H, a.z]);                 // face to the road
+      const ya = a.y + 0.005, yb = b.y + 0.005, [oax, oaz] = miter(i, nx, nz), [obx, obz] = miter(j, nx, nz);
+      quad([a.x, ya + H, a.z], [b.x, yb + H, b.z], [b.x + obx, yb + H, b.z + obz], [a.x + oax, ya + H, a.z + oaz], [0, 1, 0]);   /* top: one shared up normal, so the short lengths shade as a single stone */
+      quad([a.x, ya - 0.05, a.z], [b.x, yb - 0.05, b.z], [b.x, yb + H, b.z], [a.x, ya + H, a.z], [-nx, 0, -nz]);  /* face to the road */
       // double yellow lines in the gutter, and a drain grate every 9 m or so (graphics review r13: "a muddy slab with no markings or gutters")
       for (const off of [0.16, 0.34]) { const ix = -nx * off, iz = -nz * off, jx = -nx * (off + 0.1), jz = -nz * (off + 0.1);
         lpos.push(a.x + ix, ya + 0.008, a.z + iz, b.x + ix, yb + 0.008, b.z + iz, b.x + jx, yb + 0.008, b.z + jz, a.x + jx, ya + 0.008, a.z + jz); }
       run += L; if (run > 9) { run = 0; grates.push([mx - nx * 0.25, (a.y + b.y) / 2 + 0.01, mz - nz * 0.25, Math.atan2(b.x - a.x, b.z - a.z)]); }
     }
   }
-  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setIndex(idx); geo.computeVertexNormals();
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setIndex(idx); geo.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3));
   const k = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ name: 'mat_kerb', color: 0x8f8d88, roughness: 0.8, side: THREE.DoubleSide })); k.name = 'street_kerbs'; k.receiveShadow = true; k.castShadow = true;
   if (lpos.length) { const lg = new THREE.BufferGeometry(), li = []; for (let n = 0; n < lpos.length / 3; n += 4) li.push(n, n + 1, n + 2, n, n + 2, n + 3);
     lg.setAttribute('position', new THREE.Float32BufferAttribute(lpos, 3)); lg.setIndex(li); lg.computeVertexNormals();
