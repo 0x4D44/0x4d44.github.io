@@ -29,7 +29,7 @@ export const WAVERLEY_W52_FACESHARP={even:.75,lit:{rgb:'238,228,208',alpha:.18,h
  tone:{seed:5253,light:.11,warm:.035,grey:.35,gain:.745,soot:{p:.12,k:.7}}} as const;
 /* Pass 2 (the facesharp p1 score, LAND, S3 held at 9.0: "near the camera the face is blurry and pixel-blocky, a few texels per block,
  * no crisp block edges", wv-platform-11-east x 1000-1280 y 540-660, wv-platform-5-west x 0-300 y 500-620; "the vertical joints fade
- * beyond about 40 m, so the face reads banded rather than blocked"; "more per-block tone variation"): the map twice as fine (3072 x 256,
+ * beyond about 40 m, so the face reads banded rather than blocked"; "more per-block tone variation"): the map twice as fine (3072 x 256; refit 2048 x 256 within WebGL2's 2048 a side: 213 px a metre up the face, 142 along it,
  * WAVERLEY_STATION_TEXTURES.coursing); each block's ends shaded over `end.w` m (rgb, alpha at the joint), a vertical mark as broad as
  * the course relief, so the perpends hold where the map is minified along the face; `pull` .5 -> .3 (pass 3: gone), so a block keeps more of its own
  * tone; and by day the map sampled `bias` mip levels finer (WAVERLEY_W52_MIP). ASSUMED. */

@@ -35,7 +35,7 @@ export const WAVERLEY_STATION_TEXTURES={
  cassettes:{tile:[2.4,.6],px:[256,64]},
  blister:{tile:[.4,.4],px:[96,96]},
  flags:{tile:[4.8,4.8],px:[512,512]},
- coursing:{tile:[14.4,1.2],px:[3072,256]},// wave 33 (S3 gap 2): was 3.6 m (384 px), whose streaks repeated down every face; wave 52 pass 2: 213 px a metre (was 1536 x 128), the near blocks' joints crisp
+ coursing:{tile:[14.4,1.2],px:[2048,256]},// wave 33 (S3 gap 2): was 3.6 m (384 px), whose streaks repeated down every face; wave 52 pass 2: 213 px a metre up the face (was 1536 x 128), the near blocks' joints crisp; refit 2048 x 256 (142 px a metre along it) inside WebGL2's 2048 (waverley-furniture.test.ts:118)
  glazing:{tile:[2.4,2.4],px:[256,256]},
  cladding:{tile:[2.4,2.4],px:[128,128]},
  gableCladding:{tile:[2.4,2.4],px:[128,128]},

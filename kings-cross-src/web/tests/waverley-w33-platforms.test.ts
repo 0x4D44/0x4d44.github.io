@@ -54,5 +54,6 @@ test('W33 S3 2: the face\'s coursing map repeats every 14.4 m at the same resolu
  assert.ok(T.tile[0]>=14.4,`tile ${T.tile[0]} m`);
  // wave 52 pass 2 re-pin (the facesharp p1 score: "near the camera the face is blurry and pixel-blocky, a few texels per block"): twice wave 6's
  // 384 px in 3.6 m, so the near blocks' joints stay crisp; the 14.4 m repeat this test is about is kept
- assert.ok(Math.abs(T.px[0]/T.tile[0]-2*384/3.6)<1,'twice the pixels a metre of wave 6\'s 384 px in 3.6 m');
+ // refit (wave 52, waverley-furniture.test.ts:118 caps each side at 2048): 2048 px along the 14.4 m tile, 4/3 of wave 6's density
+ assert.ok(Math.abs(T.px[0]/T.tile[0]-4/3*384/3.6)<1,'4/3 the pixels a metre of wave 6\'s 384 px in 3.6 m');
 });

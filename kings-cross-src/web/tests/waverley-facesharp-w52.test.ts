@@ -112,8 +112,8 @@ test('W52 S3 3: the darker flags and the stains pulled in again after wave 51\'s
 });
 
 test('W52 S3 pass 2: the map twice as fine, each block\'s ends shaded so the perpends hold minified, and by day the map sampled finer',async()=>{
- const T=WAVERLEY_STATION_TEXTURES.coursing;assert.deepEqual([...T.px],[3072,256],'twice wave 33\'s 1536 x 128');
- assert.ok(T.px[0]*T.px[1]*4*4/3<=4.2e6,'about 4.2 MB with its mips (was 1.05 MB)');
+ const T=WAVERLEY_STATION_TEXTURES.coursing;assert.deepEqual([...T.px],[2048,256],'twice wave 33\'s 128 up the face; 2048 along it, WebGL2\'s guaranteed limit (waverley-furniture.test.ts:118; was 3072 in pass 2-3)');
+ assert.ok(T.px[0]*T.px[1]*4*4/3<=2.8e6,'about 2.8 MB with its mips (BASE 1.05 MB; pass 2-3 4.2 MB)');
  const rects=await paint(),F=WAVERLEY_W52_FACESHARP,E=F.end,mh=T.px[1]/1.2;
  const blocks=rects.filter(r=>typeof r.style==='string'&&/^rgb\(/.test(r.style)),ends=grads(rects,E.rgb);
  assert.equal(ends.length,2*blocks.length,'both ends of every block');
