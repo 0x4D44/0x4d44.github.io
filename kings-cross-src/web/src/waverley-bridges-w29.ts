@@ -6,7 +6,7 @@ import type { Batch, V3 } from './materials.ts';
 import { northRibEdges } from './waverley-bridges-w31.ts';
 import { northRibLight } from './waverley-bridges-w32.ts';
 import { markNorthRibW39 } from './waverley-bridges-w39.ts';
-import { stepsGrainFragment, stepsGrainFragmentDecl, stepsGrainVertex, stepsGrainVertexDecl } from './waverley-steps-w45.ts';
+import { ROOF_STEEL_W45, stepsGrainFragment, stepsGrainFragmentDecl, stepsGrainVertex, stepsGrainVertexDecl } from './waverley-steps-w45.ts';
 
 /** Wave 29 (F3, frontage baseline 47e0174d s2 gap 2: the right span's arch ribs plain grey bands, wv-north-bridge-west x 930-1120
  *  y 305-370, with no plate or rivet detail; R-wv1-a: a riveted plate rib, its web in plates butted at cover-plate joints): each outer
@@ -55,7 +55,7 @@ export const STEPS_SKIN_RELIEF = { low: 0.7, high: 1.0, course: 0.1, pitch: 0.6 
 /** The day hook for the steps wall's material: `skin` its stone's colour, `top` the lining's top (the courses' datum), `night()` true
  *  after dark (then the program is left as it was). */
 export function stepsSkinRelief(material: THREE.Material,
-  skin: number, top: number, night: () => boolean, plain = 0xcbcfd1): void {// (wave 45: plain, ROOF_STEEL_W45, kept out of the grain)
+  skin: number, top: number, night: () => boolean, plain = ROOF_STEEL_W45): void {// (wave 45: plain, ROOF_STEEL_W45, kept out of the grain; wave 46: the constant itself, was its 0xcbcfd1 copy)
   const R = STEPS_SKIN_RELIEF, [r, g, b] = rgb(skin);
   material.onBeforeCompile = (s) => {
     if (night()) return;

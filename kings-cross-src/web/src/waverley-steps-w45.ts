@@ -11,13 +11,18 @@ import { rgb } from './materials.ts';
 export const STEPS_FRAMING_W45 = { r: .045, sides: 6, drop: .12, to: 40 } as const;
 /** The flat bays' steel once in the steps wall's mesh: the roof's own pale grey (STEPS_COLOURS.mullion's tone, a hair apart, so the
  *  head screen's dim mullions, which share that mesh, keep their own colour key; ASSUMED). */
-export const ROOF_STEEL_W45 = 0xcbcfd1;
+/** Wave 46 pass 2 (the w46 stepsfit p1 scorer: the roof tubes matte grey; R-wv1-d2's are bright, satin aluminium-white): 0xdde0e1 (was
+ *  0xcbcfd1), a hair under the trees' white (STEPS_COLOURS.tree, 0xdfe2e2) so the keys stay apart; the smooth-shaded tubes carry the
+ *  sheen round them. ASSUMED. */
+export const ROOF_STEEL_W45 = 0xdde0e1;
 
 /** The escalators' sides down the incline: brushed stainless panels (R-wv1-d2; was the balustrade glass), from the decking to just
  *  under the handrail, both faces `gap` m off the balustrade's line, shaded from `low` at the foot to `high` under the rail (sRGB hex
  *  tones, ASSUMED). The head, to the flight's first riser, keeps its glass (pinned: waverley-steps-wave5.test.ts:63,
  *  wave21.test.ts:33, waverley-frontage.test.ts:454). */
-export const ESC_SIDE_W45 = { gap: .012, foot: .15, top: .98, low: 0x8f959a, high: 0xb3b8bc } as const;
+/** Wave 46 (F5, F6, both frontage scorers on 39c3e14a: the side steel flat light grey; the w45 p1 scorer: it needs a bright brushed
+ *  tone against the black rail): `high` 0xd0d4d6 (was 0xb3b8bc), the panel brightest under the rail (ESC_BANDS_W46). ASSUMED. */
+export const ESC_SIDE_W45 = { gap: .012, foot: .15, top: .98, low: 0x8f959a, high: 0xd0d4d6 } as const;
 
 /** The lower walk's lit shop windows (the gallery, one a flight): up to `half` m either side of the column, kept `margin` m inside the
  *  flight's ends (was 0.55 m either side). ASSUMED: R-wv1-d2 shows a continuous shop row. */
