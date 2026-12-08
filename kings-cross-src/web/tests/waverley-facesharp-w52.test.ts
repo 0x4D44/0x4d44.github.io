@@ -32,8 +32,12 @@ test('W52 S3 1: each block evened toward its course, then lit along its top and 
  assert.ok(blocks.length>=3*14.4/1.2,`${blocks.length} blocks in three courses`);
  const even=rects.filter(r=>typeof r.style==='string'&&r.style.endsWith(`,${F.even})`)&&blocks.some(b=>b.a.every((v,k)=>v===r.a[k])));
  assert.equal(even.length,blocks.length,'one evened tone over each block, on its own rect');
+ let moved=0;
  for(const e of even){const b=blocks.find(k=>k.a.every((v,i)=>v===e.a[i]))!,t=nums(b.style as string),o=nums(e.style as string);
-  assert.ok(o.slice(0,3).some((v,k)=>v!==t[k])||blocks.filter(k=>k.a[1]===b.a[1]).every(k=>k.style===b.style),'pulled toward the course, not its own tone');}
+  const course=blocks.filter(k=>k.a[1]===b.a[1]).map(k=>nums(k.style as string)),mean=[0,1,2].map(i=>course.reduce((s,c)=>s+c[i]!,0)/course.length);
+  [0,1,2].forEach(i=>assert.equal(o[i],Math.round(t[i]!+(mean[i]!-t[i]!)*F.pull),'half way to its course\'s mean'));
+  if(o.slice(0,3).some((v,k)=>v!==t[k]))moved++;}
+ assert.ok(moved>=even.length*.8,`pulled toward the course, not its own tone: ${moved} of ${even.length}`);
  const lit=grads(rects,F.lit.rgb),foot=grads(rects,F.foot.rgb);
  assert.equal(lit.length,blocks.length,'a lit band a block');assert.equal(foot.length,blocks.length,'a foot shade a block');
  blocks.forEach((b,i)=>{const [bx,by,bw,bh]=b.a,L=lit[i]!,S=foot[i]!;
