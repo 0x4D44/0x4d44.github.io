@@ -40,6 +40,7 @@ import sceneFile from './data/waverley-scene.json' with {type:'json'};
 import data from './data/waverley-city.json' with {type:'json'};
 import {scottW40Upper,scottW40Niches} from './waverley-scott-w40.ts';
 import {scottW41Tone} from './waverley-scott-w41.ts';
+import {overgroundW51,overroofsW51} from './waverley-overground-w51.ts'; // W51 C5/C6
 /** Grey-buff, not tan (lead, round 2). Each tint below is the target albedo over its texture's average colour, channel by channel, so
  *  the texture's warm cast cancels: the target hue is OSM's building:colour for Edinburgh sandstone (#9d9592 on the Political Martyrs'
  *  Monument, way/239888879). Brightness is ASSUMED. Round 5: that hue's red over blue read as a mauve cast across the city (scorer, round
@@ -2134,7 +2135,7 @@ export function buildWaverleyCity(city:Pick<WaverleyData,'buildings'>,ground:Pic
  // (R-wv3-c, -c3); the shades and the per-block variation are ASSUMED, not a facade survey.
  const style=options.style;
  const sandstone=cityMaterial('stone').clone() as THREE.MeshLambertMaterial;sandstone.color.setHex(style?.stone??WAVERLEY_CITY_STONE);sandstone.vertexColors=true;if(!style)w46Stone(w45Calton(w44Stone(w42Stone(w40Stone(fabricSoot(facadeWindowMaterial(fabricBounce(castleAir(sandstone,'fabric')))),'walls',OLD_TOWN_Z,CASTLE_CRAG.box),'walls',CASTLE_CRAG.box,FACADE_GLASS.stone),'walls',CASTLE_CRAG.box,FACADE_GLASS.stone),w45Box(),FACADE_GLASS.stone),'walls',CASTLE_CRAG.box,FACADE_GLASS.stone,WAVERLEY_W43_SLAB); // W46 C5 (waverley-fabric-w46.ts) // W45 C4 (waverley-calton-w45.ts) // W44 C5 (waverley-fabric-w44.ts) // W37 (FABRIC_SOOT); W40 C5 (waverley-fabric-w40.ts); W42 C5 (waverley-oldtown-w42.ts)
- const slate=material('slate').clone() as THREE.MeshLambertMaterial;slate.color.multiply(new THREE.Color(0xada99f));slate.vertexColors=true;if(!style)w46Roofs(w44Roofs(w42Roofs(w41Roofs(w40Roofs(slateFar(castleAir(slate,'fabric')),CASTLE_CRAG.box),CASTLE_CRAG.box),CASTLE_CRAG.box),CASTLE_CRAG.box),CASTLE_CRAG.box); // W46 C5 (waverley-fabric-w46.ts) // W44 C5 (waverley-fabric-w44.ts) // W36 (SLATE_FAR); W40 C5 (waverley-fabric-w40.ts); W41 C5 (waverley-fabric-w41.ts); W42 C5 (waverley-oldtown-w42.ts)
+ const slate=material('slate').clone() as THREE.MeshLambertMaterial;slate.color.multiply(new THREE.Color(0xada99f));slate.vertexColors=true;if(!style)w46Roofs(w44Roofs(w42Roofs(w41Roofs(w40Roofs(slateFar(castleAir(slate,'fabric')),CASTLE_CRAG.box),CASTLE_CRAG.box),CASTLE_CRAG.box),CASTLE_CRAG.box),CASTLE_CRAG.box); if(!style)overroofsW51(slate); // W51 C5 (waverley-overground-w51.ts) // W46 C5 (waverley-fabric-w46.ts) // W44 C5 (waverley-fabric-w44.ts) // W36 (SLATE_FAR); W40 C5 (waverley-fabric-w40.ts); W41 C5 (waverley-fabric-w41.ts); W42 C5 (waverley-oldtown-w42.ts)
  slate.userData.snowRoof=true;
  const snowRoof:number[]=[],roofKeys:number[]=[],roofRise:number[]=[]; // W41 C5: roofKeys, each roof's own draw (waverley-fabric-w41.ts w41RoofKey); W44 C5: roofRise (waverley-fabric-w44.ts w44RoofRise)
  const wallWindowData:number[]=[];
@@ -3319,6 +3320,7 @@ gablets(ring,sb+t.top);pinnacles(below,y,ring,k<SCOTT_TIERS.length-1);if(k<SCOTT
   group.add(cover.group);stats.triangles+=cover.stats.triangles;stats.drawCalls+=cover.stats.drawCalls;
   // the Castle Rock's grass and paving under the same clearer air (CASTLE_AIR)
   const covered=cover.group.getObjectByName('waverley-ground-cover') as THREE.Mesh|undefined;if(covered){castleVegWeights(covered.geometry);cragCreaseWeights(covered.geometry);}if(covered)salisburyCover(caltonRockFace(cragScrubW49(castleRockFace(castleAir(covered.material as THREE.Material))))); // W26 C4: SALISBURY_BAND; W49 C6: cragScrubW49
+  if(covered)overgroundW51(covered.material as THREE.MeshLambertMaterial,LANDUSE,[...scene().buildings,...scene().roofs].map(b=>ringOf(b.outer)),ground as Terrain); // W51 C5/C6 (waverley-overground-w51.ts)
  }
  let disposed=false;
  return {group,stats,omitBuildingIds:[...WAVERLEY_CITY_OMIT_IDS],dispose(){if(disposed)return;disposed=true;cover?.dispose();group.removeFromParent();for(const g of geometries)g.dispose();stone.dispose();pale.dispose();rock.dispose();basalt.dispose();bush.dispose();group.clear();}};
