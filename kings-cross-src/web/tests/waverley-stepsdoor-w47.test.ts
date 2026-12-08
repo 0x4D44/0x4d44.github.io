@@ -78,7 +78,10 @@ test('wave 47 F5: the casters are the near trees\' trunks and arms, the framing 
 
 test('wave 47 pass 3 F5 (the p2 scorer): no cans or trunk foot cast (the blobs), crisp thin tie shadows, and the near trunk\'s foot takes no shade (the seam)',()=>{
  const S=STRUT_SHADE_W47,all=steps().struts as Strut[],cs=strutCastersW47(all,[0,0].map((_,k)=>all[0]![0][k===0?0:2]) as [number,number]);
- assert.ok(cs.every(c=>Math.hypot(c[1][0]-c[0][0],c[1][1]-c[0][1],c[1][2]-c[0][2])>=S.minLength),'no member under minLength casts');
+ // re-pinned wave 48 (waverley-stepsshade-w48.ts, STEPS_FOOT_W48: the trunk's short upright foot segment casts, so its shadow meets the
+ // foot, the w47 p2 scorer's lit crescent at x ~218-232 y ~512-524); every other member under minLength (the floodlight cans) still casts nothing
+ const upright=(c:Strut)=>Math.abs(c[0][0]-c[1][0])<1e-9&&Math.abs(c[0][2]-c[1][2])<1e-9;
+ assert.ok(cs.every(c=>upright(c)||Math.hypot(c[1][0]-c[0][0],c[1][1]-c[0][1],c[1][2]-c[0][2])>=S.minLength),'no member under minLength casts');
  assert.ok(all.some(c=>Math.hypot(c[1][0]-c[0][0],c[1][1]-c[0][1],c[1][2]-c[0][2])<S.minLength),'(there are short members to leave out)');
  assert.ok(S.tie<=.11&&S.soft[0]<=.015&&S.soft[1]<=.003,'thin, crisp');
  const foot=strutFootW47(all);assert.ok(foot,'the near trunk\'s foot found');

@@ -23,6 +23,7 @@ import {obox,unit} from './waverley-frontage-mesh.ts';
 import {STEPS_POOL_DIM,stepsTreeAlong} from './waverley-night.ts';
 import {ESC_SIDE_W45,GALLERY_W45,ROOF_STEEL_W45,STEPS_FRAMING_W45} from './waverley-steps-w45.ts';
 import {DOOR_LEAF_W47,SHOP_ROW_W47,STRUT_SHADE_W47} from './waverley-stepsdoor-w47.ts';
+import {STEPS_SHADE_W48} from './waverley-stepsshade-w48.ts';
 import {DOOR_PULL_W46,DOOR_STANDOFF_W46,DOOR_W46,ESC_BANDS_W46,GALLERY_W46,HEAD_TIE_NIGHT_W46,PANE_BARS_W46,PAVING_JOINT_W46,STEPS_FRAMING_W46} from './waverley-stepsfit-w46.ts';
 
 /** Wave 10 (frontage baseline 9ae434f3, F5 item 2: from the frozen head eye the middle pair hid under its middle balustrade; R-wv1-d2
@@ -782,11 +783,11 @@ export function waverleySteps(paint:Batch,glass:Batch,input:StepsInput,wallBatch
    // layered glass, where BASE had it white: that bay, out of the head eye's frame, keeps BASE's one sky-facing pane)
    if(i===1)glass.poly([row(s0,ta,y0+A(ta)),row(s1,ta,y1+A(ta)),row(s1,tb,y1+A(tb)),row(s0,tb,y0+A(tb))],undefined,{facing:[0,1,0]});
    else for(let l=0;l<ROOF_LAYERS;l++)for(const dy of [-.02*l])glass.poly([row(s0,ta,y0+A(ta)+dy),row(s1,ta,y1+A(ta)+dy),row(s1,tb,y1+A(tb)+dy),row(s0,tb,y0+A(tb)+dy)],undefined,{facing:[0,-1,0],normals:[[0,1,0],[0,1,0],[0,1,0],[0,1,0]]});}
-  for(const t of [.02,.5,.98]){const a=row(s0,t,y0+A(t)),b=row(s1,t,y1+A(t));
+  for(const t of [.02,.5,.98]){const a=row(s0,t,y0+A(t)),b=row(s1,t,y1+A(t));strutLog?.push([[a[0],a[1]-.06,a[2]],[b[0],b[1]-.06,b[2]],STEPS_SHADE_W48.mullion]);// wave 48: it casts (waverley-stepsshade-w48.ts)
    obox(rb,[(a[0]+b[0])/2,(a[1]+b[1])/2-.06,(a[2]+b[2])/2],unit([b[0]-a[0],b[1]-a[1],b[2]-a[2]]),up,unit([-(b[2]-a[2]),0,b[0]-a[0]]),[Math.hypot(b[0]-a[0],b[1]-a[1],b[2]-a[2])/2,.07,.07],steelOf(i));}
   // wave 4 (R-wv1-d2): the pane grid, flat bars 6 cm wide just under the glass: one along each strip edge between the three mullions,
   // and one across every strip every PANE m between the beams (seen from below only: they face down)
-  const bar=(sa:number,ta:number,sb:number,tb:number,ya:number,yb:number)=>{const a=row(sa,ta,ya-.03),b=row(sb,tb,yb-.03),d=unit([b[0]-a[0],0,b[2]-a[2]]),w:V3=[-d[2]*.03,0,d[0]*.03];
+  const bar=(sa:number,ta:number,sb:number,tb:number,ya:number,yb:number)=>{const a=row(sa,ta,ya-.03),b=row(sb,tb,yb-.03),d=unit([b[0]-a[0],0,b[2]-a[2]]),w:V3=[-d[2]*.03,0,d[0]*.03];strutLog?.push([a,b,STEPS_SHADE_W48.bar]);// wave 48: it casts
    // wave 9 (F5 item 2: the bars read near-black lines over the head landing; R-wv1-d2's are pale): shaded as lit through the glass
    // (normals up; the face still turned down, to the eye below), so a thin bar reads its paint's pale grey, not its unlit underside
    rb.poly([[a[0]-w[0],a[1],a[2]-w[2]],[a[0]+w[0],a[1],a[2]+w[2]],[b[0]+w[0],b[1],b[2]+w[2]],[b[0]-w[0],b[1],b[2]-w[2]]],undefined,{facing:[0,-1,0],normals:[[0,1,0],[0,1,0],[0,1,0],[0,1,0]],color:steelOf(i)});};
@@ -804,7 +805,7 @@ export function waverleySteps(paint:Batch,glass:Batch,input:StepsInput,wallBatch
    // dark bay's tie, across the head eye's frame top, in the wall's mesh in the flat bays' steel, lit as they are (roofVerts); the dark
    // bays' rafters and bars keep the head's steel in the structure (waves 7, 15: wv-balmoral-east-end)
    if(sb!==s0){const hb=i===STEPS_WALL.darkBays&&wallBatch!==paint,tb=hb?wallBatch:rb,tv0=tb.count,a=row(sb,.02,yb-STEPS_ROOF.tie/2),b=row(sb,.98,yb-STEPS_ROOF.tie/2);strutLog?.push([a,b,STRUT_SHADE_W47.tie]);obox(tb,[(a[0]+b[0])/2,a[1],(a[2]+b[2])/2],unit([b[0]-a[0],0,b[2]-a[2]]),up,unit([-(b[2]-a[2]),0,b[0]-a[0]]),[Math.hypot(b[0]-a[0],b[2]-a[2])/2,STEPS_ROOF.tie/2,.11],hb?C(ROOF_STEEL_W45):steelOf(i));if(hb){roofVerts.push([tv0,tb.count]);headTie.push([tv0,tb.count,a[1]+STEPS_ROOF.tie/2,STEPS_ROOF.tie]);}beams++;continue;}
-   for(const [ta,tb] of [[.02,.5],[.5,.98]]){const a=row(sb,ta,yb+A(ta)-.2),b=row(sb,tb,yb+A(tb)-.2),d=unit([b[0]-a[0],b[1]-a[1],b[2]-a[2]]);
+   for(const [ta,tb] of [[.02,.5],[.5,.98]]){const a=row(sb,ta,yb+A(ta)-.2),b=row(sb,tb,yb+A(tb)-.2),d=unit([b[0]-a[0],b[1]-a[1],b[2]-a[2]]);strutLog?.push([a,b,STEPS_SHADE_W48.beam]);// wave 48: it casts
     obox(rb,[(a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2],d,unit([-d[1]*d[0],1-d[1]*d[1],-d[1]*d[2]]),unit([-(b[2]-a[2]),0,b[0]-a[0]]),[Math.hypot(b[0]-a[0],b[1]-a[1],b[2]-a[2])/2+.03,.16,.08],steelOf(i));}
    beams++;}
   // wave 45 (F5, both scorers on 6e336ca8: x 320-780 y 0-280 of wv-waverley-steps, plain crossbeams where R-wv1-d2 has triangulated
