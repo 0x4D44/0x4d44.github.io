@@ -9,6 +9,7 @@
 // Shader and texture only: no triangles, no draws.
 import type {WAVERLEY_W48_DECKFLAGS} from './waverley-deckflags-w48.ts';
 import {WAVERLEY_W50_FACEFIX,waverleyW50DeckFixGlsl} from './waverley-deckfix-w50.ts';
+import {WAVERLEY_W51_FACEFIX} from './waverley-facefix-w51.ts';
 
 /** ASSUMED, read off R-wv1-b (in memory): the near deck's flags differ plainly, the far deck is smooth.
  *  `gain` the flag tone's deviation scale where a flag's shorter side covers `near[1]` px or more (1 at `near[0]`); `mid` [px] the
@@ -58,7 +59,7 @@ export function waverleyW49BlockSoot(g:Ctx,blocks:readonly W49Block[],w:number,x
  for(const [bx,by,bwid,bht] of blocks)for(const o of [0,-w,w]){
   const dx=(bx+bwid/2+o-x)/bw,dy=(by+bht/2-y)/bh,d=Math.hypot(dx,dy);
   if(d>=1)continue;
-  const A=Math.min(.6,a*F.blot*(1-d))*WAVERLEY_W50_FACEFIX.soot,flat=WAVERLEY_W50_FACEFIX.flat;// wave 50: partly flat, the rest graded to the block's foot (was all flat)
+  const A=Math.min(.6,a*F.blot*(1-d))*WAVERLEY_W50_FACEFIX.soot*WAVERLEY_W51_FACEFIX.soot,flat=WAVERLEY_W50_FACEFIX.flat;// wave 50: partly flat, the rest graded to the block's foot (was all flat)
   g.fillStyle=`rgba(${F.rgb},${(A*flat).toFixed(3)})`;g.fillRect(bx+o,by,bwid,bht);
   const gr=g.createLinearGradient(0,by,0,by+bht);gr.addColorStop(0,`rgba(${F.rgb},${(2*A*(1-flat)).toFixed(3)})`);gr.addColorStop(1,`rgba(${F.rgb},0)`);g.fillStyle=gr;g.fillRect(bx+o,by,bwid,bht);}
 }
@@ -67,5 +68,6 @@ export function waverleyW49BlockSoot(g:Ctx,blocks:readonly W49Block[],w:number,x
 export function waverleyW49Joints(g:Ctx,blocks:readonly W49Block[],bed:number,perp:number):void{
  const J=WAVERLEY_W49_FACEWEAR.joint;
  for(const [bx,by,bwid,bht,c] of blocks){const a=J.alpha[2-c]??0;if(a<=0)continue;
-  g.fillStyle=`rgba(${J.rgb},${a})`;g.fillRect(bx-perp,by-2*bed,bwid+perp,2*bed);g.fillRect(bx-perp,by,perp,bht);}
+  g.fillStyle=`rgba(${J.rgb},${a})`;g.fillRect(bx-perp,by-2*bed,bwid+perp,2*bed);
+  g.fillStyle=`rgba(${J.rgb},${+(a*WAVERLEY_W51_FACEFIX.head).toFixed(3)})`;g.fillRect(bx-perp,by,perp,bht);}// wave 51: the head joint lighter than the bed (was the bed's soot)
 }

@@ -10,6 +10,7 @@
 //    along the beds and a block is not one flat dark tile (own capture d1, MEASURED: the near face draws a 1.2 m block only 15-25 px wide,
 //    so a twice-finer map changed nothing at 1x; the blocks, not the texels, read as pixel blocks).
 // Shader and texture only: no triangles, no draws.
+import {waverleyW51DeckGlsl,waverleyW51RepairGlsl} from './waverley-facefix-w51.ts';
 
 /** ASSUMED, read off R-wv1-b and R-wv1-b2 (in memory: a pale deck, gently uneven, worn rather than patched).
  *  Pass 2 (own capture d2, MEASURED wv-platform-5-west, the centre flag x 640-700 y 600-640 84.8 -> 88.2 against its neighbours' ~123,
@@ -29,7 +30,7 @@ export function waverleyW50DeckFixGlsl():string{
  const D=WAVERLEY_W50_DECKFIX;
  return `// waverley-w50-deckfix-begin (WAVERLEY_W50_DECKFIX)
   w49Dev = max(w49Dev, ${f(-D.knee)}) - ${f(D.soft)} * (1.0 - exp(min(w49Dev + ${f(D.knee)}, 0.0) / ${f(D.soft)})); // the dark tail clipped
-  float w50Rim = 1.0 - smoothstep(0.0, ${f(D.rim)}, min(w48E.x * 3.0, w48E.y)); // 1 at the joints and ends, 0 along the trodden middle
+${waverleyW51DeckGlsl()}  float w50Rim = 1.0 - smoothstep(0.0, ${f(D.rim)}, min(w48E.x * 3.0, w48E.y)); // 1 at the joints and ends, 0 along the trodden middle
   float w50G = mix(${f(D.grade[0])}, ${f(D.grade[1])}, w50Rim) * (1.0 + ${f(2*D.vary)} * (flagWearNoise(w48F * vec2(${f(D.cells[0])}, ${f(D.cells[1])}) + fract(w48H * 7.7) * 40.0) - 0.5));
   w49Dev *= w49Dev < 0.0 ? w50G : 1.0;
   w49Gs *= w50G;
@@ -62,6 +63,6 @@ export function waverleyW50RepairGlsl():string{
     vec2 w50Pe = clamp(1.0 - abs(w42P - (w42Lo + 0.5 * w42Sz)) / max(0.5 * w42Sz, vec2(1e-3)), 0.0, 1.0); // 0 at the repair's sides, 1 at its middle
     float w50PR = 1.0 - smoothstep(0.0, ${f(D.rim)}, min(w50Pe.x, w50Pe.y));
     w42T = 1.0 - (1.0 - w42T) * mix(${f(D.grade[0])}, ${f(D.grade[1])}, w50PR) * (1.0 + ${f(2*D.vary)} * (flagWearNoise(w42P / ${f(D.repairCell)} + w42H * 40.0) - 0.5));
-   }
+${waverleyW51RepairGlsl()}   }
    // waverley-w50-repair-end`;
 }

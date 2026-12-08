@@ -64,7 +64,9 @@ test('W49 S3 3: the joints darker toward the foot, none on the top course; the c
  const by=(a:number)=>rects.filter(r=>r.style===`rgba(${J.rgb},${a})`).length;
  assert.ok(J.alpha[0]>J.alpha[1]&&J.alpha[1]>J.alpha[2]&&J.alpha[2]===0,'foot, middle, top');
  assert.ok(J.alpha[0]<=.5,'shaded joints, not black lines drawn on');
- assert.ok(by(J.alpha[0])>=2*14.4/1.5&&by(J.alpha[1])>=2*14.4/1.5,`${by(J.alpha[0])} and ${by(J.alpha[1])} joint rects`);
+ // wave 51 re-pin (lead-approved, waverley-facefix-w51.ts): the head joint now takes WAVERLEY_W51_FACEFIX.head of the bed's soot, so
+ // only the bed rects carry the course's alpha: one a block, not two (waverley-facefix-w51.test.ts checks the head joints).
+ assert.ok(by(J.alpha[0])>=14.4/1.5&&by(J.alpha[1])>=14.4/1.5,`${by(J.alpha[0])} and ${by(J.alpha[1])} bed joint rects`);
  const drips=stops.filter(([o,c])=>o===0&&c.startsWith('rgba(24,22,20,')).map(([,c])=>Number(c.match(/,([\d.]+)\)$/)![1]));
  assert.ok(Math.max(...drips)>=.3,`the darkest drip ${Math.max(...drips)} (was .18)`);
  assert.ok(WAVERLEY_W49_FACEWEAR.drip.width>=2,'wide enough to hold at native size (were 2-6 px of 1536)');

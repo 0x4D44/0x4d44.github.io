@@ -67,7 +67,10 @@ test('W47 S3: a shaded perpend at the head of every block, darker than the block
  const m=rgb(`${parseInt(WAVERLEY_W47_FACETEX.mortar.slice(1,3),16)},${parseInt(WAVERLEY_W47_FACETEX.mortar.slice(3,5),16)},${parseInt(WAVERLEY_W47_FACETEX.mortar.slice(5,7),16)}`),
   sh=rgb(`${P.rgb}`),out=m.map((v,k)=>v*(1-P.alpha)+sh[k]!*P.alpha) as [number,number,number];
  const mean=blocks.reduce((a,b)=>a+lum(rgb(b.style)),0)/blocks.length;
- assert.ok(lum(out)<=mean-20,`the perpend ${lum(out).toFixed(0)} against the blocks' mean ${mean.toFixed(0)}`);
+ // wave 51 re-pin (lead-approved, waverley-facefix-w51.ts; both station baselines 53eef0fc: "sharp short vertical ticks"): the perpend
+ // shade .5 -> .3 brings it to about the bed joints' tone (waverley-facefix-w51.test.ts), 120 against the blocks' 128, so the margin
+ // 20 -> 5: still a joint darker than the stone, no longer a dark tick.
+ assert.ok(lum(out)<=mean-5,`the perpend ${lum(out).toFixed(0)} against the blocks' mean ${mean.toFixed(0)}`);
  assert.ok(P.alpha<=.5,'shaded, not a black line drawn on');
 });
 

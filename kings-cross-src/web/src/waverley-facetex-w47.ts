@@ -14,7 +14,7 @@ import type * as THREE from 'three';
  *  `green`, `blue` a block's green and blue as a share of its red (wave 46's .94 and .86); `mortar` the bed and perpend fill (was
  *  #a39a88, saturation .17); `perp` the shade in each perpend (rgb, alpha); `anisotropy` the map's sampler (was 8). ASSUMED, set from
  *  those numbers. */
-export const WAVERLEY_W47_FACETEX={green:.94,blue:.86,lift:1.04,mortar:'#a29f99',perp:{rgb:'28,27,26',alpha:.5},anisotropy:16,
+export const WAVERLEY_W47_FACETEX={green:.94,blue:.86,lift:1.04,mortar:'#a29f99',perp:{rgb:'28,27,26',alpha:.3},anisotropy:16,
  tint:[.9,1,1.3] as readonly [number,number,number],neighbour:.6,drift:{n:18,len:[.8,2] as const}} as const;
 /* Pass 1b (own capture f1, MEASURED: the greyer map moved wv-platform-5-west x 0-200 y 500-580 only 51,46,38 -> 51,46,41 and the boxes
  * further along not at all: the face is mostly the soot, lip shadow and pipe painted over the blocks, and the light on a face in shade is
@@ -32,6 +32,8 @@ export const WAVERLEY_W47_FACETEX={green:.94,blue:.86,lift:1.04,mortar:'#a29f99'
  * a block's tone drawn from the half of the range away from its neighbour's (`neighbour` the share of the range it may draw from, so
  * it overlaps the middle and never strictly alternates); the soot drifts block-sized, `drift.n` of `len` [min, spread] m a tile, not six
  * of 3-9 m (the same total length); the perpend shade .42 -> .5. ASSUMED. */
+/* Wave 51 (waverley-facefix-w51.ts; both station baselines 53eef0fc: "sharp short vertical ticks", wv-platform-11-east x 900-1280
+ * y 480-660): the perpend shade .5 -> .3, so a perpend sits near the bed joints' tone rather than a dark tick. */
 /** A block's tone in 0..1 from `r` in 0..1, drawn from the part of the range away from the previous block's tone `prev`. */
 export function waverleyW47Tone(prev:number,r:number):number{const n=WAVERLEY_W47_FACETEX.neighbour;return prev>=.5?r*n:1-n+r*n;}
 /* Pass 2b (own capture p2, MEASURED, dark pixels (mean < 40) of wv-platform-signal x 900-1269 y 560-637: BASE 20.8,17.8,15.5, p2 HEAD

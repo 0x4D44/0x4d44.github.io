@@ -27,6 +27,7 @@ import {WAVERLEY_W46_FACE,WAVERLEY_W46_PIPE,waverleyW46Block} from './waverley-f
 import {WAVERLEY_W47_FACETEX,waverleyW47Tone} from './waverley-facetex-w47.ts';
 import {waverleyW48SootStreaks} from './waverley-deckflags-w48.ts';
 import {WAVERLEY_W49_FACEWEAR,waverleyW49BlockSoot,waverleyW49Joints,type W49Block} from './waverley-deckwear-w49.ts';
+import {WAVERLEY_W51_FACEFIX,waverleyW51Coursing,waverleyW51Restore,waverleyW51Soften,waverleyW51Wash} from './waverley-facefix-w51.ts';
 
 export interface StationTextureSpec {tile:[number,number];px:[number,number]}
 export const WAVERLEY_STATION_TEXTURES={
@@ -224,15 +225,17 @@ const PAINT:Record<StationTextureName,(g:Ctx,w:number,h:number)=>void>={
   // joints, and the rock face lit along its top and shaded along its foot (canvas rows run up the wall: the larger y is the higher).
   const toneRandom=rng(4748);// wave 47 pass 2c: each course's first tone; 4748 starts the top course below the middle and the lowest above it, so
   // the lowest course stays under .97 of the top's mean (waverley-faces-w46.test.ts:60: MEASURED .967; 4747 gave 130 against 133)
-  const F46=WAVERLEY_W46_FACE,perp=F46.perp*px,bed46=Math.max(bed,F46.bed*mh),under=F46.under[1]*mh,blocks:W49Block[]=[];// wave 49: the blocks kept for the grime
-  for(let c=0;c<3;c++){const top=h-shadow-(c+1)*course,step=random()*2-1;let x=-random()*px;
+  const F46=WAVERLEY_W46_FACE,perp=F46.perp*px,bed46=Math.max(bed,F46.bed*mh),under=F46.under[1]*mh,blocks:W49Block[]=[],tones:string[]=[];// wave 49: the blocks kept for the grime
+  for(let c=0;c<3;c++){const top=h-shadow-(c+1)*course,step=random()*2-1;random();let x=-((c*.5+WAVERLEY_W51_FACEFIX.phase)%1)*WAVERLEY_W51_FACEFIX.block*px;// wave 51: half a block's stagger (the draw kept)
    let prev=toneRandom();// wave 47 pass 2: each block's tone away from its neighbour's (waverleyW47Tone); its own stream, so the course steps keep BASE's draws
-   while(x<w){const len=(.9+random()*.6)*px,t=waverleyW47Tone(prev,random());prev=t;
-    g.fillStyle=waverleyW46Block(t,step,c/2,random());g.fillRect(x+perp/2,top+bed46,len-perp,course-2*bed46);blocks.push([x+perp/2,top+bed46,len-perp,course-2*bed46,c]);
+   while(x<w-.5){const len=(random(),WAVERLEY_W51_FACEFIX.block*px),// wave 51: every block 1.2 m (was .9-1.5 m; the draw kept)
+    t=waverleyW47Tone(prev,random());prev=t;
+    const tone=waverleyW46Block(t,step,c/2,random());tones.push(tone);g.fillStyle=tone;g.fillRect(x+perp/2,top+bed46,len-perp,course-2*bed46);blocks.push([x+perp/2,top+bed46,len-perp,course-2*bed46,c]);// wave 51: the tone kept
     g.fillStyle=`rgba(${WAVERLEY_W47_FACETEX.perp.rgb},${WAVERLEY_W47_FACETEX.perp.alpha})`;g.fillRect(x-perp/2,top+bed46,perp,course-2*bed46);// wave 47: the perpend shaded
     g.fillStyle=`rgba(255,246,228,${F46.arris})`;g.fillRect(x+perp/2,top+course-bed46-3,len-perp,3);
     g.fillStyle=`rgba(30,26,22,${F46.under[0]})`;g.fillRect(x+perp/2,top+bed46,len-perp,under);
     x+=len;}}
+  waverleyW51Soften(g,blocks,tones,px);// wave 51: each block's ends blended into its neighbours' (waverley-facefix-w51.ts)
   // Soot rising from the ballast (the canvas's top rows are the foot of the wall).
   const soot=g.createLinearGradient(0,0,0,h*.75);soot.addColorStop(0,`rgba(22,20,18,${WAVERLEY_W46_FACE.soot[0]})`);soot.addColorStop(.45,`rgba(26,23,20,${WAVERLEY_W46_FACE.soot[1]})`);soot.addColorStop(1,'rgba(30,26,22,0)');// wave 46: the soot's alphas were .78, .32
   g.fillStyle=soot;g.fillRect(0,0,w,h*.75);
@@ -246,7 +249,8 @@ const PAINT:Record<StationTextureName,(g:Ctx,w:number,h:number)=>void>={
    for(const o of [0,-w,w])g.fillRect(x+o,0,len,deep);} // soot drifts (wrapped at the tile's ends)
   for(let c=0;c<6;c++){const cx=random()*w,n=1+Math.floor(random()*4);
    for(let k=0;k<n;k++){const x=cx+(random()-.5)*.8*px,sw=(2+random()*4)*WAVERLEY_W49_FACEWEAR.drip.width,len=h*(.25+random()*.45),top=h-shadow*.5;
-    const d=g.createLinearGradient(0,top,0,top-len);d.addColorStop(0,`rgba(24,22,20,${((.08+random()*.10)*WAVERLEY_W49_FACEWEAR.drip.alpha).toFixed(2)})`);// wave 49: darkerd.addColorStop(1,'rgba(24,22,20,0)');g.fillStyle=d;
+    const d=g.createLinearGradient(0,top,0,top-len);d.addColorStop(0,`rgba(24,22,20,${((.08+random()*.10)*WAVERLEY_W49_FACEWEAR.drip.alpha).toFixed(2)})`);// wave 49: darker
+    d.addColorStop(1,'rgba(24,22,20,0)');g.fillStyle=d;// wave 51: was swallowed by the comment above, so the drips took the last drift's fill
     for(const o of [0,-w,w])g.fillRect(x+o,top-len,sw,len);}} // damp streaks from the coper down, under a few wet joints
   waverleyW48SootStreaks(g,w,h,px);// wave 48: vertical soot streaks up from the foot, on their own stream (waverley-deckflags-w48.ts)
   // Wave 35 (WAVERLEY_W35_FACE): brake dust over the blocks, sooty blots, then the pipe with its own shadow on the wall.
@@ -255,6 +259,9 @@ const PAINT:Record<StationTextureName,(g:Ctx,w:number,h:number)=>void>={
   for(let k=0;k<W35.soot;k++){const bw=(.4+random()*1.4)*px,bh=(.2+random()*.5)*mh,x=random()*w,y=D(.3+random()*.8),a=.08+random()*.17;
    waverleyW49BlockSoot(g,blocks,w,x,y,bw,bh,a);}// wave 49: each blot laid block by block (was a radial smear across the joints)
   waverleyW49Joints(g,blocks,bed46,perp);// wave 49: the joints darker toward the foot
+  waverleyW51Restore(g,blocks,tones);// wave 51 pass 4: each block's tone laid back at a share, so the grime's amplitude falls
+  waverleyW51Wash(g,w,h);// wave 51: the grime wash over the stone and its soot (waverley-facefix-w51.ts)
+  waverleyW51Coursing(g,blocks,w,px,mh,bed46,perp,3,under);// wave 51 pass 3: the arris and foot bands broken per block, crisp mid-tone joints
   {const y0=D(P.at-P.r),y1=D(P.at+P.r),tall=y0-y1;// canvas rows run down the wall: y0 (the pipe's top) is the larger
    const PP=WAVERLEY_W46_PIPE,cl=PP.cast[1]*mh;// wave 46 pass 2: the pipe in shadow (was alpha .6 over .16 m, a tube #8d867a/#b9b1a2/#7d766a/#2c2823, 14 dirt patches)
    const cast=g.createLinearGradient(0,y1,0,y1-cl);cast.addColorStop(0,`rgba(16,14,12,${PP.cast[0]})`);cast.addColorStop(1,'rgba(8,7,6,0)');g.fillStyle=cast;g.fillRect(0,y1-cl,w,cl);
@@ -262,7 +269,9 @@ const PAINT:Record<StationTextureName,(g:Ctx,w:number,h:number)=>void>={
    g.fillStyle=tube(y0,y1);g.fillRect(0,y1,w,tall);
    for(let k=0;k<PP.dirt;k++){const x=random()*w,len=(.3+random()*1.2)*px;g.fillStyle=`rgba(40,30,22,${(PP.dirtAlpha[0]+random()*PP.dirtAlpha[1]).toFixed(2)})`;for(const o of [0,-w,w])g.fillRect(x+o,y1,len,tall);}// rust and dirt along it
    const c=.016*mh;g.fillStyle=tube(y0+c,y1-c);for(let m=P.collar/2;m<WAVERLEY_STATION_TEXTURES.coursing.tile[0];m+=P.collar)g.fillRect((m-.07)*px,y1-c,.14*px,tall+2*c);
-   g.fillStyle='#1f1c19';for(let m=P.strap/2;m<WAVERLEY_STATION_TEXTURES.coursing.tile[0];m+=P.strap)g.fillRect((m-.03)*px,y1-.03*mh,.06*px,tall+.1*mh);}
+   const SO=WAVERLEY_W51_FACEFIX.strap.over*mh;// wave 51 pass 4: a band round the pipe (was .03 m below it, .07 m above), shaded as the tube
+   for(let m=P.strap/2;m<WAVERLEY_STATION_TEXTURES.coursing.tile[0];m+=P.strap){g.fillStyle='#1f1c19';g.fillRect((m-.03)*px,y1-SO,.06*px,tall+2*SO);
+    g.globalAlpha=WAVERLEY_W51_FACEFIX.strap.shade;g.fillStyle=tube(y0+SO,y1-SO);g.fillRect((m-.03)*px,y1-SO,.06*px,tall+2*SO);g.globalAlpha=1;}}
   const solid=WAVERLEY_W7_PAVING.coperShadow*mh,fade=solid+W35.fade*mh;
   const grad=g.createLinearGradient(0,h,0,h-fade);grad.addColorStop(0,`rgba(30,27,25,${WAVERLEY_W46_FACE.lip[0]})`);grad.addColorStop(solid/fade,`rgba(32,29,27,${WAVERLEY_W46_FACE.lip[1]})`);grad.addColorStop(1,'rgba(20,17,15,0)');// wave 46: the lip shadow's alphas were .95, .82
   g.fillStyle=grad;g.fillRect(0,h-fade,w,fade);

@@ -3,6 +3,7 @@
 // waverley-roof.ts). waverley-scene.ts calls buildWaverleyStation once and adds its two groups as the scene's platforms and roof parts.
 import * as THREE from 'three';
 import {addFaceSunW47} from './waverley-facetex-w47.ts';// wave 47: the sun on the faces cooled
+import {addFaceFloorW51} from './waverley-facefix-w51.ts';// wave 51: the faces' shade floored
 import type {Pt} from '../../core/geo.ts';
 import type {WaverleyScene as WaverleyData} from '../../core/waverley-data.ts';
 import type {Terrain} from '../../core/terrain.ts';
@@ -154,7 +155,7 @@ structure.ironwork.append(fitted.overhead);structure.ironwork.append(fitted.ole)
  const sun=stationRoof?waverleyW30Sun(stationRoof,WAVERLEY_ROOF_CUTOUTS,plan,casters):undefined;
  platforms.userData.w30Sun=sun;// waverley-scene.ts lays it on the trackbed
  const roofSun=(m:THREE.MeshLambertMaterial,paving=false,gain=1,guide=false,coarse=false)=>{if(sun)addRoofSun(m,sun,paving,gain,guide,coarse);return m;};
- roofSun(paving,true);roofSun(faceStone,false,1,false,true);addFaceSunW47(faceStone);roofSun(blister);// wave 33 S3: the faces take the fine members at their mean (WAVERLEY_W33_SUN.face)
+ roofSun(paving,true);roofSun(faceStone,false,1,false,true);addFaceSunW47(faceStone);addFaceFloorW51(faceStone);roofSun(blister);// wave 33 S3: the faces take the fine members at their mean (WAVERLEY_W33_SUN.face)
  add(platforms,platformTops,paving,'waverley-platform-surfaces');add(platforms,structure.faces,faceStone,'waverley-platform-faces');
  structure.edges.append(structure.lip);
  add(platforms,waverleyCessGrime(plan,waverleyRailPieces(data)),own(waverleyCessMaterial()),'waverley-platform-cess');// wave 24 p2: the brake-dusted cess, a multiply over the trackbed (waverley-station-structure.ts)
