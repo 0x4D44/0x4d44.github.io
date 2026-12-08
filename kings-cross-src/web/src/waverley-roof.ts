@@ -20,6 +20,7 @@ import {w42EastGlassChunk,w42VentChunk} from './waverley-roof-w42.ts';
 import {w43GableChunk,w43GlassChunk} from './waverley-roof-w43.ts';
 import {w44RoofNightChunk} from './waverley-roofnight-w44.ts';
 import {w45FarRowsChunk,w45NightSoftChunk} from './waverley-roof-w45.ts';
+import {w46GableChunk} from './waverley-gables-w46.ts';
 export interface RidgeRoofProfile {gutter:number;rise:number;pitch:number;phase:number}
 export const WAVERLEY_ROOF_PROFILE={gutter:8,rise:2.4,pitch:12,phase:0} as const;
 /** The opaque strips of each pitch, half-widths in plan (m) either side of a furrow and of a ridge: the gutter walkway with its flashing,
@@ -761,7 +762,8 @@ reflectedLight.indirectDiffuse += WAVERLEY_GABLE_GLASS_NIGHT*gableGlass;
 // waverley-gable-sky-end`).replace('#include <colorspace_fragment>',`#include <colorspace_fragment>
 ${w38GableChunk()}
 ${w39GableChunk()}
-${w43GableChunk()}`);
+${w43GableChunk()}
+${w46GableChunk()}`);
   shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vGableWorld;')
    .replace('#include <project_vertex>','#include <project_vertex>\nvGableWorld = ( modelMatrix*vec4( transformed, 1.0 ) ).xyz;');};
  material.customProgramCacheKey=()=>'waverley-gable-faces';

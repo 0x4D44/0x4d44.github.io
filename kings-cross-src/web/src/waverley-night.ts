@@ -63,6 +63,7 @@ import { concourseCarvingNight } from './waverley-station-block.ts';
 import { bookingHallFrame, bookingHallLamps, bookingHallNightDomeTexture, bookingHallPendants, WAVERLEY_HALL, WAVERLEY_HALL_PAINT, WAVERLEY_W27_WALLS } from './waverley-booking-hall.ts';
 import { WAVERLEY_ROOF_PROFILE, WAVERLEY_ROOF_TONES, WAVERLEY_STATION_SOLID, WAVERLEY_W25_RIDGE_LOUVRE, WAVERLEY_W29_UNDERSIDE_SKY, w38PierNight, w38RoofNightGlass } from './waverley-roof.ts';
 import { w42WalkwayNight } from './waverley-roof-w42.ts';
+import { w46WalkwayNight } from './waverley-gables-w46.ts';
 import { waverleyW30CutDay, waverleyW35NightDeck } from './waverley-w30-sun.ts';
 import { w38CaltonNight } from './waverley-w38-calton.ts';
 import { w40GlassNight } from './waverley-calton-w40.ts';
@@ -1219,7 +1220,8 @@ ${w32PavingLift(glsl(WAVERLEY_W34_EDGE_NIGHT.fill))}
 // waverley-roof-w22-valley-end
 ${w37RidgeNight()}
 ${w38PierNight()}
-${w42WalkwayNight()}`);
+${w42WalkwayNight()}
+${w46WalkwayNight()}`);
     };
     strips.customProgramCacheKey = () => key.call(strips) + (hasNight() ? '-w22-valley' : '');
     nightPrograms.push(strips);
