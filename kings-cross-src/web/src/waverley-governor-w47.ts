@@ -16,6 +16,7 @@ import {w49GovstoneCore} from './waverley-govstone-w49.ts';
 import {w50GovbrownCore,w50RubbleCore} from './waverley-govbrown-w50.ts';
 import {w51StandrewCore} from './waverley-standrew-w51.ts';
 import {w52StandrewCore} from './waverley-standrew-w52.ts';
+import {w53AtticZone,w53StandrewCore} from './waverley-standrew-w53.ts';
 import {FACADE_GLASS} from './materials.ts';
 
 const f=(x:number)=>x.toFixed(4);
@@ -62,7 +63,7 @@ export function w47Governor<M extends THREE.Material>(m:M,box:readonly number[])
 // waverley-w47-governor-begin (WAVERLEY_W47_GOVERNOR)
  { float w47Day = ${DAY};
   vec3 w47Nw = inverseTransformDirection( normal, viewMatrix );
-  vec3 w47C = outgoingLight;${w47GovernorCore(box)}${W48_GOVDARK_LIT}${w48GovdarkCore(box)}${w49GovstoneCore(box)}${w50RubbleCore(box)}${w50GovbrownCore(box)}${w51StandrewCore(box,FACADE_GLASS.stone)}${w52StandrewCore(box,FACADE_GLASS.stone)} // W52: St Andrew's House's stone paler, its eaves, the obelisk's ashlar (waverley-standrew-w52.ts); W51: St Andrew's House's bays (waverley-standrew-w51.ts); W48: the lit faces darker (waverley-govdark-w48.ts); W49: the shaded faces darker, the tint and rubble (waverley-govstone-w49.ts); W50: the rubble varied, the house browner, its neighbours weathered (waverley-govbrown-w50.ts)
+  vec3 w47C = outgoingLight;${w47GovernorCore(box)}${W48_GOVDARK_LIT}${w48GovdarkCore(box)}${w49GovstoneCore(box)}${w50RubbleCore(box)}${w50GovbrownCore(box)}${w51StandrewCore(box,FACADE_GLASS.stone)}${w52StandrewCore(box,FACADE_GLASS.stone,w53AtticZone())}${w53StandrewCore(box,FACADE_GLASS.stone)} // W53: the portico's attic and colonnade, the cornice's breaks, deeper bays, the upper block (waverley-standrew-w53.ts); W52: St Andrew's House's stone paler, its eaves, the obelisk's ashlar (waverley-standrew-w52.ts); W51: St Andrew's House's bays (waverley-standrew-w51.ts); W48: the lit faces darker (waverley-govdark-w48.ts); W49: the shaded faces darker, the tint and rubble (waverley-govstone-w49.ts); W50: the rubble varied, the house browner, its neighbours weathered (waverley-govbrown-w50.ts)
   outgoingLight = w47C; }
 // waverley-w47-governor-end
 #endif

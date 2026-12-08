@@ -68,8 +68,8 @@ export const WAVERLEY_W52_OBELISK={course:.9,block:1.3,lo:.8,hi:1.14,joint:.09,j
 
 /** On `w47C` (in/out), by day `w47Day`, at `vW45` with the world normal `w47Nw` and the face's sun `w48Lit`: St Andrew's House's
  *  stone (walls' FABRIC_LOT program, W50_NEIGHBOURS_BOX less the house's `box`) and the obelisk's ashlar (OBELISK_BOX, any program:
- *  only the monuments draw there); `glass` FACADE_GLASS.stone [u0, u1, v0, v1]. */
-export const w52StandrewCore=(box:readonly number[],glass:readonly number[]):string=>{const S=WAVERLEY_W52_STANDREW,W=WAVERLEY_W51_STANDREW,O=WAVERLEY_W52_OBELISK,E=W51_SAH_CORNICE.eye,P=WAVERLEY_W52_D2;return `
+ *  only the monuments draw there); `glass` FACADE_GLASS.stone [u0, u1, v0, v1]; `skip` (W53) a GLSL 0-1 the cornice lift leaves out. */
+export const w52StandrewCore=(box:readonly number[],glass:readonly number[],skip='0.0'):string=>{const S=WAVERLEY_W52_STANDREW,W=WAVERLEY_W51_STANDREW,O=WAVERLEY_W52_OBELISK,E=W51_SAH_CORNICE.eye,P=WAVERLEY_W52_D2;return `
 #ifdef FABRIC_LOT
  { float w52On = ${inBox(W50_NEIGHBOURS_BOX)} * ( 1.0 - ${inBox(box)} ) * ( 1.0 - step( 0.5, abs( w47Nw.y ) ) ) * w47Day;
   vec2 w52G = fract( vMapUv );
@@ -101,6 +101,7 @@ export const w52StandrewCore=(box:readonly number[],glass:readonly number[]):str
    * step( 0.0, w47Nw.x * ( ${f(E[0])} - vW45.x ) + w47Nw.z * ( ${f(E[1])} - vW45.z ) );
   float w52CDist = length( cameraPosition - vW45 );
   w52Cn *= smoothstep( ${f(P.band[0])}, ${f(P.band[1])}, w52CDist ) * ( 1.0 - smoothstep( ${f(P.band[2])}, ${f(P.band[3])}, w52CDist ) );
+  w52Cn *= 1.0 - ( ${skip} );
   float w52CCast = ${inBox(P.shadowBox)} * step( 0.95, dot( w47Nw.xz, vec2( ${f(P.shadowN[0])}, ${f(P.shadowN[1])} ) ) );
   float w52CSh = max( 1.0 - smoothstep( 0.05, 0.25, w48Lit ), w52CCast );
   float w52CRaw = ${f(S.lift*P.cornice)};

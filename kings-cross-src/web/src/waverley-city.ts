@@ -43,6 +43,7 @@ import {scottW40Upper,scottW40Niches} from './waverley-scott-w40.ts';
 import {scottW41Tone} from './waverley-scott-w41.ts';
 import {overgroundW51,overroofsW51} from './waverley-overground-w51.ts'; // W51 C5/C6
 import {W51_SAH_CORNICE,w51Cornice,w51Keep} from './waverley-standrew-w51.ts';
+import {WAVERLEY_W53_ATTIC,w53Attic} from './waverley-standrew-w53.ts';
 /** Grey-buff, not tan (lead, round 2). Each tint below is the target albedo over its texture's average colour, channel by channel, so
  *  the texture's warm cast cancels: the target hue is OSM's building:colour for Edinburgh sandstone (#9d9592 on the Political Martyrs'
  *  Monument, way/239888879). Brightness is ASSUMED. Round 5: that hue's red over blue read as a mauve cast across the city (scorer, round
@@ -2340,6 +2341,7 @@ export function buildWaverleyCity(city:Pick<WaverleyData,'buildings'>,ground:Pic
     storeyDormer(buildings,plainWalls,buildingTops,{x,z,y:plan.at(x,z),n:lr.out},plan.at,color,[slates[0]*lot.lot.slate,slates[1]*lot.lot.slate,slates[2]*lot.lot.slate],{seed:cityBlockHash(b.id)*.61803398875%1,wallWindowData,fabricLot,fabricAge,fabricAttic});}}
   // W34 C5 (MID_ROOFS): the mid blocks' cornices, stacks and plant
   if(!style&&w51Cornice(b.id,b.height,sahPart(b.id)))cornice(plainWalls,b.outer,plan.eave,color,W51_SAH_CORNICE,false,w51Keep(b,blocks)); // W51 C4 (waverley-standrew-w51.ts)
+  if(!style&&b.id===WAVERLEY_W53_ATTIC.id)w53Attic(plainWalls,buildingTops,b.outer,plan.eave,color,slates); // W53 C4 (waverley-standrew-w53.ts)
   if(mid&&(storeyIn||mid.flat)){if(mid.cornice)cornice(plainWalls,b.outer,plan.eave,color,mid.cornice,!!mid.flat);if(mid.cornice&&mid.balustrade)balustrade(plainWalls,b.outer,plan.eave+mid.cornice.over,color,mid.cornice.tone); // W36 (MID_BALUSTRADE)
    for(const [x,z,a] of mid.stacks)mutualStack(plainWalls,x,z,[Math.cos(a),Math.sin(a)],plan.eave,plan.top,color);
    for(const [x,z,a,long,deep,tall] of mid.attics??[]){const u:Pt=[Math.cos(a),Math.sin(a)],q=([[-1,-1],[1,-1],[1,1],[-1,1]] as const).map(([i,j])=>[x+u[0]*i*long/2-u[1]*j*deep/2,z+u[1]*i*long/2+u[0]*j*deep/2] as Pt),c0=buildingTops.colors.length;
