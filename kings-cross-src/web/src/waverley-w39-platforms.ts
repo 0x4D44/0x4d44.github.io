@@ -10,6 +10,7 @@ import {WAVERLEY_W38_NIGHT} from './waverley-w38-night.ts';
 import {WAVERLEY_LEVELS} from './waverley-mesh.ts';
 import {WAVERLEY_W35_FACE} from './waverley-station-textures.ts';
 import {waverleyW43RampGlsl,WAVERLEY_W43_TILT} from './waverley-ramps-w43.ts';
+import {waverleyW44RampGlsl} from './waverley-deck-w44.ts'; // wave 44: the ramps' grime (item 2)
 
 type Pt=[number,number];
 const f=(x:number)=>x.toFixed(4),v3=(a:readonly number[])=>`vec3(${a.map(f).join(', ')})`;
@@ -126,6 +127,7 @@ ${n?` vec3 w39Up = normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
   float w39Toe = smoothstep(w39Sz.y - ${f(R.toe)} - w39Aa, w39Sz.y - ${f(R.toe)} + w39Aa, w39Along);
   w39K *= mix(1.0, mix(${f(R.toeTone[0])}, ${f(R.toeTone[1])}, step(0.5, w39H2)), w39Toe);
 ${waverleyW43RampGlsl()}
+${waverleyW44RampGlsl()}
   diffuseColor.rgb *= mix(vec3(1.0), w39K, w39Ramp);
  }`:''}
 }

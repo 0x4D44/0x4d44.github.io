@@ -29,7 +29,8 @@ import {w36SetBack} from './waverley-w36-kiosks.ts';
 import {w41GussetHalf,w41GussetRivets,WAVERLEY_W41_GUSSET} from './waverley-underside-w41.ts';
 import {w43GutterTone,w43GutterTruss} from './waverley-lattice-w43.ts';
 import {w41FootOffset,WAVERLEY_W41_RAMPS} from './waverley-platforms-w41.ts';
-import {WAVERLEY_W43_BALLAST,WAVERLEY_W43_TILT} from './waverley-ramps-w43.ts'; // wave 43: the ramps' one tilt gate (1:24 ramps); the west ballast's tints
+import {WAVERLEY_W43_BALLAST,WAVERLEY_W43_TILT} from './waverley-ramps-w43.ts';
+import {waverleyW44TrackbedGlsl} from './waverley-deck-w44.ts'; // wave 44: the west ballast's stones (item 3) // wave 43: the ramps' one tilt gate (1:24 ramps); the west ballast's tints
 import {WAVERLEY_W42_TOES} from './waverley-toes-w42.ts';
 import {w40LeafCorners,WAVERLEY_W40_CAPITAL,WAVERLEY_W40_COLUMN} from './waverley-columns-w40.ts';
 import {footprintRuns,gableEdgePath,roofHeight,waverleyCutVerge,WAVERLEY_GABLE_WALL,WAVERLEY_W33_VERGE,WAVERLEY_ROOF_PROFILE} from './waverley-roof.ts';
@@ -2401,7 +2402,7 @@ float trackbedNoise(vec2 p){vec2 i=floor(p),q=fract(p);q=q*q*(3.0-2.0*q);
  vec3 tbWorld = cameraPosition - vViewPosition * mat3(viewMatrix);
  float tbWest = smoothstep(${f(T.west[1])}, ${f(T.west[0])}, tbWorld.x);
  tbWest = 1.0 - tbWest;
-${body}
+${body}${waverleyW44TrackbedGlsl(part)}
 }
 // waverley-trackbed-end`);
  };

@@ -1,6 +1,7 @@
 // Waverley's own luminous glazing and architectural floodlights. Existing
 // geometry and materials only.
 import {waverleyW43RampNight,waverleyW43TrackbedNight} from './waverley-ramps-w43.ts';
+import {w44GuideNight,waverleyW44GuideNight} from './waverley-deck-w44.ts'; // wave 44: the guidance strip's night hue (item 1)
 import { cragReliefNight } from './waverley-w35-crag.ts';
 import { waverleyW36MoundFall, waverleyW36NightGlsl } from './waverley-w36-tracks.ts';
 import { w36HallDay } from './waverley-w36-hall.ts';
@@ -1351,9 +1352,11 @@ if (vMapUv.x > ${(1.5/(WAVERLEY_W8_GUIDE.stripes+2)).toFixed(4)}) {
  reflectedLight.directDiffuse *= mix(1.0, 0.45, uStationLampLevel);
  totalEmissiveRadiance = mix(totalEmissiveRadiance, diffuseColor.rgb*vec3(${WAVERLEY_W27_NIGHT.fill.map((k,i)=>glsl(k*WAVERLEY_W29_NIGHT.fill[i]!*WAVERLEY_W29_NIGHT.strip)).join(',')})*mix(${glsl(WAVERLEY_W27_NIGHT.fall[0])},1.0,smoothstep(0.2,0.8,guideWearNoise(vStationLampWorld.xz/${glsl(WAVERLEY_W27_NIGHT.fall[1])}+5.3))), uStationLampLevel); // its paint glow (the glazing's day light) gone after dark
  ${w32PavingLift(glsl(WAVERLEY_W29_NIGHT.strip))}
+ ${waverleyW44GuideNight()}
 }
 #endif
 // waverley-w29-strip-night-end`});
+  w44GuideNight(scene, level, hasNight, nightPrograms, undo, pools, WAVERLEY_W38_NIGHT.lamp); // wave 44 (waverley-deck-w44.ts): the lamps' pools on the guidance strip
   // The mall's wall down the Waverley Steps: warm pools under the canopy lamps, one every 4 m (STEPS lamps), fading down the wall.
   // Wave 4: the wall takes the platform ambient cut (the scene's night lights washed it at 150-190 top to bottom), so the pools read.
   patch('waverley-steps-wall',[0,0,0],'1.0',false,`
