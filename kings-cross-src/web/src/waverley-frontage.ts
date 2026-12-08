@@ -6,6 +6,8 @@
 import { waverleyVoidGlsl } from './waverley-bridges-w28.ts';
 import { voidGlslW44 } from './waverley-bridges-w44.ts';
 import { stepsSkinRelief } from './waverley-bridges-w29.ts';
+import { stepsStrutShadeW47, strutCastersW47, strutFootW47 } from './waverley-stepsdoor-w47.ts';
+import { ROOF_STEEL_W45 } from './waverley-steps-w45.ts';
 import * as THREE from 'three';
 import type {Pt} from '../../core/geo.ts';
 import type {Terrain} from '../../core/terrain.ts';
@@ -279,6 +281,7 @@ ${balmoralPaintSoot('step(vPaintStone.x,-0.5)',P,'step(1.5,vPaintStone.y)')}
  group.add(garden.mesh);ownedGeometries.push(garden.mesh.geometry);ownedMaterials.push(garden.mesh.material as THREE.Material);stats.drawCalls++;stats.triangles+=garden.triangles;
  // the mall's wall down the steps, on its own material: the night lights it in pools from the canopy lamps (waverley-night.ts)
  {const m=own(new THREE.MeshLambertMaterial({vertexColors:true}));stepsSkinRelief(m,STEPS_COLOURS.skin,steps.lining.top,rearNight);// wave 29: the skin's blocks in relief by day (waverley-bridges-w29.ts)
+ {const cs=strutCastersW47(steps.struts,steps.frame.at(.5*(steps.treads[0].s0+steps.treads[0].s1),.5)),e=cs.flatMap(c=>[c[0],c[1]]);stepsStrutShadeW47(m,cs,rearNight,{x:e.reduce((a,p)=>a+p[0],0)/(e.length||1),z:e.reduce((a,p)=>a+p[2],0)/(e.length||1),y:steps.treads[0].y},[STEPS_COLOURS.tree,ROOF_STEEL_W45],strutFootW47(steps.struts));}// wave 47: the struts' sun shadow (waverley-stepsdoor-w47.ts)
  add(stepsWall,m,'waverley-steps-wall')?.setAttribute('stepsPool',new THREE.BufferAttribute(steps.pool,2))
   .setAttribute('mallWindow',new THREE.BufferAttribute(markMallWindowsW40(stepsWall,mall.litRanges),2));}// wave 40: the mall's lit rooms behind glazing bars at night (waverley-wbridge-w40.ts)
  group.userData.frontage={shops:w37.shops,northBridge:north,southFacades,waverleyBridge:{...waverley,shade:bridgeShade,deck:wbDeck,garden:garden.trees},mall,steps,hotel,turrets:[[-1,-1],[1,-1],[1,1],[-1,1]].map(([s,t])=>[0,2].map(k=>(k?centre[1]:centre[0])+along[k]!*s!*(half[0]-.3)+back[k]!*t!*(half[1]-.3))),hotelPaint:[hotelFrom,hotelTo],P};
