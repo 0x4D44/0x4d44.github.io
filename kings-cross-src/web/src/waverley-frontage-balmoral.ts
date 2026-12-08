@@ -14,6 +14,7 @@ import {ccw,insetRing,obox,prism,revolve,simplifyRing,slab,unit,wallBox} from '.
 import {atticDomeAxis,atticMansardFoot,atticW35,BALMORAL_W35_ATTIC} from './waverley-frontage-w35.ts';
 import {cantedGableW42} from './waverley-balmoral-w42.ts';
 import {NE_CAP_W43} from './waverley-balmoral-w43.ts';
+import {pedimentOutlinesW45,pedimentW45,BALMORAL_W45_PEDIMENT} from './waverley-balmoral-w45.ts';
 
 /** Heights above P (m). ASSUMED unless marked: see the file header for the scaling. */
 export const BALMORAL_LEVELS={
@@ -870,7 +871,7 @@ function atticWindow(b:BalmoralBatches,m:V3,along:V3,n:V3,o:number,y:number,hw:n
 export const RELIEF_EAST=.45;
 /** The window dressings in relief over one window centred at plan point m on a face `o` m proud of it (outward normal n), its widths
  *  scaled by sx (a canted bay's front carries the facade tile narrowed): see balmoralBody. */
-function reliefHeads(b:BalmoralBatches,P:number,m:Pt,along:V3,n:V3,o:number,sx:number,k=1,arched=false,headHex:number=BALMORAL_COLOURS.stone){
+function reliefHeads(b:BalmoralBatches,P:number,m:Pt,along:V3,n:V3,o:number,sx:number,k=1,arched=false,headHex:number=BALMORAL_COLOURS.stone,swap=false){
  // pass 2b (F1, the w13 p1 score, wv-balmoral-east-end: the pale heads read as awnings on the right bays, x 812-934 y 524-584, and as floating
  // cubes on the far bays, x 285-340 y 470-595, where their lit sides show): the heads, shelves and hood in the walling's sandstone
  // (BALMORAL_COLOURS.stone; wave 10's ruling: the dressings are the same stone), so they read by their soffits and shadow, not as pale blocks;
@@ -890,20 +891,23 @@ function reliefHeads(b:BalmoralBatches,P:number,m:Pt,along:V3,n:V3,o:number,sx:n
  const ledge=C(BALMORAL_COLOURS.ledge),skin=(outline:[number,number][],deep:number)=>{for(let i=0;i<outline.length;i++){const [x0,y0]=outline[i]!,[x1,y1]=outline[(i+1)%outline.length]!,l=Math.hypot(x1-x0,y1-y0),nx=(y1-y0)/l,ny=-(x1-x0)/l;
   if(ny<.2)continue;const e=.012,a:[number,number]=[x0+nx*e,y0+ny*e],c:[number,number]=[x1+nx*e,y1+ny*e];
   b.paint.poly([q(.02,a[1],a[0]),q(.02,c[1],c[0]),q(deep+.01,c[1],c[0]),q(deep+.01,a[1],a[0])],undefined,{facing:[along[0]*nx,ny,along[2]*nx],color:ledge});}};
- const tri:[number,number][]=[[-1.45*sx,P+12.0],[1.45*sx,P+12.0],[0,P+12.8]],seg:[number,number][]=[[-1.35*sx,P+15.62],[1.35*sx,P+15.62],[.95*sx,P+16.1],[0,P+16.35],[-.95*sx,P+16.1]];
+ // wave 45 (waverley-balmoral-w45.ts BALMORAL_W45_PEDIMENT): every other bay swaps the first floor's triangle and the second's segment
+ // and only on the street fronts: the Mound face's pale heads (BALMORAL_W20.westHead) stay one tone, as wave 20 ruled (its dark triangles)
+ const west=headHex===BALMORAL_W20.westHead,{first:tri,second:seg}=pedimentOutlinesW45(sx,P,swap&&!west&&BALMORAL_W45_PEDIMENT.alternate);
  // wave 17 (F1, both frontage baselines 1e96ba5b: the bay heads are square; R-wv2-a2: arched heads on the bays' upper storeys): on a
  // bowed bay (arched) the third-floor hood is a segmental arch 0.55 m high over the window, and the fourth-floor arch carries a moulded
  // archivolt round its head in the dressing stone (ASSUMED sizes; the window's own arch springs at P+21.625, radius 0.675: the tile's)
  const hood:[number,number][]=arched?segHead(1.15*sx,.55).map(([x,y])=>[x,P+19.08+y]):[[-1.15*sx,P+19.08],[1.15*sx,P+19.08],[1.15*sx,P+19.4],[-1.15*sx,P+19.4]];
  skin(tri,.75);skin(seg,.75);skin(hood,.6);
- slab(b.paint,[[-1.45*sx,P+12.0],[1.45*sx,P+12.0],[0,P+12.8]],q(.75,0),along,n,.75*k,head);obox(b.paint,q(.4,P+11.93),along,up,n,[1.5*sx,.08,.4*k],head);
  // wave 6 (F1, R-wv2-a2: aedicule surrounds on the main storeys): a pilaster strip 0.12 m proud each side of the first- and second-
  // floor windows, from the sill to the head's pediment, so each window is framed in relief, not only painted (ASSUMED sizes)
  // wave 7: 0.3 m proud (were 0.24), to stand out under the deeper heads
  // wave 21 (BALMORAL_W21.westHead): on the west face the pilasters in the heads' pale dressing too
- const pil=headHex===BALMORAL_W20.westHead?head:cornice;
+ const pil=headHex===BALMORAL_W20.westHead?head:cornice,ped={border:west?head:cornice,tympanum:west?head:C(BALMORAL_W45_PEDIMENT.tympanum),edge:head};
  for(const sd of [-1,1]){obox(b.paint,q(.15,P+10.55,sd*1.02*sx),along,up,n,[.12,1.45,.15*k],pil);obox(b.paint,q(.15,P+14.3,sd*1.0*sx),along,up,n,[.12,1.35,.15*k],pil);}
- slab(b.paint,[[-1.35*sx,P+15.62],[1.35*sx,P+15.62],[.95*sx,P+16.1],[0,P+16.35],[-.95*sx,P+16.1]],q(.75,0),along,n,.75*k,head);obox(b.paint,q(.4,P+15.55),along,up,n,[1.4*sx,.08,.4*k],head);
+ // wave 45: the front a pale raking cornice over a shaded tympanum (BALMORAL_W45_PEDIMENT), the back face on the wall not drawn
+ pedimentW45(b.paint,tri,q(.75,0),along,n,.75*k,ped);obox(b.paint,q(.4,P+11.93),along,up,n,[1.5*sx,.08,.4*k],head);
+ pedimentW45(b.paint,seg,q(.75,0),along,n,.75*k,ped);obox(b.paint,q(.4,P+15.55),along,up,n,[1.4*sx,.08,.4*k],head);
  // the third-floor hood heavier, and a keystone over each fourth-floor arch (wave 9, R-wv2-a2; ASSUMED sizes); the upper sills are now
  // the sill courses (BALMORAL_SILL_COURSES), so only the first floor keeps its own
  if(arched){slab(b.paint,hood,q(.6,0),along,n,.6*k,head);
@@ -1540,7 +1544,7 @@ export function balmoralBody(b:BalmoralBatches,input:BalmoralInput,tower:{centre
    if(bays.some(([ba,bc,bt,bw])=>Math.hypot(m[0]-(ba[0]+(bc[0]-ba[0])*bt),m[1]-(ba[1]+(bc[1]-ba[1])*bt))<bw+1.2))continue;
    // wave 20 (F1, the frontage baseline 318381d5 s2: from the Mound, x 40-520 y 215-420, the windows read as plain dark openings; R-wv2-b:
    // pedimented heads): on the west face the heads in the pale dressing (BALMORAL_W20.westHead), so they read lit over their shadow
-   reliefHeads(b,P,m,along,n,0,1,n[0]>.8?RELIEF_EAST:1,false,n[0]<-.8?BALMORAL_W20.westHead:BALMORAL_COLOURS.stone);
+   reliefHeads(b,P,m,along,n,0,1,n[0]>.8?RELIEF_EAST:1,false,n[0]<-.8?BALMORAL_W20.westHead:BALMORAL_COLOURS.stone,(k&1)===1);
   }
   runW+=len;
  }
@@ -1675,7 +1679,7 @@ export function balmoralBody(b:BalmoralBatches,input:BalmoralInput,tower:{centre
   {const g=.27,plan=[pt(-w-g,0,0),pt(-wf-g*kc,d+g,0),pt(wf+g*kc,d+g,0),pt(w+g,0,0)];
    for(let i=0;i<3;i++){const p0=plan[i]!,p1=plan[i+1]!,len=Math.hypot(p1[0]-p0[0],p1[2]-p0[2]),nb=Math.max(2,Math.round(len/.45));
     for(let j=i?1:0;j<=nb;j++){const f=j/nb;obox(b.paint,[p0[0]+(p1[0]-p0[0])*f,P+8.9,p0[2]+(p1[2]-p0[2])*f],along,[0,1,0],n,[.07,.4,.07],stone);}}}
-  for(const x of xs)reliefHeads(b,P,[m[0]+along[0]*x,m[1]+along[2]*x],along,n,d,sx,n[0]>.8?RELIEF_EAST:1,true);
+  xs.forEach((x,j)=>reliefHeads(b,P,[m[0]+along[0]*x,m[1]+along[2]*x],along,n,d,sx,n[0]>.8?RELIEF_EAST:1,true,BALMORAL_COLOURS.stone,(j&1)===1));
   // the bay breaks the cornice and rises into its own gable (R-wv2-a2): a shaped gable on the bay's face, apex over the body's gables
   // wave 7: under the Mound's sight line to the tower (roofCap) the gable is drawn down, its finial with it
   // wave 10 (F1, R-wv2-a2): a stepped, scrolled Dutch gable of three tiers (dutchGable), same foot and apex, with finials on the steps
