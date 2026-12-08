@@ -92,3 +92,4 @@ resting smile are deliberate.
 | r33 (2026-12-08): round 36 - train body panel seams, waist/cantrail lines and gloss; softer light halos; scored blind | 6 | 6 | 7 | 6 | 6 | 7 | 6 | 6 | 5 |
 | r34 (2026-12-08): round 37 - street walls darken toward the ground near the entrance; scored blind | 6 | 6 | 7 | 6 | 6 | 7 | 5 | 6 | 5 |
 | r35 (2026-12-08): round 38 - fainter saloon ceiling joints; scored blind | 7 | 6 | 7 | 6 | 6 | 7 | 5 | 6 | 5 |
+| r36 (2026-12-08): round 39 - parked cars taper in plan and lean in over the waist; scored blind | 6 | 6 | 6 | 5 | 6 | 6 | 5 | 6 | 5 |
