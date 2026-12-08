@@ -21,7 +21,8 @@ import {centralBlockBatches,concourseBalustradeTexture,concourseCarvingTexture,c
 import {BOOKING_HALL_EYE_GAIN,bookingHallBatches,bookingHallFriezeTexture,bookingHallGlassTexture,bookingHallWell} from './waverley-booking-hall.ts';
 import {addWaverleyFootbridges,waverleyCaseSpill,waverleyBridgeDeck,WAVERLEY_ENCLOSED_SPAN,WAVERLEY_FOOTBRIDGE,WAVERLEY_FOOTBRIDGE_DECKS,WAVERLEY_FOOTBRIDGE_SHAFTS,WAVERLEY_FOOTBRIDGE_STAIR} from './waverley-footbridges.ts';
 import {southWallBatches} from './waverley-south-wall.ts';
-import {addWallW42} from './waverley-wall-w42.ts'; // wave 42 (S2): the gable wall's narrow moulded arcade, its night spill
+import {addWallW42} from './waverley-wall-w42.ts';
+import {addWallW44,waverleyOleW44} from './waverley-ole-w44.ts'; // wave 44 (S2): cross trays, earth wires, the wall's staining // wave 42 (S2): the gable wall's narrow moulded arcade, its night spill
 import {waverleyCabRoad} from './waverley-station-structure.ts';
 import {addW37Coper,addW37Deck} from './waverley-w37-platforms.ts';
 import {addW39Deck} from './waverley-w39-platforms.ts';
@@ -120,6 +121,7 @@ export function buildWaverleyStation(data:Pick<WaverleyData,'platforms'|'roofs'|
  const westCanopies=waverleyWestCanopies(plan);structure.fittings.append(fitted.fittings);structure.fittings.append(waverleyW36Depth(fit.kiosks,plan.offices));// wave 36 S4: set-back fronts (waverley-w36-kiosks.ts)
 westCanopyBatch(structure.fittings,westCanopies,undefined,structure.guide);// wave 8 S4: the west-end canopies (waverley-furniture.ts)
 structure.ironwork.append(fitted.overhead);structure.ironwork.append(fitted.ole);structure.ironwork.append(structure.secondary);
+ const oleW44Wires=waverleyOleW44(plan,fit,WAVERLEY_FOOTBRIDGE_FOOTPRINTS,{trays:fitted.trays,iron:structure.ironwork}); // wave 44 S2 (waverley-ole-w44.ts)
  roofGroup.userData.platformLampHeads=plan.lamps.flatMap(p=>[p.x,WAVERLEY_LEVELS.platform+WAVERLEY_STRUCTURE.lampRim-.02,p.z]);
  if(stationRoof)roofGroup.userData.roofFootprint={outer:stationRoof.outer,holes:stationRoof.holes??[]}; // wave 13: the night glow held to the roof's ends (waverley-night.ts WAVERLEY_ROOF_BAY_HOLD)
  const openPlatformLamps=waverleyOpenPlatformLamps(plan);
@@ -229,7 +231,7 @@ structure.ironwork.append(fitted.overhead);structure.ironwork.append(fitted.ole)
    roofRails.append(roofFurnitureBatch(stationRoof!.outer,r.holes,WAVERLEY_ROOF_CUTOUTS,WAVERLEY_ROOF_PROFILE,roofStrips));roofRails.append(w42RidgeWalkways(stationRoof!.outer,r.holes,WAVERLEY_ROOF_CUTOUTS)); // wave 42: the near ridges' railed walkways (waverley-roof-w42.ts), no new draw // wave 5: gantries and plant boxes on top (waverley-roof.ts); wave 37: the hut and its deck with the strips (same material, no new draw)
    // Wave 7 (lead ruling 2026-11-29 05:52): the masonry wall under the gable edge, its arcade map, its railing with the roof's rails.
    {const g=gableWallBatches(stationRoof!.outer,waverleyRailPieces(data),WAVERLEY_ROOF_CUTOUTS),arcade=stationTexture('arcade');roofRails.append(g.rail);roofRails.append(g.relief);roofRails.append(g.corbels); // wave 11: the arcade's mouldings, no new draw
-    if(g.wall.triangles){const m=new THREE.MeshLambertMaterial({color:arcade?0xffffff:0xb9ad93,map:arcade});addArcadeInnerFill(m);addArcadeFarHeads(m);addArcadeAshlar(m);addWallW42(m);add(platforms,g.wall,own(m),'waverley-gable-wall');}} // wave 12: stone-filled blind arches inside; wave 13: round heads on the far bays outside (waverley-roof.ts)
+    if(g.wall.triangles){const m=new THREE.MeshLambertMaterial({color:arcade?0xffffff:0xb9ad93,map:arcade});addArcadeInnerFill(m);addArcadeFarHeads(m);addArcadeAshlar(m);addWallW42(m);addWallW44(m);add(platforms,g.wall,own(m),'waverley-gable-wall');}} // wave 12: stone-filled blind arches inside; wave 13: round heads on the far bays outside (waverley-roof.ts)
   }else if(r.id!==WAVERLEY_STEPS_ROOF_ID){const base=ground.rangeUnder(r.outer,16).mean;fillSurface(roof,r.outer,r.holes,()=>base+r.height);}
  }
  addRoofSheen(cassettes);add(roofGroup,roof,cassettes,'waverley-mapped-roofs');
@@ -255,7 +257,7 @@ structure.ironwork.append(fitted.overhead);structure.ironwork.append(fitted.ole)
  add(roofGroup,fitted.trays,own(trayMaterial()),'waverley-cable-trays'); // wave 6 S4: the trays' undersides as ladder trays of cable (waverley-furniture.ts)
  // Wave 4 S4 (waverley-furniture.ts): the signal cages, one draw, and the overhead line, one LineSegments draw.
  add(roofGroup,fitted.cages,own(cageMaterial()),'waverley-signal-cages');
- {const w=catenaryLines(fit.wires);if(w){geometries.add(w.geometry);own(w.material as THREE.Material);roofGroup.add(w);stats.drawCalls++;}}
+ {const w=catenaryLines([...fit.wires,...oleW44Wires]);if(w){geometries.add(w.geometry);own(w.material as THREE.Material);roofGroup.add(w);stats.drawCalls++;}}
  let disposed=false;
  // Wave 30 pass 2: the casters nearest the eye are refilled before each sun-shaded draw (WAVERLEY_W30_SUN.casters; waverley-scene.ts does the trackbed's)
  if(sun)waverleyW30Watch(platforms,sun);

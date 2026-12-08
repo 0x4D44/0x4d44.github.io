@@ -11,6 +11,7 @@ import {waverleyFitClear,waverleyRailPieces,waverleyStationPlan,WAVERLEY_STRUCTU
 import {cageMaterial,cageTexture,globeMaterial,waverleyFurnitureBatches,waverleyFurniturePlan,WAVERLEY_FURNITURE,WAVERLEY_GLOBE,WAVERLEY_GLOBE_DAY} from '../src/waverley-furniture.ts';
 import {waverleyBalustradeTexture,waverleyFootbridges,WAVERLEY_BALUSTRADE_PATTERN,WAVERLEY_ENCLOSED_SPAN,WAVERLEY_FOOTBRIDGE,WAVERLEY_FOOTBRIDGE_DECKS} from '../src/waverley-footbridges.ts';
 import {WAVERLEY_LEVELS} from '../src/waverley-mesh.ts';
+import {oleW44EarthWires} from '../src/waverley-ole-w44.ts';
 
 const json=(name:string)=>JSON.parse(readFileSync(new URL(`../src/data/${name}`,import.meta.url),'utf8'));
 const data=unpackWaverleyScene(json('waverley-scene.json'));
@@ -86,7 +87,8 @@ test('S4 wave 4: signal cages hung from the gutter girders over the tracks, thei
  const flat={rangeUnder:()=>({min:WAVERLEY_LEVELS.ground,max:WAVERLEY_LEVELS.ground,mean:WAVERLEY_LEVELS.ground})},s=buildWaverleyStation(data,flat);
  try{
   assert.ok(s.roof.getObjectByName('waverley-signal-cages') instanceof THREE.Mesh);
-  const w=s.roof.getObjectByName('waverley-overhead-line');assert.ok(w instanceof THREE.LineSegments);assert.equal(w.geometry.getAttribute('position').count,2*fp.wires.length);
+  const w=s.roof.getObjectByName('waverley-overhead-line');assert.ok(w instanceof THREE.LineSegments);// re-pinned wave 44 (deliberately; station baselines d9e12bbb S2, both scorers: overhead-line hardware sparse against R-wv1-b2): the one draw also carries an earth wire over each messenger run (waverley-ole-w44.ts); same equality
+  assert.equal(w.geometry.getAttribute('position').count,2*(fp.wires.length+oleW44EarthWires(fp.wires).length));
  }finally{s.dispose();}
 });
 
