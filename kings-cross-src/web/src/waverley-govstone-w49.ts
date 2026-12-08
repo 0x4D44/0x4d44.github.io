@@ -45,22 +45,31 @@ export const WAVERLEY_W49_RUBBLE={tint:[.036,-.0034,-.0725] as const,course:.7,b
  run:.8,runShare:.35,runK:.78,storey:4.2,runLen:.6,norm:.84} as const;
 
 const hash=(v:string)=>`fract( sin( dot( ${v}, vec2( 12.9898, 78.233 ) ) ) * 43758.5453 )`;
-/** The rubble and tint on `w47C` (in/out) by day `w47Day` in `box`, at `vW45` with the world normal `w47Nw`. */
-export const w49RubbleCore=(box:readonly number[]):string=>{const R=WAVERLEY_W49_RUBBLE;return `
+/** Wave 50's variation of the rubble (waverley-govbrown-w50.ts W50_RUBBLE_VARY): `bed` and `head` [amp1, period1, amp2, period2] warp
+ *  the course and block coordinates (in courses, in blocks) so heights and lengths vary, and `joint` [lo, hi] the joint factor per block.
+ *  Without it, W49's even rubble (unchanged). */
+export interface W49RubbleVary{readonly bed:readonly number[];readonly head:readonly number[];readonly joint:readonly number[]}
+const warp=(v:string,w:readonly number[],ph:string)=>`${v} + ${f(w[0]!)} * sin( 6.2832 * ${v} / ${f(w[1]!)} + ${ph} ) + ${f(w[2]!)} * sin( 6.2832 * ${v} / ${f(w[3]!)} + 1.3 + ${ph} )`;
+const slope=(v:string,w:readonly number[],ph:string)=>`( 1.0 + ${f(6.2832*w[0]!/w[1]!)} * cos( 6.2832 * ${v} / ${f(w[1]!)} + ${ph} ) + ${f(6.2832*w[2]!/w[3]!)} * cos( 6.2832 * ${v} / ${f(w[3]!)} + 1.3 + ${ph} ) )`;
+/** The rubble and tint on `w47C` (in/out) by day `w47Day` in `box`, at `vW45` with the world normal `w47Nw`; `v` wave 50's variation. */
+export const w49RubbleCore=(box:readonly number[],v?:W49RubbleVary):string=>{const R=WAVERLEY_W49_RUBBLE;return `
  { float w49On = step( ${f(box[0]!)}, vW45.x ) * step( vW45.x, ${f(box[1]!)} ) * step( ${f(box[2]!)}, vW45.z ) * step( vW45.z, ${f(box[3]!)} ) * w47Day;
   float w49U = mix( vW45.x, vW45.z, step( abs( w47Nw.z ), abs( w47Nw.x ) ) );
   float w49Fy = max( fwidth( vW45.y ), 1e-4 );
   float w49Fu = max( fwidth( w49U ), 1e-4 );
   float w49Fade = smoothstep( ${f(R.fade[0])}, ${f(R.fade[1])}, ${f(R.course)} / max( w49Fy, w49Fu ) ) * ( 1.0 - step( 0.5, abs( w47Nw.y ) ) );
-  float w49Cy = vW45.y / ${f(R.course)};
+${v?`  float w49Y0 = vW45.y / ${f(R.course)};
+  float w49Cy = ${warp('w49Y0',v.bed,'0.0')};`:`  float w49Cy = vW45.y / ${f(R.course)};`}
   float w49Ci = floor( w49Cy );
-  float w49Dy = min( fract( w49Cy ), 1.0 - fract( w49Cy ) ) * ${f(R.course)};
+  float w49Dy = min( fract( w49Cy ), 1.0 - fract( w49Cy ) ) * ${f(R.course)}${v?` / ${slope('w49Y0',v.bed,'0.0')}`:''};
   float w49Lb = ${f(R.block)} * ( 0.8 + 0.5 * ${hash('vec2( w49Ci, 3.0 )')} );
-  float w49Bu = w49U / w49Lb + ${hash('vec2( w49Ci, 7.0 )')};
+${v?`  float w49U0 = w49U / w49Lb;
+  float w49Ph = 6.2832 * ${hash('vec2( w49Ci, 5.0 )')};
+  float w49Bu = ${warp('w49U0',v.head,'w49Ph')} + ${hash('vec2( w49Ci, 7.0 )')};`:`  float w49Bu = w49U / w49Lb + ${hash('vec2( w49Ci, 7.0 )')};`}
   float w49Bi = floor( w49Bu );
-  float w49Du = min( fract( w49Bu ), 1.0 - fract( w49Bu ) ) * w49Lb;
+  float w49Du = min( fract( w49Bu ), 1.0 - fract( w49Bu ) ) * w49Lb${v?` / ${slope('w49U0',v.head,'w49Ph')}`:''};
   float w49J = max( 1.0 - smoothstep( ${f(R.joint/2)}, ${f(R.joint/2)} + w49Fy, w49Dy ), 1.0 - smoothstep( ${f(R.joint/2)}, ${f(R.joint/2)} + w49Fu, w49Du ) );
-  float w49T = ( 1.0 + ${f(R.tone)} * ( 2.0 * ${hash('vec2( w49Bi, w49Ci )')} - 1.0 ) ) * mix( 1.0, ${f(R.jointK)}, w49J );
+  float w49T = ( 1.0 + ${f(R.tone)} * ( 2.0 * ${hash('vec2( w49Bi, w49Ci )')} - 1.0 ) ) * mix( 1.0, ${v?`mix( ${f(v.joint[0]!)}, ${f(v.joint[1]!)}, ${hash('vec2( w49Bi + 0.37, w49Ci + 23.0 )')} )`:f(R.jointK)}, w49J );
   float w49Rc = floor( w49U / ${f(R.run)} );
   float w49Rf = fract( w49U / ${f(R.run)} );
   float w49Rs = vW45.y / ${f(R.storey)} + ${hash('vec2( w49Rc, 11.0 )')};
