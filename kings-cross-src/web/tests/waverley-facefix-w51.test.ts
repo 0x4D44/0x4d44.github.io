@@ -10,6 +10,7 @@ import {createWaverleyGlow} from '../src/waverley-night.ts';
 import {WAVERLEY_W47_FACETEX} from '../src/waverley-facetex-w47.ts';
 import {WAVERLEY_W49_FACEWEAR} from '../src/waverley-deckwear-w49.ts';
 import {WAVERLEY_W50_DECKFIX,waverleyW50Clip} from '../src/waverley-deckfix-w50.ts';
+import {WAVERLEY_STATION_TEXTURES} from '../src/waverley-station-textures.ts';// wave 52 pass 2: the map's size from its spec
 import {WAVERLEY_W51_DECK,WAVERLEY_W51_FACEFIX,WAVERLEY_W51_FLOOR,waverleyW51Clip} from '../src/waverley-facefix-w51.ts';
 
 type Grad={stops:[number,string][];y:[number,number]};
@@ -131,14 +132,14 @@ test('W51 S3 1 pass 2: the faces\' shade floored by day, before the tone map, th
 });
 
 test('W51 S3 1 pass 3: blocks 1.2 m, each course half a block on the one below; crisp mid-tone joints; the bands broken per block',async()=>{
- const rects=await paint(),F=WAVERLEY_W51_FACEFIX,J=F.joint,px=1536/14.4,str=rects.filter(r=>typeof r.style==='string') as {style:string;a:number[]}[];
+ const rects=await paint(),F=WAVERLEY_W51_FACEFIX,J=F.joint,px=WAVERLEY_STATION_TEXTURES.coursing.px[0]/14.4,str=rects.filter(r=>typeof r.style==='string') as {style:string;a:number[]}[];
  const blocks=str.filter(r=>/^rgb\(/.test(r.style)),rows=new Map<number,number[]>();
  for(const b of blocks)rows.set(b.a[1]!,[...(rows.get(b.a[1]!)??[]),b.a[0]!]);
  assert.equal(rows.size,3,'three courses');
  const starts=[...rows.entries()].sort((a,b)=>b[0]-a[0]).map(([,x])=>x);
  for(const xs of starts)for(let i=1;i<xs.length;i++)assert.ok(Math.abs(xs[i]!-xs[i-1]!-F.block*px)<1e-6,'every block the same length');
  for(let c=1;c<3;c++){const d=((starts[c]![0]!-starts[c-1]![0]!)/(F.block*px)%1+1)%1;assert.ok(Math.abs(d-.5)<1e-6,`course ${c} staggered half a block: ${d.toFixed(3)}`);}
- const lines=str.filter(r=>r.style===`rgba(${J.rgb},${J.alpha})`),beds=lines.filter(r=>r.a[2]===1536),perps=lines.filter(r=>r.a[2]<r.a[3]);
+ const lines=str.filter(r=>r.style===`rgba(${J.rgb},${J.alpha})`),beds=lines.filter(r=>r.a[2]===WAVERLEY_STATION_TEXTURES.coursing.px[0]),perps=lines.filter(r=>r.a[2]<r.a[3]);
  assert.equal(beds.length,4,'a full-length line on every bed, the coper\'s and the foot\'s too');
  assert.equal(perps.length,3*blocks.length,'a line down every perpend (wrapped)');
  // pass 4 (the f4 score: "the beds and perpends about as dark as the block body"; far faces lose them): a lighter mortar line, wider
@@ -161,7 +162,7 @@ test('W51 S3 1 pass 4: each block\'s tone laid back over its grime before the wa
  const lastSoot=Math.max(...str.map((r,k)=>r.style.startsWith(`rgba(${WAVERLEY_W49_FACEWEAR.rgb},`)?rects.indexOf(r as Rect):-1));
  assert.ok(back.every(r=>rects.indexOf(r as Rect)>lastSoot),'after the soot');
  assert.ok(F.restore>=.25&&F.restore<=.5,'the grime cut by a third or so, not wiped');
- const mh=128/1.2,straps=str.filter(r=>r.style==='#1f1c19'),tall=2*.055*mh,top=128-(.6+.055)*mh;
+ const H=WAVERLEY_STATION_TEXTURES.coursing.px[1],mh=H/1.2,straps=str.filter(r=>r.style==='#1f1c19'),tall=2*.055*mh,top=H-(.6+.055)*mh;// wave 52 pass 2 re-pin: the map's size read from its spec (was 1536 x 128, now 3072 x 256)
  assert.equal(straps.length,8,'the pinned straps');
  for(const s of straps)assert.ok(Math.abs(s.a[1]!-(top-F.strap.over*mh))<1e-6&&Math.abs(s.a[3]!-(tall+2*F.strap.over*mh))<1e-6,'round the pipe, just past its top and foot');
  for(const s of straps){const i=rects.indexOf(s as Rect),n=rects[i+1]!;assert.ok(typeof n.style!=='string'&&n.a.every((v,k)=>v===s.a[k]),'shaded as the tube');}

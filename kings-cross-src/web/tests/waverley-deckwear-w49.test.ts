@@ -1,6 +1,7 @@
 // Wave 49, platform deck wear that reads (both station baselines d5a4b8d6, S3: "the deck variation is very faint", "the face stains are
 // soft horizontal smears rather than coursed, dirty stone"; the w48-deckflags p2 score: "a faint mosaic" at mid distance): the flags'
 // tone scaled by their size on screen, the face grime laid by the coursing (web/src/waverley-deckwear-w49.ts).
+import {WAVERLEY_STATION_TEXTURES} from '../src/waverley-station-textures.ts';// wave 52 pass 2: the map's size from its spec
 import assert from 'node:assert/strict';
 import test,{after} from 'node:test';
 import * as THREE from 'three';
@@ -51,7 +52,7 @@ const paint=()=>painted??=(async()=>{
 })();
 
 test('W49 S3 3: the face\'s soot laid block by block inside the coursing, not radial smears across the joints',async()=>{
- const {rects,radial}=await paint(),F=WAVERLEY_W49_FACEWEAR,blocks=rects.filter(r=>/^rgb\(/.test(r.style)),w=1536;
+ const {rects,radial}=await paint(),F=WAVERLEY_W49_FACEWEAR,blocks=rects.filter(r=>/^rgb\(/.test(r.style)),w=WAVERLEY_STATION_TEXTURES.coursing.px[0];// wave 52 pass 2 re-pin: the map's width from its spec (was 1536, now 3072)
  assert.equal(radial,0,'no radial blots on the face');
  const soot=rects.filter(r=>r.style.startsWith(`rgba(${F.rgb},`));
  assert.ok(soot.length>=26,`${soot.length} sooted blocks`);

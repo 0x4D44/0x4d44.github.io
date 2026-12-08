@@ -24,11 +24,17 @@ type Block=readonly [number,number,number,number,number];
  *  the bed above; the grime heaviest at the toe). `even` the share an evened tone is laid over each block (`pull` its share of the
  *  course mean); `lit`, `foot` the relief bands (rgb, alpha at the edge, height m); `vary` [min, max] a block's share of them (`seed`);
  *  `toe` the grime band at the foot (rgb, alpha, height m). */
-export const WAVERLEY_W52_FACESHARP={even:.5,pull:.5,lit:{rgb:'238,228,208',alpha:.2,h:.08},foot:{rgb:'16,14,12',alpha:.8,h:.12},
- vary:[.8,1] as const,seed:5252,toe:{rgb:'26,23,20',alpha:.65,h:.32}} as const;
-/** The shade's map contrast (linear albedo luma): `gamma` the exponent laid back, `mid` the map's mean (MEASURED on the dumped map: linear luma .0742; BASE .0731),
+export const WAVERLEY_W52_FACESHARP={even:.5,pull:.3,lit:{rgb:'238,228,208',alpha:.2,h:.08},foot:{rgb:'16,14,12',alpha:.8,h:.12},
+ vary:[.8,1] as const,seed:5252,toe:{rgb:'26,23,20',alpha:.65,h:.32},end:{rgb:'20,17,15',alpha:.4,w:.12}} as const;
+/* Pass 2 (the facesharp p1 score, LAND, S3 held at 9.0: "near the camera the face is blurry and pixel-blocky, a few texels per block,
+ * no crisp block edges", wv-platform-11-east x 1000-1280 y 540-660, wv-platform-5-west x 0-300 y 500-620; "the vertical joints fade
+ * beyond about 40 m, so the face reads banded rather than blocked"; "more per-block tone variation"): the map twice as fine (3072 x 256,
+ * WAVERLEY_STATION_TEXTURES.coursing); each block's ends shaded over `end.w` m (rgb, alpha at the joint), a vertical mark as broad as
+ * the course relief, so the perpends hold where the map is minified along the face; `pull` .5 -> .3, so a block keeps more of its own
+ * tone; and by day the map sampled `bias` mip levels finer (WAVERLEY_W52_MIP). ASSUMED. */
+/** The shade's map contrast (linear albedo luma): `gamma` the exponent laid back, `mid` the map's mean (MEASURED on the dumped map: linear luma .0742; BASE .0731; pass 2's 3072 x 256 map .0720),
  *  `clamp` the multiplier's bounds. */
-export const WAVERLEY_W52_SHADE={gamma:.6,mid:.074,clamp:[.55,1.6] as const} as const;
+export const WAVERLEY_W52_SHADE={gamma:.6,mid:.072,clamp:[.55,1.6] as const} as const;
 
 const rgbOf=(css:string)=>css.match(/[\d.]+/g)!.slice(0,3).map(Number);
 
@@ -42,7 +48,9 @@ export function waverleyW52Sharpen(g:Ctx,blocks:readonly Block[],tones:readonly 
   const top=by+bh,l=g.createLinearGradient(0,top,0,top-lh);l.addColorStop(0,`rgba(${F.lit.rgb},${(F.lit.alpha*k).toFixed(3)})`);l.addColorStop(1,`rgba(${F.lit.rgb},0)`);
   g.fillStyle=l;g.fillRect(bx,top-lh,bw,lh);
   const f=g.createLinearGradient(0,by,0,by+fh);f.addColorStop(0,`rgba(${F.foot.rgb},${(F.foot.alpha*k).toFixed(3)})`);f.addColorStop(1,`rgba(${F.foot.rgb},0)`);
-  g.fillStyle=f;g.fillRect(bx,by,bw,fh);}
+  g.fillStyle=f;g.fillRect(bx,by,bw,fh);
+  const E=F.end,ew=Math.min(E.w*mh,bw/3);for(const [x0,x1] of [[bx,bx+ew],[bx+bw,bx+bw-ew]] as const){const e=g.createLinearGradient(x0,0,x1,0);
+   e.addColorStop(0,`rgba(${E.rgb},${(E.alpha*k).toFixed(3)})`);e.addColorStop(1,`rgba(${E.rgb},0)`);g.fillStyle=e;g.fillRect(Math.min(x0,x1),by,ew,bh);}}
  const T=F.toe,th=T.h*mh,d=g.createLinearGradient(0,0,0,th);d.addColorStop(0,`rgba(${T.rgb},${T.alpha})`);d.addColorStop(1,`rgba(${T.rgb},0)`);
  g.fillStyle=d;g.fillRect(0,0,w,th);
 }
@@ -60,10 +68,20 @@ export const waverleyW52ShadeGlsl=():string=>{const L=WAVERLEY_W51_FLOOR,S=WAVER
 // waverley-w30-facesharp-end
 `;};
 /** Lay the map's contrast back in `m`'s floored shade by day (after addFaceFloorW51; only where the roof's sun is on it). */
+/** Pass 2: the face's map sampled `bias` mip levels finer by day (the 16x anisotropic sampler alone still blurs the perpends beyond
+ *  ~40 m along the face). ASSUMED: half a level, past which a static frame starts to alias along the face. */
+export const WAVERLEY_W52_MIP={bias:-.5} as const;
+/** The day block, after three's map sample (before its colour chunk, so the night program is byte for byte as before): the map re-sampled with the bias, in place of the plain sample. */
+export const waverleyW52MipGlsl=():string=>`// waverley-w30-facemip-begin
+#ifdef USE_MAP
+diffuseColor.rgb *= texture2D( map, vMapUv, ${WAVERLEY_W52_MIP.bias.toFixed(2)} ).rgb / max( sampledDiffuseColor.rgb, vec3( 1e-4 ) ); // wave 52: the face's map sharper
+#endif
+// waverley-w30-facemip-end
+`;
 export function addFaceSharpW52(m:THREE.MeshLambertMaterial):void{
  if(!m.userData.w30RoofSun)return;
  const before=m.onBeforeCompile,key=m.customProgramCacheKey();
- m.onBeforeCompile=(shader,renderer)=>{before.call(m,shader,renderer);shader.fragmentShader=shader.fragmentShader.replace('#include <envmap_fragment>',`${waverleyW52ShadeGlsl()}#include <envmap_fragment>`);};
+ m.onBeforeCompile=(shader,renderer)=>{before.call(m,shader,renderer);shader.fragmentShader=shader.fragmentShader.replace('#include <envmap_fragment>',`${waverleyW52ShadeGlsl()}#include <envmap_fragment>`).replace('#include <color_fragment>',`${waverleyW52MipGlsl()}#include <color_fragment>`);};
  m.customProgramCacheKey=()=>key+'+waverley-w52-facesharp';
 }
 

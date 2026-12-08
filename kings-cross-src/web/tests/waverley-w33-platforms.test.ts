@@ -52,5 +52,7 @@ test('W33 S3 2: the faces take the frames and purlins at their mean, so no fine 
 test('W33 S3 2: the face\'s coursing map repeats every 14.4 m at the same resolution, not every 3.6 m',()=>{
  const T=WAVERLEY_STATION_TEXTURES.coursing;
  assert.ok(T.tile[0]>=14.4,`tile ${T.tile[0]} m`);
- assert.ok(Math.abs(T.px[0]/T.tile[0]-384/3.6)<1,'the same pixels a metre as wave 6\'s 384 px in 3.6 m');
+ // wave 52 pass 2 re-pin (the facesharp p1 score: "near the camera the face is blurry and pixel-blocky, a few texels per block"): twice wave 6's
+ // 384 px in 3.6 m, so the near blocks' joints stay crisp; the 14.4 m repeat this test is about is kept
+ assert.ok(Math.abs(T.px[0]/T.tile[0]-2*384/3.6)<1,'twice the pixels a metre of wave 6\'s 384 px in 3.6 m');
 });

@@ -7,8 +7,9 @@ import test,{after} from 'node:test';
 import * as THREE from 'three';
 import {buildWaverleyScene} from '../src/waverley-scene.ts';
 import {createWaverleyGlow} from '../src/waverley-night.ts';
+import {WAVERLEY_STATION_TEXTURES} from '../src/waverley-station-textures.ts';
 import {WAVERLEY_W51_FACEFIX,WAVERLEY_W51_FLOOR} from '../src/waverley-facefix-w51.ts';
-import {WAVERLEY_W52_DECK,WAVERLEY_W52_FACESHARP,WAVERLEY_W52_SHADE} from '../src/waverley-facesharp-w52.ts';
+import {WAVERLEY_W52_DECK,WAVERLEY_W52_FACESHARP,WAVERLEY_W52_MIP,WAVERLEY_W52_SHADE} from '../src/waverley-facesharp-w52.ts';
 
 type Grad={stops:[number,string][];y:[number,number]};
 type Rect={style:string|Grad;a:[number,number,number,number]};
@@ -27,7 +28,7 @@ const nums=(css:string)=>css.match(/[\d.]+/g)!.map(Number);
 const grads=(rects:Rect[],rgb:string)=>rects.filter(r=>typeof r.style!=='string'&&r.style.stops[0]?.[1].startsWith(`rgba(${rgb},`)) as {style:Grad;a:[number,number,number,number]}[];
 
 test('W52 S3 1: each block evened toward its course, then lit along its top and shaded at its foot; after wave 51\'s joints, before the pipe',async()=>{
- const rects=await paint(),F=WAVERLEY_W52_FACESHARP,mh=128/1.2;
+ const rects=await paint(),F=WAVERLEY_W52_FACESHARP,mh=WAVERLEY_STATION_TEXTURES.coursing.px[1]/1.2;
  const blocks=rects.filter(r=>typeof r.style==='string'&&/^rgb\(/.test(r.style));
  assert.ok(blocks.length>=3*14.4/1.2,`${blocks.length} blocks in three courses`);
  const even=rects.filter(r=>typeof r.style==='string'&&r.style.endsWith(`,${F.even})`)&&blocks.some(b=>b.a.every((v,k)=>v===r.a[k])));
@@ -59,7 +60,7 @@ test('W52 S3 1: each block evened toward its course, then lit along its top and 
 test('W52 S3 1: the grime kept as one band at the toe',async()=>{
  const rects=await paint(),T=WAVERLEY_W52_FACESHARP.toe,toe=grads(rects,T.rgb).filter(r=>r.style.y[0]===0);
  assert.equal(toe.length,1,'one toe band');const [r]=toe;
- assert.deepEqual(r!.a,[0,0,1536,T.h*128/1.2],'across the whole map, from the foot (canvas row 0)');
+ assert.deepEqual(r!.a,[0,0,WAVERLEY_STATION_TEXTURES.coursing.px[0],T.h*WAVERLEY_STATION_TEXTURES.coursing.px[1]/1.2],'across the whole map, from the foot (canvas row 0)');
  assert.equal(nums(r!.style.stops[0]![1])[3],T.alpha);assert.equal(nums(r!.style.stops[1]![1])[3],0,'fading up the wall');
  assert.ok(T.h<=.4,'a band at the toe, not a wash');
 });
@@ -101,4 +102,27 @@ test('W52 S3 3: the darker flags and the stains pulled in again after wave 51\'s
   assert.ok(a>0&&a<k&&k<g,`after wave 51's clip, before wave 50's grade (level ${level})`);
   assert.equal(fs.split('// waverley-w52-deck').length,2,'laid once');
   assert.ok(fs.includes(`w49Dev *= w49Dev < 0.0 ? ${K.toFixed(4)} : 1.0; w49Gs *= ${K.toFixed(4)};`),'the darker deviation and the stains scaled');}
+});
+
+test('W52 S3 pass 2: the map twice as fine, each block\'s ends shaded so the perpends hold minified, and by day the map sampled finer',async()=>{
+ const T=WAVERLEY_STATION_TEXTURES.coursing;assert.deepEqual([...T.px],[3072,256],'twice wave 33\'s 1536 x 128');
+ assert.ok(T.px[0]*T.px[1]*4*4/3<=4.2e6,'about 4.2 MB with its mips (was 1.05 MB)');
+ const rects=await paint(),F=WAVERLEY_W52_FACESHARP,E=F.end,mh=T.px[1]/1.2;
+ const blocks=rects.filter(r=>typeof r.style==='string'&&/^rgb\(/.test(r.style)),ends=grads(rects,E.rgb);
+ assert.equal(ends.length,2*blocks.length,'both ends of every block');
+ blocks.forEach((b,i)=>{const [bx,by,bw,bh]=b.a,[l,r]=[ends[2*i]!,ends[2*i+1]!];
+  assert.ok(l.a[0]===bx&&Math.abs(r.a[0]+r.a[2]-(bx+bw))<1e-6&&l.a[1]===by&&l.a[3]===bh,'inside the block, from each end');
+  assert.ok(l.a[2]>=.1*mh-1e-6&&l.a[2]<=bw/3+1e-6,`${(l.a[2]/mh).toFixed(2)} m: broad enough to survive the mips along the face`);
+  assert.equal(nums(l.style.stops[1]![1])[3],0,'fading into the block');});
+ assert.ok(F.pull<=.3,'a block keeps most of its own tone');
+ assert.ok(WAVERLEY_W52_MIP.bias<0&&WAVERLEY_W52_MIP.bias>=-.75,'finer, short of aliasing');
+ const scene=buildWaverleyScene({lighting:false}),glow=createWaverleyGlow(scene.group);after(()=>{glow.dispose();scene.dispose();});
+ const m=(scene.group.getObjectByName('waverley-platform-faces') as THREE.Mesh).material as THREE.MeshLambertMaterial;
+ const compile=()=>{const t={vertexShader:THREE.ShaderLib.lambert.vertexShader,fragmentShader:THREE.ShaderLib.lambert.fragmentShader,uniforms:{}} as unknown as THREE.WebGLProgramParametersWithUniforms;m.onBeforeCompile(t,undefined as never);return t.fragmentShader;};
+ glow.setLevel(0);const day=compile();glow.setLevel(1);const night=compile();glow.setLevel(0);
+ const a=day.indexOf('#include <map_fragment>'),b=day.indexOf('waverley-w30-facemip-begin'),c=day.indexOf('#include <color_fragment>');
+ assert.ok(a>0&&a<b&&b<c,'after the map is sampled, before the colour');
+ assert.ok(day.includes(`texture2D( map, vMapUv, ${WAVERLEY_W52_MIP.bias.toFixed(2)} )`),'the biased sample');
+ assert.ok(!night.includes('facemip'),'not after dark');
+ assert.ok(night.includes('#include <map_fragment>\n\t#include <color_fragment>'),'the night program\'s map chunk as before');
 });
