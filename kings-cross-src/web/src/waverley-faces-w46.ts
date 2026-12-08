@@ -35,5 +35,14 @@ export function waverleyW46Block(t:number,c:number,low=0,s=0):string{
  *  (WAVERLEY_W35_FACE.pipe). Its tube darker (`tube` stops, top to underside, the highlight about 0.7 of wave 35's), a deeper shadow under
  *  it (`cast` alpha, m), and more rust and dirt along it (`dirt` patches, alpha `dirtAlpha` [min, spread]) so it breaks along its length.
  *  ASSUMED, read off R-wv1-b (a dull pipe darker than the coper, its shadow on the face below). */
-export const WAVERLEY_W46_PIPE={tube:[[0,'#6c665b'],[.25,'#878072'],[.6,'#544e45'],[1,'#1e1b18']] as const,cast:[.7,.16] as const,dirt:34,
- dirtAlpha:[.1,.22] as const} as const;
+export const WAVERLEY_W46_PIPE={tube:[[0,'#6c665b'],[.25,'#878072'],[.6,'#5c564c'],[1,'#2a2622']] as const,cast:[.7,.07] as const,dirt:34,
+ dirtAlpha:[.03,.05] as const} as const;
+/* Wave 53 (both b772c898 station baselines, S3: "long dark streaks still run along the face", wv-platform-11-east x 880-1280 y 480-660;
+ * "the pipe and its straps from b do not show"): the streak was this pipe's shadow, a 0.16 m band at .7 under it reaching the next bed
+ * (.655 -> .815 m), and its rust patches (brown smears 0.3-1.5 m long at .1-.32). The shadow cut to a crisp .045 m line at the same
+ * depth (cast[1] .16 -> .045; its alpha, pinned >= .68 by waverley-faces-w46.test.ts, kept), the dirt to .03-.08 (still 34 patches a
+ * tile, the draws kept), so the pipe reads as one dull run on its straps with its shadow under it, not a smeared band. Pass 2 (own f1 capture: the clean
+ * pipe still read as a dark rod, its lower half near black): the tube's lower stops #544e45 -> #5c564c, #1e1b18 -> #2a2622 (the highlight,
+ * pinned <= .75 of wave 35's, kept). ASSUMED, R-wv1-b (the pipe paler than the face it runs on). Pass 3 (own f2 capture: the face mean
+ * +5.1 / +6.7 over BASE in wv-platform-5-west / wv-roof-underside by day, past the brief's +-5, most of it the band's light): cast[1]
+ * .045 -> .07 m, still ending at .725 m, clear of the .82 m bed. MEASURED f2, ASSUMED value. */

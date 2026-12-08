@@ -25,7 +25,7 @@ type Block=readonly [number,number,number,number,number];
  *  course mean); `lit`, `foot` the relief bands (rgb, alpha at the edge, height m); `vary` [min, max] a block's share of them (`seed`);
  *  `toe` the grime band at the foot (rgb, alpha, height m). */
 export const WAVERLEY_W52_FACESHARP={even:.75,lit:{rgb:'238,228,208',alpha:.18,h:.01},foot:{rgb:'16,14,12',alpha:.75,h:.012},
- vary:[.8,1] as const,seed:5252,toe:{rgb:'26,23,20',alpha:.5,h:.15},end:{rgb:'20,17,15',alpha:.6,w:.012},
+ vary:[.8,1] as const,seed:5252,toe:{rgb:'26,23,20',alpha:.25,h:.15},end:{rgb:'20,17,15',alpha:.6,w:.012},
  tone:{seed:5253,light:.11,warm:.035,grey:.35,gain:.745,soot:{p:.12,k:.7}}} as const;
 /* Pass 2 (the facesharp p1 score, LAND, S3 held at 9.0: "near the camera the face is blurry and pixel-blocky, a few texels per block,
  * no crisp block edges", wv-platform-11-east x 1000-1280 y 540-660, wv-platform-5-west x 0-300 y 500-620; "the vertical joints fade
@@ -41,6 +41,8 @@ export const WAVERLEY_W52_FACESHARP={even:.75,lit:{rgb:'238,228,208',alpha:.18,h
  * the course's mean, `grey` of the way toward its own grey (buff, not brown), lightness x(1 +- `light`), hue a little warmer or greyer
  * (`warm`: red up and blue down by up to `warm`, or back by up to .4 of it, never blue), a `soot.p` share of the blocks x`soot.k` (a sooted block);
  * `gain` holds the map's mean. ASSUMED, read off R-wv1-b2. */
+/* Wave 53 (the w53 facefar p1 score: "the bottom course still carries dark lengthwise smears"): the toe band's alpha .5 -> .25, its grime
+ * painted as vertical stains instead (waverley-facefar-w53.ts WAVERLEY_W53_STAINS). */
 /** The shade's map contrast (linear albedo luma): `gamma` the exponent laid back, `mid` the map's mean (MEASURED on the dumped map: linear luma .0742; BASE .0731; pass 2's 3072 x 256 map .0720; pass 3 .0731),
  *  `clamp` the multiplier's bounds. */
 export const WAVERLEY_W52_SHADE={gamma:.6,mid:.073,clamp:[.55,1.6] as const} as const;
