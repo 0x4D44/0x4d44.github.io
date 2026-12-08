@@ -27,14 +27,14 @@ Zoo.chapter("reader", ["reader"], function (el, data) {
     "The reader is the average of two trained runs (" + R.tags.join(" and ") + "). The humans come from 26 sources, nine of them never trained on, and include 59,566 ordinary web pages. " +
     "At one person in a thousand it catches " + pc(main["1 in 1,000"]) + " of texts from models it trained on, and " + pc(unseen["1 in 1,000"]) +
     " from three models it never saw: short of the 99% we aimed for. Resampling the humans puts the first figure between " +
-    pc(R.boot_1_in_1000[0]) + " and " + pc(R.boot_1_in_1000[2]) + "." }));
+    (R.boot_1_in_1000[0] * 100).toFixed(1) + "% and " + (R.boot_1_in_1000[2] * 100).toFixed(1) + "%" + "." }));
   el.appendChild(table(G, "Model writing"));
   if (R.attacks3 && R.attacks3.length) {
     el.appendChild(h("h4", { class: "sub", text: "Harder tests" }));
     el.appendChild(h("p", { class: "note", text: "Writing from seven makers the reader never trained on, rewrites stacked two deep, and texts that are half human: " +
       "the opening of a real person's text, continued by a model. The half-human texts are the open hole. The reader scores a whole text at once, " +
-      "and a person's own words carry much of it under the line. One of the two runs trained on 1,500 such texts (from other makers and other people); that took the catch from about a third to a half. " +
-      "A pair of runs that both saw them caught 69%, but wrongly accused one of this site's author's ten essays, so the reader keeps one run that never saw one." }));
+      "and a person's own words carry much of it under the line. Both runs trained on 1,500 such texts, from other makers and other people, which took the catch from about a third to " + pc(R.attacks3[R.attacks3.length - 1]["1 in 1,000"]) + ". " +
+      "Scoring each half on its own, without that training, did not help: short stretches of real people's writing look machine-made far more often." }));
     el.appendChild(table(R.attacks3, "Test"));
   }
   el.appendChild(h("h3", { class: "part", text: "Who still gets accused" }));
@@ -44,7 +44,7 @@ Zoo.chapter("reader", ["reader"], function (el, data) {
     web: "Web pages (2019 crawl)", enron: "Enron emails", patent: "US patents", blogs: "Blogs (2004)", billsum: "US bills", race: "School reading passages",
     govreport: "US government reports", gutenberg: "Gutenberg books", esconv: "Support chats", agnews: "AG News" };
   var over = R.humans_over_1_in_1000.map(function (r) { return [NAMES[r[0]] || r[0], r[1], r[2]]; });
-  el.appendChild(h("p", { class: "note", text: "At the one-in-a-thousand line, by source of the human text. The worst are the zoo's own human sets, school reading passages, arXiv abstracts and support chats: " +
+  el.appendChild(h("p", { class: "note", text: "At the one-in-a-thousand line, by source of the human text. The worst are the zoo's own human sets, arXiv abstracts and school reading passages: " +
     "tidy, even, explanatory prose of the kind models write. Emails, patents, bills and government reports, never trained on, are almost never accused. " +
     "Earlier versions failed far worse here. Trained only on one benchmark's human texts, the reader called 8 to 10% of real Reddit posts and every list-format recipe AI, " +
     "and its catch rate at this line fell to 15% once those humans were counted. Training on varied human writing is what fixed it, not a bigger model." }));
@@ -58,8 +58,9 @@ Zoo.chapter("reader", ["reader"], function (el, data) {
     R.recent.forEach(function (r) { rc[r.src + r.era] = r; });
     el.appendChild(h("h4", { class: "sub", text: "Before and after chatbots" }));
     el.appendChild(h("p", { class: "note", text: "Two public sources, sampled in 2019 and again in 2025, scored against the same lines. " +
-      "Hacker News comments are a kind of writing the reader never trained on, and in 2019 it calls " + pc(rc.hn2019["1 in 1,000"]) +
-      " of them AI at the one-in-a-thousand line: many times the rate the line was set for. A line set on some kinds of human writing does not carry over to every other kind. " +
+      "An earlier reader that had never seen Hacker News called 2.5% of the 2019 comments AI at the one-in-a-thousand line, many times the rate the line was set for: " +
+      "a line set on some kinds of human writing does not carry over to every other kind. Comments from 2020 to mid-2022 were then added to training, and the 2019 ones fell to " +
+      pc(rc.hn2019["1 in 1,000"]) + "; those from 2025 cross at " + pc(rc.hn2025["1 in 1,000"]) + ". " +
       "arXiv abstracts, a kind it did train on, cross the same line " + pc(rc.arxiv2019["1 in 1,000"]) + " of the time in 2019 and " + pc(rc.arxiv2025["1 in 1,000"]) +
       " in 2025: same site, same subjects, six years apart. A large share of recent scientific prose carries a model's marks; the reader cannot say which was written by a model and which only polished by one." }));
     el.appendChild(h("div", { class: "table-wrap" }, [h("table", { class: "data" }, [
@@ -72,7 +73,8 @@ Zoo.chapter("reader", ["reader"], function (el, data) {
   }
   var P = R.private || {};
   if (P["human author"]) el.appendChild(h("p", { class: "note", text: "This site's author's essays and a private library of technical books were scored on our own machine and never left it. " +
-    "None of the " + (P["human author"].n + ((P["human techbook"] || {}).n || 0)) + " passages crossed the one-in-a-thousand line. " +
+    "Of the " + (P["human author"].n + ((P["human techbook"] || {}).n || 0)) + " passages, one crossed the one-in-a-thousand line: from an essay about AI, a dense summary of a research paper's findings, " +
+    "which every version of the reader scores as model-like. None of the library passages did. " +
     "Model passages written on the same essay titles were caught " + pc(P["model essay"]["1 in 1,000"]) +
     ", and every miss was on one title that all the models answered in Spanish: the reader knows only English." }));
   el.appendChild(h("details", { class: "method" }, [h("summary", { text: "How we built and tested it" }), h("dl", { class: "gloss" }, [
@@ -82,6 +84,7 @@ Zoo.chapter("reader", ["reader"], function (el, data) {
       "(Enron emails, US patents, bills and government reports, 2004 blogs, school reading passages, Gutenberg books, support chats, AG News) were never trained on at all." }),
     h("dt", { text: "Model texts" }), h("dd", { text: "For each human text, one of fifteen models wrote one on the same title at the same length. Three models were never trained on. " +
       "Some texts were rewritten to sound human, in several informal styles, by rewriters kept apart from the test's." }),
-    h("dt", { text: "Training" }), h("dd", { text: "Fine-tuned on one desktop graphics card per run, about an hour for the base model and two to three for the large. Each round added the human texts the last one found most machine-like." }),
+    h("dt", { text: "Training" }), h("dd", { text: "Fine-tuned on one desktop graphics card per run, about an hour and a half for the base model and two for the large. Each round added the human texts the last one found most machine-like; " +
+      "the last also added 1,500 half-human texts and 8,026 Hacker News comments from before ChatGPT." }),
     h("dt", { text: "The lines" }), h("dd", { text: "Set on held-out humans only. With " + num(R.n_humans) + " humans, the line at one in ten thousand rests on the " + Math.round(R.n_humans / 10000) + " most machine-like of them, so read that column as rougher than the others." })])]));
 });
