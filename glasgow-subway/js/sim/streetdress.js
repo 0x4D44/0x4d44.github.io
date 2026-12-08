@@ -75,10 +75,16 @@ function pavingTex(THREE, rng) {
 }
 
 function tarmacTex(THREE, rng) {
-  return canvasTex(THREE, 256, 256, (g, w, h) => {
-    g.fillStyle = '#7a7c80'; g.fillRect(0, 0, w, h);   /* (neutral, a shade cool: the warm low sun and sky turned the old warm grey into a brown smear - graphics review r13) */
-    for (let i = 0; i < 9000; i++) { const v = 50 + rng() * 90 | 0; g.fillStyle = `rgba(${v},${v},${v + 3},0.45)`; g.fillRect(rng() * w, rng() * h, 1 + rng() * 2, 1 + rng() * 2); }
-    for (let i = 0; i < 12; i++) { const x = rng() * w, y = rng() * h, r = 20 + rng() * 50; const gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, 'rgba(30,30,28,0.07)'); gr.addColorStop(1, 'rgba(30,30,28,0)'); g.fillStyle = gr; g.fillRect(x - r, y - r, 2 * r, 2 * r); }
+  // 1024 px over 4 m (4 mm a texel): fine aggregate, not 5 cm grains coarser than the flags beside it (graphics review r23),
+  // with a few hairline cracks (patches tiled into a visible grid of dark squares)
+  return canvasTex(THREE, 1024, 1024, (g, w, h) => {
+    g.fillStyle = '#76787c'; g.fillRect(0, 0, w, h);   /* (neutral, a shade cool: the warm low sun and sky turned the old warm grey into a brown smear - graphics review r13) */
+    for (let i = 0; i < 14; i++) { const x = rng() * w, y = rng() * h, r = 80 + rng() * 220; const gr = g.createRadialGradient(x, y, 0, x, y, r); const d = rng() < 0.5; gr.addColorStop(0, d ? 'rgba(40,40,40,0.10)' : 'rgba(150,150,150,0.07)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(x - r, y - r, 2 * r, 2 * r); }
+    for (let i = 0; i < 160000; i++) { const v = 40 + rng() * 120 | 0; g.fillStyle = `rgba(${v},${v},${v + 3},${0.25 + rng() * 0.35})`; g.fillRect(rng() * w, rng() * h, 1 + (rng() < 0.15), 1 + (rng() < 0.15)); }
+    for (let i = 0; i < 1800; i++) { const v = 170 + rng() * 60 | 0; g.fillStyle = `rgba(${v},${v - 4},${v - 10},0.55)`; g.fillRect(rng() * w, rng() * h, 2, 2); }   // light chippings
+    g.strokeStyle = 'rgba(20,20,20,0.55)'; g.lineWidth = 1.5;
+    for (let i = 0; i < 3; i++) { let x = rng() * w, y = rng() * h, a = rng() * 6.28; g.beginPath(); g.moveTo(x, y);   // hairline cracks
+      for (let k = 0; k < 14; k++) { a += (rng() - 0.5) * 0.9; x += Math.cos(a) * 9; y += Math.sin(a) * 9; g.lineTo(x, y); } g.stroke(); }
   }, { repeat: true, aniso: 8 });
 }
 
@@ -595,6 +601,32 @@ export function streetFurniture(THREE, centre, y0, blockers, seed, onRoad = null
     o.add(new THREE.Mesh(new THREE.SphereGeometry(0.11, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2).translate(0, 0.95, 0), black));
     return o;
   };
+  // a zebra crossing over the nearest carriageway, with a Belisha beacon at each kerb: what stands outside a station entrance
+  // (graphics review r23: "half the frame is an untextured asphalt sheet")
+  const rm = G.userData.roadMask && G.userData.roadMask.userData.road;
+  if (rm && onRoad) {
+    let best = null;
+    for (let k = 0; k < 180; k++) { const a = (k / 180) * Math.PI * 2, cx = Math.cos(a), cz = Math.sin(a);
+      for (let r = 4; r < 28; r += 0.25) if (rm(centre.x + cx * r, centre.z + cz * r)) { if (!best || r < best.r) best = { r, cx, cz }; break; } }
+    if (best) { const { cx, cz } = best; let r1 = best.r; while (r1 < best.r + 16 && rm(centre.x + cx * (r1 + 0.25), centre.z + cz * (r1 + 0.25))) r1 += 0.25;
+      if (r1 - best.r > 4 && r1 - best.r < 15.5) {
+        const tx = -cz, tz = cx, pos = [], ix = [], at = (u, v) => { const x = centre.x + cx * u + tx * v, z = centre.z + cz * u + tz * v; return [x, onRoad(x, z, y0) ? onRoad.y + 0.012 : y0, z]; };
+        for (let u = best.r + 0.4; u + 0.5 < r1 - 0.3; u += 1.0) { const n = pos.length / 3; pos.push(...at(u, -1.3), ...at(u, 1.3), ...at(u + 0.5, 1.3), ...at(u + 0.5, -1.3)); ix.push(n, n + 1, n + 2, n, n + 2, n + 3); }
+        for (const v of [-1.55, 1.55]) for (let u = best.r + 0.4; u < r1 - 0.5; u += 0.6) { const n = pos.length / 3; pos.push(...at(u, v - 0.05), ...at(u, v + 0.05), ...at(u + 0.3, v + 0.05), ...at(u + 0.3, v - 0.05)); ix.push(n, n + 1, n + 2, n, n + 2, n + 3); }   // the studs' dashed edge lines
+        const zg = new THREE.BufferGeometry(); zg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); zg.setIndex(ix); zg.computeVertexNormals();
+        const zm = new THREE.Mesh(zg, new THREE.MeshStandardMaterial({ name: 'mat_zebra', color: 0xe8e6e0, roughness: 0.55, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+        zm.name = 'street_zebra'; zm.receiveShadow = true; G.add(zm);
+        const amber = new THREE.MeshStandardMaterial({ name: 'mat_belisha', color: 0xffa21a, emissive: 0xff8a00, emissiveIntensity: 0.9, roughness: 0.3 }),
+          white = new THREE.MeshStandardMaterial({ color: 0xe8e8e4, roughness: 0.5 });
+        const beacon = () => { const o = new THREE.Group();
+          for (let i = 0; i < 8; i++) o.add(new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.3, 12).translate(0, 0.15 + i * 0.3, 0), i % 2 ? white : black));
+          o.add(new THREE.Mesh(new THREE.SphereGeometry(0.17, 18, 12).translate(0, 2.55, 0), amber)); return o; };
+        for (const [u, side] of [[best.r - 0.45, 1], [r1 + 0.45, 1], [best.r - 0.45, -1], [r1 + 0.45, -1]]) {
+          const x = centre.x + cx * u + tx * 1.75 * side, z = centre.z + cz * u + tz * 1.75 * side; if (rm(x, z)) continue;
+          const b = beacon(); b.name = 'street_belisha'; b.position.set(x, y0 + 0.035, z); b.traverse((q) => { if (q.isMesh) q.castShadow = true; }); G.add(b);
+          if (side < 0) break; }
+      } }
+  }
   const bench = () => {
     const o = new THREE.Group(), wood = new THREE.MeshStandardMaterial({ color: 0x6b4a30, roughness: 0.75 });
     for (let i = 0; i < 4; i++) o.add(new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.04, 0.09).translate(0, 0.45, -0.15 + i * 0.1), wood));
@@ -672,6 +704,8 @@ export function streetFurniture(THREE, centre, y0, blockers, seed, onRoad = null
     const tyre = new THREE.MeshStandardMaterial({ color: 0x141414, roughness: 0.9 }), hub = new THREE.MeshStandardMaterial({ color: 0x9a9ca0, roughness: 0.35, metalness: 0.8 });
     const lampF = new THREE.MeshStandardMaterial({ color: 0xe8e8e0, emissive: 0x404038, roughness: 0.2 }), lampR = new THREE.MeshStandardMaterial({ color: 0x8a1010, emissive: 0x300404, roughness: 0.3 }), trim = new THREE.MeshStandardMaterial({ color: 0x1b1c1e, roughness: 0.6 });
     const taper = (g, kx, kz) => { const P = g.attributes.position; for (let i = 0; i < P.count; i++) if (P.getY(i) > 0) { P.setX(i, P.getX(i) * kx); P.setZ(i, P.getZ(i) * kz); } g.computeVertexNormals(); return g; };
+    const aoMat = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3,
+      alphaMap: canvasTex(THREE, 128, 64, (g, w, h) => { g.fillStyle = '#000'; g.fillRect(0, 0, w, h); g.filter = 'blur(9px)'; g.fillStyle = '#d8d8d8'; g.fillRect(w * 0.16, h * 0.2, w * 0.68, h * 0.6); g.filter = 'none'; }) });
     const car = (paint) => {
       const o = new THREE.Group(), L = 4.0 + rng() * 0.5, W = 1.75, body = new THREE.MeshStandardMaterial({ name: 'mat_carpaint', color: paint, roughness: 0.28, metalness: 0.55 });
       o.add(new THREE.Mesh(taper(new THREE.BoxGeometry(L, 0.62, W, 4, 1, 2), 0.98, 0.96).translate(0, 0.62, 0), body));
@@ -680,6 +714,7 @@ export function streetFurniture(THREE, centre, y0, blockers, seed, onRoad = null
       o.add(new THREE.Mesh(new THREE.BoxGeometry(L * 0.37, 0.04, W * 0.74).translate(-L * 0.06, 1.18, 0), body));
       for (const sx of [-1, 1]) for (const sz of [-1, 1]) { const w = new THREE.Mesh(new THREE.CylinderGeometry(0.31, 0.31, 0.2, 16).rotateX(Math.PI / 2).translate(sx * L * 0.33, 0.31, sz * (W / 2 - 0.08)), tyre); o.add(w);
         o.add(new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.21, 12).rotateX(Math.PI / 2).translate(sx * L * 0.33, 0.31, sz * (W / 2 - 0.07)), hub)); }
+      { const ao = new THREE.Mesh(new THREE.PlaneGeometry(L + 0.7, W + 0.6).rotateX(-Math.PI / 2).translate(0, 0.012, 0), aoMat); ao.renderOrder = 1; o.add(ao); }   // contact shade: the car sat on its sun shadow alone and read as floating (graphics review r23)
       for (const sz of [-1, 1]) { o.add(new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.12, 0.32).translate(L / 2, 0.72, sz * 0.6), lampF)); o.add(new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.14, 0.28).translate(-L / 2, 0.76, sz * 0.62), lampR)); }
       return o;
     };
