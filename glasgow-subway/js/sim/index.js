@@ -892,7 +892,7 @@ class Sim {
    *  standing, on open ground beside the entrance - a spot is kept only where a ray straight down meets the paving, not a building or the kiosk */
   _streetCrowd(st, stn) {
     if (!this._peopleOk()) return;
-    const THREE = this.THREE, sc = new AnimCrowd(THREE, this.SU, this.peopleGltf, this.quality === 'low' ? 5 : 10, this.quality, this.peopleLod); sc.unique = true;
+    const THREE = this.THREE, sc = new AnimCrowd(THREE, this.SU, this.peopleGltf, this.quality === 'low' ? 6 : 14, this.quality, this.peopleLod); sc.unique = true;
     if (this._saloonMeas) sc.meas = this._saloonMeas;
     st.scene.add(sc.group); st.crowd = sc;
     const solid = []; st.scene.traverse((m) => { if (m.isMesh && !/^(street_(plaza|underlay)|terrain|roads|green)/.test(m.name) && !/paving|terrain|underlay/.test((m.material && m.material.name) || '')) solid.push(m); });
@@ -904,8 +904,8 @@ class Sim {
     const base = Math.atan2(cx - sp.x, cz - sp.z), used = [];   /* (in the view as you come up: from the top of the stairs out toward the entrance, either side of it) */
     const free = (x, z, r) => Math.hypot(x - sp.x, z - sp.z) > 2.2 && used.every((u) => Math.hypot(u[0] - x, u[1] - z) > r);
     let groups = 0;
-    for (let k = 0; k < 160 && groups < (this.quality === 'low' ? 3 : 6) && sc.people.length < sc.max; k++) {
-      const a = base + (rng() - 0.5) * 1.5, d = 4 + rng() * 14, x = sp.x + Math.sin(a) * d, z = sp.z + Math.cos(a) * d;
+    for (let k = 0; k < 400 && groups < (this.quality === 'low' ? 4 : 9) && sc.people.length < sc.max; k++) {   /* (a wider arc: straight ahead is mostly the stair enclosure, so only 4 of 10 found room and the reviewers called the plaza empty - graphics review r9) */
+      const a = base + (rng() - 0.5) * (k < 160 ? 1.5 : 3.2), d = 3.5 + rng() * 16, x = sp.x + Math.sin(a) * d, z = sp.z + Math.cos(a) * d;
       if (!free(x, z, 2.4)) continue; const gy = open(x, z); if (gy == null) continue;
       const pair = rng() < 0.55, yaw = rng() * Math.PI * 2;
       if (pair) { const x2 = x + Math.sin(yaw) * 1.0, z2 = z + Math.cos(yaw) * 1.0, gy2 = open(x2, z2); if (gy2 == null || !free(x2, z2, 2.4)) continue;

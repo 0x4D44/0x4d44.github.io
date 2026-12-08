@@ -2,7 +2,7 @@
 // a procedural tenement block, sky, sun. Returns { scene, update(), ground(x,z), spawn, stair, dispose }.
 import { mulberry32, hashStr, clamp } from './util.js';
 import { canvasTex } from './gfx.js';
-import { dressCity, roadProbe, streetFurniture, clearEntranceBuilding, maskEntranceGround, groundUVs, skyDome, rooflines } from './streetdress.js';
+import { PAVE_M, dressCity, roadProbe, streetFurniture, clearEntranceBuilding, maskEntranceGround, groundUVs, skyDome, rooflines } from './streetdress.js';
 
 export async function buildStreet(THREE, o) {
   const { entrance, station, terrain, GLTFLoader, kioskTpl, base, newEntrance } = o;
@@ -126,7 +126,7 @@ export async function buildStreet(THREE, o) {
     const sf = streetFurniture(THREE, { x: ex, z: ez }, y0, bl, hashStr(station.id), cityLoaded ? roadProbe(THREE, group) : null); group.add(sf); if (cityLoaded) maskEntranceGround(THREE, group, kiosk, y0);
     // the entrance model's own square in the same flags as the forecourt round it (it was a brown tarmac, a hard edge across the view)
     const pv = kiosk && kiosk.getObjectByName('pavement');
-    if (pv) pv.traverse((m) => { if (m.isMesh && m.geometry.attributes.position) { m.geometry = m.geometry.clone(); groundUVs(THREE, m, 2.4); const pm = sf.userData.paving.clone(); pm.stencilWrite = false; pm.stencilFunc = THREE.AlwaysStencilFunc; m.material = pm; m.receiveShadow = true;   /* (its own copy: the forecourt's is masked off over this square) */ } }); }
+    if (pv) pv.traverse((m) => { if (m.isMesh && m.geometry.attributes.position) { m.geometry = m.geometry.clone(); groundUVs(THREE, m, PAVE_M); const pm = sf.userData.paving.clone();   /* (PAVE_M, was 2.4: its flags came out a third larger and the square read as a grey slab in the forecourt - graphics review r9) */ pm.stencilWrite = false; pm.stencilFunc = THREE.AlwaysStencilFunc; m.material = pm; m.receiveShadow = true;   /* (its own copy: the forecourt's is masked off over this square) */ } }); }
   const center = new THREE.Vector3(ex, y0, ez);
   let spawn = { x: ex + (kiosk ? -1.5 : 0), z: ez - 7.5, yaw: Math.PI, y: y0 };
   if (kiosk) { const sp = kiosk.localToWorld(new THREE.Vector3(0, 0, newEntrance ? -(kiosk.userData.spawnDist || 7.5) : 9)); const dx = ex - sp.x, dz = ez - sp.z; spawn = { x: sp.x, z: sp.z, yaw: Math.atan2(-dx, -dz), y: gh(sp.x, sp.z) }; }

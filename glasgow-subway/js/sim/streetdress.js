@@ -8,7 +8,7 @@ import { mulberry32 } from './util.js';
 import { canvasTex } from './gfx.js';
 
 const FLOOR = 3.4;   // m, one storey of the facade texture (the city build's levels x 3.4 m)
-const PAVE_M = 1.8;  // m per repeat of the paving texture (4 courses of 0.45 m flags: at 0.6 m the reviewers read them as oversized - graphics review r4)
+export const PAVE_M = 1.8;  // m per repeat of the paving texture (4 courses of 0.45 m flags: at 0.6 m the reviewers read them as oversized - graphics review r4)
 let _pav = null, _pavT = null;
 /* the one paving texture (forecourt, ground, the entrance model's own square), so they meet without a seam */
 function paving(THREE, rng) { if (!_pav || _pavT !== THREE) { _pav = pavingTex(THREE, rng); _pavT = THREE; } return _pav; }
@@ -349,7 +349,7 @@ function kerbs(THREE, group, centre, R = 45) {
 export function streetFurniture(THREE, centre, y0, blockers, seed, onRoad = null) {
   const rng = mulberry32(seed + 7), G = new THREE.Group(); G.name = 'street_furniture';
   const pmat = new THREE.MeshStandardMaterial({ name: 'mat_paving', map: paving(THREE, rng), color: 0xd4d0c8, roughness: 0.9, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
-  const plaza = new THREE.Mesh(new THREE.RingGeometry(0, 18, 56, 12).rotateX(-Math.PI / 2), pmat)   /* (rings, not a fan of 18 m slivers) */;
+  const plaza = new THREE.Mesh(new THREE.RingGeometry(0, 18, 56, 36).rotateX(-Math.PI / 2), pmat)   /* (rings, not a fan of 18 m slivers; 0.5 m rings, as a 1.5 m first ring that crossed the near plane at your feet drew one flat untextured triangle - graphics review r9) */;
   plaza.position.set(centre.x, y0 + 0.035, centre.z); plaza.receiveShadow = true; plaza.name = 'street_plaza'; plaza.updateMatrixWorld(true); groundUVs(THREE, plaza, PAVE_M); G.add(plaza);
   G.userData.paving = pmat;
   // under everything, a ground of the same flags: the city's road and terrain pieces do not quite meet once lowered round the entrance, and the sky showed in the cracks

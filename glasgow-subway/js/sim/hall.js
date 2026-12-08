@@ -416,7 +416,10 @@ export function contactShade(THREE, hg) {
  *  a black grid laid over the platform (graphics review r7). Repaint its map at load as a finer galvanised mesh. */
 export function lightenFence(THREE, tpl) {
   if (!tpl || tpl.userData.fenceLit || typeof document === 'undefined') return 0; tpl.userData.fenceLit = true; let n = 0, tex = null;
+  const clear = new Set();
   tpl.traverse((m) => {
+    if (m.isMesh && m.material && /^glass_clear/.test(m.material.name || '') && !clear.has(m.material)) {   /* (platform screen glass: two faces at 0.25 of pale blue, behind a saloon window, turned a passenger into a grey ghost - graphics review r9) */
+      clear.add(m.material); m.material.color.setRGB(0.80, 0.86, 0.88); m.material.opacity = 0.1; m.material.depthWrite = false; m.material.needsUpdate = true; }
     if (!m.isMesh || !m.material || !/^fence_mesh/.test(m.material.name || '')) return;
     if (!tex) { const N = 128, c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d');
       g.fillStyle = 'rgba(150,154,156,1)'; for (let k = 0; k < N; k += 16) { g.fillRect(k, 0, 2, N); g.fillRect(0, k, N, 2); }
