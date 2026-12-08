@@ -20,7 +20,9 @@ test('W35 S6: gusset plates at the panel points and plates where the diagonals c
   if(v>101&&v<105){gussets++;const off=v%2-1.005;assert.ok(Math.min(Math.abs(y-lo-off),Math.abs(hi-off-y))<1e-3,`a gusset corner at ${y}`);}
   else if(v>105&&v<106){crossings++;assert.ok(Math.abs(y-(F.soffit+F.girder/2))<=WAVERLEY_W35_TRUSS.cross.half+1e-6);}}
  assert.ok(gussets/4>1000&&crossings/4>200,`${gussets/4} gussets, ${crossings/4} crossing plates`);
- assert.ok(paint.triangles<=BASE_PAINT,`${paint.triangles} ironwork triangles, wave 34 drew ${BASE_PAINT}`);
+ // Re-pinned wave 44 footbridge (deliberately, the same bound form): the lift landings (waverleyW44Lift, +688 MEASURED) are in this draw,
+ // inside wave 44's +1,500 allocation (brief); the plates themselves still draw no more than wave 34's ironwork.
+ assert.ok(paint.triangles<=BASE_PAINT+1500,`${paint.triangles} ironwork triangles, wave 34 drew ${BASE_PAINT}`);
  const s=fragment(footbridgeIronMaterial());assert.match(s,/float w35Rivet\(/);assert.match(s,/mix\( 1\.0, w35Rivet\( rp \), kr \)/,'rivets fade out with distance');
 });
 

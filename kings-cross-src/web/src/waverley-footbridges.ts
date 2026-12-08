@@ -39,6 +39,7 @@ import {paintMaterial,waverleyRailPieces} from './waverley-station-structure.ts'
 import {waverleyBridgeDeckRule} from './waverley-frontage-bridges.ts';
 import type {WaverleyColumn} from './waverley-station-structure.ts';
 import frontage from './data/waverley-frontage.json' with {type:'json'};
+import {waverleyW44Cross,waverleyW44Gusset,waverleyW44Lift,waverleyW44LiftFace,waverleyW44PlateGlsl,WAVERLEY_W44_GUSSETS,WAVERLEY_W44_PLATE_U} from './waverley-footbridge-w44.ts';
 
 export const WAVERLEY_FOOTBRIDGE={
  /** Deck soffit above rail (MEASURED from R-wv1-d against a DMU's ASSUMED 3.8 m rail-to-roof) and deck thickness (ASSUMED). */
@@ -241,7 +242,8 @@ const W35_CODE={lower:101.005,upper:103.005,cross:105.005,roof:200.005} as const
 const W37_CASE_CODE=150;
 /** A lattice girder along a plan line a-b, bottom y0, depth h: two chords, a vertical at each panel point, both diagonals of each panel, and the
  *  riveted plates (WAVERLEY_W35_TRUSS). `out`: which side of a-b is the bridge's outside (+1: the left normal, -dz, dx). */
-function lattice(b:Batch,a:Pt,p:Pt,y0:number,h:number,color:Rgb,out:number):void{
+function lattice(b:Batch,a:Pt,p:Pt,y0:number,h:number,color:Rgb,out:number,bearing:(q:Pt)=>boolean=()=>false):void{
+ const run=Math.round(a[0]*7+a[1]*13);
  const l=Math.hypot(p[0]-a[0],p[1]-a[1]);if(l<.2)return;
  const side:V3=[-(p[1]-a[1])/l,0,(p[0]-a[0])/l],c=F.chord,m=F.member,y1=y0+h,n=Math.max(1,Math.round(l/F.panel)),G=WAVERLEY_W35_TRUSS.gusset,X=WAVERLEY_W35_TRUSS.cross;
  const P3=(t:number,y:number):V3=>{const q=lerp(a,p,t);return [q[0],y,q[1]];};
@@ -252,9 +254,10 @@ function lattice(b:Batch,a:Pt,p:Pt,y0:number,h:number,color:Rgb,out:number):void
   const at3=(x:number,y:number):V3=>{const q=P3((s+x)/l,y);return [q[0]+side[0]*off*sgn,y,q[2]+side[2]*off*sgn];};
   b.poly(pts.map(([x,y])=>at3(x,y)),pts.map(([x,y])=>uv(x,y)),{normal:[side[0]*sgn,0,side[2]*sgn],color});};
  for(let i=0;i<=n;i++){const s=l*i/n,lo=i===0?0:1,hi=i===n?0:1;
-  for(const sgn of [1,-1])for(const up of [false,true]){const base=up?y1-c:y0+c,k=up?-1:1;
-   plate(s,sgn,G.proud,[[-G.foot*lo,base],[G.foot*hi,base],[G.head*hi,base+k*G.rise],[-G.head*lo,base+k*G.rise]],(x,y)=>[x+.5,(up?W35_CODE.upper:W35_CODE.lower)+Math.abs(y-base)]);}}
- for(let i=0;i<n;i++){const y=(y0+y1)/2,r=X.half;plate(l*(i+.5)/n,out,X.proud,[[-r,y-r],[r,y-r],[r,y+r],[-r,y+r]],(x,yy)=>[x+.5,W35_CODE.cross+yy-y+r]);}
+  // wave 44: each panel point's own plate (waverleyW44Gusset), its variant in u
+  for(const sgn of [1,-1])for(const up of [false,true]){const base=up?y1-c:y0+c,k=up?-1:1,g=waverleyW44Gusset(i,n,up,lerp(a,p,i/n),bearing(lerp(a,p,i/n)),run);
+   plate(s,sgn,G.proud,[[-g.foot*lo,base],[g.foot*hi,base],[g.head*hi,base+k*g.rise],[-g.head*lo,base+k*g.rise]],(x,y)=>[x+g.u,(up?W35_CODE.upper:W35_CODE.lower)+Math.abs(y-base)]);}}
+ for(let i=0;i<n;i++){const y=(y0+y1)/2,r=X.half,u=WAVERLEY_W44_PLATE_U.base+WAVERLEY_W44_PLATE_U.step*waverleyW44Cross(i,n,lerp(a,p,(i+.5)/n));plate(l*(i+.5)/n,out,X.proud,[[-r,y-r],[r,y-r],[r,y+r],[-r,y+r]],(x,yy)=>[x+u,W35_CODE.cross+yy-y+r]);}
 }
 /** Wave 37, S6 (both af54d1be station baselines, gap 1: "the truss's near end is an unexplained open frame with black corner blocks",
  *  wv-footbridge-p11 x 20-145, y 95-275: the stair spur's lattice ends in the air, its chords' cut ends dark). Where a deck run ends free (a
@@ -299,7 +302,7 @@ function doric(b:Batch,x:number,z:number,y0:number,y1:number,color:Rgb):void{
  * projecting cornice; a band where the case passes the deck (`deck`); a green door in the face furthest from the tracks (`away` scores a
  * face's outward direction). Under the open sky (`open`) a slated pyramid cap and a finial. Sizes and colours ASSUMED.
  */
-function shaftCase(b:Batch,glassB:Batch,at:Pt,y0:number,y1:number,deck:number|undefined,away:(n:Pt)=>number,open:boolean):void{
+function shaftCase(b:Batch,glassB:Batch,at:Pt,y0:number,y1:number,deck:number|undefined,away:(n:Pt)=>number,open:boolean,landing?:Pt):void{
  const h=F.shaftHalf,X:V3=[1,0,0],Y:V3=[0,1,0],Z:V3=[0,0,1],green=C(P.caseGreen),gilt=C(P.gilt),glass=C(P.caseGlass),roofC=C(P.roof);
  const box=(y:number,hy:number,hx:number,col:Rgb,dx=0,dz=0,hz=hx)=>obox(b,[at[0]+dx,y,at[1]+dz],X,Y,Z,[hx,hy,hz],col);
  const dado=y0+1.1,frieze=y1-.5;
@@ -321,8 +324,10 @@ function shaftCase(b:Batch,glassB:Batch,at:Pt,y0:number,y1:number,deck:number|un
  for(const n of faces){
   const t:V3=[n[1],0,-n[0]],o:V3=[n[0],0,n[1]],bar=(c:number,y:number,w:number,ht:number,col:Rgb,d=.04)=>obox(b,[at[0]+n[0]*(h-.06+d)+t[0]*c,y,at[1]+n[1]*(h-.06+d)+t[2]*c],t,Y,o,[w/2,ht/2,d],col);
   // the dado's sunk panel, a gilt bead round it
-  if(n!==door){bar(0,y0+.6,1.9,.6,gilt,.08);bar(0,y0+.6,1.8,.5,green,.1);}
-  if(n===door)bar(-.55,y0+1.1,1.0,2.2,green,.1);
+  // wave 44: not on the lift's landing face, where the doors' surround (waverleyW44Lift) takes the dado's place
+  const landed=!!landing&&n[0]===landing[0]&&n[1]===landing[1];
+  if(n!==door&&!landed){bar(0,y0+.6,1.9,.6,gilt,.08);bar(0,y0+.6,1.8,.5,green,.1);}
+  if(n===door&&!landed)bar(-.55,y0+1.1,1.0,2.2,green,.1);
   // glazing bars: a centre mullion, a transom 2 m over the dado and one at the deck, then the frieze
   bar(0,(dado+frieze)/2,.1,frieze-dado,green);
   for(const y of [Math.min(dado+2,frieze-.3),...(deck!==undefined&&deck>dado+.5&&deck<frieze-.3?[deck+.06]:[])])bar(0,y,2*h-.1,.1,green);
@@ -432,17 +437,23 @@ export function waverleyFootbridges(input:WaverleyFootbridgeInput):{plan:Waverle
   const y0=Math.min(...corners.map(floorAt)),inSpan=inRing(s.at,WAVERLEY_ENCLOSED_SPAN.ring),y1=inSpan?F.soffit:top;
   plan.shafts.push({id:s.id,at:s.at,y0,y1});
   const sky=!!roof&&[[-1,-1],[1,-1],[1,1],[-1,1]].every(([x,z])=>{const q:Pt=[s.at[0]+x*(F.shaftHalf+.5),s.at[1]+z*(F.shaftHalf+.5)];return !underRoof(q)&&ringDist(q,roof)>.5;});
-  const k0=paint.count;shaftCase(paint,caseGlass,s.at,y0,y1,inSpan?undefined:deckTop,([nx,nz])=>trackDist([s.at[0]+nx*3,s.at[1]+nz*3]),sky);
+  const landing=waverleyW44LiftFace(s.at,WAVERLEY_FOOTBRIDGE_DECKS.map(d=>d.path));
+  const k0=paint.count;shaftCase(paint,caseGlass,s.at,y0,y1,inSpan?undefined:deckTop,([nx,nz])=>trackDist([s.at[0]+nx*3,s.at[1]+nz*3]),sky,landing);
   // wave 37: the case's frame carries its height over the case floor (v = W37_CASE_CODE + metres) for the cab's night light on it
   for(let i=k0;i<paint.count;i++){paint.uvs[2*i]=0;paint.uvs[2*i+1]=W37_CASE_CODE+Math.max(0,paint.positions[3*i+1]!-y0);}
+  // wave 44: the landing doors on the face toward the deck it serves, a head band under the soffit, a second glazing band
+  {const n=landing;waverleyW44Lift(paint,s.at,F.shaftHalf,y0,y1,floorAt([s.at[0]+n[0]*(F.shaftHalf+.5),s.at[1]+n[1]*(F.shaftHalf+.5)]),n,F.soffit,C(P.caseGreen),C(P.gilt));}
  }
+ const columnFits=(p:Pt):boolean=>!(trackDist(p)<F.trackClear||blocked.some(r=>inRing(p,r))||!shaftFree(p)||input.roofColumns?.some(c=>Math.hypot(c.x-p[0],c.z-p[1])<1.2));
  const column=(p:Pt):void=>{
-  if(trackDist(p)<F.trackClear||blocked.some(r=>inRing(p,r))||!shaftFree(p))return;
-  if(input.roofColumns?.some(c=>Math.hypot(c.x-p[0],c.z-p[1])<1.2))return;
+  if(!columnFits(p))return;
   const y0=floorAt(p);plan.columns.push({x:p[0],z:p[1],y0,y1:F.soffit});doric(paint,p[0],p[1],y0,F.soffit,iron);
  };
  const deckRun=(path:readonly Pt[],width:number,withColumns:boolean,y:(s:number)=>number=()=>F.soffit):void=>{
   const half=width/2,[L,Rt]=offsets(path,half),dist=[0];for(let i=1;i<path.length;i++)dist.push(dist[i-1]+Math.hypot(path[i][0]-path[i-1][0],path[i][1]-path[i-1][1]));
+  // wave 44: the columns this run will stand on (as below), so the girders' panel points over them take the bearing plate
+  const feet:Pt[]=[];if(withColumns){const total=dist.at(-1)!,n=Math.max(1,Math.round(total/F.columnEvery));for(let k=0;k<=n;k++){const {p,d}=at(path,total*k/n),o=half-.25;for(const sgn of [1,-1]){const c:Pt=[p[0]+d[1]*o*sgn,p[1]-d[0]*o*sgn];if(columnFits(c))feet.push(c);}}}
+  const bearing=(q:Pt)=>feet.some(c=>Math.hypot(c[0]-q[0],c[1]-q[1])<WAVERLEY_W44_GUSSETS.over);
   for(let i=1;i<path.length;i++){
    const l0=L[i-1],l1=L[i],r0=Rt[i-1],r1=Rt[i],ya=y(dist[i-1]),yb=y(dist[i]);
    plan.footprints.push([l0,l1,r1,r0]);
@@ -464,7 +475,7 @@ export function waverleyFootbridges(input:WaverleyFootbridgeInput):{plan:Waverle
      if(i<n)paint.poly([q(t1,0,ya),q(t1,1,ya),q(t1,1,yr),q(t1,0,yr)],undefined,{facing:dir,color:iron});}}
    else soffit.poly([v(l0,ya),v(l1,yb),v(r1,yb),v(r0,ya)],undefined,{facing:[0,-1,0],color:iron});
    // the girders, one along each edge, their bottom chord at the soffit; a sloping run (the stair) gets solid stringers instead
-   if(Math.abs(yb-ya)<.01){lattice(paint,l0,l1,ya,F.girder,iron,-1);lattice(paint,r0,r1,ya,F.girder,iron,1);
+   if(Math.abs(yb-ya)<.01){lattice(paint,l0,l1,ya,F.girder,iron,-1,bearing);lattice(paint,r0,r1,ya,F.girder,iron,1,bearing);
     // the balustrade behind the lattice, a cut-out quad a side, inset from the girder line toward the deck's centre
     for(const [p,q]of [[l0,l1],[r0,r1]] as [Pt,Pt][]){const l=Math.hypot(q[0]-p[0],q[1]-p[1]),m:Pt=[(l0[0]+r0[0]+l1[0]+r1[0])/4,(l0[1]+r0[1]+l1[1]+r1[1])/4];
      const into=(c:Pt):Pt=>{const d=unit([m[0]-c[0],0,m[1]-c[1]]),dx=q[0]-p[0],dz=q[1]-p[1],nx=-dz/l,nz=dx/l,k=Math.sign(nx*d[0]+nz*d[2])*F.inset;return [c[0]+nx*k,c[1]+nz*k];};
@@ -668,7 +679,8 @@ varying vec2 vW30Truss;
 float w35Hash( vec2 p ) { return fract( sin( dot( p, vec2( 127.1, 311.7 ) ) ) * 43758.5453 ); }
 float w35Noise( vec2 p ) { vec2 i = floor( p ); vec2 q = fract( p ); q = q * q * ( 3.0 - 2.0 * q ); return mix( mix( w35Hash( i ), w35Hash( i + vec2( 1.0, 0.0 ) ), q.x ), mix( w35Hash( i + vec2( 0.0, 1.0 ) ), w35Hash( i + vec2( 1.0, 1.0 ) ), q.x ), q.y ); }
 // a rivet head lit from above: p from its centre, up the face in y
-float w35Rivet( vec2 p ) { float shade = 1.0 - smoothstep( ${f(W.rivet*.7)}, ${f(W.rivet*1.15)}, length( p - vec2( 0.0, ${f(-W.rivet*.6)} ) ) ); float head = 1.0 - smoothstep( ${f(W.rivet*.6)}, ${f(W.rivet)}, length( p ) ); return mix( mix( 1.0, ${f(W.rivetShade)}, shade ), ${f(W.rivetLift)}, head ); }`).replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
+float w35Rivet( vec2 p ) { float shade = 1.0 - smoothstep( ${f(W.rivet*.7)}, ${f(W.rivet*1.15)}, length( p - vec2( 0.0, ${f(-W.rivet*.6)} ) ) ); float head = 1.0 - smoothstep( ${f(W.rivet*.6)}, ${f(W.rivet)}, length( p ) ); return mix( mix( 1.0, ${f(W.rivetShade)}, shade ), ${f(W.rivetLift)}, head ); }
+${waverleyW44PlateGlsl({codes:W35_CODE,slope:F.panel/(F.girder-2*F.chord),cross:X.half,plate:W.plate,web:T.web,rivetMix:P37.rivetMix,fade:W.fade})}`).replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
 // wave 37: the lift case's frame takes the lit cab's light after dark (WAVERLEY_W37_CASE.frameGlow), most at the cab's height
 float w37Case = step( ${f(W37_CASE_CODE)}, vW30Truss.y ) * step( vW30Truss.y, ${f(W37_CASE_CODE+40)} );
 float w37H = vW30Truss.y - ${f(W37_CASE_CODE)};
@@ -700,6 +712,8 @@ if ( vW30Truss.y >= 2.0 ) {
     w30Tone = mix( w30Tone, ${f(R.gutterTone)}, gutter );
     diffuseColor.rgb *= mix( vec3( 1.0 ), vec3( 1.06, 0.99, 0.9 ), stain * 0.8 );
   } else if ( vW30Truss.y >= ${f(W37_CASE_CODE)} ) {
+  } else if ( vW30Truss.y >= 100.0 && vW30Truss.x >= ${f(WAVERLEY_W44_PLATE_U.base-1)} ) {
+    w30Tone = w44Plate( vW30Truss, w35Pu, w35Pv );
   } else if ( vW30Truss.y >= 100.0 ) {
     float code = floor( vW30Truss.y );
     vec2 gp = vec2( vW30Truss.x - 0.5, vW30Truss.y - code );
@@ -755,7 +769,7 @@ if ( vW30Truss.y >= 2.0 ) {
   totalEmissiveRadiance *= w30Tone;
 }`);
  };
- m.customProgramCacheKey=()=>key+'+waverley-footbridge-ironwork-w37';
+ m.customProgramCacheKey=()=>key+'+waverley-footbridge-ironwork-w44';
  return m;
 }
 /** The deck soffit's paint: the ironwork's own (paintMaterial over whiteSteel, vertex colour P.iron), and a warm lift after dark (WAVERLEY_BRIDGE_NIGHT).

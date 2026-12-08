@@ -23,7 +23,9 @@ test('W37 S6 gap 1: the stair spur (way 380552929) ends on two capped end posts 
   assert.ok(E.back<E.along/2&&E.along/2-E.back<.2,'the post spans the cut ends');
   assert.ok(E.foot>0&&F.soffit+F.deck+E.curb-E.portal>F.soffit,'nothing under the soffit (the train envelope)');
   assert.ok(n>=8&&Math.abs(lo-F.soffit-E.foot)<1e-6&&hi>=top+E.above-1e-6&&hi<6.45,`post ${sgn}: ${n} plated corners, ${lo.toFixed(2)}-${hi.toFixed(2)} m`);}
- assert.ok(paint.triangles>W36_PAINT&&paint.triangles<=W36_PAINT+ALLOWED,`${paint.triangles} ironwork triangles, wave 36 drew ${W36_PAINT}`);
+ // Re-pinned wave 44 footbridge (deliberately, the same bound form): the lift landings (waverleyW44Lift, +688 MEASURED) are in this draw,
+ // inside wave 44's +1,500 allocation (brief), so the cap is wave 37's plus that allocation.
+ assert.ok(paint.triangles>W36_PAINT&&paint.triangles<=W36_PAINT+ALLOWED+1500,`${paint.triangles} ironwork triangles, wave 36 drew ${W36_PAINT}`);
 });
 
 test('W37 S6 gap 2: the gusset and crossing plates are modest, with about half the rivets drawn softer',()=>{
