@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import {buildWaverleyScene} from '../src/waverley-scene.ts';
 import {buildWaverleyCityLandmarks} from '../src/waverley-city.ts';
 import {seatDrape,foldUp,placeTrees,Footprints,LANDUSE,CALTON_CREST} from '../src/waverley-city-ground.ts';
+import {w45HasLimbs,w45LimbCount} from '../src/waverley-gardens-w45.ts';
 import {unpackWaverleyScene} from '../../core/waverley-data.ts';
 import sceneFile from '../src/data/waverley-scene.json' with {type:'json'};
 
@@ -70,7 +71,9 @@ test('the hanging wood stands on trunks: every wood and park tree has one, so no
   let trunks:THREE.InstancedMesh|undefined;scene.group.traverse(o=>{if(o.name==='waverley-tree-trunks')trunks=o as THREE.InstancedMesh;});
   // re-pinned W27 pass 2 (deliberate, exact): a specimen's trunk forks into two limbs (BELT_SPECIMEN.fork), two more instances each
   const forks=trees.filter(t=>t.trunk).length;
-  assert.equal(trunks?.count,standing+2*forks,'one trunk for each tree that is not gorse, the hanging wood included, and a specimen\'s two limbs');
+  // re-pinned W45 (deliberate, exact): a lifted Scott-row tree's bole forks into two limbs (waverley-gardens-w45.ts WAVERLEY_W45_LIMBS), two more instances each; W45 pass 2: each limb three tapering pieces (w45LimbCount)
+  const limbed=trees.filter(w45HasLimbs).length,limbs=trees.reduce((n,t)=>n+w45LimbCount(t),0);assert.ok(limbed>=3&&limbs>=2*limbed,`${limbed} limbed row trees`);
+  assert.equal(trunks?.count,standing+2*forks+limbs,'one trunk for each tree that is not gorse, the hanging wood included, a specimen\'s two limbs and a lifted row tree\'s two');
  }finally{scene.dispose();}
 });
 

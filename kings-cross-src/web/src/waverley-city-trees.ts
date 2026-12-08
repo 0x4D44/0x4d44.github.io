@@ -8,6 +8,7 @@ import {w39FarCrowns} from './waverley-w39-fabric.ts';
 import {w42GardensGlsl} from './waverley-gardens-w42.ts';
 import {w43GardensGlsl,w43BankGlsl} from './waverley-gardens-w43.ts';
 import {w44GardensGlsl,w44BankGlsl,w44CrownFlankGlsl} from './waverley-gardens-w44.ts';
+import {w45BankGlsl} from './waverley-gardens-w45.ts';
 
 /** A crown of `lobes` smooth blobs round the axis, inside the unit sphere: its outline is lumpy, not one ball. Each lobe's normals
  *  lean out from the crown's centre as well as from its own (CROWN_NORMAL_BLEND), so the lobes shade as one mass. */
@@ -434,7 +435,7 @@ ${grow!==1?`   leafK *= ${f(grow)}; // W37 C3: the flowering bank's clumps grown
 ${[...Z.kinds].reverse().map(k=>`    if ( leafH < ${f(k.upTo)} ) leafSp = vec3( ${k.tint.map(f).join(', ')} );`).join('\n')}
     leafSp *= 1.0 + ${f(Z.vary)} * ( 2.0 * leafHashV( floor( leafO ) + 0.5 ) - 1.0 );
     vLeafTint = vec4( mix( vec3( 1.0 ), leafSp, leafBox * step( ${f(Y.from)}, length( leafMI[ 1 ].xyz ) ) ), leafCone ); }
-${w43GardensGlsl(grow!==1)}${w44GardensGlsl(grow!==1)}   // W35 C3: a conifer's sprays keep their own place and size (CONIFER)
+${w43GardensGlsl(grow!==1)}${w44GardensGlsl(grow!==1)}${w45BankGlsl(grow!==1)}   // W35 C3: a conifer's sprays keep their own place and size (CONIFER)
    if ( leafCone > 0.5 ) { leafK = max( leafConeW, ${f(CONE.size)} ); leafC = leafC0; vLeafEast = 0.0; vLeafCastle = 0.0; vLeafTint.rgb = vec3( ${CONIFER.tint.map(f).join(', ')} ); } }
   vec3 leafP = leafC + leafRight * leafCorner.x * leafCorner.z * leafS * leafK * leafWide + leafUpV * leafCorner.y * leafSy * mix( leafCorner.z * leafK, 1.0, leafCone );
   // W34 C3: where the corner stands in its crown, in the crown's own ellipsoid as the eye sees it; one place for every clump (LEAF_MASS)

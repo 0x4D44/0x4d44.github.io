@@ -20,6 +20,7 @@ import {hillGrass} from './waverley-hill-grass.ts'; // W34 C6/C3
 import {forecourtGlsl} from './waverley-forecourt-w40.ts'; // W40 F6
 import * as THREE from 'three';
 import {WAVERLEY_W39_BANK_BACK,WAVERLEY_W39_BANK_UNDER} from './waverley-w39-gardens.ts';
+import {w45ScottCrown,w45HasLimbs,w45Limbs,w45LimbCount,w45LimbTaper} from './waverley-gardens-w45.ts'; // W45 C3
 import {leafColour,crownShape,trunkRadius,spriteCrownGeometry,leafSprites,LEAF_SPRITES,barkColour,barkNight,SPECIES,BARK_PALETTE,coniferGeometry,CONIFER,castleCanopyTone,crownLow,CROWN_LOW,leafBloom,LEAF_BLOOM} from './waverley-city-trees.ts';
 import type {Pt} from '../../core/geo.ts';
 import {buildTerrainMesh} from '../../core/terrain.ts';
@@ -1432,7 +1433,7 @@ export function buildWaverleyCityGround(ground:Terrain,footprints:Footprints,LAN
   // W8 C3: Waverley's crowns are clouds of leaf clumps turned to the eye (spriteCrownGeometry), not closed polyhedra
   const fineG=wv?spriteCrownGeometry(LEAF_SPRITES.tree):new THREE.SphereGeometry(1,6,4),coarseG=wv?spriteCrownGeometry(LEAF_SPRITES.wood):ico(0),trunkG=new THREE.CylinderGeometry(1,1,1,wv?4:3,1,true);geometries.push(fineG,coarseG,trunkG);
   const leaf=new THREE.MeshLambertMaterial({color:0xffffff}),bark=new THREE.MeshLambertMaterial({color:wv?0xffffff:0x4a3f33});materials.push(leaf,bark);leaf.name='waverley-tree-crowns';bark.name='waverley-tree-trunks';
-  if(wv)barkNight(bark); // pass 2: the pale trunks darken with the crowns after dark
+  if(wv)w45LimbTaper(barkNight(bark)); // W45 C3: the row limbs tapered (waverley-gardens-w45.ts) // pass 2: the pale trunks darken with the crowns after dark
   if(wv)leafSprites(leaf); // W8 C3: clumps turned to the eye, their outline cut to leaves; W4 C3: ragged, clumped crowns in their own program, their haze capped (Perth's keep theirs; no CITY_HAZE grade: pass 2, far crowns read as pale puffs)
   const own=!options.mappedWithMassed,close=(t:Tree)=>wv&&t.kind!=='tree'&&(outlookDistance(t.x,t.z,LANDUSE)<CLOSE_CROWN.reach||!!t.hanging&&caltonClump(t.x,t.z)!==undefined||!!t.full||!!t.tone);
   const gardens=wv?trees.filter(t=>t.garden):[],round=new Set(gardens);
@@ -1469,7 +1470,7 @@ q.setFromAxisAngle(up,r*6.283);
      if((broadleafOnly(t)||t.canopy)&&t.kind!=='scrub'&&!t.birch&&f.form!=='tall'&&f.form!=='conifer'&&!t.tone){const L=t.canopy&&f.form!=='broad'?crownLow(cy,hy,t.y,t.height,CROWN_LOW.park,CROWN_LOW.parkBottom):crownLow(cy,hy,t.y,t.height);cy=L.c;hy=L.h;}
      const w40=!t.tone&&inBox(t,CALTON_HILL_TONE.box)?w40CrownGrow(hash(t.x,t.z,WAVERLEY_W40_CROWNS.seed),Math.max(caltonHillWeight(t.x,t.z),w40OffPanorama(t.x,t.z))):1; // W40 C4: the hill's crowns in mixed sizes (WAVERLEY_W40_CROWNS)
      const w43=!t.tone&&f.form!=='conifer'&&inBox(t,CALTON_HILL_TONE.box)?w44CrownSize(w43CrownAspect(hash(t.x,t.z,WAVERLEY_W43_CROWNS.seed[0]),Math.max(caltonHillWeight(t.x,t.z),w40OffPanorama(t.x,t.z))),hash(t.x,t.z,WAVERLEY_W44_CROWNS.seed[3]),Math.max(caltonHillWeight(t.x,t.z),w40OffPanorama(t.x,t.z))):[1,1]; // W43 C4: broad-and-low or narrow (WAVERLEY_W43_CROWNS), the foot kept; never a conifer (focused set: narrowed, five cones fell under the W12 3:1 floor, waverley-city-w12.test.ts:59)
-     m.compose(new THREE.Vector3(t.x,cy-hy*Math.max(0,1-w40*w43[1]),t.z),q,new THREE.Vector3(t.crown*f.sx*(f.form==='conifer'?-1:1)*w40*w43[0],hy*w40*w43[1],t.crown*f.sz*w40*w43[0]));} // W40 pass 2: a shrunk crown keeps its foot // W12: a conifer mirrored (CONE) // a deeper crown grows upward, clear of the ground
+     m.compose(new THREE.Vector3(t.x,cy-hy*Math.max(0,1-w40*w43[1]),t.z),q,new THREE.Vector3(t.crown*f.sx*(f.form==='conifer'?-1:1)*w40*w43[0],hy*w40*w43[1],t.crown*f.sz*w40*w43[0]));w45ScottCrown(t,m,t.y+t.height-1.2*ch);} // W45 C3: the Scott row's crowns each their own (waverley-gardens-w45.ts) // W40 pass 2: a shrunk crown keeps its foot // W12: a conifer mirrored (CONE) // a deeper crown grows upward, clear of the ground
     else m.compose(new THREE.Vector3(t.x,bare?t.y+ch:t.y+t.height-ch,t.z),q,new THREE.Vector3(t.crown,ch,t.crown));crowns.setMatrixAt(i,m);
     // ASSUMED leaf greens (R-wv3-a: fresh lime-greens in sun, darker conifers and holly between)
     if(wv&&form==='conifer'){const [a,b,c]=SPECIES.conifer.leaf,k=.88+hash(t.x,t.z,46)*.24;col.setRGB(a*k,b*k,c*k,THREE.SRGBColorSpace);}
@@ -1493,7 +1494,7 @@ q.setFromAxisAngle(up,r*6.283);
   if(blooms.length){const bm=leafBloom(leafSprites(new THREE.MeshLambertMaterial({color:0xffffff}),false,LEAF_BLOOM.grow));bm.name='waverley-tree-crowns';materials.push(bm);crownsOf(blooms,fineG,'waverley-bloom-shrubs',bm);}
   if(massed.length)crownsOf(massed,coarseG,'waverley-wood-crowns');
   if(sprited.length){const gg=spriteCrownGeometry(LEAF_SPRITES.garden);geometries.push(gg);crownsOf(sprited,gg,'waverley-garden-crowns');}
-  if(trunked.length){const forked=trunked.filter(t=>t.trunk),trunks=new THREE.InstancedMesh(trunkG,bark,trunked.length+2*forked.length);let limb=trunked.length;
+  if(trunked.length){const forked=trunked.filter(t=>t.trunk),trunks=new THREE.InstancedMesh(trunkG,bark,trunked.length+2*forked.length+trunked.reduce((n,t)=>n+w45LimbCount(t),0));let limb=trunked.length;
    trunked.forEach((t,i)=>{const r=hash(t.x,t.z,7),ch=t.height*crownDepth(t.kind),th=t.height-ch*1.2+.4;q.setFromAxisAngle(up,r*6.283);
     const tr=(wv?trunkRadius(t.height):.15+t.height*.012)*(t.trunk?BELT_SPECIMEN.thick:1);m.compose(new THREE.Vector3(t.x,t.y-.4+th/2,t.z),q,new THREE.Vector3(tr,th,tr));trunks.setMatrixAt(i,m);
     // W27 pass 2: a specimen's bole forks into two limbs (BELT_SPECIMEN.fork), in its own bark
@@ -1503,7 +1504,8 @@ q.setFromAxisAngle(up,r*6.283);
     // W12 C3: a tall narrow crown is a birch on BIRCH_BARK of them, its white bark with it; a conifer's bark is the darkest; the white bark
     // only on a tree a birch's size (own capture: a 21 m tree's white trunk drew a pale column)
     const birch=wv&&!t.trunk&&t.height<=BIRCH.height&&formOf(t).form==='tall'&&(!!t.birch||hash(t.x,t.z,49)<BIRCH_BARK);if(birch){m.compose(new THREE.Vector3(t.x,t.y-.4+th/2,t.z),q,new THREE.Vector3(tr*BIRCH.radius,th,tr*BIRCH.radius));trunks.setMatrixAt(i,m);}
-    if(wv){const f=formOf(t).form;if(birch){const [a,b,c]=t.birch?BIRCH_SPECIMEN.bark:BIRCH.tone;col.setRGB(a,b,c,THREE.SRGBColorSpace);}else if(f==='conifer'){const [a,b,c]=BARK_PALETTE[0].rgb;col.setRGB(a,b,c,THREE.SRGBColorSpace);}else if(t.trunk){const [a,b,c]=BARK_PALETTE[BELT_SPECIMEN.bark].rgb;col.setRGB(a,b,c,THREE.SRGBColorSpace);}else barkColour(hash(t.x,t.z,47)*(t.height<=BIRCH.height?1:1-BARK_PALETTE[2].share),col);trunks.setColorAt(i,col);}});
+    if(wv){const f=formOf(t).form;if(birch){const [a,b,c]=t.birch?BIRCH_SPECIMEN.bark:BIRCH.tone;col.setRGB(a,b,c,THREE.SRGBColorSpace);}else if(f==='conifer'){const [a,b,c]=BARK_PALETTE[0].rgb;col.setRGB(a,b,c,THREE.SRGBColorSpace);}else if(t.trunk){const [a,b,c]=BARK_PALETTE[BELT_SPECIMEN.bark].rgb;col.setRGB(a,b,c,THREE.SRGBColorSpace);}else barkColour(hash(t.x,t.z,47)*(t.height<=BIRCH.height?1:1-BARK_PALETTE[2].share),col);trunks.setColorAt(i,col);}
+    if(wv&&w45HasLimbs(t))for(const lm of w45Limbs(t,t.y-.4,th,tr)){trunks.setMatrixAt(limb,lm);trunks.setColorAt(limb,col);limb++;}}); // W45 C3: a lifted row tree's two limbs (waverley-gardens-w45.ts)
    if(trunks.instanceColor)trunks.instanceColor.needsUpdate=true;
    trunks.instanceMatrix.needsUpdate=true;trunks.name='waverley-tree-trunks';trunks.computeBoundingSphere();group.add(trunks);stats.triangles+=trunks.count*(trunkG.index?trunkG.index.count:trunkG.getAttribute('position').count)/3;stats.drawCalls++;}
  }

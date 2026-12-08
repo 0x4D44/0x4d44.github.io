@@ -11,6 +11,7 @@ import {buildWaverleyScene} from '../src/waverley-scene.ts';
 import * as C from '../src/waverley-city.ts';
 import * as G from '../src/waverley-city-ground.ts';
 import * as Tr from '../src/waverley-city-trees.ts';
+import {w45LimbCount} from '../src/waverley-gardens-w45.ts';
 import {unpackWaverleyScene} from '../../core/waverley-data.ts';
 import sceneFile from '../src/data/waverley-scene.json' with {type:'json'};
 
@@ -60,7 +61,8 @@ test('W27 C3: the castle belt grouped into specimen trees, each one leaf colour,
  // drawn: the trunk count takes the carriers, and their bark is the palette's grey-brown
  let trunks:THREE.InstancedMesh|undefined;scene.group.traverse(o=>{if(o.name==='waverley-tree-trunks')trunks=o as THREE.InstancedMesh;});
  // re-pinned pass 2 (deliberate, exact): each specimen trunk's two limbs (BELT_SPECIMEN.fork) are two more instances
- assert.equal(trunks?.count,trees.filter(t=>t.kind!=='scrub'&&(!t.full||(t as Gt).trunk)).length+2*carriers.length);
+ // re-pinned W45 (deliberate, exact): a lifted Scott-row tree's two limbs (waverley-gardens-w45.ts WAVERLEY_W45_LIMBS) are more instances (pass 2: two limbs of three tapering pieces, w45LimbCount)
+ assert.equal(trunks?.count,trees.filter(t=>t.kind!=='scrub'&&(!t.full||(t as Gt).trunk)).length+2*carriers.length+trees.reduce((n,t)=>n+w45LimbCount(t),0));
  assert.ok(S.thick>1&&S.pull>0&&S.pull<.5&&S.cell>=18&&S.cell<=30);
  // the colour: a group's crowns at one shade (seeded by the group) take one leaf colour before their edge shade
  const crowns=scene.group.getObjectByName('waverley-tree-crowns') as THREE.InstancedMesh;assert.ok(crowns.instanceColor);
