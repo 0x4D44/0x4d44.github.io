@@ -500,7 +500,7 @@ export const BALMORAL_W28={gable:[.58,.57,.63] as const,gableFrom:26.0,
  // the Mound's gables, x 60-520 y 130-200): no streaks hang from over the cornice (25.5, 29.0, 32.5 dropped); the gables take one even soot
  streak:{sources:[8.2,12.78,16.48,20.08,23.6] as const,cells:[1.6,2.7] as const,on:[.4,.35] as const,skip:.4,width:[.5,.95] as const,len:[1.4,4.6] as const,dark:.48,fade:[6,10] as const},
  bays:{group:3,back:.85,shadow:[1.0,.5] as const,side:1,far:[.5,.8] as const},
- soffit:{cornice:[.9,.5] as const,mound:.6,courses:[4.3,8.2,12.78,16.48,20.08] as const,course:[.5,.7] as const}/* wave 50 balmorcourse: the soffit shadows under the storey courses at the courses' own levels (was 12.0/15.6/19.2, MEASURED in wv-balmoral-east-end as a dark line and ramp ~12 px under each course, x 700/745) */,lift:1.22} as const;
+ soffit:{cornice:[.9,.5] as const,mound:.6,courses:[4.3,8.2,12.78,16.48,20.08] as const,course:[.5,.7] as const}/* wave 50 balmorcourse: the soffit shadows under the storey courses at the courses' own levels (was 12.0/15.6/19.2, MEASURED in wv-balmoral-east-end as a dark line and ramp ~12 px under each course, x 700/745) */,lift:1.22,facadeStreak:0/* wave 51 balmorsun: the facade's walls take none of these streaks (the W50 s2 score: a soft dark smudge, Mound x 225-240 y 235-280, a 0.8-2.5 m stripe); waverley-balmorsun-w51.ts draws fine drips there instead; the paint keeps them */} as const;
 // wave 36 (F1, both frontage baselines a0968d69 s1/s2: heavy black shadows under every course stripe the east end, x 290-940 y 380-660;
 // R-wv2-a2 MEASURED: the darkest row median 0.69 of the wall's, 0.56 here after pass 1): the string courses' shadow 0.7 (was 0.55). ASSUMED.
 /** BALMORAL_W28 as GLSL for a Lambert fragment program after balmoralStone27: `gate` (a GLSL float) limits it to the hotel's stone (not
@@ -534,7 +534,7 @@ export function balmoralStone28(gate:string,P:number,facade:false|{cornice:numbe
    qSt${j} = max(qSt${j},step(${f(S.skip)},${h(`qCol${j}+${f(i*13.1)}`,3.33)})*clamp(1.0-(${f(y)}-qH)/qLen${j},0.0,1.0)*smoothstep(0.0,0.15,${f(y)}-qH));`).join('')}
    qK0 = min(qK0,1.0-${f(S.dark)}*(0.6+0.4*${h(`qCol${j}`,4.41)})*qSt${j}*qIn${j}*(1.0-smoothstep(${f(1/S.fade[1])},${f(1/S.fade[0])},fwidth(qA${j}))));
   }`).join('')}
-  qK *= mix(1.0,qK0,qMound);${facade?`
+  qK *= mix(1.0,qK0,qMound${facade?`*${f(W.facadeStreak)}`:''});${facade?`
   // wave 28 (BALMORAL_W28.bays): the Mound faces' bays in groups, alternately forward and set back, the forward group's shadow on the next
   float qU = vMapUv.x/${f(B.group)};
   float qBack = floor(qU)-2.0*floor(0.5*qU);
