@@ -2,6 +2,7 @@
 // stone, the corner turret's cap in dressed lead (F1, F6; both frontage baselines af54d1be s1/s2; wv-balmoral-east-end against R-wv2-a2,
 // wv-waverley-bridge-mound against R-wv2-b).
 import {shopInterior38} from './waverley-frontage-w38.ts';
+import {shopFrameW51,shopGlassW51} from './waverley-shopfronts-w51.ts';
 
 /** By day only (compiled into the day facade, paint and tower programs alone, last in each). ASSUMED values, tuned from captures.
  *  - `street` (F6 s2 gap 1: the hotel dark chocolate-brown at the east end, x 290-960 y 200-715, golden from the Mound; R-wv2-b one warm
@@ -113,11 +114,13 @@ export function shop37(o:{tile:{bay:number;below:number;cornice:number};shops?:r
    qCol = mix(qCol,${v3(S.stall)},qMu);
    qCol = mix(qCol,qPaint,qFa);
    qCol = mix(qCol,${v3(S.dress)},qMo);
+${shopFrameW51(mode)}
    diffuseColor.rgb = mix(diffuseColor.rgb,qCol,qShop);
 ${mode==='day'?`
    // the glass: the street's sky in its upper lights and over the top of the display, a lit interior low down
    float qUp = clamp((qY-${f(S.glass[0])})/${f(S.glass[1]-S.glass[0])},0.0,1.0);
    vec3 qGlass = mix(${v3(S.shopLight)}*(0.7+0.6*qR),${v3(S.sky)}*(0.8+0.3*fract(qR*7.0)),max(smoothstep(0.35,0.9,qUp),step(${f(S.transom)},qY)));
+${shopGlassW51('day')}
    totalEmissiveRadiance = mix(totalEmissiveRadiance,qGlass,qGl*(1.0-qMu)*qShop);
    totalEmissiveRadiance *= 1.0-max(max(max(qSt,qHd),max(qFa,qMo)),qMu)*qShop;
   }`:`
@@ -126,6 +129,7 @@ ${mode==='day'?`
    vec3 qGlass = ${v3(N.shop)}*(0.7+0.6*qR)*mix(1.0,${f(N.transom)},max(smoothstep(0.5,1.0,qUp),step(${f(S.transom)},qY)));
 ${shopInterior38()}
    qGlass *= qInt;
+${shopGlassW51('night')}
    totalEmissiveRadiance *= 1.0-max(max(qSt,qHd),max(max(qFa,qMu),qGl))*qShop;
    totalEmissiveRadiance += (qGlass*qGl*(1.0-qMu)+qPaint*${f(N.fascia)}*qFa)*qShop;
   }

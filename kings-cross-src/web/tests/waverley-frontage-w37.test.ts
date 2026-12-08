@@ -50,7 +50,9 @@ test('wave 37 F6: the Mound\'s front richer and its return calmer about their ow
 
 test('wave 37 F1: shopfronts in the Princes Street ground storey by the North Bridge corner; the arcade further on, upstairs and level faces kept',()=>{
  const S=B.shop,at=[ne[0]!-8,P+2,ne[1]!],uvAt=(u:number,y:number,bay=3)=>[bay+u,(y+T.below)/span],stone=[.2,.16,.12];
- const glass=run('facade',stone,[0,0,-1],at,{uv:uvAt(.5+.9/T.bay,1.8),em:[.1,.12,.15]});
+ // re-pinned (Waverley wave 51 shopfronts pass 3, deliberately: the stallriser rises to 1.85 m (BALMORAL_W51_SHOP.riser, the frozen view sees
+ // these bays only above ~1.45 m), so the display glass is sampled at 2.3 m, was 1.8; same assertion)
+ const glass=run('facade',stone,[0,0,-1],at,{uv:uvAt(.5+.9/T.bay,2.3),em:[.1,.12,.15]});
  assert.ok(luma(glass[0])<.05&&luma(glass[1])>.02&&glass[1][0]!>glass[1][2]!,'display glass: dark, a warm interior');
  assert.ok(luma(run('facade',stone,[0,0,-1],at,{uv:uvAt(.5,.3)})[0])<.05,'a dark stallriser');
  const fascia=run('facade',stone,[0,0,-1],at,{uv:uvAt(.5+1.3/T.bay,(S.fascia[0]+S.fascia[1])/2),em:[.1,.12,.15]});
@@ -134,7 +136,9 @@ test('wave 37 night: the shopfronts lit within after dark, their signs lit, fram
   const bay=(frontage.shops as number[])[0]!,wall=[.02,.015,.012];
   const run=(u:number,y:number,b=bay,level=1)=>{const vars:Record<string,Value>={diffuseColor:[.2,.16,.12,1],totalEmissiveRadiance:[...wall],vMapUv:[b+u,(y+T.below)/span],vNormal:[0,0,-1],viewMatrix:new Mat(4,[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]),uStationLampLevel:level};
    new Glsl('').run(code,{vars});return vars.totalEmissiveRadiance as number[];};
-  const g=run(.5+.9/T.bay,1.5);
+  // re-pinned (Waverley wave 51 shopfronts pass 3, deliberately: the stallriser rises to 1.85 m, BALMORAL_W51_SHOP.riser, so the lit glass
+  // is sampled at 2.3 m, was 1.5; same assertion)
+  const g=run(.5+.9/T.bay,2.3);
   assert.ok(luma(g)>.1&&g[0]!>1.5*g[2]!,`the glass lit warm (${g.map(v=>v.toFixed(3))})`);
   assert.ok(luma(run(.5,.3))<.005,'the stallriser dark');
   const fy=(B.shop.fascia[0]+B.shop.fascia[1])/2;
