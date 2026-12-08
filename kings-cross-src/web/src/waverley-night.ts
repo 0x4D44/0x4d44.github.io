@@ -18,6 +18,7 @@ import type { NightLayer } from './night.ts';
 import { BALMORAL_NIGHT_36 } from './waverley-frontage-w36.ts';
 import { balmoralNight37, shop37 } from './waverley-frontage-w37.ts';
 import { balmoralNight38 } from './waverley-frontage-w38.ts';
+import { mansardNight52, STACK_POT_52 } from './waverley-mansardnight-w52.ts';
 import { BALMORAL_BOW_SLATE, BALMORAL_COLOURS, BALMORAL_LEAD_GREY, BALMORAL_LEAD_NIGHT, BALMORAL_LEVELS, BALMORAL_NIGHT_26, BALMORAL_NIGHT_27, BALMORAL_NIGHT_35 } from './waverley-frontage-balmoral.ts';
 import { NB_LAMP_HEADS } from './waverley-bridge-lamps.ts';
 import { STEPS_COLOURS } from './waverley-frontage-steps.ts';
@@ -1940,7 +1941,7 @@ if (uStationLampLevel > 0.0) {
       declaration:'attribute float northBridgeDeck;',
       get varying() {return 'varying float vNorthBridgeDeck;'+(hasNight() ? '\nvarying vec2 vBalmoralTrimUv;' : '');},
       get assignment() {return 'vNorthBridgeDeck = northBridgeDeck;'+(hasNight() ? '\nvBalmoralTrimUv = uv;' : '');},
-    },{diffuse:(towerPaint ? towerDiffuse : '')+balmoralNight38('paint',{height,zone:towerBox.isEmpty()?'0.0':bounds(towerBox,2),colours:{slate:rgb(BALMORAL_COLOURS.slate),stone:rgb(BALMORAL_COLOURS.stone)},mansard:BALMORAL_LEVELS.mansard,cornice:BALMORAL_LEVELS.cornice})+NB_PARAPET_NIGHT_GLSL+(wbLamps.length ? `
+    },{diffuse:(towerPaint ? towerDiffuse : '')+balmoralNight38('paint',{height,zone:towerBox.isEmpty()?'0.0':bounds(towerBox,2),colours:{slate:rgb(BALMORAL_COLOURS.slate),stone:rgb(BALMORAL_COLOURS.stone)},mansard:BALMORAL_LEVELS.mansard,cornice:BALMORAL_LEVELS.cornice})+mansardNight52({colours:{slate:rgb(BALMORAL_COLOURS.slate),stone:rgb(BALMORAL_COLOURS.stone),cornice:rgb(BALMORAL_COLOURS.cornice),pot:rgb(STACK_POT_52)},cornice:BALMORAL_LEVELS.cornice,mansard:BALMORAL_LEVELS.mansard})+NB_PARAPET_NIGHT_GLSL+(wbLamps.length ? `
 // waverley-bridge-parapet-moon-begin
 // wave 11: inside a Waverley Bridge lamp pool the moon and sky light on the stone falls (WAVERLEY_BRIDGE_PARAPET.moon)
 reflectedLight.directDiffuse *= 1.0-${WAVERLEY_BRIDGE_PARAPET.moon.toFixed(2)}*wbPoolLit;
