@@ -66,3 +66,11 @@ export function addFaceSharpW52(m:THREE.MeshLambertMaterial):void{
  m.onBeforeCompile=(shader,renderer)=>{before.call(m,shader,renderer);shader.fragmentShader=shader.fragmentShader.replace('#include <envmap_fragment>',`${waverleyW52ShadeGlsl()}#include <envmap_fragment>`);};
  m.customProgramCacheKey=()=>key+'+waverley-w52-facesharp';
 }
+
+/** 3. The residual flag patches (s1, 18d8ca11: "faint flag tone patches remain on the deck", wv-platform-5-west x 650-700 y 595-640,
+ *  x 780-860 y 670-700; MEASURED there about -10 and -6 luma against the flags beside them): a darker flag's deviation and its stains'
+ *  strength kept at `keep` once wave 51 has clipped them (to about -0.05 -> -0.03 of the deck), before wave 50's grade. ASSUMED. */
+export const WAVERLEY_W52_DECK={keep:.55} as const;
+/** GLSL, inside wave 50's deck block, after wave 51's: the darker flags and the stains pulled in again. */
+export function waverleyW52DeckGlsl():string{const k=WAVERLEY_W52_DECK.keep.toFixed(4);
+ return `  w49Dev *= w49Dev < 0.0 ? ${k} : 1.0; w49Gs *= ${k}; // waverley-w52-deck (WAVERLEY_W52_DECK)\n`;}
