@@ -362,6 +362,49 @@ export function dressCity(THREE, group, centre, seed) {
    and 0.74-2.79 m up it, string course 0.11-0.27 m up). Walls are found as runs of coplanar wall triangles. */
 const SHOP_COL = [[0.03, 0.12, 0.06], [0.22, 0.03, 0.04], [0.03, 0.05, 0.16], [0.02, 0.02, 0.02], [0.02, 0.13, 0.13], [0.2, 0.1, 0.02]];   /* fascia paint (linear): bottle green, maroon, navy, black, teal, brown */
 let shopN = 0;
+/* shop windows: interior mapping. Each pane traces the view ray into a virtual room 3 m deep behind the glass (back wall with
+   stocked shelves, side walls, floor, ceiling with a light strip, a counter) and mixes in a sky reflection by Fresnel, so the
+   frontage has depth that moves with the eye. The plate glass was a dark slab before (blind graphics review r30, r31: "the
+   shop windows show no interiors") */
+function shopInteriorMat(THREE) {
+  return new THREE.ShaderMaterial({ name: 'mat_shop_glass', side: THREE.DoubleSide,
+    vertexShader: `attribute vec4 aRoom; attribute vec4 aFrame; attribute float aSeed;
+      varying vec4 vRoom; varying vec3 vView; varying vec3 vT; varying vec3 vN; varying float vSeed;
+      void main() { vRoom = aRoom; vSeed = aSeed; vec4 wp = modelMatrix * vec4(position, 1.0);
+        vT = normalize(mat3(modelMatrix) * vec3(aFrame.x, 0.0, aFrame.y)); vN = normalize(mat3(modelMatrix) * vec3(aFrame.z, 0.0, aFrame.w));
+        vView = wp.xyz - cameraPosition; gl_Position = projectionMatrix * viewMatrix * wp; }`,
+    fragmentShader: `varying vec4 vRoom; varying vec3 vView; varying vec3 vT; varying vec3 vN; varying float vSeed;
+      float h1(float n) { return fract(sin(n) * 43758.5453); }
+      void main() {
+        vec3 V = normalize(vView); vec3 d = vec3(dot(V, vT), V.y, dot(V, vN));   /* local: x along the wall, y up, z out of it (into the room is -z) */
+        float W = vRoom.z, H = vRoom.w, D = 3.0; vec2 p = vRoom.xy;
+        d.z = min(d.z, -0.05);
+        float tb = -D / d.z, ts = ((d.x > 0.0 ? W : 0.0) - p.x) / (abs(d.x) < 1e-4 ? 1e-4 : d.x), tf = ((d.y > 0.0 ? H + 0.35 : -0.5) - p.y) / (abs(d.y) < 1e-4 ? 1e-4 : d.y);
+        ts = ts < 0.0 ? 1e9 : ts; tf = tf < 0.0 ? 1e9 : tf;
+        float t = min(tb, min(ts, tf)); vec3 q = vec3(p, 0.0) + d * t; float dep = -q.z / D;
+        float s1 = h1(vSeed), s2 = h1(vSeed + 3.1), s3 = h1(vSeed + 7.7);
+        vec3 wall = mix(vec3(0.78, 0.72, 0.6), vec3(0.62, 0.7, 0.72), s1) * (0.85 + 0.2 * s2);
+        vec3 c;
+        if (t == tb) {   /* the back wall: shelving */
+          float sy = (q.y + 0.5) / 0.42, row = floor(sy), fy = fract(sy);
+          float sx = q.x / (0.16 + 0.1 * s3) + row * 3.3, fx = fract(sx), it = h1(floor(sx) * 1.7 + row * 9.1 + vSeed);
+          vec3 goods = mix(vec3(0.5, 0.46, 0.4), vec3(0.35 + 0.6 * h1(it * 11.0), 0.3 + 0.55 * h1(it * 23.0), 0.25 + 0.5 * h1(it * 37.0)), 0.55);   /* (muted: packaging in a shop's own light, not swatches) */
+          c = wall;
+          if (q.y > -0.2 && q.y < H - 0.1) { c = fy < 0.08 ? vec3(0.25, 0.2, 0.16) : (fy < 0.75 && fx > 0.1 && fx < 0.9 && it > 0.25 ? goods : wall * 0.55); }
+        } else if (t == ts) { c = wall * 0.8; if (fract((q.y + 0.5) / 0.42) < 0.08 && q.y > -0.2 && q.y < H - 0.1) c *= 0.5; }
+        else if (d.y < 0.0) { float tile = step(0.5, fract(q.x / 0.6 + 0.5 * step(0.5, fract(q.z / 0.6)))) ; c = mix(vec3(0.32, 0.27, 0.22), vec3(0.4, 0.36, 0.3), tile * 0.6); }
+        else { c = vec3(0.86, 0.85, 0.8); if (abs(q.x - W * 0.5) < 0.12) c = vec3(1.6, 1.55, 1.4); }
+        /* a counter across the room, part way back */
+        float tc = (-(1.4 + 0.6 * s2)) / d.z; vec3 qc = vec3(p, 0.0) + d * tc;
+        if (tc < t && qc.y < 0.45 && qc.x > W * (0.15 + 0.3 * s3) && qc.x < W * (0.75 + 0.2 * s3)) { c = mix(vec3(0.42, 0.28, 0.18), vec3(0.6, 0.6, 0.62), s1) * (qc.y > 0.4 ? 1.2 : 0.8); dep = (1.4 + 0.6 * s2) / D; }
+        c *= mix(1.0, 0.55, dep) * (0.75 + 0.35 * smoothstep(-0.5, H, q.y));
+        float fr = 0.08 + 0.5 * pow(1.0 - clamp(-d.z, 0.0, 1.0), 3.0);   /* (the far side of the street, more than sky, is what plate glass at eye height reflects) */
+        vec3 refl = mix(vec3(0.24, 0.22, 0.2), vec3(0.5, 0.56, 0.62), clamp(V.y * 3.0 + 0.3, 0.0, 1.0));
+        gl_FragColor = vec4(pow(mix(c * 0.8, refl, fr), vec3(2.2)), 1.0);   /* (authored as sRGB: to linear, before the tone map and the output conversion brighten it again) */
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }` });
+}
 function shopSigns(THREE) {   /* 8 shop names, one per row, gilt on a clear ground (the fascia's paint shows through) */
   const names = ['NEWSAGENT', 'CAFE', 'BAKERY', 'PHARMACY', 'BOOKSELLER', 'BARBER', 'OFF SALES', 'FISH  &  CHIPS'];
   return canvasTex(THREE, 1024, 1024, (g, w, h) => {
@@ -393,7 +436,7 @@ export function facadeTrim(THREE, group, centre, R = 75, plazaY = null) {   // (
       }
     });
   });
-  const pos = [], col = [], gpos = [], spos = [], suv = [], apos = [], acol = [];
+  const pos = [], col = [], gpos = [], groom = [], gfr = [], gsd = [], spos = [], suv = [], apos = [], acol = [];
   const gnd = []; group.traverse((m) => { if (m.isMesh && /^(terrain|roads|green$|green_\d|street_plaza|street_underlay)/.test(m.name || '')) gnd.push(m); });
   const rc = new THREE.Raycaster(), ro = new THREE.Vector3(), rd = new THREE.Vector3(0, -1, 0);
   const groundAt = (x, z, y) => { ro.set(x, y + 40, z); rc.set(ro, rd); rc.far = 80; const h = rc.intersectObjects(gnd, false)[0]; let gy = h ? h.point.y : null; if (plazaY != null && Math.hypot(x - centre.x, z - centre.z) < 19) gy = Math.max(gy ?? -Infinity, plazaY); return gy; };   /* (the entrance plaza, 18 m round, is laid later, and stands above the terrain) */   /* (a wall's foot can run below the street: the city's buildings stand on the terrain under it) */
@@ -457,7 +500,9 @@ export function facadeTrim(THREE, group, centre, R = 75, plazaY = null) {   // (
           box(pl.n, pl.d, a0, a1, gt - 0.06, gt, 0.06, fc);                            // head rail
           box(pl.n, pl.d, a0, a1, gt - 0.42, gt - 0.36, 0.06, fc);                     // transom
           for (const f of [0, 1 / 3, 2 / 3, 1]) { const x = a0 + (a1 - a0) * f; box(pl.n, pl.d, x - (f === 0 ? 0 : 0.035), x + (f === 1 ? 0 : 0.035), yb + 0.58, gt - 0.06, 0.06, fc); }   // mullions
-          box(pl.n, pl.d, a0, a1, yb + 0.5, gt, 0.02, null, 0, gpos);                  // plate glass
+          { const tx = -pl.n.z, tz = pl.n.x, o = pl.d + 0.021, P = (s_, y) => [pl.n.x * o + tx * s_, y, pl.n.z * o + tz * s_], W = a1 - a0, H = gt - (yb + 0.5), sd = shopN * 7.31 + bays * 1.7;   // plate glass, with a room behind it (interior mapping, below)
+            const q = [[a0, yb + 0.5, 0, 0], [a1, yb + 0.5, W, 0], [a1, gt, W, H], [a0, yb + 0.5, 0, 0], [a1, gt, W, H], [a0, gt, 0, H]];
+            for (const [s_, y, u, v] of q) { gpos.push(...P(s_, y)); groom.push(u, v, W, H); gfr.push(tx, tz, pl.n.x, pl.n.z); gsd.push(sd); } }
           { const tx = -pl.n.z, tz = pl.n.x, o = pl.d + 0.163, P = (s_, y) => [pl.n.x * o + tx * s_, y, pl.n.z * o + tz * s_], row = (shopN * 3 + bays) % 8, v0 = 1 - (row + 1) / 8, v1 = 1 - row / 8;
             const c0 = P(a0 + 0.08, fb + 0.06), c1 = P(a1 - 0.08, fb + 0.06), c2 = P(a1 - 0.08, ft - 0.06), c3 = P(a0 + 0.08, ft - 0.06);
             spos.push(...c0, ...c1, ...c2, ...c0, ...c2, ...c3); suv.push(1, v0, 0, v0, 0, v1, 1, v0, 0, v1, 1, v1); }   /* (s runs leftwards for a viewer facing the wall: u runs the other way, or the name reads mirrored) */
@@ -494,7 +539,8 @@ export function facadeTrim(THREE, group, centre, R = 75, plazaY = null) {   // (
   if (!gpos.length) return mesh;
   const G = new THREE.Group(); G.name = 'street_facade_dressing'; G.add(mesh);
   const gg = new THREE.BufferGeometry(); gg.setAttribute('position', new THREE.Float32BufferAttribute(gpos, 3)); gg.computeVertexNormals();
-  const glass = new THREE.Mesh(gg, new THREE.MeshStandardMaterial({ name: 'mat_shop_glass', color: 0x2a3540, emissive: 0x3a3226, emissiveIntensity: 0.35, roughness: 0.08, metalness: 0.2, side: THREE.DoubleSide }));   /* (a faint warm glow: a lit shop interior behind dark glass) */
+  gg.setAttribute('aRoom', new THREE.Float32BufferAttribute(groom, 4)); gg.setAttribute('aFrame', new THREE.Float32BufferAttribute(gfr, 4)); gg.setAttribute('aSeed', new THREE.Float32BufferAttribute(gsd, 1));
+  const glass = new THREE.Mesh(gg, shopInteriorMat(THREE));
   glass.name = 'street_shop_glass'; glass.receiveShadow = true; G.add(glass);
   const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.Float32BufferAttribute(spos, 3)); sg.setAttribute('uv', new THREE.Float32BufferAttribute(suv, 2)); sg.computeVertexNormals();
   const sign = new THREE.Mesh(sg, new THREE.MeshStandardMaterial({ name: 'mat_shop_sign', map: shopSigns(THREE), transparent: true, roughness: 0.6, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }));
