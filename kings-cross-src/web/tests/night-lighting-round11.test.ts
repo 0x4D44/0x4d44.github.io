@@ -75,6 +75,7 @@ test('Market Street rain streaks survive real opaque occlusion in the frozen Nor
   // Re-pinned 2026-11-29 (wave 6, F4 night): 41992 -> 42280, the eight lamp standards on Waverley Bridge's kerbs (36 triangles each, no pools).
   // Re-pinned 2026-11-30 (wave 16, C1 night): 42280 -> 42304, ground pools under the three Princes Street lamps in wv-castle-from-princes-st (waverley-lamps.ts CASTLE_VIEW_POOLS; the layer grows by 24 triangles for them, measured).
   // Re-pinned 2026-12-05 (wave 28, F3): 42304 -> 42592 triangles and 10 -> 11 draws, North Bridge's eight lamps on cast-iron standards (waverley-bridge-lamps.ts: 72 triangles each in place of the generic 36-triangle post, one instanced draw; measured). Same exact tolerance.
-  assert.equal(lamps.counts().triangles,42592);assert.equal(lamps.counts().draws,11);
+  // Re-pinned 2026-12-08 (wave 45, C2 night): 42592 -> 42680 triangles, draws unchanged, the Scott path's two lamp standards (waverley-castle-night-w45.ts W45_SCOTT_LAMPS: a 36-triangle generic post each and their pools, measured). Same exact tolerance.
+  assert.equal(lamps.counts().triangles,42680);assert.equal(lamps.counts().draws,11);
  }finally{lamps.dispose();built.dispose();}
 });

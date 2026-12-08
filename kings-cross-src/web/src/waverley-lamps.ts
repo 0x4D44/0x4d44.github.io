@@ -26,6 +26,7 @@ import { roadLight } from './light-source-adapters.ts';
 import { createStreetLights, headOf } from './streetlights.ts';
 import { northBridgeSpots, northBridgeStandards, seatOnDeck, standardsNight } from './waverley-bridge-lamps.ts';
 import { northBridgeDeckPools } from './waverley-northbridge-w40.ts';
+import { scottPathSpots, W45_SCOTT_LAMPS } from './waverley-castle-night-w45.ts';
 import { northBridgeDeckPoolSizeW43 } from './waverley-nbridge-w43.ts';
 import type { StreetLights } from './streetlights.ts';
 
@@ -208,6 +209,7 @@ export async function loadWaverleyLamps(drawn: (x: number, z: number) => number,
   const data = unpackWaverleyScene(scene.default);
   const file=roads.default as unknown as LampRoadsFile;
   const spots=waverleyLampSpots(file, drawn, (x, z) => context.heightAt(x, z), sceneFootprints(data));
+  const scottPath=new Set(scottPathSpots(drawn,LAMP_KIND.warm));spots.push(...scottPath); // wave 45: the Scott path's standards (waverley-castle-night-w45.ts)
   // Wave 28 (F3): North Bridge's lamps on cast-iron standards (waverley-bridge-lamps.ts), their generic posts left out; pass 2: each
   // seated on the drawn deck (its halo, pool and light source with it), before anything is made from the spots
   const standardSpots=northBridgeSpots(spots,surfaceRoot?.getObjectByName('waverley-frontage')?.userData.frontage?.northBridge?.frame);
@@ -236,7 +238,7 @@ export async function loadWaverleyLamps(drawn: (x: number, z: number) => number,
     // Princes Street's narrow footway lies almost at eye level in the frozen
     // Balmoral view. A 16 m pool covered the whole road as one horizontal band.
     // Keep a local soft pool under each head, independently of its wet streak.
-    poolRadiusAt:s=>nbPool(s,princesStreet(s)?3.2:castleViewPool(s)?CASTLE_VIEW_POOLS.radius:8),poolSizeAt:nbSize,poolAt:s=>Math.hypot(s.x,s.z)<250||castleViewPool(s),reflectionAt:s=>Math.hypot(s.x,s.z)<200}:{postAt:s=>!standardSpots.has(s)});
+    poolRadiusAt:s=>nbPool(s,princesStreet(s)?3.2:castleViewPool(s)?CASTLE_VIEW_POOLS.radius:scottPath.has(s)?W45_SCOTT_LAMPS.radius:8),poolSizeAt:nbSize,poolAt:s=>Math.hypot(s.x,s.z)<250||castleViewPool(s),reflectionAt:s=>Math.hypot(s.x,s.z)<200}:{postAt:s=>!standardSpots.has(s)});
   if(standards)layer.group.add(standards);
   // The western Market Street receivers project 119–132 m from their heads
   // in the North Bridge camera. Keep these urban runs finite and road-clipped,
