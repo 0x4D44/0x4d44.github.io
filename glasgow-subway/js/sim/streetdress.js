@@ -802,11 +802,14 @@ export function streetFurniture(THREE, centre, y0, blockers, seed, onRoad = null
       // a side profile extruded across the car and rounded at its edges - bonnet, raked screen, roof, boot - with the glasshouse
       // set in from the flanks and dark wheel arches (graphics review r27: "the parked car is a low-poly brick")
       const ext = (pts, depth, bev, mat) => { const sh = new THREE.Shape(pts.map(([x, y]) => new THREE.Vector2(x * L, y)));
-        const g = new THREE.ExtrudeGeometry(sh, { depth: depth - 2 * bev, bevelEnabled: true, bevelThickness: bev, bevelSize: bev, bevelSegments: 3, curveSegments: 4 }); g.translate(0, 0, -(depth - 2 * bev) / 2); g.computeVertexNormals(); return new THREE.Mesh(g, mat); };
+        const g = new THREE.ExtrudeGeometry(sh, { depth: depth - 2 * bev, bevelEnabled: true, bevelThickness: bev, bevelSize: bev, bevelSegments: 3, curveSegments: 4 }); g.translate(0, 0, -(depth - 2 * bev) / 2);
+        { const P = g.attributes.position; for (let i = 0; i < P.count; i++) { const x = P.getX(i), y = P.getY(i), u = Math.min(1, Math.abs(x) / (L / 2 + 0.1));   /* plan-view curve to the ends and tumblehome over the waist: a straight extrusion read as "boxy, low-poly blocks" (blind reviews r87 - r90) */
+          P.setZ(i, P.getZ(i) * (1 - 0.1 * Math.pow(u, 3)) * (1 - 0.16 * Math.max(0, Math.min(1, (y - 0.88) / 0.6)))); } }
+        g.computeVertexNormals(); return new THREE.Mesh(g, mat); };
       o.add(ext([[-0.5, 0.3], [0.5, 0.3], [0.5, 0.62], [0.47, 0.78], [0.38, 0.86], [0.2, 0.93], [-0.3, 0.96], [-0.47, 0.93], [-0.5, 0.78]], W, 0.08, body));
       o.add(ext([[0.19, 0.93], [0.04, 1.4], [-0.21, 1.42], [-0.34, 0.95]], W * 0.84, 0.05, glass));
       o.add(ext([[0.05, 1.39], [0.03, 1.45], [-0.2, 1.47], [-0.225, 1.4]], W * 0.86, 0.04, body));   /* the roof panel over the glass */
-      o.add(new THREE.Mesh(new THREE.BoxGeometry(L + 0.06, 0.13, W + 0.04).translate(0, 0.34, 0), trim));   /* bumpers and sills */
+      o.add(new THREE.Mesh(new THREE.BoxGeometry(L * 0.72, 0.13, W + 0.04).translate(0, 0.34, 0), trim));   /* sills */ for (const ex of [-1, 1]) o.add(new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.13, W * 0.9).translate(ex * (L / 2 - 0.09), 0.34, 0), trim));   /* bumpers, as narrow as the tapered ends */
       const arch = new THREE.MeshBasicMaterial({ color: 0x050505, side: THREE.DoubleSide });
       for (const sx of [-1, 1]) for (const sz of [-1, 1]) o.add(new THREE.Mesh(new THREE.CircleGeometry(0.4, 16, 0, Math.PI).translate(sx * L * 0.33, 0.31, sz * (W / 2 + 0.005)), arch));
       for (const sx of [-1, 1]) for (const sz of [-1, 1]) { const w = new THREE.Mesh(new THREE.CylinderGeometry(0.31, 0.31, 0.2, 16).rotateX(Math.PI / 2).translate(sx * L * 0.33, 0.31, sz * (W / 2 - 0.08)), tyre); o.add(w);
