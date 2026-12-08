@@ -38,7 +38,7 @@ test('W52 S3 1: each block evened toward its course, then lit along its top and 
   [0,1,2].forEach(i=>assert.equal(o[i],Math.round(t[i]!+(mean[i]!-t[i]!)*F.pull),'half way to its course\'s mean'));
   if(o.slice(0,3).some((v,k)=>v!==t[k]))moved++;}
  assert.ok(moved>=even.length*.8,`pulled toward the course, not its own tone: ${moved} of ${even.length}`);
- const lit=grads(rects,F.lit.rgb),foot=grads(rects,F.foot.rgb);
+ const lit=grads(rects,F.lit.rgb),foot=grads(rects,F.foot.rgb).filter(r=>r.a[1]===r.style.y[0]);// the pipe's cast shares the colour, its gradient from the rect's far edge
  assert.equal(lit.length,blocks.length,'a lit band a block');assert.equal(foot.length,blocks.length,'a foot shade a block');
  blocks.forEach((b,i)=>{const [bx,by,bw,bh]=b.a,L=lit[i]!,S=foot[i]!;
   assert.ok(Math.abs(L.a[1]+L.a[3]-(by+bh))<1e-6&&L.style.y[0]===by+bh&&L.style.y[1]<L.style.y[0],'the lit band from the block\'s top (canvas rows run up the wall), fading down');
