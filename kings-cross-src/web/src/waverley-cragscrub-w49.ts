@@ -9,6 +9,7 @@
 // Gated by the relief's near weight (cragReliefK, CASTLE_BASALT.far), so the far views (panorama, North Bridge) draw as before.
 import * as THREE from 'three';
 import {CASTLE_CRAG} from './waverley-city-monuments.ts';
+import {CRAG_UPPER_W50,cragUpperGlsl} from './waverley-cragupper-w50.ts';
 
 /** ASSUMED forms, after R-wv3-a (MEASURED in memory there: the rock under the walls mostly bare grey-brown, green olive scrub and grass
  *  on the slopes and ledges, more of it low down where the trees climb in). `top` the world y band (m) over which the scrub thins from
@@ -20,7 +21,9 @@ import {CASTLE_CRAG} from './waverley-city-monuments.ts';
  *  under the flood it stays near-black (own capture cs1: at the day albedo it read as an olive mottle on the floodlit rock); `leaf` the leaf mottle's cell (m) and depth; `crease` the occlusion's depth at a full crease, `creaseAt` the concavity
  *  (a share of the mean edge length) over which a vertex goes from open to full crease. */
 export const CRAG_SCRUB_W49={top:[51,61] as [number,number],jitter:5,jitterCell:9,low:.42,ledge:.18,ledgeUp:[.3,.7] as [number,number],cleft:.22,
- cells:[5,1.9] as [number,number],edge:.03,lift:1.1,grad:4,shadow:.4,
+ // W50 (cragupper, w49 p1/p2 scorers: the clumps soft 12-25 px blurs with no lit crown): clumps a few px (cells 5, 1.9 to 1.6, .7; lift 1.1 to .45)
+ // W50 pass 3 (landing scorer on 6e5605b2f: "small dark camouflage flecks"): fewer, larger soft clumps of 6-12 px (cells 2.8, 1.2; edge .07; lift .9)
+ cells:[2.8,1.2] as [number,number],edge:.07,lift:.9,grad:4,shadow:.4,
  dark:[.02,.03,.011] as const,light:[.075,.095,.034] as const,leaf:[1.3,.35] as [number,number],
  crease:.35,night:.3,sunGate:[.5,1.5] as [number,number],creaseAt:[.02,.16] as [number,number]} as const;
 
@@ -64,6 +67,7 @@ float cragScrubHash( vec3 p ) { p = fract( p * 0.3183099 + 0.13 ); p *= 17.0; re
 float cragScrubNoise( vec3 x ) { vec3 i = floor( x ), q = fract( x ); q = q * q * ( 3.0 - 2.0 * q );
  return mix( mix( mix( cragScrubHash( i ), cragScrubHash( i + vec3( 1, 0, 0 ) ), q.x ), mix( cragScrubHash( i + vec3( 0, 1, 0 ) ), cragScrubHash( i + vec3( 1, 1, 0 ) ), q.x ), q.y ),
   mix( mix( cragScrubHash( i + vec3( 0, 0, 1 ) ), cragScrubHash( i + vec3( 1, 0, 1 ) ), q.x ), mix( cragScrubHash( i + vec3( 0, 1, 1 ) ), cragScrubHash( i + vec3( 1, 1, 1 ) ), q.x ), q.y ), q.z ); }
+${cragUpperGlsl(S.night)}
 float cragScrubField( vec3 p ) { return 0.66 * cragScrubNoise( p / ${f(S.cells[0])} + 11.3 ) + 0.34 * cragScrubNoise( p / ${f(S.cells[1])} + 5.9 ); }
 vec3 cragScrubW49( vec3 rock, vec3 w, vec3 n, float crease, float k, float day ) {
  cragScrubM = 0.0;
@@ -75,6 +79,8 @@ vec3 cragScrubW49( vec3 rock, vec3 w, vec3 n, float crease, float k, float day )
  float hy = w.y + ${f(S.jitter)} * ( cragScrubNoise( vec3( w.x, 0.0, w.z ) / ${f(S.jitterCell)} + 2.7 ) - 0.5 );
  float fall = 1.0 - smoothstep( ${f(S.top[0])}, ${f(S.top[1])}, hy );
  float cover = fall * min( 0.95, ${f(S.low)} + ${f(S.ledge)} * smoothstep( ${f(S.ledgeUp[0])}, ${f(S.ledgeUp[1])}, n.y ) + ${f(S.cleft)} * cr );
+ // W50 (cragupper): only on slopes under about 60 degrees and in creases that are not sheer, rock showing between (CRAG_UPPER_W50)
+ cover = min( ${f(CRAG_UPPER_W50.cap)}, cover * cragUpperSlope( w, n, cr ) );
  if ( cover <= 0.0 ) return rock;
  float thr = 1.0 - cover;
  vec3 up = vec3( 0.0, ${f(S.lift)}, 0.0 );
@@ -85,8 +91,8 @@ vec3 cragScrubW49( vec3 rock, vec3 w, vec3 n, float crease, float k, float day )
  rock *= 1.0 - ${f(S.shadow)} * k * mUp * ( 1.0 - m );
  // lit at its crown (the clump ends just above), shaded at its foot, a leaf mottle through it
  float lit = clamp( 0.5 + ${f(S.grad)} * ( fd - fu ), 0.0, 1.0 );
- vec3 bush = mix( ${v3(S.dark)}, ${v3(S.light)}, lit ) * ( 1.0 - ${f(S.leaf[1])} * ( cragScrubNoise( w / ${f(S.leaf[0])} + 7.1 ) - 0.5 ) );
- bush *= mix( ${f(S.night)}, 1.0, day );
+ vec3 bush = mix( ${v3(S.dark)}, mix( ${v3(S.light)}, ${v3(CRAG_UPPER_W50.crown)}, day ), lit ) * ( 1.0 - ${f(S.leaf[1])} * ( cragScrubNoise( w / ${f(S.leaf[0])} + 7.1 ) - 0.5 ) );
+ bush *= mix( cragUpperNight( hy ), 1.0, day ); // W50 (cragupper): under the wall the flood's spill
  cragScrubM = m * k;
  return mix( rock, bush, cragScrubM );
 }`;
@@ -104,7 +110,9 @@ export function insertCragScrub(frag:string):string{
   :'diffuseColor.rgb = cragScrubW49( diffuseColor.rgb, vCastleBasaltW, normalize( vCastleBasaltN ), vCragCrease, cragReliefK, cragScrubDay );';
  const end=at+VEG_MARK.length;
  const S=CRAG_SCRUB_W49,day=`float cragScrubDay = 1.0;\n#if NUM_DIR_LIGHTS > 0\ncragScrubDay = smoothstep( ${f(S.sunGate[0])}, ${f(S.sunGate[1])}, dot( directionalLights[ 0 ].color, vec3( 0.3333 ) ) );\n#endif\n`;
- return `${frag.slice(0,end)}\n${day}${call} castleBasaltLit = mix( castleBasaltLit, 0.25, cragScrubM ); // crag-scrub-w49 (waverley-cragscrub-w49.ts)${frag.slice(end)}`;
+ const joint=ground?'diffuseColor.rgb = cragUpperJointW50( diffuseColor.rgb, vCastleRockW, n, cragReliefK * steep, vCastleVeg );'
+  :'diffuseColor.rgb = cragUpperJointW50( diffuseColor.rgb, vCastleBasaltW, normalize( vCastleBasaltN ), cragReliefK, vCastleVeg );';
+ return `${frag.slice(0,end)}\n${day}${joint} // crag-upper-w50 (waverley-cragupper-w50.ts)\n${call} castleBasaltLit = mix( castleBasaltLit, 0.25, cragScrubM ); // crag-scrub-w49 (waverley-cragscrub-w49.ts)${frag.slice(end)}`;
 }
 /** Wraps a rock program (after castleCragBasalt or castleRockFace) with the crease occlusion and the scrub (CRAG_SCRUB_W49). */
 export function cragScrubW49<M extends THREE.Material>(m:M):M{
