@@ -28,6 +28,7 @@ import type {WaverleyFurniturePlan} from './waverley-furniture.ts';
 import {w36SetBack} from './waverley-w36-kiosks.ts';
 import {w41GussetHalf,w41GussetRivets,WAVERLEY_W41_GUSSET} from './waverley-underside-w41.ts';
 import {w43GutterTone,w43GutterTruss} from './waverley-lattice-w43.ts';
+import {w47FlutedShaft} from './waverley-fluting-w47.ts';
 import {w41FootOffset,WAVERLEY_W41_RAMPS} from './waverley-platforms-w41.ts';
 import {WAVERLEY_W43_BALLAST,WAVERLEY_W43_TILT} from './waverley-ramps-w43.ts';
 import {waverleyW44TrackbedGlsl} from './waverley-deck-w44.ts'; // wave 44: the west ballast's stones (item 3) // wave 43: the ramps' one tilt gate (1:24 ramps); the west ballast's tints
@@ -1437,9 +1438,7 @@ function structureBatches(plan:WaverleyStationPlan,detail:boolean):WaverleyStruc
   }
   // (wave 4's gilt lozenges and cornice fillet are in waverleyPedestal's profile and roundels since wave 14)
   // A fluted shaft (R-wv1-b, b3): S.flutes flutes, the arrises at the full radius, the flute bottoms S.fluteDepth of it.
-  const sides=2*S.flutes,ring=(r:number,k:number):[number,number]=>{const a=k/sides*Math.PI*2,f=k%2?S.fluteDepth:1;return [c.x+r*f*Math.cos(a),c.z+r*f*Math.sin(a)];};
-  for(let k=0;k<sides;k++){const [ax,az]=ring(S.shaftRadius,k),[bx,bz]=ring(S.shaftRadius,k+1),m=(k+.5)/sides*Math.PI*2;
-   fittings.poly([[ax,y1,az],[bx,y1,bz],[bx,y2,bz],[ax,y2,az]],undefined,{facing:[Math.cos(m),0,Math.sin(m)],color:C.column});}
+  w47FlutedShaft(fittings,c.x,c.z,S.shaftRadius,S.fluteDepth,y1,y2,C.column); // wave 47 S2: each groove shaded as a hollow (waverley-fluting-w47.ts)
   if(detail){capitalAt.push([c.x,y2,c.z]);continue;} // wave 6: the instanced Corinthian capital (waverleyCapital)
   frustum(fittings,c.x,c.z,S.shaftRadius,S.capitalRadius,y2,y3,8,Gc,false);
   frustum(fittings,c.x,c.z,S.shaftRadius+S.astragal,S.shaftRadius+S.astragal,y2-S.astragalHeight,y2,8,Gc,false);
