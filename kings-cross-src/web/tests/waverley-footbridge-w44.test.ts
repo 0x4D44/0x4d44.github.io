@@ -64,9 +64,13 @@ test('W44 S6 gap 2: every lift case has landing doors on the face toward its dec
 });
 
 test('W44 pass 3: the bottom chord\'s tall plates repeat across a span, and the door panel sits behind the corner posts\' faces',()=>{
- // a 20-panel run: away from the ends, the bottom chord runs three broad plates, three tall, and so on
+ // a 20-panel run: away from the ends, the bottom chord runs its tall plates across the span
+ // Re-pinned wave 50 gussets (deliberately, the same exact form): the plates are now graded by size from the nearest bearing
+ // (waverley-gussets-w50.ts; both 9fbd9a3b station baselines, S6: "the gussets along the girder are near-uniform"), so a run with no
+ // column under it takes the large plate next to each end and the slim tall plate (1) on every bottom-chord panel point between; was
+ // [2,2,2,1,1,1,2,2,2,1,1,1,2,2,2], wave 44's grouped rhythm of broad and tall plates of one size.
  const lower=Array.from({length:21},(_,i)=>waverleyW44Gusset(i,20,false,[0,0],false,7).variant);
- assert.deepEqual(lower.slice(3,18),[2,2,2,1,1,1,2,2,2,1,1,1,2,2,2],`bottom chord plates ${lower.join('')}`);
+ assert.deepEqual(lower.slice(3,18),[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],`bottom chord plates ${lower.join('')}`);
  // the corner post (shaftCase): 0.13 m either side of a point 0.05 m in from the case's face, so its face stands 0.08 m out
  const L=WAVERLEY_W44_LIFT,postFace=.08,postInner=F.shaftHalf-.05-.13;
  assert.ok(L.infill<postFace&&L.infill>.06,'the panel behind the post\'s face and in front of the base (0.06)');

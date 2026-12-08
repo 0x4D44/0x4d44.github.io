@@ -40,6 +40,7 @@ import {waverleyBridgeDeckRule} from './waverley-frontage-bridges.ts';
 import type {WaverleyColumn} from './waverley-station-structure.ts';
 import frontage from './data/waverley-frontage.json' with {type:'json'};
 import {waverleyW47Cap,waverleyW47Hanger,waverleyW47Spandrels} from './waverley-footbridge-w47.ts';
+import {waverleyW50Near} from './waverley-gussets-w50.ts';
 import {waverleyW44Cross,waverleyW44Gusset,waverleyW44Lift,waverleyW44LiftFace,waverleyW44PlateGlsl,WAVERLEY_W44_GUSSETS,WAVERLEY_W44_PLATE_U} from './waverley-footbridge-w44.ts';
 
 export const WAVERLEY_FOOTBRIDGE={
@@ -257,9 +258,11 @@ function lattice(b:Batch,a:Pt,p:Pt,y0:number,h:number,color:Rgb,out:number,beari
  const plate=(s:number,sgn:number,off:number,pts:readonly Pt[],uv:(x:number,y:number)=>[number,number]):void=>{
   const at3=(x:number,y:number):V3=>{const q=P3((s+x)/l,y);return [q[0]+side[0]*off*sgn,y,q[2]+side[2]*off*sgn];};
   b.poly(pts.map(([x,y])=>at3(x,y)),pts.map(([x,y])=>uv(x,y)),{normal:[side[0]*sgn,0,side[2]*sgn],color});};
+ // wave 50: each panel point's distance in panels from the nearest bearing (a column or the run's end) sizes its plate
+ const near=waverleyW50Near(Array.from({length:n+1},(_,i)=>bearing(lerp(a,p,i/n))||Math.min(i,n-i)<WAVERLEY_W44_GUSSETS.bearing||n<=2));
  for(let i=0;i<=n;i++){const s=l*i/n,lo=i===0?0:1,hi=i===n?0:1;
   // wave 44: each panel point's own plate (waverleyW44Gusset), its variant in u
-  for(const sgn of [1,-1])for(const up of [false,true]){const base=up?y1-c:y0+c,k=up?-1:1,g=waverleyW44Gusset(i,n,up,lerp(a,p,i/n),bearing(lerp(a,p,i/n)),run,l<F.panel);
+  for(const sgn of [1,-1])for(const up of [false,true]){const base=up?y1-c:y0+c,k=up?-1:1,g=waverleyW44Gusset(i,n,up,lerp(a,p,i/n),bearing(lerp(a,p,i/n)),run,l<F.panel,near[i]);
    plate(s,sgn,G.proud,[[-g.foot*lo,base],[g.foot*hi,base],[g.head*hi,base+k*g.rise],[-g.head*lo,base+k*g.rise]],(x,y)=>[x+g.u,(up?W35_CODE.upper:W35_CODE.lower)+Math.abs(y-base)]);}}
  if(!stub)for(let i=0;i<n;i++){const y=(y0+y1)/2,r=X.half,u=WAVERLEY_W44_PLATE_U.base+WAVERLEY_W44_PLATE_U.step*waverleyW44Cross(i,n,lerp(a,p,(i+.5)/n));plate(l*(i+.5)/n,out,X.proud,[[-r,y-r],[r,y-r],[r,y+r],[-r,y+r]],(x,yy)=>[x+u,W35_CODE.cross+yy-y+r]);}
 }

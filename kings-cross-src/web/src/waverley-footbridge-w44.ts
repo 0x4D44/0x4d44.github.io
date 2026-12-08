@@ -16,6 +16,7 @@ import type {Pt} from '../../core/geo.ts';
 import {Batch,rgb} from './materials.ts';
 import type {Rgb,V3} from './materials.ts';
 import {obox} from './waverley-frontage-mesh.ts';
+import {WAVERLEY_W50_GUSSETS as W50,waverleyW50Variant} from './waverley-gussets-w50.ts';
 
 /** Item 1. Gusset plates, [half-width at the chord `foot`, half-width at the head `head`, height `rise`] in metres, ASSUMED (usual riveted
  *  lattice practice, within R-wv1-d's reading of plates about a third of the girder's depth; wave 37's plate is variant 0):
@@ -32,15 +33,8 @@ export const WAVERLEY_W44_GUSSETS={
   * Pass 2 (the w45 p1 score: the post "about 35 px wide at the waist" hid 66% of the lit balustrade in its box at night; ask 15-20 px): its
   * waist `head` .2 -> .1 m (0.2 m across, about 17 px at the post over platform 11's column) and its foot .38 -> .3 m, so the rail shows
   * either side; the stiffener (0.05 m either side of the middle) still sits inside the waist. */
- plates:[{foot:.28,head:.08,rise:.2},{foot:.17,head:.1,rise:.4},{foot:.44,head:.18,rise:.13},{foot:.3,head:.1,rise:.58}] as const,
- /** Pass 2 (the w44 p1 score: the far run's plates "barely" vary at native size): the tall and broad plates further apart (were 0.2 x 0.36
-  *  and 0.4 x 0.15 m), and a working plate held over `group` panel points in a row, so the change reads on a coarser rhythm. */
- group:3,
- /* Pass 3 (the w44 p2 score: the tall plate showed once along the far run, x 700-1280): on the bottom chord the working plates keep a
-  * set rhythm, `group` panel points of the tall plate, then `group` of the broad one, so the tall plates repeat across the span; the top
-  * chord keeps its hashed pick. */
- /** Shares of the working plates 0-2 (a panel point's hash under share[0] takes 0, under share[1] takes 1, else 2). */
- share:[.4,.72] as const,
+ // wave 50 (waverley-gussets-w50.ts): plates 0-2 graded by size, small mid-span and large beside a bearing; were {.28,.08,.2}, {.17,.1,.4}, {.44,.18,.13}
+ plates:[W50.small,W50.slim,W50.large,{foot:.3,head:.1,rise:.58}] as const,
  /** Panel points from each end of a run that take the bearing plate (3), and any panel point within `over` m (plan) of a column under the girder. */
  bearing:1,over:1,
  pitch:.085,start:.045,edge:.035,
@@ -55,9 +49,11 @@ const hash=(x:number,z:number,k:number):number=>{const s=Math.sin(x*12.9898+z*78
  *  x 0-150, y 90-270): a `stub` run, shorter than one panel (the stair spur way/380552929 between the main deck's edge and its end posts,
  *  1.2 m), took the bearing plate at all four corners, so its one panel closed into a plated box. A stub's plates are the working plate (0):
  *  its X reads open between the end post and the main girder, as a lattice end frame. */
-export function waverleyW44Gusset(i:number,n:number,up:boolean,p:Pt,overColumn=false,run=0,stub=false):{foot:number;head:number;rise:number;variant:number;u:number}{
- const G=WAVERLEY_W44_GUSSETS,end=overColumn||Math.min(i,n-i)<G.bearing||n<=2;void p;
- const h=hash(Math.floor(i/G.group)+.5,run*.001,up?1:0),variant=stub?0:end?3:!up?(Math.floor(i/G.group)%2?2:1):h<G.share[0]?0:h<G.share[1]?1:2;
+/** Wave 50: `near`, the panels to the nearest bearing point (waverleyW50Near; by default the run's ends alone) picks the plate by size
+ *  (waverleyW50Variant), in place of wave 44's hashed and grouped pick, which put plates of one size everywhere. */
+export function waverleyW44Gusset(i:number,n:number,up:boolean,p:Pt,overColumn=false,run=0,stub=false,near=Math.min(i,n-i)):{foot:number;head:number;rise:number;variant:number;u:number}{
+ const G=WAVERLEY_W44_GUSSETS,end=overColumn||Math.min(i,n-i)<G.bearing||n<=2;void p;void run;
+ const variant=stub?0:end?3:waverleyW50Variant(near,up);
  return {...G.plates[variant]!,variant,u:WAVERLEY_W44_PLATE_U.base+WAVERLEY_W44_PLATE_U.step*variant};
 }
 /** The crossing plate's variant at panel `i` of `n` (plate size is pinned, waverley-w35-footbridge.test.ts: its rivets vary): 0 four
