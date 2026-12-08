@@ -64,6 +64,7 @@ import { bookingHallFrame, bookingHallLamps, bookingHallNightDomeTexture, bookin
 import { WAVERLEY_ROOF_PROFILE, WAVERLEY_ROOF_TONES, WAVERLEY_STATION_SOLID, WAVERLEY_W25_RIDGE_LOUVRE, WAVERLEY_W29_UNDERSIDE_SKY, w38PierNight, w38RoofNightGlass } from './waverley-roof.ts';
 import { w42WalkwayNight } from './waverley-roof-w42.ts';
 import { w46WalkwayNight } from './waverley-gables-w46.ts';
+import { w48SheetNightChunk } from './waverley-roofnight-w48.ts';
 import { waverleyW30CutDay, waverleyW35NightDeck } from './waverley-w30-sun.ts';
 import { w38CaltonNight } from './waverley-w38-calton.ts';
 import { w40GlassNight } from './waverley-calton-w40.ts';
@@ -1222,7 +1223,8 @@ ${w32PavingLift(glsl(WAVERLEY_W34_EDGE_NIGHT.fill))}
 ${w37RidgeNight()}
 ${w38PierNight()}
 ${w42WalkwayNight()}
-${w46WalkwayNight()}`);
+${w46WalkwayNight()}
+${w48SheetNightChunk(S)}`);
     };
     strips.customProgramCacheKey = () => key.call(strips) + (hasNight() ? '-w22-valley' : '');
     nightPrograms.push(strips);
@@ -1239,6 +1241,7 @@ ${w46WalkwayNight()}`);
     code: `
 // waverley-roof-transmission-begin
 vec2 roofLightUv = (vStationLampWorld.xz-uWaverleyRoofRect.xy)*uWaverleyRoofRect.zw;
+float w48RoofLight = 0.0; // wave 48 (waverley-roofnight-w48.ts): the hall's light under the glass, kept for the night glass block
 if (abs(vStationLampNormal.x) > 0.10 && uStationLampSnow < 1.0) {
   float cassetteTransmission = 1.0;
 #ifdef USE_MAP
@@ -1259,6 +1262,7 @@ if (abs(vStationLampNormal.x) > 0.10 && uStationLampSnow < 1.0) {
 ${[-1,1].map(sg=>{const t=[1,2,3].map(k=>`${(WAVERLEY_ROOF_BAY_TAPER**(k-1)).toFixed(3)}*texture2D(uWaverleyRoofLight,roofLightUv+vec2(0.0,${(sg*k*WAVERLEY_ROOF_BAY_SPREAD/3).toFixed(3)}*uWaverleyRoofRect.w)).r`);
   return `  float roofBay${sg<0?'Back':'Ahead'} = max(max(${t[0]},${t[1]}),${t[2]});`;}).join('\n')}
   interiorLight = max(interiorLight,min(roofBayBack,roofBayAhead));
+  w48RoofLight = interiorLight;
   float pendantGlint = 0.08*smoothstep(0.57,0.92,interiorLight); // wave 7: 0.20 -> 0.08, no hot cream core over each pendant
   vec3 paneLight = vec3(0.93,0.99,1.0)*(0.022+0.32*interiorLight+pendantGlint);
 ${w22RoofNightGrade()}

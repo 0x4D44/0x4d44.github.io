@@ -20,6 +20,7 @@ import {w42EastGlassChunk,w42VentChunk} from './waverley-roof-w42.ts';
 import {w43GableChunk,w43GlassChunk} from './waverley-roof-w43.ts';
 import {w44RoofNightChunk} from './waverley-roofnight-w44.ts';
 import {w45FarRowsChunk,w45NightSoftChunk} from './waverley-roof-w45.ts';
+import {w48RoofNightChunk} from './waverley-roofnight-w48.ts';
 import {w46GableChunk} from './waverley-gables-w46.ts';
 export interface RidgeRoofProfile {gutter:number;rise:number;pitch:number;phase:number}
 export const WAVERLEY_ROOF_PROFILE={gutter:8,rise:2.4,pitch:12,phase:0} as const;
@@ -1340,7 +1341,8 @@ ${w39NightBarsChunk()}
 ${w40NightGlowChunk()}
 ${w41NightPaneChunk()}
 ${w44RoofNightChunk()}
-${w45NightSoftChunk()}`;
+${w45NightSoftChunk()}
+${w48RoofNightChunk()}`;
 }
 /** Add the sky sheen to the top cassettes' Lambert program, after the lights (and the roof shade) are summed. */
 export function addRoofSheen(material:THREE.MeshLambertMaterial):void{
