@@ -8,6 +8,7 @@
 //    joints darker toward the foot, and the drips down from the coper darker and wider, so the grime follows the stone.
 // Shader and texture only: no triangles, no draws.
 import type {WAVERLEY_W48_DECKFLAGS} from './waverley-deckflags-w48.ts';
+import {WAVERLEY_W50_FACEFIX,waverleyW50DeckFixGlsl} from './waverley-deckfix-w50.ts';
 
 /** ASSUMED, read off R-wv1-b (in memory): the near deck's flags differ plainly, the far deck is smooth.
  *  `gain` the flag tone's deviation scale where a flag's shorter side covers `near[1]` px or more (1 at `near[0]`); `mid` [px] the
@@ -34,7 +35,9 @@ export function waverleyW49DeckWearGlsl(flags:typeof WAVERLEY_W48_DECKFLAGS):str
   float w49Mid = smoothstep(${f(D.mid[0])}, ${f(D.mid[1])}, w49Fp), w49NearT = smoothstep(${f(D.near[0])}, ${f(D.near[1])}, w49Fp);
   float w49Gt = w49Mid * (1.0 + ${f(D.gain-1)} * w49NearT), w49Gs = w49Mid * (1.0 + ${f((D.gain-1)*D.stain)} * w49NearT);
   float w49C = 1.0 + ${f(flags.lift)} + ${f(G.amp)} * clamp((0.65 * w48N1 + 0.35 * 0.5 - 0.5) * ${f(G.spread)}, -1.0, 1.0); // the coarse level
-  float w49Tone = mix(${f(waverleyW49DeckCentre(flags))}, w49C, w49Mid) + (w48K / w48Sf - w49C) * w49Gt; // small flags: the deck's mean
+  float w49Dev = (w48K / w48Sf - w49C) * w49Gt;
+${waverleyW50DeckFixGlsl()}
+  float w49Tone = mix(${f(waverleyW49DeckCentre(flags))}, w49C, w49Mid) + w49Dev; // small flags: the deck's mean
   w48T = w49Tone * (1.0 - (1.0 - w48Sf) * w49Gs) * mix(vec3(1.0), w48Tint, w49Gs);
   // waverley-w49-deckwear-end`;
 }
@@ -55,7 +58,9 @@ export function waverleyW49BlockSoot(g:Ctx,blocks:readonly W49Block[],w:number,x
  for(const [bx,by,bwid,bht] of blocks)for(const o of [0,-w,w]){
   const dx=(bx+bwid/2+o-x)/bw,dy=(by+bht/2-y)/bh,d=Math.hypot(dx,dy);
   if(d>=1)continue;
-  g.fillStyle=`rgba(${F.rgb},${Math.min(.6,a*F.blot*(1-d)).toFixed(3)})`;g.fillRect(bx+o,by,bwid,bht);}
+  const A=Math.min(.6,a*F.blot*(1-d))*WAVERLEY_W50_FACEFIX.soot,flat=WAVERLEY_W50_FACEFIX.flat;// wave 50: partly flat, the rest graded to the block's foot (was all flat)
+  g.fillStyle=`rgba(${F.rgb},${(A*flat).toFixed(3)})`;g.fillRect(bx+o,by,bwid,bht);
+  const gr=g.createLinearGradient(0,by,0,by+bht);gr.addColorStop(0,`rgba(${F.rgb},${(2*A*(1-flat)).toFixed(3)})`);gr.addColorStop(1,`rgba(${F.rgb},0)`);g.fillStyle=gr;g.fillRect(bx+o,by,bwid,bht);}
 }
 
 /** The joints darker toward the foot: the bed under each block and its head joint, by course. */

@@ -6,6 +6,7 @@
 // Geometry (item 1: the same quads, no triangles, no draws) and shader (item 2: the paving's program, day and night alike).
 import * as THREE from 'three';
 import {WAVERLEY_W43_TILT} from './waverley-ramps-w43.ts';
+import {waverleyW50RepairGlsl} from './waverley-deckfix-w50.ts';// wave 50: the dark repairs graded across (one call line)
 
 /** Item 1. `taper`: each ramp foot corner drawn in along the end edge by at least this share of the head's half width (wave 41's
  *  WAVERLEY_W41_RAMPS.taper .55 left the foot about 0.45 of the head, a knife-thin wedge from the Mound). R-wv2-b (read in memory,
@@ -74,6 +75,7 @@ export function waverleyW42DeckGlsl():string{
    float w42Seam = 1.0 - smoothstep(0.5 * w42SeamW, 0.5 * w42SeamW + w42PxA, abs(w42D));
    bool w42Dark = fract(w42H * 97.1) < ${f(P.dark)};
    float w42T = w42Dark ? mix(${f(P.darkTone[0])}, ${f(P.darkTone[1])}, fract(w42H * 41.3)) : mix(${f(P.paleTone[0])}, ${f(P.paleTone[1])}, fract(w42H * 41.3));
+${waverleyW50RepairGlsl()}
    w42K *= mix(1.0, w42T, w42In) * (1.0 - ${f(P.seam)} * w42Seam);
    if (w42Dark) w42Tint = mix(vec3(1.0), vec3(1.0 + ${f(P.warm)}, 1.0, 1.0 - ${f(P.warm)}), w42In);
   }
