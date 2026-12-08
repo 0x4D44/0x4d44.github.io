@@ -24,7 +24,15 @@ import {obox} from './waverley-frontage-mesh.ts';
  *  point (`pick`, a hash of its plan position, the same for both faces and differing between the top and bottom chords).
  *  Every rivet line: pitch `pitch`, its first rivet `start` in from the chord, `edge` clear of the plate's edges. */
 export const WAVERLEY_W44_GUSSETS={
- plates:[{foot:.28,head:.08,rise:.2},{foot:.17,head:.1,rise:.4},{foot:.44,head:.18,rise:.13},{foot:.38,head:.2,rise:.42}] as const,
+ /* Wave 45 (both 6e336ca8 station baselines, S6: "the gussets still read nearly uniform at this view", wv-footbridge-p11 x 140-1280,
+  * y 150-280): the bearing plate (3) runs `rise` .42 -> .58 m, half the 1.16 m between the chords' inner faces, so its top and bottom
+  * plates meet and the panel point over each column (and at each run's end) reads as a plated bearing post, chord to chord, about every
+  * 9 m (the columns' spacing) among the working plates: a rhythm that reads at native size, where the four plates' outlines did not.
+  * ASSUMED, usual riveted lattice practice (a stiffened solid web over a bearing); R-wv1-d's girder ends read plated. No triangles.
+  * Pass 2 (the w45 p1 score: the post "about 35 px wide at the waist" hid 66% of the lit balustrade in its box at night; ask 15-20 px): its
+  * waist `head` .2 -> .1 m (0.2 m across, about 17 px at the post over platform 11's column) and its foot .38 -> .3 m, so the rail shows
+  * either side; the stiffener (0.05 m either side of the middle) still sits inside the waist. */
+ plates:[{foot:.28,head:.08,rise:.2},{foot:.17,head:.1,rise:.4},{foot:.44,head:.18,rise:.13},{foot:.3,head:.1,rise:.58}] as const,
  /** Pass 2 (the w44 p1 score: the far run's plates "barely" vary at native size): the tall and broad plates further apart (were 0.2 x 0.36
   *  and 0.4 x 0.15 m), and a working plate held over `group` panel points in a row, so the change reads on a coarser rhythm. */
  group:3,
@@ -43,9 +51,13 @@ export const WAVERLEY_W44_GUSSETS={
 export const WAVERLEY_W44_PLATE_U={base:2.5,step:2} as const;
 const hash=(x:number,z:number,k:number):number=>{const s=Math.sin(x*12.9898+z*78.233+k*37.719)*43758.5453;return s-Math.floor(s);};
 /** The plate at a panel point `i` of `n` on a run, the panel point at plan `p`; `up` the top chord's. */
-export function waverleyW44Gusset(i:number,n:number,up:boolean,p:Pt,overColumn=false,run=0):{foot:number;head:number;rise:number;variant:number;u:number}{
+/** Wave 45 (s2 of the 6e336ca8 station baselines, S6: "the footbridge's left end frame stands out as a boxy panel", wv-footbridge-p11
+ *  x 0-150, y 90-270): a `stub` run, shorter than one panel (the stair spur way/380552929 between the main deck's edge and its end posts,
+ *  1.2 m), took the bearing plate at all four corners, so its one panel closed into a plated box. A stub's plates are the working plate (0):
+ *  its X reads open between the end post and the main girder, as a lattice end frame. */
+export function waverleyW44Gusset(i:number,n:number,up:boolean,p:Pt,overColumn=false,run=0,stub=false):{foot:number;head:number;rise:number;variant:number;u:number}{
  const G=WAVERLEY_W44_GUSSETS,end=overColumn||Math.min(i,n-i)<G.bearing||n<=2;void p;
- const h=hash(Math.floor(i/G.group)+.5,run*.001,up?1:0),variant=end?3:!up?(Math.floor(i/G.group)%2?2:1):h<G.share[0]?0:h<G.share[1]?1:2;
+ const h=hash(Math.floor(i/G.group)+.5,run*.001,up?1:0),variant=stub?0:end?3:!up?(Math.floor(i/G.group)%2?2:1):h<G.share[0]?0:h<G.share[1]?1:2;
  return {...G.plates[variant]!,variant,u:WAVERLEY_W44_PLATE_U.base+WAVERLEY_W44_PLATE_U.step*variant};
 }
 /** The crossing plate's variant at panel `i` of `n` (plate size is pinned, waverley-w35-footbridge.test.ts: its rivets vary): 0 four
@@ -86,7 +98,8 @@ float w44Plate( vec2 t, float pu, float pv ) {
     float head = ${pick('head')};
     float rise = ${pick('rise')};
     float wide = mix( foot, head, gp.y / rise );
-    e = min( ( wide - abs( gp.x ) ) * rise / length( vec2( rise, foot - head ) ), rise - gp.y );
+    // wave 45 pass 2: the bearing plates' heads meet at mid-depth (one post), so their head edge takes no shadow line (it read as a seam)
+    e = min( ( wide - abs( gp.x ) ) * rise / length( vec2( rise, foot - head ) ), w44v > 2.5 ? 9.0 : rise - gp.y );
     float ax = abs( gp.x );
     // along the chord: a row ${G.start} m up, across the plate's foot
     float px = ( floor( ax / ${f(G.pitch)} ) + 0.5 ) * ${f(G.pitch)};

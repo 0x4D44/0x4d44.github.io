@@ -255,7 +255,7 @@ function lattice(b:Batch,a:Pt,p:Pt,y0:number,h:number,color:Rgb,out:number,beari
   b.poly(pts.map(([x,y])=>at3(x,y)),pts.map(([x,y])=>uv(x,y)),{normal:[side[0]*sgn,0,side[2]*sgn],color});};
  for(let i=0;i<=n;i++){const s=l*i/n,lo=i===0?0:1,hi=i===n?0:1;
   // wave 44: each panel point's own plate (waverleyW44Gusset), its variant in u
-  for(const sgn of [1,-1])for(const up of [false,true]){const base=up?y1-c:y0+c,k=up?-1:1,g=waverleyW44Gusset(i,n,up,lerp(a,p,i/n),bearing(lerp(a,p,i/n)),run);
+  for(const sgn of [1,-1])for(const up of [false,true]){const base=up?y1-c:y0+c,k=up?-1:1,g=waverleyW44Gusset(i,n,up,lerp(a,p,i/n),bearing(lerp(a,p,i/n)),run,l<F.panel);
    plate(s,sgn,G.proud,[[-g.foot*lo,base],[g.foot*hi,base],[g.head*hi,base+k*g.rise],[-g.head*lo,base+k*g.rise]],(x,y)=>[x+g.u,(up?W35_CODE.upper:W35_CODE.lower)+Math.abs(y-base)]);}}
  for(let i=0;i<n;i++){const y=(y0+y1)/2,r=X.half,u=WAVERLEY_W44_PLATE_U.base+WAVERLEY_W44_PLATE_U.step*waverleyW44Cross(i,n,lerp(a,p,(i+.5)/n));plate(l*(i+.5)/n,out,X.proud,[[-r,y-r],[r,y-r],[r,y+r],[-r,y+r]],(x,yy)=>[x+u,W35_CODE.cross+yy-y+r]);}
 }
