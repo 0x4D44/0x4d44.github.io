@@ -169,7 +169,7 @@ export function buildStation(THREE, o) {
     // lights (hall empties light_k_j) and exit markers
     const portals = [];
     hg.traverse((n) => {
-      if (/^light_\d+_\d+$/.test(n.name)) { const [lx, lz] = toL(n.position.x, n.position.z); lights.push({ x: lx, y: n.position.y - 0.1, z: lz, c: hall.hints.light, i: 6, d: 16 }); }
+      if (/^light_\d+_\d+$/.test(n.name)) { const [lx, lz] = toL(n.position.x, n.position.z); lights.push({ x: lx, y: n.position.y - 0.7, z: lz, c: hall.hints.light, i: 6, d: 16 }); }
       else if (/^exit_marker/.test(n.name)) { const [lx, lz] = toL(n.position.x, n.position.z); portals.push({ x: lx, z: lz, y: PY }); }
     });
     for (const pl of HL.platLocal) zones.push({ kind: 'flat', x0: pl.x0, x1: pl.x1, z0: -PL, z1: PL, y: PY, name: 'platform' });
@@ -180,7 +180,7 @@ export function buildStation(THREE, o) {
         const lines = []; if (tx[1] != null && Math.min(Math.abs(a - tx[1]), Math.abs(b - tx[1])) < 2.4) lines.push('outer'); if (tx[0] != null && Math.min(Math.abs(a - tx[0]), Math.abs(b - tx[0])) < 2.4) lines.push('inner');
         if (!lines.length) return;
         const xcH = (a + b) / 2, xl = HL.sg * (xcH - HL.ownX), ceil = ceilingAtHallX(hi, xcH), top = ceil - 0.12;
-        let h = 0.72; if (top - h < 2.8) h = Math.max(0.5, top - 2.8); const w = h * 640 / 192;
+        let h = 0.42; if (top - h < 2.8) h = Math.max(0.34, top - 2.8); const w = h * 640 / 192;   // a slim LED board (~1.4 m), not a billboard
         const tex = canvasTex(THREE, 640, 192, (g, cw, ch) => drawIndicator(g, cw, ch, lines.map((l) => ({ line: l, name: l === 'outer' ? 'OUTER' : 'INNER', sub: l === 'outer' ? 'clockwise' : 'anticlockwise', eta: '-' }))));
         const mat = new THREE.MeshBasicMaterial({ map: tex, toneMapped: false }); ownMats.push(mat);
         const ind = { tex, lines, draw: (rows) => { const g = tex.image.getContext('2d'); drawIndicator(g, 640, 192, rows); tex.needsUpdate = true; }, key: '' }; indicators.push(ind);

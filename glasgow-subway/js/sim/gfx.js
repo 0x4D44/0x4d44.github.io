@@ -159,32 +159,36 @@ export function infoPanelTexture(THREE, title, body, style, opts = {}) {
   });
 }
 
-/** Dot-matrix style "next train" board: rows = [{ name, sub, eta, unit? }] (eta already formatted: 'Due', '2 min', 'In station', '-'; unit = the fleet number of that train, shown beside the time). */
-export function drawIndicator(g, w, h, rows) {
-  g.fillStyle = '#07090b'; g.fillRect(0, 0, w, h);
-  g.strokeStyle = '#2a2f36'; g.lineWidth = 6; g.strokeRect(3, 3, w - 6, h - 6);
-  const n = Math.max(1, rows.length), rh = (h - 16) / n;
+/** Lay the rows out as text on a small canvas: one canvas pixel = one LED (drawIndicator turns it into dots). */
+function layoutIndicator(g, w, h, rows) {
+  g.clearRect(0, 0, w, h);
+  const n = Math.max(1, rows.length), rh = (h - 2) / n, F = (px, wt) => `${wt} ${Math.max(5, Math.round(px))}px Arial, Helvetica, sans-serif`;
   rows.forEach((r, i) => {
-    const y0 = 8 + i * rh, cy = y0 + rh / 2;
+    const y0 = 1 + i * rh, cy = y0 + rh / 2;
     g.textBaseline = 'middle'; g.textAlign = 'left';
     g.fillStyle = r.line === 'inner' ? '#7fd4ff' : '#ffb02e';
-    g.font = `700 ${Math.round(rh * 0.40)}px "Courier New", monospace`; g.fillText(r.name, 22, cy - rh * 0.12);
-    g.fillStyle = '#8a8f96'; g.font = `600 ${Math.round(rh * 0.22)}px "Courier New", monospace`; g.fillText(r.sub, 24, cy + rh * 0.26);
-    g.textAlign = 'right'; g.fillStyle = r.eta === 'Due' || r.eta === 'In station' ? '#ffffff' : '#ffb02e';
-    g.font = `700 ${Math.round(rh * 0.52)}px "Courier New", monospace`; g.fillText(r.eta, w - 24, cy);
-    if (r.unit != null && r.eta !== '-') {   // which train: dim, in the gap between the line name and the time, never over either (a one-row board drew it across the name: Hillhead)
-      const etaW = g.measureText(r.eta).width;
-      g.font = `700 ${Math.round(rh * 0.40)}px "Courier New", monospace`; const nameW = g.measureText(r.name).width;
-      g.font = `600 ${Math.round(rh * 0.22)}px "Courier New", monospace`; const subW = g.measureText(r.sub).width;
-      const left = 24 + Math.max(nameW, subW) + 18, right = w - 24 - etaW - 18, txt = `unit ${r.unit}`;
-      let px = rh * 0.30; g.font = `600 ${Math.round(px)}px "Courier New", monospace`; const tw = g.measureText(txt).width;
-      if (tw > right - left) px *= (right - left) / tw;
-      g.fillStyle = '#9aa1a9';
-      if (px >= Math.min(rh * 0.2, 24)) { g.font = `600 ${Math.round(px)}px "Courier New", monospace`; g.fillText(txt, right, cy); }
-      else {   // no room beside the time: small, under it
-        g.font = `600 ${Math.round(Math.min(rh * 0.16, 28))}px "Courier New", monospace`; g.fillText(txt, w - 24, cy + rh * 0.38);
-      }
-    }
-    if (i < n - 1) { g.fillStyle = '#1b1f24'; g.fillRect(14, y0 + rh - 1, w - 28, 2); }
+    g.font = F(rh * 0.44, 700); g.fillText(r.name, 3, cy - rh * 0.16);
+    g.fillStyle = '#c8822a'; g.font = F(rh * 0.30, 400); g.fillText(r.sub, 3, cy + rh * 0.27);
+    g.textAlign = 'right'; g.fillStyle = r.eta === 'Due' || r.eta === 'In station' ? '#fff1c8' : '#ffb02e';
+    g.font = F(rh * 0.50, 700); g.fillText(r.eta, w - 3, cy - (r.unit != null && r.eta !== '-' ? rh * 0.12 : 0));
+    if (r.unit != null && r.eta !== '-') { g.fillStyle = '#c8822a'; g.font = F(rh * 0.28, 400); g.fillText(`unit ${r.unit}`, w - 3, cy + rh * 0.30); }   // which train: small, under the time (never across the name: Hillhead)
   });
+}
+
+let _ledBuf = null;
+/** Dot-matrix "next train" board: rows = [{ name, sub, eta, unit? }] (eta already formatted: 'Due', '2 min', 'In station', '-'; unit = the fleet number of that train, shown under the time). Drawn as round LEDs, 4 canvas px each, unlit ones faintly visible. */
+export function drawIndicator(g, w, h, rows) {
+  const P = 4, cw = Math.floor(w / P), ch = Math.floor(h / P);
+  if (!_ledBuf || _ledBuf.width !== cw || _ledBuf.height !== ch) { _ledBuf = document.createElement('canvas'); _ledBuf.width = cw; _ledBuf.height = ch; }
+  const b = _ledBuf.getContext('2d', { willReadFrequently: true }); layoutIndicator(b, cw, ch, rows);
+  const px = b.getImageData(0, 0, cw, ch).data;
+  g.fillStyle = '#050607'; g.fillRect(0, 0, w, h);
+  for (let y = 0; y < ch; y++) for (let x = 0; x < cw; x++) {
+    const k = (y * cw + x) * 4, a = px[k + 3] / 255, cx = x * P + P / 2, cy = y * P + P / 2;
+    if (a > 0.42) {   // lit: a soft halo, then the bright dot
+      g.fillStyle = `rgba(${px[k]},${px[k + 1]},${px[k + 2]},0.22)`; g.beginPath(); g.arc(cx, cy, P * 0.62, 0, 6.2832); g.fill();
+      g.fillStyle = `rgb(${px[k]},${px[k + 1]},${px[k + 2]})`; g.beginPath(); g.arc(cx, cy, P * 0.38, 0, 6.2832); g.fill();
+    } else { g.fillStyle = '#17130e'; g.beginPath(); g.arc(cx, cy, P * 0.3, 0, 6.2832); g.fill(); }
+  }
+  g.strokeStyle = '#2a2f36'; g.lineWidth = 6; g.strokeRect(3, 3, w - 6, h - 6);
 }

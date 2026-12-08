@@ -81,6 +81,7 @@ class Sim {
     TRAIN_SPILL.value = new THREE.Vector3();
     try { const tj = await this._json('models/train_lm.json'); if (tj && trainTpl && trainTpl.scene) await applyHallLightmap(THREE, trainTpl.scene, tj, (f) => this.url('models/' + f), { level: trainLevel, skip: TRAIN_SKIP, spill: TRAIN_SPILL, probe: { zMax: 1e9, up: [0.6, 0.8], down: 2.2, side: [1.0, 2.2] } }); } catch (e) { console.warn('[sim] train lightmap', e && e.message); }
     try { if (trainTpl && trainTpl.scene) this._glassReflections(trainTpl.scene); } catch (e) { console.warn('[sim] glass reflections', e && e.message); }
+    try { if (trainTpl && trainTpl.scene) this._liveryGloss(trainTpl.scene); } catch (e) { console.warn('[sim] livery gloss', e && e.message); }
     setLuggage(await this._optG('models/luggage.glb'));   // (before any crowd is made: the bags people carry, bags.js)
     this.hallIndex = await this._json('models/stations_index.json');
     const looksJ = await this._json('data/station_looks.json');
@@ -108,7 +109,7 @@ class Sim {
     this.trainView.computeHeadroom(PY); if (this.walkable) this.trainView.setWalkable(this.walkable);
     this.trainLen = this.trainView.length; this.stock.lengthM = this.trainLen; this.doorZ = this.trainView.doorZ.length ? this.trainView.doorZ : [-8.15, -3.65, 3.65, 8.15];
     this.tms = new Tms(THREE); this.tms.attach(this.trainView); this.trainView.buildCab(this.tms.tex, this.tms.tex2); this.trainView.setDest(this.line === 'outer' ? 'OUTER CIRCLE' : 'INNER CIRCLE');
-    this.headlight = new THREE.SpotLight(0xf6f2e8, HEAD_POWER, 90, 1.25, 0.5, 2); this.scene.add(this.headlight, this.headlight.target);
+    this.headlight = new THREE.SpotLight(0xf6f2e8, HEAD_POWER, 90, 0.95, 0.8, 2); this.scene.add(this.headlight, this.headlight.target);
     // the shaft: what gets out of the bore mouth into a station ahead. Lights are not shadowed, so the wide beam above is cut off at the portal instead (see _headlight)
     this.headShaft = new THREE.SpotLight(0xf6f2e8, 0, 90, 0.1, 0.35, 2); this.scene.add(this.headShaft, this.headShaft.target);
     this.cabLight = new THREE.PointLight(0xdfe8ff, 1, 5, 1.5); this.scene.add(this.cabLight);
@@ -859,7 +860,19 @@ class Sim {
     const rt = new THREE.WebGLCubeRenderTarget(128), cam = new THREE.CubeCamera(0.05, 60, rt); cam.position.copy(c); sc.add(cam); cam.update(r, sc);
     if (par) par.add(root); else sc.remove(root);
     const pm = new THREE.PMREMGenerator(r), env = pm.fromCubemap(rt.texture).texture; pm.dispose(); rt.dispose();
-    root.traverse((m) => { if (!m.isMesh) return; for (const mt of Array.isArray(m.material) ? m.material : [m.material]) if (mt && /^glass_tint/.test(mt.name || '')) { mt.envMap = env; mt.envMapIntensity = 3.2; mt.roughness = 0.04; mt.needsUpdate = true; } });
+    root.traverse((m) => { if (!m.isMesh) return; for (const mt of Array.isArray(m.material) ? m.material : [m.material]) if (mt && /^glass_tint/.test(mt.name || '')) { mt.envMap = env; mt.envMapIntensity = 1.8; mt.roughness = 0.22;   /* (a mirror-sharp one capture from mid-car smeared into streaks on the curved glass - graphics review r2: softened, like worn acrylic) */ mt.needsUpdate = true; } });
+  }
+  /** The bodyside paint takes a soft gloss (graphics review r2: a flat matte white, read as a vector illustration): a small procedural
+   *  station-like room - tiled walls, a pale vault with strip lights, a dark floor - prefiltered once and set on the livery. */
+  _liveryGloss(root) {
+    const THREE = this.THREE, r = this.renderer; if (!r || typeof r.compile !== 'function') return;
+    const sc = new THREE.Scene(), room = new THREE.BoxGeometry(40, 8, 10), cols = [], P = room.attributes.position;
+    for (let i = 0; i < P.count; i++) { const y = P.getY(i); const v = y > 0 ? 0.85 : 0.12; cols.push(v, v * 0.97, v * 0.92); }
+    room.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3));
+    sc.add(new THREE.Mesh(room, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide })));
+    for (let k = -3; k <= 3; k++) { const s = new THREE.Mesh(new THREE.BoxGeometry(3, 0.1, 0.3), new THREE.MeshBasicMaterial({ color: 0xffffff })); s.material.color.setScalar(3); s.position.set(k * 6, 3.9, 0); sc.add(s); }
+    const pm = new THREE.PMREMGenerator(r), env = pm.fromScene(sc, 0.02).texture; pm.dispose();
+    root.traverse((m) => { if (!m.isMesh) return; for (const mt of Array.isArray(m.material) ? m.material : [m.material]) if (mt && /^livery_/.test(mt.name || '') && !mt.envMap) { mt.envMap = env; mt.envMapIntensity = 0.45; mt.roughness = Math.min(mt.roughness ?? 1, 0.3); mt.needsUpdate = true; } });
   }
   _leaveStreetScene() { if (this.street) { this.street.dispose(); this.street = null; } }
   async leaveStreet() {

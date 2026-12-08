@@ -1,3 +1,4 @@
+import { paintMural } from './murals.js';
 // Per-station halls (models/station_<id>.glb, A3) - layout maths, loading, and light/portal extraction.
 // Hall frame: origin = hall centre on the centre line at rail-head level, tracks along Z at x = trackX[0], trackX[1]
 // (outer circle uses the +x track, inner the -x track), platforms z in [-22.5, 22.5], hall shell z in [-27, 27],
@@ -90,6 +91,8 @@ export function fixHallSigns(tpl, info) {
       let cx = 0; for (let i = 0; i < pos.count; i++) cx += pos.getX(i); const s = Math.sign(cx) || 1;
       for (let i = 0; i < pos.count; i++) pos.setX(i, pos.getX(i) - s * MURAL_LIFT); pos.needsUpdate = true;
       m.material.polygonOffset = true; m.material.polygonOffsetFactor = -2; m.material.polygonOffsetUnits = -8; m.material.needsUpdate = true;
+      { const mp = m.material.map, sid = mn.slice(4), kind = ['partick', 'govan', 'kelvinhall'].includes(sid) ? sid : 'hillhead';   // repaint it (murals.js); the baked picture stays if there is no canvas
+        if (mp && !mp.userData.painted) { const c = paintMural(kind); if (c) { mp.image = c; mp.userData.painted = true; mp.needsUpdate = true; } } }
     }
     else if (/^(stencil_|tactile_|livery_white)/.test(mn)) {   // painted on, or laid on: the DANGER / LIVE RAIL stencil and the tactile strip lie in the faces they are
       // painted on, and the platform screen doors' white sill (Ibrox, Govan, Partick: material livery_white) lies in the floor, the edge and the tactile strip -
@@ -235,7 +238,7 @@ export function ceilingAtHallX(info, x) {
 /** Runtime knobs for the baked halls: `gain` scales every hall lightmap (the bake is normalised per hall, `scale` in its json
  *  undoes that), `direct` is what is left of the moving pool lamps' diffuse light on a baked surface (their light is already in the
  *  bake, with shadows; the lamps still give the gloss highlights), `ambient` likewise for the flat ambient light. */
-export const HALL_BAKE = { gain: 1.5, adapt: 0.4, direct: 0.0, ambient: 0.0, spec: 0.35, people: 1.0, ambientCut: 1.0, spot: 0.3 };
+export const HALL_BAKE = { gain: 1.5, adapt: 0.4, direct: 0.0, ambient: 0.0, spec: 0.1, people: 1.0, ambientCut: 1.0, spot: 0.3 };
 
 /** a hall's light level: the bake is normalised per hall (its median texel ~0.45), `scale` takes it back to the bake's absolute level.
  *  Raised to `adapt` (< 1), the stations keep some of their real difference in brightness but not all of it, as an eye or camera
@@ -256,6 +259,8 @@ function bakedShader(sh) {
   sh.uniforms.uSpill = this.userData.spill || { value: ZERO3 };
   // (the pool lamps hang 0.35 m below their fittings, so their gloss on the enamel ceiling was a hot white blot: toned down by uBakeSpec; the headlight
   // on top of the baked light blew the white end wall out to flat white 10 m ahead of the cab at St Enoch: its diffuse is scaled by uBakeSpot)
+  // the bake's bounce off the orange bands and friezes tinted the pale vaults pink-brown (graphics review r2, Kelvinbridge): keep 55% of the lightmap's chroma
+  sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_maps>', THREE_CHUNK.lib.ShaderChunk.lights_fragment_maps.replace('vec3 lightMapIrradiance = lightMapTexel.rgb * lightMapIntensity;', 'vec3 lightMapIrradiance = mix( vec3( dot( lightMapTexel.rgb, vec3( 0.2126, 0.7152, 0.0722 ) ) ), lightMapTexel.rgb, 0.55 ) * lightMapIntensity;'));
   sh.fragmentShader = 'uniform float uBakeDirect;\nuniform float uBakeAmb;\nuniform float uBakeSpec;\nuniform float uBakeSpot;\nuniform vec3 uSpill;\n' + sh.fragmentShader
     .replace('#include <lights_fragment_begin>', THREE_CHUNK.begin().replace('#if ( NUM_SPOT_LIGHTS > 0 ) && defined( RE_Direct )', 'reflectedLight.directDiffuse *= uBakeDirect;\nreflectedLight.directSpecular *= uBakeSpec;\n#if ( NUM_SPOT_LIGHTS > 0 ) && defined( RE_Direct )').replace('#if ( NUM_DIR_LIGHTS > 0 ) && defined( RE_Direct )', 'reflectedLight.directDiffuse *= uBakeSpot;\n#if ( NUM_DIR_LIGHTS > 0 ) && defined( RE_Direct )') + '\nirradiance = irradiance * uBakeAmb + uSpill;\n');
 }
@@ -281,7 +286,7 @@ export async function applyHallLightmap(THREE, tpl, info, url, opt = {}) {
       if (cache.has(m)) return cache.get(m);
       const c = m.clone(); c.lightMap = tex; c.lightMapIntensity = level(lm) * Math.PI;
       if (opt.spill) c.userData.spill = opt.spill;
-      c.onBeforeCompile = bakedShader; c.customProgramCacheKey = () => 'hallbake4';
+      c.onBeforeCompile = bakedShader; c.customProgramCacheKey = () => 'hallbake5';
       c.userData.baked = true; cache.set(m, c); return c;
     };
     o.material = Array.isArray(o.material) ? o.material.map(one) : one(o.material); n++;

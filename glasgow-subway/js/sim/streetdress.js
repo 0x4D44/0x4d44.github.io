@@ -243,9 +243,12 @@ export function streetFurniture(THREE, centre, y0, blockers, seed) {
   const black = new THREE.MeshStandardMaterial({ color: 0x1a1b1d, roughness: 0.5, metalness: 0.5 });
   const glow = new THREE.MeshStandardMaterial({ color: 0xfff1d6, emissive: 0xffe2b0, emissiveIntensity: 0.6, roughness: 0.3 });
   const rc = new THREE.Raycaster(), from = new THREE.Vector3(), dir = new THREE.Vector3();
-  const clear = (x, z, r) => {   // nothing solid between the entrance and the spot, nor within r of it
-    from.set(centre.x, y0 + 1.2, centre.z); dir.set(x - centre.x, 0, z - centre.z); const d = dir.length(); dir.normalize();
-    rc.set(from, dir); rc.far = d + r; return !(blockers.length && rc.intersectObjects(blockers, false).length);
+  const clear = (x, z, r) => {   // nothing solid between the spot and the entrance (short of the entrance building itself), nor within r of it
+    if (!blockers.length) return true;
+    from.set(x, y0 + 1.2, z); dir.set(centre.x - x, 0, centre.z - z); const d = dir.length(); dir.normalize();
+    rc.set(from, dir); rc.far = Math.max(0.5, d - 6); if (rc.intersectObjects(blockers, false).length) return false;   /* (cast from the entrance it began inside the kiosk and hit its walls: every piece was rejected, and the square stood empty - graphics review r2) */
+    for (let k = 0; k < 4; k++) { dir.set(Math.cos(k * 1.571), 0, Math.sin(k * 1.571)); rc.set(from, dir); rc.far = r; if (rc.intersectObjects(blockers, false).length) return false; }
+    return true;
   };
   const put = (o, x, z, yaw = 0) => { o.position.set(x, y0 + 0.035, z); o.rotation.y = yaw; o.traverse((q) => { if (q.isMesh) { q.castShadow = true; q.receiveShadow = true; } }); G.add(o); };
   const lamp = () => {
@@ -279,13 +282,13 @@ export function streetFurniture(THREE, centre, y0, blockers, seed) {
   };
   let lamps = 0, bins = 0, benches = 0;
   for (let k = 0; k < 24; k++) {
-    const a = (k / 24) * Math.PI * 2 + rng() * 0.12, r = 13 + rng() * 4, x = centre.x + Math.cos(a) * r, z = centre.z + Math.sin(a) * r;
+    const a = (k / 24) * Math.PI * 2 + rng() * 0.12, r = 8.5 + rng() * 6.5, x = centre.x + Math.cos(a) * r, z = centre.z + Math.sin(a) * r;
     if (!clear(x, z, 1.2)) continue;
     const face = Math.atan2(centre.x - x, centre.z - z);
-    if (k % 4 === 0 && lamps < 5) { put(lamp(), x, z, face + Math.PI / 2); lamps++; }
-    else if (k % 6 === 1 && bins < 3) { put(bin(), x, z); bins++; }
-    else if (k % 8 === 3 && benches < 2) { put(bench(), x, z, face + Math.PI); benches++; }
-    else if (r > 15.5) put(bollard(), x, z);
+    if (k % 4 === 0 && lamps < 6) { put(lamp(), x, z, face + Math.PI / 2); lamps++; }
+    else if (k % 6 === 1 && bins < 4) { put(bin(), x, z); bins++; }
+    else if (k % 8 === 3 && benches < 3) { put(bench(), x, z, face + Math.PI); benches++; }
+    else if (r > 12.5) put(bollard(), x, z);
   }
   return G;
 }
@@ -318,4 +321,67 @@ export function maskEntranceGround(THREE, group, kiosk, y0) {
     for (const mt of Array.isArray(m.material) ? m.material : [m.material]) if (mt && !seen.has(mt)) { seen.add(mt); skip(mt); }
   });
   return mask;
+}
+
+/* A sky dome: a Glasgow afternoon - pale blue overhead, hazy warm white at the horizon, banks of cumulus and a thin cirrus veil
+ * (graphics review r2: the flat blue fill read as an empty test map). Equirectangular canvas on an inside-out sphere, unfogged. */
+export function skyDome(THREE, seed) {
+  const rng = mulberry32(seed + 99), W = 2048, H = 512;
+  const tex = canvasTex(THREE, W, H, (g) => {
+    const gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, '#5f8fc4'); gr.addColorStop(0.32, '#8fb2d8'); gr.addColorStop(0.47, '#d6e0e6'); gr.addColorStop(0.5, '#e4e4de'); gr.addColorStop(1, '#c9c9c2');
+    g.fillStyle = gr; g.fillRect(0, 0, W, H);
+    for (let i = 0; i < 40; i++) { const y = 40 + rng() * 120, x = rng() * W; g.strokeStyle = `rgba(255,255,255,${0.05 + rng() * 0.06})`; g.lineWidth = 2 + rng() * 5; g.beginPath(); g.moveTo(x, y); g.bezierCurveTo(x + 80, y - 6, x + 200, y + 8, x + 320 + rng() * 200, y + (rng() - 0.5) * 10); g.stroke(); }   // cirrus
+    for (let c = 0; c < 34; c++) {   // cumulus: a lit dome of puffs over a flat grey base, smaller and flatter toward the horizon
+      const cy = 150 + rng() * 95, k = 0.35 + (cy - 150) / 95 * -0.2 + 0.25, cx = rng() * W, cw = (90 + rng() * 170) * k * 2;
+      for (let p = 0; p < 16; p++) { const px = cx + (rng() - 0.5) * cw, r = (14 + rng() * 26) * k * 2, py = cy - rng() * r * 0.9;
+        const pg = g.createRadialGradient(px - r * 0.3, py - r * 0.4, r * 0.1, px, py, r); pg.addColorStop(0, 'rgba(255,255,252,0.95)'); pg.addColorStop(0.7, 'rgba(232,236,240,0.85)'); pg.addColorStop(1, 'rgba(200,210,222,0)');
+        g.fillStyle = pg; g.beginPath(); g.arc(px, py, r, 0, 6.283); g.fill(); }
+      g.fillStyle = 'rgba(160,170,186,0.35)'; g.beginPath(); g.ellipse(cx, cy + 4, cw * 0.55, 6 * k * 2, 0, 0, 6.283); g.fill();
+    }
+  });
+  tex.wrapS = THREE.RepeatWrapping;
+  const m = new THREE.Mesh(new THREE.SphereGeometry(560, 48, 24), new THREE.MeshBasicMaterial({ map: tex, side: THREE.BackSide, fog: false, depthWrite: false }));
+  m.name = 'street_sky'; m.renderOrder = -20; m.frustumCulled = false; return m;
+}
+
+/* Rooflines: a moulded cornice along the top edge of every building wall (the walls stopped dead in a flat cut), and chimney
+ * stacks with pots at intervals along it - the tenement skyline. Built from the dressed walls' own top edges. */
+export function rooflines(THREE, group, centre, seed, R = 140) {
+  const rng = mulberry32(seed + 31), pos = [], chim = [], a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), n = new THREE.Vector3(), t = new THREE.Vector3();
+  group.updateMatrixWorld(true);
+  group.traverse((m) => {
+    if (!m.isMesh || !/^buildings/.test(m.name || '')) return;
+    const geo = m.geometry, P = geo.attributes.position, NA = geo.attributes.normal, idx = geo.index, cnt = idx ? idx.count : P.count, M = m.matrixWorld;
+    const mats = Array.isArray(m.material) ? m.material : [m.material];
+    const isWall = (k) => { if (!Array.isArray(m.material)) return /wall_(plain|stone)_dressed/.test(m.material.name || ''); const gp = geo.groups.find((g) => k >= g.start && k < g.start + g.count); return gp && /wall_(plain|stone)_dressed/.test((mats[gp.materialIndex] || {}).name || ''); };
+    for (let k = 0; k < cnt; k += 3) {
+      if (!isWall(k)) continue;
+      const ii = [0, 1, 2].map((j) => idx ? idx.getX(k + j) : k + j), v = [a, b, c];
+      ii.forEach((i, j) => v[j].fromBufferAttribute(P, i).applyMatrix4(M));
+      if (Math.hypot(a.x - centre.x, a.z - centre.z) > R) continue;
+      n.subVectors(b, a).cross(t.subVectors(c, a)); n.y = 0; if (n.lengthSq() < 1e-9) continue; n.normalize();
+      if (NA) { t.fromBufferAttribute(NA, ii[0]).transformDirection(M); if (t.x * n.x + t.z * n.z < 0) n.negate(); }   // outward, by the model's own normals (the winding is not to be trusted)
+      const top = Math.max(a.y, b.y, c.y), hi = v.filter((p) => Math.abs(p.y - top) < 0.02); if (hi.length !== 2) continue;
+      const bot = Math.min(a.y, b.y, c.y); if (top - bot < 4) continue;
+      const [p, q] = hi, L = Math.hypot(q.x - p.x, q.z - p.z); if (L < 0.5) continue;
+      // profile (offset out from the wall, height below the top): frieze 0.04 out, then a corbel step, then the projecting cap
+      const prof = [[0.0, -0.75], [0.05, -0.75], [0.05, -0.38], [0.16, -0.3], [0.26, -0.12], [0.28, 0], [0.0, 0.04]];
+      for (let s = 0; s < prof.length - 1; s++) { const [o0, h0] = prof[s], [o1, h1] = prof[s + 1];
+        const P0 = [p.x + n.x * o0, top + h0, p.z + n.z * o0], Q0 = [q.x + n.x * o0, top + h0, q.z + n.z * o0], P1 = [p.x + n.x * o1, top + h1, p.z + n.z * o1], Q1 = [q.x + n.x * o1, top + h1, q.z + n.z * o1];
+        pos.push(...P0, ...Q0, ...Q1, ...P0, ...Q1, ...P1, ...P0, ...Q1, ...Q0, ...P0, ...P1, ...Q1); }   // both windings: the wall's own winding is not known
+      for (let d = 2 + rng() * 4; d < L - 1.5; d += 7 + rng() * 6) if (rng() < 0.55) { const f = d / L; chim.push([p.x + (q.x - p.x) * f - n.x * 0.6, top, p.z + (q.z - p.z) * f - n.z * 0.6, Math.atan2(q.x - p.x, q.z - p.z)]); }
+    }
+  });
+  const out = new THREE.Group(); out.name = 'street_rooflines';
+  if (pos.length) { const ge = new THREE.BufferGeometry(); ge.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); ge.computeVertexNormals();
+    const cm = new THREE.Mesh(ge, new THREE.MeshStandardMaterial({ name: 'mat_cornice', color: 0xc8b89c, roughness: 0.9 })); cm.castShadow = cm.receiveShadow = true; out.add(cm); }
+  if (chim.length) {
+    const stack = new THREE.BoxGeometry(1.0, 1.7, 0.6).translate(0, 0.85, 0), pot = new THREE.CylinderGeometry(0.1, 0.12, 0.42, 8);
+    const sm = new THREE.MeshStandardMaterial({ name: 'mat_chimney', color: 0x9c7f66, roughness: 0.95 }), pm = new THREE.MeshStandardMaterial({ color: 0x8a4a32, roughness: 0.9 });
+    const S = new THREE.InstancedMesh(stack, sm, chim.length), Pt = new THREE.InstancedMesh(pot, pm, chim.length * 3), o = new THREE.Object3D();
+    chim.forEach(([x, y, z, yaw], i) => { o.position.set(x, y, z); o.rotation.set(0, yaw, 0); o.scale.set(1, 1, 1); o.updateMatrix(); S.setMatrixAt(i, o.matrix);
+      for (let j = 0; j < 3; j++) { o.position.set(x + Math.sin(yaw) * (j - 1) * 0.3, y + 1.9, z + Math.cos(yaw) * (j - 1) * 0.3); o.updateMatrix(); Pt.setMatrixAt(i * 3 + j, o.matrix); } });
+    S.castShadow = Pt.castShadow = true; out.add(S, Pt);
+  }
+  return out;
 }

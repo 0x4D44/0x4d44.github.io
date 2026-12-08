@@ -88,6 +88,8 @@ export class TrainView {
       // the route-diagram strips above the windows were baked mirrored left-to-right (text reads backwards): flip the map in U
       for (const m of (Array.isArray(o.material) ? o.material : [o.material])) {
         if (m && m.name === 'route_map_panel' && m.map && !m.map.userData.flipped) { m.map.repeat.x = -1; m.map.offset.x = 1; m.map.userData.flipped = true; m.map.needsUpdate = true; }
+        if (m && m.name === 'interior_ceiling' && !m.userData.toned) { m.userData.toned = true; m.map = null; m.color.set(0xe9e7e1); m.roughness = 0.45; m.needsUpdate = true; }   /* (the perforated-dot map read as the station's acoustic panels, noisy - graphics review r2: smooth moulded panels) */
+        if (m && m.name === 'floor_light' && !m.userData.toned) { m.userData.toned = true; m.color.multiplyScalar(0.62); m.roughness = 0.5; m.metalness = 0.35; }   /* (the door-well threshold plates read as untextured placeholder patches at full lightness - graphics review r2: a darker brushed plate) */
       }
     });
     this._m = new THREE.Matrix4();
@@ -132,18 +134,26 @@ export class TrainView {
       let h = 9; const rnd = () => ((h = Math.imul(h ^ (h >>> 13), 1274126177) + 1) >>> 0) / 4294967296; for (let i = 0; i < n; i++) { const v = rnd() < 0.5 ? 0 : 255; x.fillStyle = `rgba(${v},${v},${v},0.035)`; x.fillRect(rnd() * 128, rnd() * 128, 2 + rnd() * 6, 2 + rnd() * 6); }
       const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; };
     void tex;
-    void grp;   // (a mottle map stretches into streaks: each profile segment's UV spans the whole cab length)
-    const ceilM = std(0x8b929b, { emissive: 0x16181b, roughness: 0.7 });
-    const wallM = std(0x4d555f, { emissive: 0x0c0d0f, roughness: 0.7 });
-    const surroundM = std(0x3a414a, { roughness: 0.55, emissive: 0x08090b });
+    void grp;
+    // moulded GRP lining, mapped in metres (strip UVs run along the arc and along z, so nothing streaks): a fine stipple, soft smudges, panel joints every 0.9 m
+    const lining = (() => { const N = 256, c = document.createElement('canvas'); c.width = c.height = N; const x = c.getContext('2d'); x.fillStyle = '#e4e4e4'; x.fillRect(0, 0, N, N);
+      let h = 31; const rnd = () => ((h = Math.imul(h ^ (h >>> 13), 1274126177) + 1) >>> 0) / 4294967296;
+      for (let i = 0; i < 70; i++) { const r = 10 + rnd() * 40, cx = rnd() * N, cy = rnd() * N, gr = x.createRadialGradient(cx, cy, 0, cx, cy, r), v = rnd() < 0.6 ? '0,0,0' : '255,255,255'; gr.addColorStop(0, `rgba(${v},0.05)`); gr.addColorStop(1, `rgba(${v},0)`); x.fillStyle = gr; x.fillRect(cx - r, cy - r, 2 * r, 2 * r); }
+      for (let i = 0; i < 5000; i++) { const v = rnd() < 0.5 ? 0 : 255; x.fillStyle = `rgba(${v},${v},${v},${0.05 + rnd() * 0.05})`; x.fillRect(rnd() * N, rnd() * N, 1, 1); }
+      x.fillStyle = 'rgba(0,0,0,0.55)'; x.fillRect(0, 0, N, 2); x.fillStyle = 'rgba(255,255,255,0.18)'; x.fillRect(0, 2, N, 1);   // joint + its lit lip
+      const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; t.repeat.set(1 / 0.9, 1 / 0.9); return t; })();
+    const ceilM = std(0x8b929b, { emissive: 0x16181b, roughness: 0.7, map: lining });
+    const wallM = std(0x4d555f, { emissive: 0x0c0d0f, roughness: 0.7, map: lining });
+    const surroundM = std(0x3a414a, { roughness: 0.55, emissive: 0x08090b, map: lining });
     const blackM = std(0x0b0c0e, { roughness: 0.6 }), deskM = std(0x3a424b, { emissive: 0x0e1012, roughness: 0.6 }), deskTop = std(0xffffff, { map: this._deskPanel(), emissive: 0x16181b, roughness: 0.65 });
     const R = 1.085, YC = 1.487, FL = 0.695, zf = -19.62, zr = -17.85;
     const add = (o) => { g.add(o); return o; };
     const prof = []; prof.push([-R, FL], [-R, YC]); for (let i = 1; i < 24; i++) { const a = Math.PI - Math.PI * i / 24; prof.push([R * Math.cos(a), YC + R * Math.sin(a)]); } prof.push([R, YC], [R, FL]);
+    const arc = [0]; for (let i = 1; i < prof.length; i++) arc.push(arc[i - 1] + Math.hypot(prof[i][0] - prof[i - 1][0], prof[i][1] - prof[i - 1][1]));
     // tube strip between z0..z1; skip(i) drops profile segment i (side window opening)
     const strip = (z0, z1, mat, pick, skip) => { const pos = [], uv = [], idx = []; let n = 0;
       for (let i = 0; i < prof.length - 1; i++) { if (skip && skip(i)) continue; const A = prof[i], B = prof[i + 1], my = (A[1] + B[1]) / 2; if (pick && !pick(my)) continue;
-        pos.push(A[0], A[1], z0 - zc, B[0], B[1], z0 - zc, B[0], B[1], z1 - zc, A[0], A[1], z1 - zc); uv.push(0, 0, 1, 0, 1, 1, 0, 1); idx.push(n, n + 1, n + 2, n, n + 2, n + 3); n += 4; }
+        pos.push(A[0], A[1], z0 - zc, B[0], B[1], z0 - zc, B[0], B[1], z1 - zc, A[0], A[1], z1 - zc); uv.push(arc[i], z0, arc[i + 1], z0, arc[i + 1], z1, arc[i], z1);   /* metres: arc length x cab z */ idx.push(n, n + 1, n + 2, n, n + 2, n + 3); n += 4; }
       // radial normals (inward), so the shell shades as one smooth curve: per-quad normals showed every one of the 24 facets as a band
       const nor = []; for (let k = 0; k < pos.length; k += 3) { const x = pos[k], y = pos[k + 1]; if (y > YC + 1e-4) { const l = Math.hypot(x, y - YC) || 1; nor.push(-x / l, -(y - YC) / l, 0); } else nor.push(-Math.sign(x), 0, 0); }
       const ge = new THREE.BufferGeometry(); ge.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); ge.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); ge.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); ge.setIndex(idx); return add(new THREE.Mesh(ge, mat)); };
@@ -200,6 +210,21 @@ export class TrainView {
     cyl(0.016, 0.04, 0.05, deskY(0.34) + 0.02, zf + 0.34, bez);                       // emergency mushroom: stem, domed red head
     { const mh = new THREE.Mesh(new THREE.SphereGeometry(0.04, 18, 8, 0, Math.PI * 2, 0, Math.PI / 2), redM); mh.scale.y = 0.55; mh.position.set(0.05, deskY(0.34) + 0.04, zf + 0.34 - zc); add(mh); }
     for (let i = 0; i < 4; i++) { const tg = new THREE.Mesh(new THREE.BoxGeometry(0.008, 0.03, 0.008), steel); tg.position.set(0.36 + i * 0.12, deskY(0.44) + 0.016, zf + 0.44 - zc); tg.rotation.x = -0.35; add(tg); }   // toggle switches
+    // two analogue gauges in the cowl (brake cylinder / main reservoir), faces turned to the driver
+    { const dial = (label, red) => { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'); x.fillStyle = '#0d0f11'; x.fillRect(0, 0, 128, 128); x.fillStyle = '#f1efe6'; x.beginPath(); x.arc(64, 64, 58, 0, 7); x.fill();
+        x.strokeStyle = '#1a1a1a'; x.lineWidth = 2; for (let k = 0; k <= 10; k++) { const a = Math.PI * (0.75 + 1.5 * k / 10); x.beginPath(); x.moveTo(64 + Math.cos(a) * 44, 64 + Math.sin(a) * 44); x.lineTo(64 + Math.cos(a) * (k % 5 ? 52 : 56), 64 + Math.sin(a) * (k % 5 ? 52 : 56)); x.stroke(); }
+        x.strokeStyle = '#c0281e'; x.lineWidth = 5; x.beginPath(); x.arc(64, 64, 50, Math.PI * (0.75 + 1.5 * red), Math.PI * 2.25); x.stroke();
+        x.fillStyle = '#222'; x.font = '700 14px Arial'; x.textAlign = 'center'; x.fillText(label, 64, 92); x.font = '600 10px Arial'; x.fillText('bar', 64, 40);
+        x.strokeStyle = '#111'; x.lineWidth = 3; const a = Math.PI * (0.75 + 1.5 * (label === 'BC' ? 0.42 : 0.7)); x.beginPath(); x.moveTo(64, 64); x.lineTo(64 + Math.cos(a) * 46, 64 + Math.sin(a) * 46); x.stroke(); x.fillStyle = '#111'; x.beginPath(); x.arc(64, 64, 5, 0, 7); x.fill();
+        const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; };
+      [['BC', 0.85, -0.02], ['MR', 0.9, 0.12]].forEach(([lab, red, x]) => { const gr = new THREE.Group(); gr.position.set(x, 1.535, zf + 0.15 - zc);
+        const rim = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.056, 0.03, 24), std(0x2a2e33, { metalness: 0.5, roughness: 0.4 })); rim.rotation.x = Math.PI / 2; gr.add(rim);
+        const face = new THREE.Mesh(new THREE.CircleGeometry(0.046, 24), new THREE.MeshStandardMaterial({ map: dial(lab, red), roughness: 0.3, emissive: 0xffffff, emissiveIntensity: 0.08, emissiveMap: null })); face.position.z = 0.016; gr.add(face);
+        add(gr); gr.lookAt(eyeV.x, eyeV.y, eyeV.z - zc); }); }
+    // roller sun blind in its cassette across the top of the driver's windscreen
+    { const cas = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.05, 0.06), std(0x1b1e22, { roughness: 0.5 })); cas.position.set(-0.645, 2.30, zf + 0.06 - zc); add(cas);
+      const bl = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.11), std(0x2a2620, { roughness: 0.9, transparent: true, opacity: 0.85 })); bl.position.set(-0.645, 2.22, zf + 0.04 - zc); add(bl);
+      const pull = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.012, 0.012), steel); pull.position.set(-0.645, 2.16, zf + 0.04 - zc); add(pull); }
     // driver's seat (seen when looking round) and side-wall furniture
     { const sm = std(0x1d2024), sx = ey.x, sz = ey.z + 0.28; const cu = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.09, 0.46), sm); cu.position.set(sx, FL + 0.45, sz - zc); add(cu);
       const bk = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.60, 0.09), sm); bk.position.set(sx, FL + 0.82, sz + 0.24 - zc); bk.rotation.x = -0.12; add(bk);

@@ -2,17 +2,18 @@
 // a procedural tenement block, sky, sun. Returns { scene, update(), ground(x,z), spawn, stair, dispose }.
 import { mulberry32, hashStr, clamp } from './util.js';
 import { canvasTex } from './gfx.js';
-import { dressCity, streetFurniture, clearEntranceBuilding, maskEntranceGround, groundUVs } from './streetdress.js';
+import { dressCity, streetFurniture, clearEntranceBuilding, maskEntranceGround, groundUVs, skyDome, rooflines } from './streetdress.js';
 
 export async function buildStreet(THREE, o) {
   const { entrance, station, terrain, GLTFLoader, kioskTpl, base, newEntrance } = o;
   const scene = new THREE.Scene();
-  const sky = new THREE.Color(0xa9c4dc); scene.background = sky; scene.fog = new THREE.Fog(0xb7cadb, 60, 380);
+  const sky = new THREE.Color(0xa9c4dc); scene.background = sky; scene.fog = new THREE.Fog(0xd0d9df, 60, 380);   /* (the sky dome's horizon haze) */
   scene.add(new THREE.HemisphereLight(0xdbe9ff, 0x6a6258, 1.25));
   const sun = new THREE.DirectionalLight(0xfff0d8, 2.2); sun.position.set(-80, 120, 60); scene.add(sun);
   const ex = entrance.x, ez = entrance.z;
   const gh = (x, z) => { const h = terrain && terrain.groundHeight ? terrain.groundHeight(x, z) : 0; return h > 0.5 ? h : (station.surfaceY || 20); };
   const y0 = gh(ex, ez);
+  { const sd = skyDome(THREE, hashStr(station.id)); sd.position.set(ex, y0, ez); scene.add(sd); }   // (inside the camera's 600 m far plane)
   const group = new THREE.Group(); scene.add(group);
   const dispose = [];
   let cityLoaded = false;
@@ -30,7 +31,7 @@ export async function buildStreet(THREE, o) {
   // the sun casts shadows over the ground round the entrance (graphics review r0: nothing in the street was grounded)
   sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.04;
   { const c = sun.shadow.camera; c.left = c.bottom = -70; c.right = c.top = 70; c.near = 1; c.far = 400; c.updateProjectionMatrix(); }
-  sun.position.set(ex - 80, y0 + 120, ez + 60); sun.target.position.set(ex, y0, ez); scene.add(sun.target);
+  sun.position.set(ex - 90, y0 + 75, ez + 70);   /* (a lower afternoon sun: long shadows across the square) */ sun.target.position.set(ex, y0, ez); scene.add(sun.target);
   const ground = (x, z) => (cityLoaded ? gh(x, z) : gh(x, z));
   if (!cityLoaded) {
     // terrain patch
@@ -86,6 +87,9 @@ export async function buildStreet(THREE, o) {
     kiosk.updateMatrixWorld(true);
     // an entrance building (Hillhead's foyer, the brick kiosks) set into a city block stood inside that block's mass, so only its end wall
     // and fascia poked out of the facade: clear the block standing on the entrance building's footprint as well
+    { const eb = kiosk.getObjectByName('building'); if (eb) { const bb = new THREE.Box3().setFromObject(eb), c = bb.getCenter(new THREE.Vector3());   // lit inside: a warm downlight panel under its roof (the doorway was a black void - graphics review r2)
+      const pl = new THREE.PointLight(0xffe0b4, 14, 10, 1.6); pl.position.set(c.x, bb.max.y - 0.9, c.z); group.add(pl);
+      const pn = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.03, 0.5), new THREE.MeshBasicMaterial({ color: 0xfff2dc })); pn.position.set(c.x, bb.max.y - 0.55, c.z); pn.rotation.y = kiosk.rotation.y; group.add(pn); } }
     if (cityLoaded) { const eb = kiosk.getObjectByName('building'); if (eb) { const bb = new THREE.Box3().setFromObject(eb), c = bb.getCenter(new THREE.Vector3()); clearEntranceBuilding(THREE, group, { x: c.x, z: c.z }, y0); } }
     const sw = kiosk.getObjectByName('stair_top'); if (sw) { stairPos = new THREE.Vector3(); sw.getWorldPosition(stairPos); }
     // station name plates
@@ -97,6 +101,7 @@ export async function buildStreet(THREE, o) {
     const b = new THREE.Mesh(new THREE.BoxGeometry(5, 3.3, 3), new THREE.MeshLambertMaterial({ color: 0xe8741a })); b.position.set(ex, y0 + 1.65, ez + 1); group.add(b);
   }
   { const bl = []; group.traverse((m) => { if (m.isMesh && /^(buildings?|landmarks)/.test(m.name)) bl.push(m); }); if (kiosk) kiosk.traverse((m) => { if (m.isMesh) { bl.push(m); m.castShadow = m.receiveShadow = true; } });
+    if (cityLoaded) group.add(rooflines(THREE, group, { x: ex, z: ez }, hashStr(station.id)));   // (after every clearing: a cornice made first floated where its building had gone)
     const sf = streetFurniture(THREE, { x: ex, z: ez }, y0, bl, hashStr(station.id)); group.add(sf); if (cityLoaded) maskEntranceGround(THREE, group, kiosk, y0);
     // the entrance model's own square in the same flags as the forecourt round it (it was a brown tarmac, a hard edge across the view)
     const pv = kiosk && kiosk.getObjectByName('pavement');
