@@ -4,6 +4,7 @@
 // Waverley Bridge column points, from waverley-scene.json and the scene's railway).
 // No bridge clearance is inferred from OSM layer: deck ends sample the unwarped Scottish context DTM, never the railway flattening.
 import { waverleyVoidGlsl } from './waverley-bridges-w28.ts';
+import { voidGlslW44 } from './waverley-bridges-w44.ts';
 import { stepsSkinRelief } from './waverley-bridges-w29.ts';
 import * as THREE from 'three';
 import type {Pt} from '../../core/geo.ts';
@@ -268,7 +269,7 @@ ${balmoralPaintSoot('step(vPaintStone.x,-0.5)',P,'step(1.5,vPaintStone.y)')}
  // its ends feathered by a per-vertex alpha (WAVERLEY_BRIDGE_SHADE.feather)
  shadeMat.onBeforeCompile=shader=>{
   shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nattribute float shadeAlpha;\nvarying float vShadeAlpha;').replace('#include <begin_vertex>','#include <begin_vertex>\nvShadeAlpha=shadeAlpha;');
-  shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nvarying float vShadeAlpha;').replace('#include <alphamap_fragment>','#include <alphamap_fragment>\ndiffuseColor.a*=vShadeAlpha;\n'+waverleyVoidGlsl());// wave 28: the void dark under the girders (waverley-bridges-w28.ts)
+  shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nvarying float vShadeAlpha;').replace('#include <alphamap_fragment>','#include <alphamap_fragment>\ndiffuseColor.a*=vShadeAlpha;\n'+waverleyVoidGlsl()+voidGlslW44());// wave 44: black under the deck by day (waverley-bridges-w44.ts); wave 28: the void dark under the girders (waverley-bridges-w28.ts)
  };
  shadeMat.customProgramCacheKey=()=>'waverley-bridge-shade';
  {const g=add(shade,shadeMat,'waverley-bridge-shade');g?.setAttribute('shadeAlpha',new THREE.BufferAttribute(bridgeShade.alpha,1));

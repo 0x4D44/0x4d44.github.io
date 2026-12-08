@@ -65,6 +65,7 @@ import { waverleyW30CutDay, waverleyW35NightDeck } from './waverley-w30-sun.ts';
 import { w38CaltonNight } from './waverley-w38-calton.ts';
 import { w40GlassNight } from './waverley-calton-w40.ts';
 import { nightW43 } from './waverley-night-w43.ts';
+import { nightW44 } from './waverley-bridges-w44.ts';
 
 /** The share of the roof underside's daylight glow left at full night (waverley-underside-night). ASSUMED: dark glass, a trace of sky. */
 export const WAVERLEY_UNDERSIDE_NIGHT_GLOW = .1;
@@ -1996,6 +1997,7 @@ vWaverleyRoofAirWorld = (modelMatrix*roofAirPosition).xyz;`);
     undo.push(() => { m.onBeforeCompile = before; m.customProgramCacheKey = key; m.needsUpdate = true; });
   });
   nightW43(scene, level, hasNight, nightPrograms, undo); // wave 43: night plausibility (waverley-night-w43.ts)
+  nightW44(scene, hasNight, nightPrograms, undo); // wave 44: Waverley Bridge's west parapet graded from its lamps (waverley-bridges-w44.ts)
   return {
     setLevel(next) {
       const wasNight = hasNight();
