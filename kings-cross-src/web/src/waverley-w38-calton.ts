@@ -7,6 +7,7 @@
 // The fill is in the night programs only (the day programs' bytes are main's). Shader only: no triangles, no draws.
 import * as THREE from 'three';
 import {W43_PATH_NIGHT_DEFINE} from './waverley-hillside-w43.ts';
+import {w50CrownLampGlsl} from './waverley-lawnnight-w50.ts';
 
 const f=(x:number)=>x.toFixed(4);
 
@@ -31,7 +32,8 @@ export function w38CaltonNightGlsl(part:'leaf'|'turf'):string{
   float w38Hill = smoothstep( ${f(x0)}, ${f(x0+e)}, w38World.x ) * ( 1.0 - smoothstep( ${f(x1-e)}, ${f(x1)}, w38World.x ) )
     * smoothstep( ${f(z0)}, ${f(z0+e)}, w38World.z ) * ( 1.0 - smoothstep( ${f(z1-e)}, ${f(z1)}, w38World.z ) );
   float w38Near = 1.0 - smoothstep( ${f(N.near[0])}, ${f(N.near[1])}, length( vViewPosition ) );
-  float w38Up = mix( ${f(N.up)}, 1.0, clamp( 0.5 + 0.5 * ( normal * mat3( viewMatrix ) ).y, 0.0, 1.0 ) );
+  float w38Up = mix( ${f(N.up)}, 1.0, clamp( 0.5 + 0.5 * ( normal * mat3( viewMatrix ) ).y, 0.0, 1.0 ) );${part==='leaf'?`${w50CrownLampGlsl('w38World','normalize( normal * mat3( viewMatrix ) )')}
+  w38Up *= w50Lamp; // W50 C3: the crowns near-black away from the street lamps, lit edges toward them (waverley-lawnnight-w50.ts)`:''}
   totalEmissiveRadiance += uW38CaltonLevel * ${f(part==='leaf'?N.leaf:N.turf)} * w38Hill * w38Near * w38Up * vec3( ${N.sky.map(f).join(', ')} ) * max( diffuseColor.rgb, vec3( ${f(N.floor)} ) );
 }
 // waverley-w38-calton-night-end`;

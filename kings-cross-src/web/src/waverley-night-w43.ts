@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { WAVERLEY_BRIDGE_DECK_POOL } from './waverley-frontage-bridges.ts';
 import type { Pt } from '../../core/geo.ts';
+import { W50_SCOTT_REACH } from './waverley-lawnnight-w50.ts';
 
 const f = (v: number) => v.toFixed(3), v2 = (p: readonly number[]) => `vec2( ${f(p[0]!)}, ${f(p[1]!)} )`, v3 = (p: readonly number[]) => `vec3( ${p.map(f).join(', ')} )`;
 /** A lamp's light on the ground r m from its foot, `h` m under it (inverse square, cosine at the ground and at the lamp's
@@ -50,7 +51,9 @@ export const W43_FORECOURT = { lamps: [[46.1, -162], [56.4, -159.4]] as readonly
  *  read as a sourceless lime-green disc, and in the near view the lit path grey-violet against olive grass. The pool now lights the
  *  surface's own luminance (`grey`: no green gain; path and grass take the same warm light) and is drawn only while the camera stands
  *  within `near` m (faded over the span) of the Scott view's eye (`eye`), the one frozen view from which its lamps are off-frame. */
-export const W43_SCOTT = { lamps: [[-243.2, 3.4], [-247.6, 8.3]] as readonly Pt[], h: 4.5, gain: .7, reach: 13, colour: [1, .78, .5] as const,
+/** W50 C3 (both 9fbd9a3b city baselines: "a broad, even diagonal light band across the lawn", wv-scott-monument x 0-1000, y 470-760):
+ *  `reach` 13 to W50_SCOTT_REACH (waverley-lawnnight-w50.ts), a pool round the off-frame standard, not a wash. */
+export const W43_SCOTT = { lamps: [[-243.2, 3.4], [-247.6, 8.3]] as readonly Pt[], h: 4.5, gain: .7, reach: W50_SCOTT_REACH, colour: [1, .78, .5] as const,
   eye: [-240, 10] as Pt, near: [25, 45] as const } as const;
 /** 4a. wv-waverley-bridge-east (both frontage baselines: "isolated bright white squares", x 327-340 y 397-410 and x 636-648 y 393-405,
  *  ~255/229/190): the ramp's lanterns (MEASURED, Node: the boxes of waverley-ramp-lanterns west of x 0 and north of z 20, `boxes`
