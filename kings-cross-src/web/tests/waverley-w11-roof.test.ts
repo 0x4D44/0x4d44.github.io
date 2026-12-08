@@ -76,7 +76,9 @@ test('W11 S1 night: the glazing from above takes the light averaged along the ba
   const src=t.fragmentShader.split('// waverley-roof-transmission-begin')[1]!;
   // Re-pinned wave 38 roofglass (deliberately: WAVERLEY_W38_NIGHT_GLASS's interior glow floor takes its own raw sample, after the
   // transmission block, so it lights only glass over a lit hall; the bay closing's own taps are unchanged): was 7.
-  assert.equal(src.split('texture2D(uWaverleyRoofLight').length-1,8,'the raw sample and three each side along the bay, and wave 38\'s floor gate');
+  // Re-pinned (Waverley wave 53 stack: roofglow2, deliberately; same assertion; was 8): wave 53's roof glow samples the light map
+  // three more times (two reference rows and the slope's own cell, waverley-roofglow-w52.ts); the bay closing's own taps are unchanged.
+  assert.equal(src.split('texture2D(uWaverleyRoofLight').length-1,11,'the raw sample and three each side along the bay, and wave 38\'s floor gate');
   assert.match(src,new RegExp(`roofLightUv\\+vec2\\(0\\.0,${S.toFixed(3)}\\*uWaverleyRoofRect\\.w\\)`),'reaching the spread along z');
   // Re-pinned wave 12 roof p2 (deliberately): the closing now covers the five North Bridge panes' strip too (it was masked by roofBayShare).
   assert.match(src,/interiorLight = max\(interiorLight,min\(roofBayBack,roofBayAhead\)\);/);
