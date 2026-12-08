@@ -91,3 +91,4 @@ resting smile are deliberate.
 | r32 (2026-12-08): round 35 - shop windows look into lit rooms (interior mapping); scored blind | 6 | 6 | 7 | 6 | 5 | 7 | 6 | 6 | 5 |
 | r33 (2026-12-08): round 36 - train body panel seams, waist/cantrail lines and gloss; softer light halos; scored blind | 6 | 6 | 7 | 6 | 6 | 7 | 6 | 6 | 5 |
 | r34 (2026-12-08): round 37 - street walls darken toward the ground near the entrance; scored blind | 6 | 6 | 7 | 6 | 6 | 7 | 5 | 6 | 5 |
+| r35 (2026-12-08): round 38 - fainter saloon ceiling joints; scored blind | 7 | 6 | 7 | 6 | 6 | 7 | 5 | 6 | 5 |
