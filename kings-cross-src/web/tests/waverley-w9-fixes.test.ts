@@ -12,6 +12,7 @@ import {globeMaterial,WAVERLEY_FURNITURE_PAINT,WAVERLEY_GLOBE} from '../src/wave
 import {WAVERLEY_GABLE_FACE} from '../src/waverley-station-textures.ts';
 import {waverleyStationPlan,waverleyStructureBatches,WAVERLEY_STRUCTURE} from '../src/waverley-station-structure.ts';
 import {STEPS_COLOURS} from '../src/waverley-frontage-steps.ts';
+import {ROOF_STEEL_W45} from '../src/waverley-steps-w45.ts';
 import {Glsl,Mat} from './glsl.ts';
 import * as THREE from 'three';
 import {rgb} from '../src/materials.ts';
@@ -109,15 +110,19 @@ test('W9 F5: the steps\' roof steel pale grey, under the mullions',()=>{
 test('W9 F5: the steps canopy\'s glazing bars face the eye below but are shaded as lit through the glass (normals up), in both steels',()=>{
  const sc=buildWaverleyScene({lighting:false});
  try{
-  const g=(sc.parts.buildings.getObjectByName('waverley-frontage-structure') as THREE.Mesh).geometry,p=g.getAttribute('position'),n=g.getAttribute('normal'),c=g.getAttribute('color'),ix=g.getIndex()!;
-  const tones=[STEPS_COLOURS.headSteel,STEPS_COLOURS.mullion].map(rgb),is=(v:number,t:number[])=>Math.abs(c.getX(v)-t[0]!)<1e-3&&Math.abs(c.getY(v)-t[1]!)<1e-3&&Math.abs(c.getZ(v)-t[2]!)<1e-3;
+  // re-pinned wave 45 (deliberate; F5 night, both frontage scorers on 6e336ca8: navy beams beside cream trees): the flat bays' roof
+  // steel, bars included, moved to the steps wall's mesh in its own key, ROOF_STEEL_W45 (lit at night as the trees' arm tops); both
+  // meshes are read, and a bar in either pale steel (the mullion tone or ROOF_STEEL_W45) counts as the second steel; same test, same 40 and 200
   const lit=[0,0];
-  for(let i=0;i<ix.count;i+=3){const [a,b,d]=[ix.getX(i),ix.getX(i+1),ix.getX(i+2)];const k=tones.findIndex(t=>is(a,t));if(k<0)continue;
+  for(const name of ['waverley-frontage-structure','waverley-steps-wall']){
+  const g=(sc.parts.buildings.getObjectByName(name) as THREE.Mesh).geometry,p=g.getAttribute('position'),n=g.getAttribute('normal'),c=g.getAttribute('color'),ix=g.getIndex()!;
+  const tones=[STEPS_COLOURS.headSteel,STEPS_COLOURS.mullion,ROOF_STEEL_W45].map(rgb),is=(v:number,t:number[])=>Math.abs(c.getX(v)-t[0]!)<1e-3&&Math.abs(c.getY(v)-t[1]!)<1e-3&&Math.abs(c.getZ(v)-t[2]!)<1e-3;
+  for(let i=0;i<ix.count;i+=3){const [a,b,d]=[ix.getX(i),ix.getX(i+1),ix.getX(i+2)];const k=Math.min(1,tones.findIndex(t=>is(a,t)));if(k<0)continue;
    const A=new THREE.Vector3().fromBufferAttribute(p,a),B=new THREE.Vector3().fromBufferAttribute(p,b),D=new THREE.Vector3().fromBufferAttribute(p,d);
    const face=B.sub(A).cross(D.sub(A)).normalize();
    // re-pinned wave 13 (deliberate; F5 item 2: the roof's planes now pitch 27 degrees to a ridge, R-wv1-d2, so a bar in them faces
    // down at cos 27 = 0.89; was -0.95 under the 12 degree pitch)
-   if(face.y<-.85&&n.getY(a)>.99&&n.getY(b)>.99&&n.getY(d)>.99)lit[k]++;}
+   if(face.y<-.85&&n.getY(a)>.99&&n.getY(b)>.99&&n.getY(d)>.99)lit[k]++;}}
   assert.ok(lit[0]!>=40&&lit[1]!>=200,`down-facing bars shaded up: ${lit}`);
  }finally{sc.dispose();}
 });
