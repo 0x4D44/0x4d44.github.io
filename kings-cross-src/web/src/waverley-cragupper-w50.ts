@@ -30,6 +30,8 @@ export const CRAG_UPPER_W50={period:3,wander:.35,groove:.28,grooveDark:.5,drop:.
  /** night: the scrub's tone under the wall flood, `spill` times its day tone at the top of the band `spillY` (world m), easing to w49's night below */
  spill:1,spillY:[46,56] as [number,number]} as const;
 
+import {CRAG_BREAK_W51,cragBreakGlsl} from './waverley-cragbreak-w51.ts'; // W51 C6/C1: the crag broken into stepped rock
+
 const f=(v:number)=>v.toFixed(3),clamp=(v:number)=>v<0?0:v>1?1:v,ease=(a:number,b:number,v:number)=>{const t=clamp((v-a)/(b-a));return t*t*(3-2*t);};
 
 /** The joint's multiplier on the rock (no noise, no fade) at column fraction `fc`, segment fraction `fs`, the joint present `on`, a segment tone `h` in [0,1). */
@@ -50,6 +52,7 @@ export function cragUpperNight(y:number,low:number):number{
 export function cragUpperGlsl(low:number):string{
  const C=CRAG_UPPER_W50;
  return `float cragUpperHash( float x ) { return fract( sin( x * 127.1 + 3.7 ) * 43758.5453 ); }
+${cragBreakGlsl()}
 vec3 cragUpperJointW50( vec3 rock, vec3 w, vec3 n, float k, float veg ) {
  if ( k <= 0.0 ) return rock;
  rock *= mix( vec3( 1.0 ), vec3( ${C.warm.map(f).join(', ')} ), k );
@@ -57,7 +60,7 @@ vec3 cragUpperJointW50( vec3 rock, vec3 w, vec3 n, float k, float veg ) {
  float g = k * ( 1.0 - smoothstep( ${f(C.steep[0])}, ${f(C.steep[1])}, n.y ) ) * ( 1.0 - smoothstep( ${f(C.veg[0])}, ${f(C.veg[1])}, veg ) );
  if ( g <= 0.0 ) return rock;
  float u = abs( n.x ) > 0.91 ? w.z : w.x;
- float c = u / ${f(C.period)} + ${f(C.wander)} * ( cragScrubNoise( vec3( u / 9.0, w.y / 13.0, 3.1 ) ) - 0.5 );
+ float c = cragBreakColW51( u, w.y, ${f(C.period)}, ${f(C.wander)} ); // W51: the columns bunched (waverley-cragbreak-w51.ts)
  float e = clamp( fwidth( c ), 1e-4, 0.5 );
  g *= 1.0 - smoothstep( ${f(C.fade[0])}, ${f(C.fade[1])}, e );
  if ( g <= 0.0 ) return rock;
@@ -69,7 +72,8 @@ vec3 cragUpperJointW50( vec3 rock, vec3 w, vec3 n, float k, float veg ) {
  float lip = smoothstep( ${f(1-C.lip)} - es, ${f(1-C.lip)} + es, fs ), under = 1.0 - smoothstep( ${f(C.under)} - es, ${f(C.under)} + es, fs );
  float m = ${f(C.norm)} * mix( ${f(C.ramp[0])}, ${f(C.ramp[1])}, fc ) * ( 1.0 + ${f(C.tone)} * ( cragUpperHash( i * 5.3 + j * 2.1 ) - 0.5 ) )
   * ( 1.0 - ${f(C.grooveDark)} * groove ) * ( 1.0 + ${f(C.lipLift)} * lip ) * ( 1.0 - ${f(C.underDark)} * under );
- return rock * mix( 1.0, m, g );
+ vec2 br = cragBreakW51( u, w.y ); // W51: groups, stepped ledges, massive stretches, the relief's coursing out (waverley-cragbreak-w51.ts)
+ return rock * mix( 1.0, mix( 1.0 + ( br.x - 1.0 ) * ${f(CRAG_BREAK_W51.night)}, br.x, cragBreakDay ) * mix( 1.0, cragBreakRelief, ( 1.0 - br.y ) * ( 1.0 - smoothstep( 0.85, 0.97, abs( n.x ) ) ) ) * mix( 1.0, m, br.y ), g );
 }
 float cragUpperSlope( vec3 w, vec3 n, float cr ) {
  float ny = n.y + ${f(C.slopeJitter)} * ( cragScrubNoise( w / 2.3 + 4.4 ) - 0.5 );
