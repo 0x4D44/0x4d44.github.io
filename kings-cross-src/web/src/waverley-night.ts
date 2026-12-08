@@ -1,6 +1,7 @@
 // Waverley's own luminous glazing and architectural floodlights. Existing
 // geometry and materials only.
 import {waverleyW43RampNight,waverleyW43TrackbedNight} from './waverley-ramps-w43.ts';
+import {waverleyW45HallWindowsGlsl,waverleyW45StripGlsl} from './waverley-stationnight-w45.ts'; // wave 45: the hall's night windows, the strip's night level
 import {w44GuideNight,waverleyW44GuideNight} from './waverley-deck-w44.ts'; // wave 44: the guidance strip's night hue (item 1)
 import { cragReliefNight } from './waverley-w35-crag.ts';
 import { waverleyW36MoundFall, waverleyW36NightGlsl } from './waverley-w36-tracks.ts';
@@ -785,7 +786,7 @@ float hallGlow = hallDome*mix(${glsl(N.dome[0])},${glsl(N.dome[1])},smoothstep($
   + (1.0-hallDome)*(1.0-hallWin)*${w9?`max(mix(${glsl(N.laylight[0])},${glsl(N.laylightFloor)},smoothstep(${glsl(N.laylightReach[0])},${glsl(N.laylightReach[1])},hallLay)),
       ${glsl(N.lampLay)}*(1.0-smoothstep(0.0,${glsl(N.lampLayReach)},hallLampLay)))`:`mix(${glsl(N.laylight[0])},${glsl(N.laylight[1])},smoothstep(${glsl(N.laylightReach[0])},${glsl(N.laylightReach[1])},hallLay))`}
   + hallWin*${glsl(w9?WAVERLEY_W39_WALLS.nightWindow:N.window)};
-totalEmissiveRadiance = mix(totalEmissiveRadiance,vec3(${N.glassColour.map(glsl).join(',')})*diffuseColor.rgb*hallGlow,uStationLampLevel);
+totalEmissiveRadiance = mix(totalEmissiveRadiance,vec3(${N.glassColour.map(glsl).join(',')})*diffuseColor.rgb*hallGlow,uStationLampLevel);${w9?waverleyW45HallWindowsGlsl():''}
 // booking-hall-night-end`;
 }
 /** The hall room's night light (waverley-booking-hall), its floor at world y `floor`: the globes (the only vertex colour this pale,
@@ -1354,6 +1355,7 @@ if (vMapUv.x > ${(1.5/(WAVERLEY_W8_GUIDE.stripes+2)).toFixed(4)}) {
  totalEmissiveRadiance = mix(totalEmissiveRadiance, diffuseColor.rgb*vec3(${WAVERLEY_W27_NIGHT.fill.map((k,i)=>glsl(k*WAVERLEY_W29_NIGHT.fill[i]!*WAVERLEY_W29_NIGHT.strip)).join(',')})*mix(${glsl(WAVERLEY_W27_NIGHT.fall[0])},1.0,smoothstep(0.2,0.8,guideWearNoise(vStationLampWorld.xz/${glsl(WAVERLEY_W27_NIGHT.fall[1])}+5.3))), uStationLampLevel); // its paint glow (the glazing's day light) gone after dark
  ${w32PavingLift(glsl(WAVERLEY_W29_NIGHT.strip))}
  ${waverleyW44GuideNight()}
+ ${waverleyW45StripGlsl()}
 }
 #endif
 // waverley-w29-strip-night-end`});
