@@ -181,7 +181,7 @@ function wallUVs(THREE, mesh, grp) {
 function grassTex(THREE, rng) {
   if (typeof document === 'undefined') return null;
   const S = 256, c = document.createElement('canvas'); c.width = c.height = S; const g = c.getContext('2d');
-  g.fillStyle = '#4f6b37'; g.fillRect(0, 0, S, S);
+  g.fillStyle = '#6a8a46'; g.fillRect(0, 0, S, S);
   for (let i = 0; i < 40; i++) { const x = rng() * S, y = rng() * S, r = 18 + rng() * 40, l = rng() < 0.5;
     for (const dx of [-S, 0, S]) for (const dy of [-S, 0, S]) { const gr = g.createRadialGradient(x + dx, y + dy, 0, x + dx, y + dy, r); gr.addColorStop(0, l ? 'rgba(122,142,74,0.22)' : 'rgba(40,62,30,0.22)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(x + dx - r, y + dy - r, 2 * r, 2 * r); } }
   for (let i = 0; i < 6000; i++) { const x = rng() * S, y = rng() * S, l = rng(); g.strokeStyle = l < 0.45 ? 'rgba(34,54,24,0.5)' : l < 0.9 ? 'rgba(104,132,62,0.45)' : 'rgba(150,160,96,0.5)'; g.lineWidth = 1;
@@ -521,6 +521,26 @@ export function streetFurniture(THREE, centre, y0, blockers, seed, onRoad = null
     else if (k % 8 === 3 && benches < 3) { put(bench(), x, z, face + Math.PI); benches++; }
     else if (r > 12.5) put(bollard(), x, z);
   }
+  // the square's edge with the carriageway: a line of bollards where the flags give onto the road (graphics review r17: "the plaza runs into the road with no edge")
+  if (onRoad) { let nb = 0;
+    for (let k = 0; k < 120 && nb < 28; k++) { const a = (k / 120) * Math.PI * 2, cx = Math.cos(a), cz = Math.sin(a);
+      for (let r = 6; r <= 17.5; r += 0.5) { const x = centre.x + cx * r, z = centre.z + cz * r;
+        if (onRoad(x, z, y0)) break;
+        if (onRoad(x + cx * 0.9, z + cz * 0.9, y0)) { if (clear(x, z, 0.4) && !G.children.some((q) => q.name === 'street_bollard' && Math.hypot(q.position.x - x, q.position.z - z) < 1.5)) { const b = bollard(); put(b, x, z); b.name = 'street_bollard'; nb++; } break; } } } }
+  // stone planters with clipped box shrubs: something to stand among in the open middle of the square
+  { const stoneM = new THREE.MeshStandardMaterial({ name: 'mat_planter', color: 0xb9ad98, roughness: 0.9 }), soilM = new THREE.MeshStandardMaterial({ color: 0x3a2e24, roughness: 1 }),
+      shrubM = new THREE.MeshStandardMaterial({ name: 'mat_shrub', color: 0x3d5a2c, roughness: 0.9, map: leafTex(THREE) });
+    const planter = () => { const o = new THREE.Group(), L = 2.2, W = 0.9;
+      o.add(new THREE.Mesh(new THREE.BoxGeometry(L, 0.55, W).translate(0, 0.275, 0), stoneM), new THREE.Mesh(new THREE.BoxGeometry(L + 0.12, 0.08, W + 0.12).translate(0, 0.59, 0), stoneM), new THREE.Mesh(new THREE.BoxGeometry(L - 0.1, 0.02, W - 0.1).translate(0, 0.6, 0), soilM));
+      for (let i = 0; i < 4; i++) { const g = new THREE.IcosahedronGeometry(0.42 + rng() * 0.1, 2), P = g.attributes.position, ph = rng() * 9;
+        for (let j = 0; j < P.count; j++) { const X = P.getX(j), Y = P.getY(j), Z = P.getZ(j), f = 0.9 + 0.1 * Math.sin(X * 9 + ph) * Math.sin(Y * 8 + Z * 7); P.setXYZ(j, X * f, Y * f * 0.8, Z * f); }
+        const mg = mergeVerts(THREE, g); mg.computeVertexNormals(); o.add(new THREE.Mesh(mg.translate(-0.78 + i * 0.52, 0.86, (rng() - 0.5) * 0.12), shrubM)); }
+      return o; };
+    let np = 0;
+    for (let k = 0; k < 30 && np < 4; k++) { const a = (k / 30) * Math.PI * 2 * 2 + 0.4 + rng() * 0.2, r = 9.5 + rng() * 4, x = centre.x + Math.cos(a) * r, z = centre.z + Math.sin(a) * r;
+      if (!clear(x, z, 1.8) || G.children.some((q) => q !== G.children[0] && q.name !== 'street_underlay' && Math.hypot(q.position.x - x, q.position.z - z) < 3)) continue;
+      if (onRoad && [[0, 0], [1.8, 0], [-1.8, 0], [0, 1.8], [0, -1.8]].some(([dx, dz]) => onRoad(x + dx, z + dz, y0))) continue;
+      const pl = planter(); put(pl, x, z, Math.atan2(centre.x - x, centre.z - z) + Math.PI / 2); pl.name = 'street_planter'; np++; } }
   // street trees in iron grilles round the square (graphics review r12: "an empty plaza, nothing but flags")
   { const bark = new THREE.MeshStandardMaterial({ name: 'mat_bark', color: 0x4a3f35, roughness: 0.95 }), grille = new THREE.MeshStandardMaterial({ color: 0x232426, roughness: 0.6, metalness: 0.5 });
     const leafM = [0x3f5a2a, 0x4b6630, 0x36502a].map((c) => new THREE.MeshStandardMaterial({ name: 'mat_leaves', color: c, roughness: 0.85, map: leafTex(THREE) }));

@@ -221,15 +221,24 @@ export class TrainView {
     const rubber = std(0x15171a, { roughness: 0.9 });
     const handle = (x, u, kind) => { const y0 = deskY(u);
       // a quadrant housing standing proud of the desk, the lever in a slot along it (graphics review r6: "cones on stalks")
-      { const hs = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.05, 0.22), std(0x2a2c30, { metalness: 0.35, roughness: 0.5 })); hs.position.set(x, y0 + 0.022, zf + u - zc); hs.rotation.x = -0.4; add(hs);
-        const sl = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.004, 0.18), std(0x050506)); sl.position.set(x, y0 + 0.048, zf + u - zc); sl.rotation.x = -0.4; add(sl);
-        for (let k = 0; k < 6; k++) { const nt = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.003, 0.004), std(0xd8d8d0, { emissive: 0x202020 })); nt.position.set(x + 0.032, y0 + 0.048 + (k - 2.5) * 0.026 * Math.sin(0.4), zf + u - zc + (k - 2.5) * 0.026 * Math.cos(0.4)); nt.rotation.x = -0.4; add(nt); } }
+      { /* a bevelled quadrant, its curved top carrying the slot and the notch marks (graphics review r17: "controllers are cubes on sticks") */
+        const R = 0.16, t0 = Math.asin(0.11 / R), arc = (r, h0) => { const sh = new THREE.Shape(); sh.moveTo(-r * Math.sin(t0), 0); for (let i = 0; i <= 18; i++) { const t = -t0 + 2 * t0 * i / 18; sh.lineTo(r * Math.sin(t), r * Math.cos(t) - R * Math.cos(t0) + h0); } sh.lineTo(r * Math.sin(t0), 0); return sh; };
+        const quad = (sh, w, bev, m, dx = 0) => { const g = new THREE.ExtrudeGeometry(sh, { depth: w, bevelEnabled: bev > 0, bevelThickness: bev, bevelSize: bev, bevelSegments: 3, curveSegments: 8 }); g.translate(0, 0, -w / 2); g.rotateY(Math.PI / 2);
+          const ms = new THREE.Mesh(g, m); ms.position.set(x + dx, y0 + 0.004, zf + u - zc); ms.rotation.x = -0.4; return add(ms); };
+        quad(arc(R, 0), 0.09, 0.008, std(0x2a2c30, { metalness: 0.45, roughness: 0.42 }));
+        quad(arc(R + 0.0015, 0.0015), 0.016, 0, std(0x050506, { roughness: 0.8 }));   // the gate slot
+        const cy0 = y0 + 0.004 - R * Math.cos(t0);
+        for (let k = 0; k < 7; k++) { const t = -t0 * 0.85 + (2 * t0 * 0.85) * k / 6, nt = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.003, 0.005), std(k === 3 ? 0xe0b020 : 0xd8d8d0, { emissive: 0x202020 }));
+          const ly = (R + 0.009) * Math.cos(t), lz = (R + 0.009) * Math.sin(t), c = Math.cos(-0.4), s_ = Math.sin(-0.4);
+          nt.position.set(x + 0.03, cy0 + ly * c - lz * s_ + R * Math.cos(t0) * (1 - c), zf + u - zc + ly * s_ + lz * c - R * Math.cos(t0) * s_); nt.rotation.x = -0.4 + t; add(nt); } }
       const ga = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.022, 0.025, 12), rubber); ga.position.set(x, y0 + 0.06, zf + u - zc); add(ga);   // boot
       { const st = cyl(0.009, 0.12, x, y0 + 0.12, zf + u + 0.02, steel); st.rotation.x = 0.35; }
       const ty = y0 + 0.12 + 0.06 * Math.cos(0.35) + 0.008, tz = zf + u + 0.02 + 0.06 * Math.sin(0.35) - zc;   // the raked stem's tip: the grip sits on it
       if (kind === 'T') { bar(new THREE.Vector3(x - 0.065, ty, tz), new THREE.Vector3(x + 0.065, ty, tz), 0.017, grip);   // T-handle, dead-man grip
-        const k = new THREE.Mesh(new THREE.SphereGeometry(0.021, 12, 8), redM); k.position.set(x + 0.068, ty, tz); add(k); }
-      else { bar(new THREE.Vector3(x, ty, tz - 0.05), new THREE.Vector3(x, ty, tz + 0.05), 0.017, grip); } };
+        const k = new THREE.Mesh(new THREE.SphereGeometry(0.021, 12, 8), redM); k.position.set(x + 0.068, ty, tz); add(k);
+        const e = new THREE.Mesh(new THREE.SphereGeometry(0.018, 12, 8), grip); e.position.set(x - 0.066, ty, tz); add(e); }
+      else { bar(new THREE.Vector3(x, ty, tz - 0.05), new THREE.Vector3(x, ty, tz + 0.05), 0.017, grip);
+        for (const d of [-0.05, 0.05]) { const e = new THREE.Mesh(new THREE.SphereGeometry(0.018, 12, 8), grip); e.position.set(x, ty, tz + d); add(e); } } };
     handle(-0.20, 0.40, 'T');       // master controller
     handle(-0.56, 0.40, 'lever');   // brake handle
     const bez = std(0x5a5f66, { metalness: 0.5, roughness: 0.4 });
