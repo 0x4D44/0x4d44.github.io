@@ -110,6 +110,16 @@ export async function buildStreet(THREE, o) {
       glass.position.set(cx, cy + 0.12, cz); rg.add(glass);
       for (const sx of [-1, 1]) { bar(cx + sx * cw / 2, z0 - 0.3, cx + sx * cw / 2, zb, cy, 0.12); post(cx + sx * (cw / 2 - 0.05), z0 - 0.2, cy + 0.06, 0.1); }
       bar(cx - cw / 2, z0 - 0.3, cx + cw / 2, z0 - 0.3, cy, 0.12); for (let z = z0; z < zb; z += 1.2) bar(cx - cw / 2, z, cx + cw / 2, z, cy + 0.08, 0.05);
+      if (eb && zb === bz.min.z) {   // the building's face at the head of the stairs was bare brick under the canopy, which read as a placeholder (graphics review r10): clad it in the halls' white tile, with the orange band and a roundel
+        const tw = cw - 0.1, th = cy - 0.02, tex = canvasTex(THREE, 512, 512, (g, w, h) => {
+          g.fillStyle = '#9a9c9a'; g.fillRect(0, 0, w, h); const cx2 = w / tw, ry = h / th, tW = 0.30 * cx2, tH = 0.15 * ry;
+          for (let r = 0; r * tH < h; r++) for (let c = -1; c * tW < w; c++) { const x = c * tW + (r % 2) * tW / 2, y = h - (r + 1) * tH, v = 232 + ((r * 7 + c * 13) % 5) * 3; g.fillStyle = `rgb(${v},${v},${v - 4})`; g.fillRect(x + 1.5, y + 1.5, tW - 3, tH - 3); }
+          const by = h - 1.25 * ry; g.fillStyle = '#e8641a'; g.fillRect(0, by - 0.22 * ry, w, 0.22 * ry);
+          const rx = w / 2, rcy = h - 1.95 * ry, R = 0.32 * ry; g.fillStyle = '#e8641a'; g.beginPath(); g.arc(rx, rcy, R, 0, Math.PI * 2); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.arc(rx, rcy, R * 0.62, 0, Math.PI * 2); g.fill();
+          g.fillStyle = '#e8641a'; g.font = `700 ${Math.round(R * 0.95)}px Arial`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('S', rx, rcy + R * 0.04);
+          const grd = g.createLinearGradient(0, h, 0, h - 0.5 * ry); grd.addColorStop(0, 'rgba(40,36,30,0.35)'); grd.addColorStop(1, 'rgba(40,36,30,0)'); g.fillStyle = grd; g.fillRect(0, h - 0.5 * ry, w, 0.5 * ry); });
+        const tile = new THREE.Mesh(new THREE.PlaneGeometry(tw, th), new THREE.MeshStandardMaterial({ name: 'stair_head_tile', map: tex, roughness: 0.35, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }));
+        tile.rotation.y = Math.PI; tile.position.set(cx, th / 2 + 0.01, zb - 0.012); tile.receiveShadow = true; rg.add(tile); }
       const lamp = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.04, 0.18), new THREE.MeshBasicMaterial({ color: 0xfff1d6 })); lamp.position.set(cx, cy - 0.04, (z0 + z1) / 2); rg.add(lamp);
       const pl = new THREE.PointLight(0xffe6c0, 6, 7, 1.6); pl.position.set(cx, cy - 0.3, (z0 + z1) / 2); rg.add(pl);
       kiosk.add(rg); } }

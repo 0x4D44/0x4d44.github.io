@@ -89,6 +89,7 @@ export class TrainView {
       for (const m of (Array.isArray(o.material) ? o.material : [o.material])) {
         if (m && m.name === 'route_map_panel' && m.map && !m.map.userData.flipped) { m.map.repeat.x = -1; m.map.offset.x = 1; m.map.userData.flipped = true; m.map.needsUpdate = true; }
         if (m && m.name === 'interior_ceiling' && !m.userData.toned) { m.userData.toned = true; m.map = null; m.color.set(0xc4c2bc); m.roughness = 0.62; m.needsUpdate = true; }   /* (0xc4c2bc from 0xe9e7e1, rougher: the dome clipped to flat white under the LED strips - graphics review r9) */   /* (the perforated-dot map read as the station's acoustic panels, noisy - graphics review r2: smooth moulded panels) */
+        if (m && m.name === 'seat_moquette' && !m.userData.scaled) { m.userData.scaled = true; for (const k of ['map', 'normalMap', 'roughnessMap']) { const t = m[k]; if (t && !t.userData.scaled) { t.userData.scaled = true; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.multiplyScalar(2.5); t.needsUpdate = true; } } }   /* (the ring pattern came out about 15 cm across, several times the real moquette's - graphics review r10) */
         if (m && m.name === 'floor_light' && !m.userData.toned) { m.userData.toned = true; m.color.multiplyScalar(0.62); m.roughness = 0.5; m.metalness = 0.35; }   /* (the door-well threshold plates read as untextured placeholder patches at full lightness - graphics review r2: a darker brushed plate) */
       }
     });

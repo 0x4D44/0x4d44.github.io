@@ -436,7 +436,7 @@ def tex_timber(n=256, seed=41):
 def tex_danger(w=1024, h=64):
     im = Image.new('RGB', (w, h), (36, 36, 38)); d = ImageDraw.Draw(im)
     for k in range(2):
-        _txt(d, (w * (0.25 + 0.5 * k), h / 2), 'DANGER  4  LIVE RAIL  4', font(34), (232, 190, 20))
+        _txt(d, (w * (0.25 + 0.5 * k), h / 2), 'DANGER      LIVE RAIL      ', font(34), (232, 190, 20))   # bolts are drawn at runtime (hall.js dangerStencil): no font here has one, and '4' read as a typo
     p = os.path.join(TEX, 'danger.jpg'); im.save(p, quality=90); return p
 
 def tex_mesh(n=128):

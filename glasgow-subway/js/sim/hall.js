@@ -97,6 +97,7 @@ export function fixHallSigns(tpl, info) {
     else if (/^(stencil_|tactile_|livery_white)/.test(mn)) {   // painted on, or laid on: the DANGER / LIVE RAIL stencil and the tactile strip lie in the faces they are
       // painted on, and the platform screen doors' white sill (Ibrox, Govan, Partick: material livery_white) lies in the floor, the edge and the tactile strip -
       // 208 + 208 + 192 coplanar overlapping triangles at Ibrox. They flickered through each other as the camera panned (user report, Ibrox). The paint and the sill win.
+      if (mn === 'stencil_danger' && m.material.map && !m.material.map.userData.painted && typeof document !== 'undefined') { const mp = m.material.map; mp.image = dangerStencil(); mp.userData.painted = true; mp.needsUpdate = true; }   /* (the baked stencil printed a literal '4' for the bolt: 'DANGER 4 LIVE RAIL 4' - graphics review r10) */
       m.material.polygonOffset = true; const lv = /^livery/.test(mn); m.material.polygonOffsetFactor = lv ? -4 : -2; m.material.polygonOffsetUnits = lv ? -16 : -8; /* (the sill over the tactile strip it overlaps) */ m.material.needsUpdate = true;
     }
     else if (mn === 'advert_atlas') {   // each poster is a separate quad: find them as connected vertex groups, stand each one in the poster zone
@@ -280,11 +281,12 @@ export const trainLevel = (lm) => TRAIN_BAKE.gain * Math.pow(lm.scale, TRAIN_BAK
 function bakedShader(sh) {
   sh.uniforms.uBakeDirect = { value: HALL_BAKE.direct }; sh.uniforms.uBakeAmb = { value: HALL_BAKE.ambient }; sh.uniforms.uBakeSpec = { value: HALL_BAKE.spec }; sh.uniforms.uBakeSpot = { value: HALL_BAKE.spot };
   sh.uniforms.uSpill = this.userData.spill || { value: ZERO3 };
+  sh.uniforms.uKnee = { value: this.userData.knee || 0 };   /* (ceilings: a soft knee on the bake, so the downlights' hot spots on the panels beside them fade out instead of ending in a hard-edged disc that read as a pasted-on halo sprite - graphics review r10) */
   // (the pool lamps hang 0.35 m below their fittings, so their gloss on the enamel ceiling was a hot white blot: toned down by uBakeSpec; the headlight
   // on top of the baked light blew the white end wall out to flat white 10 m ahead of the cab at St Enoch: its diffuse is scaled by uBakeSpot)
   // the bake's bounce off the orange bands and friezes tinted the pale vaults pink-brown (graphics review r2, Kelvinbridge): keep 55% of the lightmap's chroma
-  sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_maps>', THREE_CHUNK.lib.ShaderChunk.lights_fragment_maps.replace('vec3 lightMapIrradiance = lightMapTexel.rgb * lightMapIntensity;', 'vec3 lightMapIrradiance = mix( vec3( dot( lightMapTexel.rgb, vec3( 0.2126, 0.7152, 0.0722 ) ) ), lightMapTexel.rgb, 0.55 ) * lightMapIntensity;'));
-  sh.fragmentShader = 'uniform float uBakeDirect;\nuniform float uBakeAmb;\nuniform float uBakeSpec;\nuniform float uBakeSpot;\nuniform vec3 uSpill;\n' + sh.fragmentShader
+  sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_maps>', THREE_CHUNK.lib.ShaderChunk.lights_fragment_maps.replace('vec3 lightMapIrradiance = lightMapTexel.rgb * lightMapIntensity;', 'vec3 lmT = lightMapTexel.rgb; if ( uKnee > 0.0 ) { float lmL = dot( lmT, vec3( 0.2126, 0.7152, 0.0722 ) ), lmE = max( lmL - uKnee, 0.0 ); lmT *= ( min( lmL, uKnee ) + lmE / ( 1.0 + 3.0 * lmE / uKnee ) ) / max( lmL, 1e-4 ); }\nvec3 lightMapIrradiance = mix( vec3( dot( lmT, vec3( 0.2126, 0.7152, 0.0722 ) ) ), lmT, 0.55 ) * lightMapIntensity;'));
+  sh.fragmentShader = 'uniform float uKnee;\nuniform float uBakeDirect;\nuniform float uBakeAmb;\nuniform float uBakeSpec;\nuniform float uBakeSpot;\nuniform vec3 uSpill;\n' + sh.fragmentShader
     .replace('#include <lights_fragment_begin>', THREE_CHUNK.begin().replace('#if ( NUM_SPOT_LIGHTS > 0 ) && defined( RE_Direct )', 'reflectedLight.directDiffuse *= uBakeDirect;\nreflectedLight.directSpecular *= uBakeSpec;\n#if ( NUM_SPOT_LIGHTS > 0 ) && defined( RE_Direct )').replace('#if ( NUM_DIR_LIGHTS > 0 ) && defined( RE_Direct )', 'reflectedLight.directDiffuse *= uBakeSpot;\n#if ( NUM_DIR_LIGHTS > 0 ) && defined( RE_Direct )') + '\nirradiance = irradiance * uBakeAmb + uSpill;\n');
 }
 let ZERO3 = null;
@@ -297,6 +299,7 @@ const THREE_CHUNK = { lib: null, begin() { return this.lib.ShaderChunk.lights_fr
 /* the track pit's materials take the bake almost to black under the platform edge, and the trackbed read as a void
  * (graphics review r7): lift them, as the eye would adapt to the lit sleepers seen past the bright platform */
 const PIT_LIFT = /^(sleeper|concrete_dark|ballast|rail)/;
+const CEIL_KNEE = { re: /^(soffit|ceiling|vault)/, k: 0.25 };
 export async function applyHallLightmap(THREE, tpl, info, url, opt = {}) {
   const lm = info && info.lightmap; if (!lm || !tpl) return 0;
   THREE_CHUNK.lib = THREE; if (!ZERO3) ZERO3 = new THREE.Vector3();
@@ -311,8 +314,8 @@ export async function applyHallLightmap(THREE, tpl, info, url, opt = {}) {
       if (!m || !m.isMeshStandardMaterial || (skip && skip.test(m.name || ''))) return m;
       if (cache.has(m)) return cache.get(m);
       const c = m.clone(); c.lightMap = tex; c.lightMapIntensity = level(lm) * Math.PI * (PIT_LIFT.test(m.name || '') ? 1.9 : 1);
-      if (opt.spill) c.userData.spill = opt.spill;
-      c.onBeforeCompile = bakedShader; c.customProgramCacheKey = () => 'hallbake5';
+      if (opt.spill) c.userData.spill = opt.spill; if (CEIL_KNEE.re.test(m.name || '')) c.userData.knee = CEIL_KNEE.k;
+      c.onBeforeCompile = bakedShader; c.customProgramCacheKey = () => 'hallbake6';
       c.userData.baked = true; cache.set(m, c); return c;
     };
     o.material = Array.isArray(o.material) ? o.material.map(one) : one(o.material); n++;
@@ -429,4 +432,15 @@ export function lightenFence(THREE, tpl) {
     m.material.map = tex; m.material.transparent = true; m.material.alphaTest = 0; m.material.depthWrite = false;   /* (blended, not alpha-tested: the cut 1 px bars crawled into moire at a distance - graphics review r8) */ m.material.side = THREE.DoubleSide; m.material.metalness = 0.5; m.material.roughness = 0.5; m.material.needsUpdate = true; n++;
   });
   return n;
+}
+
+/* the track-wall stencil, 'DANGER (bolt) LIVE RAIL (bolt)' twice, as tools/assets_tex.py tex_danger lays it out; the bolt is drawn, as no font here has one */
+function dangerStencil() {
+  const w = 1024, h = 64, c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d');
+  g.fillStyle = 'rgb(36,36,38)'; g.fillRect(0, 0, w, h); g.fillStyle = 'rgb(232,190,20)'; g.font = 'bold 34px Arial, Helvetica, sans-serif'; g.textBaseline = 'middle';
+  const bolt = (x) => { g.beginPath(); [[6, -16], [-6, 2], [1, 2], [-5, 16], [8, -3], [1, -3], [6, -16]].forEach(([dx, dy], i) => (i ? g.lineTo : g.moveTo).call(g, x + dx, h / 2 + dy)); g.fill(); };
+  const parts = ['DANGER', null, 'LIVE RAIL', null], gap = 22, bw = 14;
+  const tw = parts.reduce((t, p) => t + (p ? g.measureText(p).width : bw) + gap, -gap);
+  for (let k = 0; k < 2; k++) { let x = w * (0.25 + 0.5 * k) - tw / 2; for (const p of parts) { if (p) { g.fillText(p, x, h / 2 + 1); x += g.measureText(p).width + gap; } else { bolt(x + bw / 2); x += bw + gap; } } }
+  return c;
 }
