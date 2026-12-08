@@ -24,11 +24,11 @@ type Block=readonly [number,number,number,number,number];
  *  the bed above; the grime heaviest at the toe). `even` the share an evened tone is laid over each block (`pull` its share of the
  *  course mean); `lit`, `foot` the relief bands (rgb, alpha at the edge, height m); `vary` [min, max] a block's share of them (`seed`);
  *  `toe` the grime band at the foot (rgb, alpha, height m). */
-export const WAVERLEY_W52_FACESHARP={even:.5,pull:.5,lit:{rgb:'238,228,208',alpha:.26,h:.08},foot:{rgb:'16,14,12',alpha:.7,h:.12},
- vary:[.8,1] as const,seed:5252,toe:{rgb:'26,23,20',alpha:.55,h:.32}} as const;
-/** The shade's map contrast (linear albedo luma): `gamma` the exponent laid back, `mid` the map's mean (MEASURED on the map, see below),
+export const WAVERLEY_W52_FACESHARP={even:.5,pull:.5,lit:{rgb:'238,228,208',alpha:.2,h:.08},foot:{rgb:'16,14,12',alpha:.8,h:.12},
+ vary:[.8,1] as const,seed:5252,toe:{rgb:'26,23,20',alpha:.65,h:.32}} as const;
+/** The shade's map contrast (linear albedo luma): `gamma` the exponent laid back, `mid` the map's mean (MEASURED on the dumped map: linear luma .0742; BASE .0731),
  *  `clamp` the multiplier's bounds. */
-export const WAVERLEY_W52_SHADE={gamma:.6,mid:.078,clamp:[.55,1.6] as const} as const;
+export const WAVERLEY_W52_SHADE={gamma:.6,mid:.074,clamp:[.55,1.6] as const} as const;
 
 const rgbOf=(css:string)=>css.match(/[\d.]+/g)!.slice(0,3).map(Number);
 
