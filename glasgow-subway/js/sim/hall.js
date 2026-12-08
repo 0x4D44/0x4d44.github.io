@@ -238,6 +238,88 @@ export function stripBenchBacks(THREE, tpl, info) {
 }
 
 /**
+ * The platform seats were baked as an orange box with a timber block on it, the wood stretched along it (graphics review r28: "two orange slabs
+ * with a plank on top", "chunky blocks for slats"). Each seat's triangles are cut out and a seat is built in their place: five slats with gaps,
+ * cast end frames on splayed legs, and a soft shade under it. Its uv1 is the bake's texel on the old seat top, so the hall's lightmap pass lights
+ * it like the seat it replaces. Applied once, after stripBenchBacks. Returns the number of seats rebuilt.
+ */
+let _grain = null;
+function grainTex(THREE) {
+  if (_grain || typeof document === 'undefined') return _grain;
+  const cv = document.createElement('canvas'); cv.width = 64; cv.height = 512; const g = cv.getContext('2d');
+  g.fillStyle = '#9a6a3e'; g.fillRect(0, 0, 64, 512);
+  for (let i = 0; i < 60; i++) { const x = (i * 37.3) % 64, w = 0.6 + ((i * 13) % 5) * 0.5, l = ((i * 29) % 7) / 7; g.fillStyle = `rgba(${l > 0.5 ? '70,40,18' : '170,120,72'},${0.18 + l * 0.2})`;
+    g.beginPath(); g.moveTo(x, 0); for (let y = 0; y <= 512; y += 32) g.lineTo(x + Math.sin(y * 0.02 + i) * 1.5, y); g.lineTo(x + w, 512); g.lineTo(x + w, 0); g.fill(); }
+  for (let k = 0; k < 3; k++) { const y = 60 + k * 170; g.fillStyle = 'rgba(60,32,14,0.35)'; g.beginPath(); g.ellipse(20 + k * 13, y, 2.5, 7, 0, 0, Math.PI * 2); g.fill(); }
+  _grain = new THREE.CanvasTexture(cv); _grain.colorSpace = THREE.SRGBColorSpace; _grain.wrapS = _grain.wrapT = THREE.RepeatWrapping; _grain.anisotropy = 4; return _grain;
+}
+export function rebuildBenches(THREE, tpl, info) {
+  if (!tpl || tpl.userData.benchesRebuilt) return 0; tpl.userData.benchesRebuilt = true;
+  const node = tpl.getObjectByName('hall_furniture'); if (!node) return 0;
+  tpl.updateMatrixWorld(true);
+  const py = info && info.platformTopY != null ? info.platformTopY : 0.695, v = new THREE.Vector3();
+  // the timber's triangles, clustered into seats (world boxes, merged where within 0.3 m)
+  const seats = []; let frameMat = null;
+  node.traverse((m) => {
+    if (!m.isMesh || !m.geometry || !m.geometry.index || !m.material || Array.isArray(m.material)) return;
+    if (/^sign_orange/.test(m.material.name || '') && !frameMat) frameMat = m.material;
+    if (!/^wood_bench/.test(m.material.name || '')) return;
+    const g = m.geometry, P = g.attributes.position, U1 = g.attributes.uv1, ix = g.index;
+    for (let t = 0; t < ix.count; t += 3) {
+      const b = [1e9, -1e9, 1e9, -1e9, 1e9, -1e9]; let uy = 0;
+      for (let j = 0; j < 3; j++) { v.fromBufferAttribute(P, ix.getX(t + j)).applyMatrix4(m.matrixWorld); b[0] = Math.min(b[0], v.x); b[1] = Math.max(b[1], v.x); b[2] = Math.min(b[2], v.y); b[3] = Math.max(b[3], v.y); b[4] = Math.min(b[4], v.z); b[5] = Math.max(b[5], v.z); }
+      if (b[2] < py - 0.1 || b[3] > py + 0.9) continue;
+      let s = seats.find((q) => b[0] < q.b[1] + 0.3 && b[1] > q.b[0] - 0.3 && b[4] < q.b[5] + 0.3 && b[5] > q.b[4] - 0.3);
+      if (!s) seats.push(s = { b: b.slice(), u: [0, 0, 0] }); else for (let k = 0; k < 6; k++) s.b[k] = (k % 2 ? Math.max : Math.min)(s.b[k], b[k]);
+      if (U1 && b[3] - b[2] < 0.01) { const ar = (b[1] - b[0]) * (b[5] - b[4]);   /* the biggest flat top's centre texel: an average over the seat's triangles fell between atlas charts, on black */
+        if (ar > s.u[2]) { s.u[0] = 0; s.u[1] = 0; for (let j = 0; j < 3; j++) { const i = ix.getX(t + j); s.u[0] += U1.getX(i) / 3; s.u[1] += U1.getY(i) / 3; } s.u[2] = ar; } }
+    }
+  });
+  const ok = seats.filter((s) => s.b[3] - py > 0.3 && s.b[3] - py < 0.6 && Math.max(s.b[1] - s.b[0], s.b[5] - s.b[4]) > 0.9);
+  if (!ok.length) return 0;
+  // cut the old seats (timber and orange frame) out of the baked furniture
+  const inside = (b, x0, x1, y0, y1, z0, z1) => x0 >= b[0] - 0.14 && x1 <= b[1] + 0.14 && z0 >= b[4] - 0.14 && z1 <= b[5] + 0.14 && y0 >= py - 0.06 && y1 <= b[3] + 0.05;
+  node.traverse((m) => {
+    if (!m.isMesh || !m.geometry || !m.geometry.index || !m.material || Array.isArray(m.material) || !/^(wood_bench|sign_orange)/.test(m.material.name || '')) return;
+    const g = m.geometry, P = g.attributes.position, ix = g.index, keep = [];
+    for (let t = 0; t < ix.count; t += 3) {
+      let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9, z0 = 1e9, z1 = -1e9; const tri = [ix.getX(t), ix.getX(t + 1), ix.getX(t + 2)];
+      for (const i of tri) { v.fromBufferAttribute(P, i).applyMatrix4(m.matrixWorld); x0 = Math.min(x0, v.x); x1 = Math.max(x1, v.x); y0 = Math.min(y0, v.y); y1 = Math.max(y1, v.y); z0 = Math.min(z0, v.z); z1 = Math.max(z1, v.z); }
+      if (!ok.some((s) => inside(s.b, x0, x1, y0, y1, z0, z1))) keep.push(...tri);
+    }
+    if (keep.length !== ix.count) g.setIndex(new THREE.BufferAttribute(P.count > 65535 ? new Uint32Array(keep) : new Uint16Array(keep), 1));
+  });
+  // the new seats, built in the template's frame under a group that undoes the furniture node's transform
+  const G = new THREE.Group(); G.name = 'hall_benches'; G.applyMatrix4(new THREE.Matrix4().copy(node.matrixWorld).invert()); node.add(G);
+  const wood = new THREE.MeshStandardMaterial({ name: 'wood_bench_slat', map: grainTex(THREE), color: 0xc8a888, roughness: 0.62 });
+  const iron = new THREE.MeshStandardMaterial({ name: 'bench_frame', color: frameMat && frameMat.color ? frameMat.color.getHex() : 0xd9561e, roughness: 0.42, metalness: 0.35 });
+  const shade = typeof document === 'undefined' ? null : (() => { const cv = document.createElement('canvas'); cv.width = 128; cv.height = 64; const g = cv.getContext('2d'); g.fillStyle = '#000'; g.fillRect(0, 0, 128, 64); g.filter = 'blur(8px)'; g.fillStyle = '#bbb'; g.fillRect(16, 14, 96, 36); const t = new THREE.CanvasTexture(cv); return t; })();
+  const aoMat = new THREE.MeshBasicMaterial({ name: 'bench_shade', color: 0x000000, transparent: true, opacity: 0.55, alphaMap: shade, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+  for (const s of ok) {
+    const alongZ = s.b[5] - s.b[4] >= s.b[1] - s.b[0], L = alongZ ? s.b[5] - s.b[4] : s.b[1] - s.b[0], D = Math.min(0.46, Math.max(0.36, alongZ ? s.b[1] - s.b[0] : s.b[5] - s.b[4]));
+    const ca = alongZ ? (s.b[4] + s.b[5]) / 2 : (s.b[0] + s.b[1]) / 2, cb = alongZ ? (s.b[0] + s.b[1]) / 2 : (s.b[4] + s.b[5]) / 2, top = Math.min(py + 0.47, s.b[3]);
+    const uv = s.u[2] ? [s.u[0], s.u[1]] : null;
+    const box = (a, y, b, sa, sy, sb, rot = 0, mat = iron) => {   // a along the seat, b across it
+      const g = new THREE.BoxGeometry(alongZ ? sb : sa, sy, alongZ ? sa : sb); if (rot) g.rotateX(0).applyMatrix4(new THREE.Matrix4().makeRotationAxis(alongZ ? new THREE.Vector3(0, 0, 1) : new THREE.Vector3(1, 0, 0), alongZ ? rot : -rot));
+      g.translate(alongZ ? cb + b : ca + a, y, alongZ ? ca + a : cb + b);
+      if (uv) { const n = g.attributes.position.count, a1 = new Float32Array(n * 2); for (let i = 0; i < n; i++) { a1[2 * i] = uv[0]; a1[2 * i + 1] = uv[1]; } g.setAttribute('uv1', new THREE.BufferAttribute(a1, 2)); }
+      const m = new THREE.Mesh(g, mat); m.castShadow = true; m.receiveShadow = true; G.add(m); return m; };
+    const n = 5, gap = 0.022, w = (D - gap * (n - 1)) / n;
+    for (let i = 0; i < n; i++) { const m = box(0, top - 0.018, -D / 2 + w / 2 + i * (w + gap), L - 0.04, 0.036, w, 0, wood);
+      const uvA = m.geometry.attributes.uv; for (let k = 0; k < uvA.count; k++) uvA.setX(k, uvA.getX(k) * 0.25 + i * 0.19); }   /* (each slat its own strip of the grain) */
+    const legs = L > 2.3 ? [-L / 2 + 0.16, 0, L / 2 - 0.16] : [-L / 2 + 0.16, L / 2 - 0.16];
+    for (const a of legs) {
+      box(a, top - 0.055, 0, 0.05, 0.04, D - 0.02);                                      // the bearer under the slats
+      for (const sd of [-1, 1]) { const h = top - 0.075 - py; box(a, py + h / 2, sd * (D / 2 - 0.09), 0.045, h, 0.05, sd * 0.13); box(a, py + 0.012, sd * (D / 2 - 0.05), 0.08, 0.024, 0.1); }   // splayed legs, feet
+      box(a, py + 0.16, 0, 0.035, 0.035, D - 0.2);                                       // low stretcher
+    }
+    if (shade) { const g = new THREE.PlaneGeometry(alongZ ? D + 0.5 : L + 0.5, alongZ ? L + 0.5 : D + 0.5).rotateX(-Math.PI / 2).translate(alongZ ? cb : ca, py + 0.006, alongZ ? ca : cb);
+      const m = new THREE.Mesh(g, aoMat); m.renderOrder = 1; m.userData.noBake = true; G.add(m); }
+  }
+  return ok.length;
+}
+
+/**
  * Logos and lettering are baked as ONE quad on a double-sided material, so walking round behind a sign (entrance pylon roundel, fascia boards,
  * wall bands, train-side roundels) showed the texture mirror-imaged. Draw only the face that reads correctly (the generator reverses U, so that is
  * the quad's BACK face, i.e. THREE.BackSide): the sign is simply absent from behind instead of mirrored. (Verified per triangle across every shipped GLB:

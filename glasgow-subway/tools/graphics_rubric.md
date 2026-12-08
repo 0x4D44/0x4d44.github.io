@@ -46,6 +46,10 @@ resting smile are deliberate.
    and the single most damaging defect.
 3. The element score is the **lowest** reviewer score (adversarial).
 4. Fix the lowest elements first; re-shoot, re-review. Target: every element > 9.
+5. Reviewers score **blind**: they read lines 1-49 of this file (everything above the
+   score log), never the log itself. From r9 to r28 they read the log, and every round
+   came back exactly 6/5/7/6/5/6/5/5/4; the same r81 shots scored blind came back
+   6/6/7/6/6/7/6/6/5 (row r28b).
 
 ## Score log (element score = lowest reviewer)
 
@@ -80,3 +84,4 @@ resting smile are deliberate.
 | r26 (2026-12-08): round 29 - kerb top and face given shared normals and consistent winding, removing the sawtooth striping in 09c | 6 | 5 | 7 | 6 | 5 | 6 | 5 | 5 | 4 |
 | r27 (2026-12-08): round 30 - park grass tiles given normals (they lit pure black: the 'void' beyond the plaza), contact shade at every wall foot near the entrance | 6 | 5 | 7 | 6 | 5 | 6 | 5 | 5 | 4 |
 | r28 (2026-12-08): round 31 - parked cars rebuilt as bevelled side-profile extrusions with wheel arches (14, not 6), lamp columns down the kerbs every ~18 m | 6 | 5 | 7 | 6 | 5 | 6 | 5 | 5 | 4 |
+| r28b (2026-12-08): the r81 shots re-scored blind (reviewers not shown this log) | 6 | 6 | 7 | 6 | 6 | 7 | 6 | 6 | 5 |
