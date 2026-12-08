@@ -41,6 +41,7 @@ import data from './data/waverley-city.json' with {type:'json'};
 import {scottW40Upper,scottW40Niches} from './waverley-scott-w40.ts';
 import {scottW41Tone} from './waverley-scott-w41.ts';
 import {overgroundW51,overroofsW51} from './waverley-overground-w51.ts'; // W51 C5/C6
+import {W51_SAH_CORNICE,w51Cornice,w51Keep} from './waverley-standrew-w51.ts';
 /** Grey-buff, not tan (lead, round 2). Each tint below is the target albedo over its texture's average colour, channel by channel, so
  *  the texture's warm cast cancels: the target hue is OSM's building:colour for Edinburgh sandstone (#9d9592 on the Political Martyrs'
  *  Monument, way/239888879). Brightness is ASSUMED. Round 5: that hue's red over blue read as a mauve cast across the city (scorer, round
@@ -1529,11 +1530,12 @@ export const sahPart=(id:string):boolean=>{const n=Number(id.slice(4));return id
 const sahAttic=(id:string):boolean=>(SAH.attics as readonly string[]).includes(id);
 const PLANT_TONE:Rgb=[.5,.53,.58];
 /** MID_ROOFS: a cornice (over a flat roof, a parapet with its inner face) round `ring` at `eave`, mitred, on every edge of it: its face, its top and its soffit (own capture f1: without one the sky showed under it, wv-balmoral-east-end). */
-function cornice(batch:Batch,ring:readonly Pt[],eave:number,color:Rgb,C:{out:number;under:number;over:number;tone:readonly number[]},inner:boolean):void{
+function cornice(batch:Batch,ring:readonly Pt[],eave:number,color:Rgb,C:{out:number;under:number;over:number;tone:readonly number[];top?:number},inner:boolean,keep?:(a:Pt,b:Pt,out:Pt)=>boolean):void{
  const r=cleanRing(ring),o=ringInset(r,-C.out);if(!o)return;const y0=eave-C.under,y1=eave+C.over,col:Rgb=[color[0]*C.tone[0],color[1]*C.tone[1],color[2]*C.tone[2]],s=ringSide(r);
- for(let i=0;i<r.length;i++){const j=(i+1)%r.length,a=r[i],b=r[j],c=o[j],d=o[i],l=Math.hypot(b[0]-a[0],b[1]-a[1])||1,f:[number,number,number]=[s*(b[1]-a[1])/l,0,-s*(b[0]-a[0])/l],uv=(h:number):[number,number][]=>[[0,0],[l,0],[l,h],[0,h]];
+ const n=r.length,nm=(i:number):Pt=>{const a=r[i],b=r[(i+1)%n],l=Math.hypot(b[0]-a[0],b[1]-a[1])||1;return [s*(b[1]-a[1])/l,-s*(b[0]-a[0])/l];},on=r.map((a,i)=>!keep||keep(a,r[(i+1)%n],nm(i))); // W51 (waverley-standrew-w51.ts): an edge `keep` refuses has no cornice, and its neighbours' ends stop square at the wall end
+ for(let i=0;i<r.length;i++){if(!on[i])continue;const j=(i+1)%r.length,a=r[i],b=r[j],e=nm(i),c:Pt=on[j]?o[j]:[b[0]+e[0]*C.out,b[1]+e[1]*C.out],d:Pt=on[(i+n-1)%n]?o[i]:[a[0]+e[0]*C.out,a[1]+e[1]*C.out],l=Math.hypot(b[0]-a[0],b[1]-a[1])||1,f:[number,number,number]=[s*(b[1]-a[1])/l,0,-s*(b[0]-a[0])/l],uv=(h:number):[number,number][]=>[[0,0],[l,0],[l,h],[0,h]];
   batch.poly([[d[0],y0,d[1]],[c[0],y0,c[1]],[c[0],y1,c[1]],[d[0],y1,d[1]]],uv(y1-y0),{facing:f,color:col});
-  batch.poly([[d[0],y1,d[1]],[c[0],y1,c[1]],[b[0],y1,b[1]],[a[0],y1,a[1]]],uv(C.out),{facing:[0,1,0],color:col});
+  batch.poly([[d[0],y1,d[1]],[c[0],y1,c[1]],[b[0],y1,b[1]],[a[0],y1,a[1]]],uv(C.out),{facing:[0,1,0],color:C.top===undefined?col:[col[0]*C.top,col[1]*C.top,col[2]*C.top]});
   batch.poly([[d[0],y0,d[1]],[c[0],y0,c[1]],[b[0],y0,b[1]],[a[0],y0,a[1]]],uv(C.out),{facing:[0,-1,0],color:[col[0]*.6,col[1]*.6,col[2]*.6]});
   if(inner)batch.poly([[a[0],eave,a[1]],[b[0],eave,b[1]],[b[0],y1,b[1]],[a[0],y1,a[1]]],uv(C.over),{facing:[-f[0],0,-f[2]],color:[color[0]*.8,color[1]*.8,color[2]*.8]});}
 }
@@ -2336,6 +2338,7 @@ export function buildWaverleyCity(city:Pick<WaverleyData,'buildings'>,ground:Pic
    for(let i=0;i<lot.lot.dormers;i++){const a=lr.len*(i+.5)/lot.lot.dormers,x=r[0][0]+lr.t[0]*a-lr.out[0],z=r[0][1]+lr.t[1]*a-lr.out[1];
     storeyDormer(buildings,plainWalls,buildingTops,{x,z,y:plan.at(x,z),n:lr.out},plan.at,color,[slates[0]*lot.lot.slate,slates[1]*lot.lot.slate,slates[2]*lot.lot.slate],{seed:cityBlockHash(b.id)*.61803398875%1,wallWindowData,fabricLot,fabricAge,fabricAttic});}}
   // W34 C5 (MID_ROOFS): the mid blocks' cornices, stacks and plant
+  if(!style&&w51Cornice(b.id,b.height,sahPart(b.id)))cornice(plainWalls,b.outer,plan.eave,color,W51_SAH_CORNICE,false,w51Keep(b,blocks)); // W51 C4 (waverley-standrew-w51.ts)
   if(mid&&(storeyIn||mid.flat)){if(mid.cornice)cornice(plainWalls,b.outer,plan.eave,color,mid.cornice,!!mid.flat);if(mid.cornice&&mid.balustrade)balustrade(plainWalls,b.outer,plan.eave+mid.cornice.over,color,mid.cornice.tone); // W36 (MID_BALUSTRADE)
    for(const [x,z,a] of mid.stacks)mutualStack(plainWalls,x,z,[Math.cos(a),Math.sin(a)],plan.eave,plan.top,color);
    for(const [x,z,a,long,deep,tall] of mid.attics??[]){const u:Pt=[Math.cos(a),Math.sin(a)],q=([[-1,-1],[1,-1],[1,1],[-1,1]] as const).map(([i,j])=>[x+u[0]*i*long/2-u[1]*j*deep/2,z+u[1]*i*long/2+u[0]*j*deep/2] as Pt),c0=buildingTops.colors.length;
