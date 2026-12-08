@@ -738,9 +738,10 @@ export function streetFurniture(THREE, centre, y0, blockers, seed, onRoad = null
   }
   // parked cars along the carriageway near the entrance (graphics review r12: "no road, no cars")
   if (onRoad) {
-    const paints = [0x7a1f22, 0x1f3550, 0xb9bbbd, 0x2b2d30, 0x355a3a, 0xd8d6cf, 0x5a5f66], glass = new THREE.MeshStandardMaterial({ name: 'mat_carglass', color: 0x1a2128, roughness: 0.08, metalness: 0.6 });
+    const paints = [0x7a1f22, 0x1f3550, 0x8e9196, 0x2b2d30, 0x355a3a, 0x3f5f86, 0x5a5f66, 0xc9c6bd], glass = new THREE.MeshStandardMaterial({ name: 'mat_carglass', color: 0x1a2128, roughness: 0.08, metalness: 0.6 });
     const tyre = new THREE.MeshStandardMaterial({ color: 0x141414, roughness: 0.9 }), hub = new THREE.MeshStandardMaterial({ color: 0x9a9ca0, roughness: 0.35, metalness: 0.8 });
-    const lampF = new THREE.MeshStandardMaterial({ color: 0xe8e8e0, emissive: 0x404038, roughness: 0.2 }), lampR = new THREE.MeshStandardMaterial({ color: 0x8a1010, emissive: 0x300404, roughness: 0.3 }), trim = new THREE.MeshStandardMaterial({ color: 0x1b1c1e, roughness: 0.6 });
+    const lampF = new THREE.MeshStandardMaterial({ color: 0xe8e8e0, emissive: 0x404038, roughness: 0.2 }), lampR = new THREE.MeshStandardMaterial({ color: 0x9a1010, emissive: 0x500606, roughness: 0.3 }), trim = new THREE.MeshStandardMaterial({ color: 0x1b1c1e, roughness: 0.6 });
+    const lampA = new THREE.MeshStandardMaterial({ color: 0xc87010, emissive: 0x301804, roughness: 0.3 }), seam = new THREE.MeshBasicMaterial({ color: 0x0a0a0a }), plateF = new THREE.MeshStandardMaterial({ color: 0xeeeeea, roughness: 0.5 }), plateR = new THREE.MeshStandardMaterial({ color: 0xe8c020, roughness: 0.5 });
     const aoMat = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3,
       alphaMap: canvasTex(THREE, 128, 64, (g, w, h) => { g.fillStyle = '#000'; g.fillRect(0, 0, w, h); g.filter = 'blur(9px)'; g.fillStyle = '#d8d8d8'; g.fillRect(w * 0.16, h * 0.2, w * 0.68, h * 0.6); g.filter = 'none'; }) });
     const car = (paint) => {
@@ -758,7 +759,15 @@ export function streetFurniture(THREE, centre, y0, blockers, seed, onRoad = null
       for (const sx of [-1, 1]) for (const sz of [-1, 1]) { const w = new THREE.Mesh(new THREE.CylinderGeometry(0.31, 0.31, 0.2, 16).rotateX(Math.PI / 2).translate(sx * L * 0.33, 0.31, sz * (W / 2 - 0.08)), tyre); o.add(w);
         o.add(new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.21, 12).rotateX(Math.PI / 2).translate(sx * L * 0.33, 0.31, sz * (W / 2 - 0.07)), hub)); }
       { const ao = new THREE.Mesh(new THREE.PlaneGeometry(L + 0.7, W + 0.6).rotateX(-Math.PI / 2).translate(0, 0.012, 0), aoMat); ao.renderOrder = 1; o.add(ao); }   // contact shade: the car sat on its sun shadow alone and read as floating (graphics review r23)
-      for (const sz of [-1, 1]) { o.add(new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.12, 0.32).translate(L / 2, 0.72, sz * 0.6), lampF)); o.add(new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.14, 0.28).translate(-L / 2, 0.76, sz * 0.62), lampR)); }
+      /* the outline's bevel grows the body 8 cm past +-L/2, which buried the lamps inside it: blind review r30 saw the back of a car as a blank white slab ("placeholder art") */
+      const X = L / 2 + 0.075, box = (w, h, d, x, y, z, m) => { const q = new THREE.Mesh(new THREE.BoxGeometry(w, h, d).translate(x, y, z), m); o.add(q); return q; };
+      for (const sz of [-1, 1]) { box(0.04, 0.15, 0.4, X, 0.7, sz * 0.58, lampF); box(0.04, 0.17, 0.34, -X - 0.01, 0.74, sz * 0.6, lampR); box(0.03, 0.05, 0.14, -X - 0.012, 0.62, sz * 0.62, lampA); }
+      box(0.03, 0.14, 0.62, X + 0.005, 0.52, 0, trim);   /* grille and front plate */ box(0.02, 0.11, 0.5, X + 0.025, 0.44, 0, plateF); box(0.02, 0.11, 0.5, -X - 0.02, 0.56, 0, plateR);   /* rear plate, yellow */
+      for (const sz of [-1, 1]) { const zz = sz * (W / 2 + 0.006);
+        box(L * 0.9, 0.05, 0.012, 0, 0.55, zz, trim);   /* rubbing strip */
+        for (const fx of [0.13, -0.17]) box(0.012, 0.5, 0.01, fx * L, 0.68, zz, seam);   /* door shut lines */
+        for (const fx of [0.05, -0.27]) box(0.12, 0.025, 0.02, fx * L, 0.8, sz * (W / 2 + 0.012), trim);   /* door handles */
+        box(0.1, 0.1, 0.16, 0.17 * L, 0.98, sz * (W / 2 + 0.08), body); }   /* mirrors */
       return o;
     };
     let cars = 0; const spots = [];

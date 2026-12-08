@@ -86,3 +86,4 @@ resting smile are deliberate.
 | r28 (2026-12-08): round 31 - parked cars rebuilt as bevelled side-profile extrusions with wheel arches (14, not 6), lamp columns down the kerbs every ~18 m | 6 | 5 | 7 | 6 | 5 | 6 | 5 | 5 | 4 |
 | r28b (2026-12-08): the r81 shots re-scored blind (reviewers not shown this log) | 6 | 6 | 7 | 6 | 6 | 7 | 6 | 6 | 5 |
 | r29 (2026-12-08): round 32 - platform benches rebuilt (slatted, cast frames, lit from the bake); scored blind | 6 | 5 | 7 | 5 | 6 | 6 | 6 | 6 | 5 |
+| r30 (2026-12-08): round 33 - per-sole contact shadows, wider/darker wall-base shade, 24 parked cars packed to the near kerbs; scored blind | 6 | 6 | 7 | 5 | 6 | 6 | 5 | 6 | 4 |
