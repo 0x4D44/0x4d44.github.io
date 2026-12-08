@@ -11,6 +11,7 @@
 // a metre at 217 m, MEASURED from the frozen camera), so it reads at native size (wave-46 lesson: nothing finer than ~3 px).
 // Day only: at night the factors are 1, so night keeps BASE's output. No triangles, no draws.
 import type * as THREE from 'three';
+import {W48_GOVDARK_LIT,w48GovdarkCore} from './waverley-govdark-w48.ts';
 
 const f=(x:number)=>x.toFixed(4);
 const DAY='smoothstep( 0.50, 1.50, dot( directionalLights[ 0 ].color, vec3( 0.3333 ) ) )';
@@ -56,7 +57,7 @@ export function w47Governor<M extends THREE.Material>(m:M,box:readonly number[])
 // waverley-w47-governor-begin (WAVERLEY_W47_GOVERNOR)
  { float w47Day = ${DAY};
   vec3 w47Nw = inverseTransformDirection( normal, viewMatrix );
-  vec3 w47C = outgoingLight;${w47GovernorCore(box)}
+  vec3 w47C = outgoingLight;${w47GovernorCore(box)}${W48_GOVDARK_LIT}${w48GovdarkCore(box)} // W48: the lit faces darker (waverley-govdark-w48.ts)
   outgoingLight = w47C; }
 // waverley-w47-governor-end
 #endif
