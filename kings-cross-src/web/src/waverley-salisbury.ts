@@ -2,6 +2,7 @@ import type * as THREE from 'three';
 import {WAVERLEY_W40_GORSE} from './waverley-calton-w40.ts';
 import {WAVERLEY_W41_GORSE,w41GorseGlsl} from './waverley-calton-w41.ts';
 import {WAVERLEY_W42_GORSE} from './waverley-hills-w42.ts';
+import {w44CragGlsl} from './waverley-calton-w44.ts'; // W44 C4
 // W26 C4 (both city scorers, f3184577: the hill at the right of wv-calton-hill-d2, x 1150-1280, y 290-360, "a streaked brown and green
 // slope with stretched horizontal texture and blue-grey speckle blobs, no dark cliff band"; R-wv3-d2: the dark crag band under the
 // gorse). MEASURED, Node raycast from the d2 eye: that hill is the Salisbury Crags' north-west face, 1.04-1.12 km out, at x 1050-1165,
@@ -78,7 +79,7 @@ float salisburyZone( vec3 w ) {
  return smoothstep( ${f(C.z0-B.ends)}, ${f(C.z0)}, w.z ) * ( 1.0 - smoothstep( ${f(zEnd())}, ${f(zEnd()+B.ends)}, w.z ) ) * smoothstep( sx - ${f(B.west+40)}, sx - ${f(B.west)}, w.x ) * ( 1.0 - smoothstep( sx + 20.0, sx + 60.0, w.x ) );
 }
 vec3 hillFace( vec3 w ) { return vec3( dot( w.xz, vec2( ${f(H.across[0])}, ${f(H.across[1])} ) ), w.y, ${f(H.deep)} * dot( w.xz, vec2( ${f(H.across[1])}, ${f(-H.across[0])} ) ) ); }
-${w41GorseGlsl()}// W34 C6: Arthur's Seat's gorse, scrub, grass and outcrops (HILL_COVER.seat)
+${w41GorseGlsl()}${w44CragGlsl(noise)}// W34 C6: Arthur's Seat's gorse, scrub, grass and outcrops (HILL_COVER.seat)
 vec3 seatCover( vec3 c, vec3 w ) {
  float on = ${ramp('w.x',A.x)} * ${ramp('w.z',A.z)} * smoothstep( ${f(A.y[0])}, ${f(A.y[1])}, w.y );
  if ( on <= 0.0 ) return c;
@@ -105,7 +106,7 @@ ${crest} vec3 p = hillFace( w );
  k = mix( k, ${v3(G.gorse)}, smoothstep( 0.58, 0.74, 0.6 * ${noise}( p / 9.0 + 5.5 ) + 0.4 * ${noise}( p / 4.0 + 3.1 ) ) * ( 1.0 - smoothstep( 40.0, 58.0, w.y ) ) );
  float scree = smoothstep( 12.0, 17.0, d ) * ( 1.0 - smoothstep( 22.0, 40.0, d + 18.0 * ( run - 0.5 ) ) ) * smoothstep( 0.62, 0.45, m );
  k = mix( k, ${v3(G.scree)} * mix( 0.75, 1.25, run ), scree );
- k = mix( k, c * mix( ${f(G.crack[0])}, ${f(G.crack[1])}, 0.6 * run + 0.4 * ${noise}( vec3( p.x / 3.0, p.y / 7.0, p.z / 6.0 ) + 6.6 ) ), clamp( band * 1.1, 0.0, 1.0 ) );
+ k = mix( k, c * mix( ${f(G.crack[0])}, ${f(G.crack[1])}, 0.6 * run + 0.4 * ${noise}( vec3( p.x / 3.0, p.y / 7.0, p.z / 6.0 ) + 6.6 ) ) * w44CragColumns( p ), clamp( band * 1.1, 0.0, 1.0 ) ); // W44 C4: rock columns (WAVERLEY_W44_CRAG)
  return mix( c, k, on * ${f(G.share)} );
 }`;
 }

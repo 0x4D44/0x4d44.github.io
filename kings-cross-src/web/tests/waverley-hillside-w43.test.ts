@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import {buildWaverleyScene} from '../src/waverley-scene.ts';
 import {WAVERLEY_W43_CROWNS,w43CrownTone,w43CrownAspect,WAVERLEY_W43_TURF,w43PathAt,w43VergeAt,w43TurfGlsl,W43_PATH_NIGHT_DEFINE,WAVERLEY_W43_PATH_NIGHT} from '../src/waverley-hillside-w43.ts';
 import {WAVERLEY_W42_FAR} from '../src/waverley-hills-w42.ts';
+import {WAVERLEY_W44_PATH} from '../src/waverley-calton-w44.ts'; // W44 re-pin
 import {Glsl} from './glsl.ts';
 
 const scene=buildWaverleyScene({lighting:false});
@@ -56,10 +57,15 @@ test('W43 C6: the panorama turf in shade zones with a trodden path, in the hill 
  // linear diffuse here, which the relief's light renders at about 1.45 of the turf in sRGB for the earth)
  const vg=turf(.72,0,1);assert.ok(luma(vg)>1.15*luma(hi)&&sat(vg)>.8*sat(hi)&&vg[0]!/vg[1]!>hi[0]!/hi[1]!,`the verge paler and warmer, not frosted (luma ${(luma(vg)/luma(hi)).toFixed(2)}, sat ${(sat(vg)/sat(hi)).toFixed(2)})`);
  const nightOn=new Glsl(tn(.72)+nightSrc).call('w43Turf',[[1,1],[.06,.09,.03],1,0],{vars:{}}) as number[];
- const on=turf(.72,1);assert.ok(luma(on)>2*luma(hi)&&on[0]!>on[1]!&&on[1]!>on[2]!&&sat(on)<sat(hi),`the path a pale buff earth (sat ${sat(on).toFixed(2)})`);
- assert.ok(Math.abs(luma(nightOn)/luma(on)-WAVERLEY_W43_PATH_NIGHT.night)<.05,`the night earth ${(luma(nightOn)/luma(on)).toFixed(3)} of the day's`);
+ // re-pinned (Waverley wave 44 calton pass 2, deliberately): the brief asked the path down to 1.25-1.35 of the turf beside it on the
+ // capture (BASE 1.58; c4 1.36), so the earth is .7 of W43's (WAVERLEY_W44_PATH.earth) and the lit zone 1.28 (was 1.2): linear 1.94 here.
+ // The bound 2 to 1.8, still well over the turf; the rendered ratio is pinned in waverley-calton-w44.test.ts by the earth's level.
+ const on=turf(.72,1);assert.ok(luma(on)>1.8*luma(hi)&&on[0]!>on[1]!&&on[1]!>on[2]!&&sat(on)<sat(hi),`the path a pale buff earth (sat ${sat(on).toFixed(2)})`);
+ // re-pinned (Waverley wave 44 calton, deliberately; same .05 bound): W44 darkens the day earth by WAVERLEY_W44_PATH.earth and undoes it
+ // after dark (own capture c1: the night path fell to 0.86 of the turf, a dark rut, against BASE's 1.41), so night / day is night / earth
+ assert.ok(Math.abs(luma(nightOn)/luma(on)-WAVERLEY_W43_PATH_NIGHT.night/WAVERLEY_W44_PATH.earth)<.05,`the night earth ${(luma(nightOn)/luma(on)).toFixed(3)} of the day's`);
  // pass 3 night: the earth dimmed only under the night program's define; the day program never defines it
- assert.ok(raw.includes(`#ifdef W43_PATH_NIGHT\n w43E *= ${WAVERLEY_W43_PATH_NIGHT.night.toFixed(4)};`)&&WAVERLEY_W43_PATH_NIGHT.night<.7,'the earth dimmed after dark');
+ assert.ok(raw.includes(`#ifdef W43_PATH_NIGHT\n w43E *= ${(WAVERLEY_W43_PATH_NIGHT.night/WAVERLEY_W44_PATH.earth).toFixed(4)};`)&&WAVERLEY_W43_PATH_NIGHT.night<.7,'the earth dimmed after dark');
  assert.ok(!fs.includes(W43_PATH_NIGHT_DEFINE.trim()),'not defined in the day program');
  assert.ok(readFileSync(new URL('../src/waverley-w38-calton.ts',import.meta.url),'utf8').includes("part==='turf'?W43_PATH_NIGHT_DEFINE:''"),'defined in the turf\'s night program');
  assert.ok(src.includes('float w43Worn( vec2 q ) { return max( ')&&src.slice(src.indexOf('float w43Worn')).split('\n')[0]!.includes('w43Edge( q, w43Path( q ) )'),'the height cut on the broken edge');

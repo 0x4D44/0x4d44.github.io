@@ -76,7 +76,10 @@ test('W38 C4: the burial-ground wall varies in tone along its length and darkens
  assert.ok(feet.reduce((a,b)=>a+b,0)/feet.length<BURIAL_WALL_TONE.foot*mean+.05,'darker toward the foot');
  // continuous: cope vertices within 0.1 m of each other (a joint between pieces) carry nearly the same colour
  const cope:number[]=[];for(let i=0;i<P.length;i+=3)if(Math.abs(P[i+1]!-2.4)<1e-6)cope.push(i);let joints=0;
- for(const i of cope)for(const j of cope)if(j>i&&Math.hypot(P[i]!-P[j]!,P[i+2]!-P[j+2]!)<.1){joints++;assert.ok(Math.abs(l(i)-l(j))<.03,`a step at a joint: ${l(i).toFixed(3)} / ${l(j).toFixed(3)}`);}
+ // re-pinned (Waverley wave 44 calton, deliberately; same .03 bound): WAVERLEY_W44_WALL darkens the south-west faces only, so a face's top
+ // edge now steps against the cope it shares a corner with; the joints compared are those between pieces on one face (same normal)
+ const Nn=stone.normals,same=(i:number,j:number)=>Nn[i]!*Nn[j]!+Nn[i+1]!*Nn[j+1]!+Nn[i+2]!*Nn[j+2]!>.99;
+ for(const i of cope)for(const j of cope)if(j>i&&same(i,j)&&Math.hypot(P[i]!-P[j]!,P[i+2]!-P[j+2]!)<.1){joints++;assert.ok(Math.abs(l(i)-l(j))<.03,`a step at a joint: ${l(i).toFixed(3)} / ${l(j).toFixed(3)}`);}
  assert.ok(joints>20,`${joints} joints`);
 });
 

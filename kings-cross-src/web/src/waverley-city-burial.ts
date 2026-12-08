@@ -10,6 +10,7 @@ import * as THREE from 'three';
 import type {Pt} from '../../core/geo.ts';
 import {Batch,cityMaterial} from './materials.ts';
 import type {Rgb,V3} from './materials.ts';
+import {w44WallShade} from './waverley-calton-w44.ts';
 
 /** The western plot (relation/2344206's outer ring, SOURCED) and the eastern (ASSUMED, on OSM's walls). */
 export const BURIAL_PLOTS:readonly (readonly Pt[])[]=[
@@ -163,7 +164,7 @@ export function buildBurialGround(stone:Batch,heightAt:(x:number,z:number)=>numb
  for(const line of BURIAL_WALLS)for(let i=0;i+1<line.length;i++){const a=line[i],b=line[i+1],len=Math.hypot(b[0]-a[0],b[1]-a[1]);if(len<.1)continue;const n=Math.max(1,Math.ceil(len/W.step)),u:Pt=[(b[0]-a[0])/len,(b[1]-a[1])/len];
   for(let k=0;k<n;k++){const p0:Pt=[a[0]+(b[0]-a[0])*k/n,a[1]+(b[1]-a[1])*k/n],p1:Pt=[a[0]+(b[0]-a[0])*(k+1)/n,a[1]+(b[1]-a[1])*(k+1)/n];
    if(!BURIAL_COPE.sloped){const c:Pt=[(p0[0]+p1[0])/2,(p0[1]+p1[1])/2],g=heightAt(...c);box(stone,c,u,len/n/2+.02,W.thick/2,g-.4,g+W.height,color,k===0||k===n-1);continue;} // a run's inner joints are shut in by the next piece
-   const c0=stone.colors.length;slopedWall(stone,p0,p1,u,heightAt(...p0),heightAt(...p1),color,k===0,k===n-1);burialWallTone(stone,c0,heightAt);}}
+   const c0=stone.colors.length;slopedWall(stone,p0,p1,u,heightAt(...p0),heightAt(...p1),color,k===0,k===n-1);burialWallTone(stone,c0,heightAt);w44WallShade(stone,c0);}} // W44 C4: west faces darker (WAVERLEY_W44_WALL)
  // the stones
  let stones=0;const S=BURIAL.spacing,kinds:Record<string,number>={};const kind=(k:string)=>{kinds[k]=(kinds[k]??0)+1;};
  for(const [pi,plot] of BURIAL_PLOTS.entries()){const xs=plot.map(p=>p[0]),zs=plot.map(p=>p[1]);

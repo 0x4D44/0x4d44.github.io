@@ -8,6 +8,9 @@
 //  3. The panorama slope (x 0-1000, y 580-800) "uniform saturated tufted turf": broad zones of shade and a little less saturation over
 //     the turf, and a trodden path across the slope, its grass short and drier (WAVERLEY_W43_TURF).
 // No triangles, no draws: instance tones and scales, and one shader function.
+// Wave 44 (waverley-calton-w44.ts): the path's edge softer (its fine break .7 to WAVERLEY_W44_PATH.breakAmp, the edge over W44's wider
+// smoothstep), its far end tapered, its earth darker, mottled, rutted and damp at the margins.
+import {WAVERLEY_W44_PATH,w44Half,w44PathGlsl} from './waverley-calton-w44.ts';
 
 /** Hillside crowns. W36/W38's spread (CALTON_HILL_TONE.spread .32) and W40's sizes still read as one bright crown repeated: every crown
  *  lit the same from above, one rounded form. R-wv3-d2's hillside holds whole crowns in shade among lit ones, a few yellower. A crown on
@@ -47,8 +50,10 @@ export function w43CrownAspect(r:number,w:number):[number,number]{
 // capture (sRGB target about 165 against 112); the verge warmed toward straw (`warm`, `grey` .45 to .1), lifted `lift` 1.3 and not
 // shortened (`short` 0); and the height cut takes the same broken edge as the colour, plus a coarser `breakCoarse` noise over
 // `breakCoarseCell` m, so the tips along the edge stand at uneven heights.
-export const WAVERLEY_W43_TURF={zone:4,along:3,shade:[.8,1.2] as const,desat:.3,path:{a:.45,b:.0885,c:.35,d:.5,half:.5,soft:.18,wander:[[.35,1.3,.7],[.2,3.1,2]] as const,breakAmp:.7,breakCell:.25,breakCoarse:.5,breakCoarseCell:.9,short:.5,dry:.9,tone:[.36,.3,.19] as const,verge:{reach:2.6,lift:1.3,grey:.1,warm:[1.12,1.04,.86] as const,share:.75,short:0}}} as const;
-const halfAt=(qx:number)=>{const P=WAVERLEY_W43_TURF.path;return P.half*(1+P.wander.reduce((a,[k,w,o])=>a+k*Math.sin(w*qx+o),0));};
+// W44 pass 2 (landing scorer, waverley-w44-calton-p1-score.md: "make the panorama slope zones read more strongly"): `shade` .8-1.2 to
+// .72-1.28, the mean still 1 (the night view's mean held)
+export const WAVERLEY_W43_TURF={zone:4,along:3,shade:[.72,1.28] as const,desat:.3,path:{a:.45,b:.0885,c:.35,d:.5,half:.5,soft:.18,wander:[[.35,1.3,.7],[.2,3.1,2]] as const,breakAmp:.7,breakCell:.25,breakCoarse:.5,breakCoarseCell:.9,short:.5,dry:.9,tone:[.36,.3,.19] as const,verge:{reach:2.6,lift:1.3,grey:.1,warm:[1.12,1.04,.86] as const,share:.75,short:0}}} as const;
+const halfAt=(qx:number)=>{const P=WAVERLEY_W43_TURF.path;return w44Half(P.half*(1+P.wander.reduce((a,[k,w,o])=>a+k*Math.sin(w*qx+o),0)),qx);}; // W44 C6: the far end tapered (WAVERLEY_W44_PATH.taper)
 const centre=(qx:number)=>{const P=WAVERLEY_W43_TURF.path;return P.a+P.b*qx+P.c*Math.sin(P.d*qx);};
 const band=(d:number,h:number)=>{const P=WAVERLEY_W43_TURF.path,t=Math.min(1,Math.max(0,(h+P.soft-d)/(2*P.soft)));return t*t*(3-2*t);};
 /** 0-1, the path's weight at q (TS twin of the GLSL w43Path). */
@@ -60,18 +65,19 @@ export function w43VergeAt(qx:number,qy:number):number{return band(Math.abs(qy-c
  *  (waverley-w38-calton.ts, after dark only) defines W43_PATH_NIGHT; the day program's arithmetic is unchanged. ASSUMED. */
 export const WAVERLEY_W43_PATH_NIGHT={night:.55} as const;
 export const W43_PATH_NIGHT_DEFINE='\n#define W43_PATH_NIGHT';
-const f=(v:number)=>v.toFixed(4);
+const f=(v:number)=>v.toFixed(4),W44P=WAVERLEY_W44_PATH;
 /** GLSL: `float w43Path( vec2 q )`, `float w43Verge( vec2 q )`, `float w43Edge( vec2 q, float p )` (the broken edge), `float w43Worn( vec2 q )` (the turf's shortening) and
  *  `vec3 w43Turf( vec2 q, vec3 c, float p, float v )` (WAVERLEY_W43_TURF). Needs tuftNoise. */
 export function w43TurfGlsl(look:readonly [number,number]):string{
  const T=WAVERLEY_W43_TURF,P=T.path,V=P.verge,[dx,dz]=look;
- const half=`${f(P.half)} * ( 1.0 ${P.wander.map(([k,w,o])=>`+ ${f(k)} * sin( ${f(w)} * q.x + ${f(o)} )`).join(' ')} )`;
+ const half=`w44Half( ${f(P.half)} * ( 1.0 ${P.wander.map(([k,w,o])=>`+ ${f(k)} * sin( ${f(w)} * q.x + ${f(o)} )`).join(' ')} ), q.x )`; // W44 C6: WAVERLEY_W44_PATH.taper
  const d=`abs( q.y - ( ${f(P.a)} + ${f(P.b)} * q.x + ${f(P.c)} * sin( ${f(P.d)} * q.x ) ) )`;
- return `// waverley-w43-turf-begin (WAVERLEY_W43_TURF)
+ return `${w44PathGlsl()}// waverley-w43-turf-begin (WAVERLEY_W43_TURF)
+float w44PathS( vec2 q ) { return ${d} / max( ${half}, 1e-3 ); }
 float w43Band( float d, float h ) { return 1.0 - smoothstep( h - ${f(P.soft)}, h + ${f(P.soft)}, d ); }
 float w43Path( vec2 q ) { return w43Band( ${d}, ${half} ); }
 float w43Verge( vec2 q ) { return w43Band( ${d}, ${f(V.reach)} * ${half} ); }
-float w43Edge( vec2 q, float p ) { return smoothstep( 0.3, 0.7, p + ${f(P.breakAmp)} * ( tuftNoise( q / ${f(P.breakCell)} + 5.1 ) - 0.5 ) + ${f(P.breakCoarse)} * ( tuftNoise( q / ${f(P.breakCoarseCell)} + 2.2 ) - 0.5 ) ); }
+float w43Edge( vec2 q, float p ) { return smoothstep( ${f(W44P.edge[0])}, ${f(W44P.edge[1])}, p + ${f(W44P.breakAmp)} * ( tuftNoise( q / ${f(P.breakCell)} + 5.1 ) - 0.5 ) + ${f(P.breakCoarse)} * ( tuftNoise( q / ${f(P.breakCoarseCell)} + 2.2 ) - 0.5 ) ); }
 float w43Worn( vec2 q ) { return max( ${f(1-P.short)} * w43Edge( q, w43Path( q ) ), ${f(V.short)} * w43Verge( q ) ); }
 vec3 w43Turf( vec2 q, vec3 c, float p, float v ) {
  vec2 s = vec2( ${f(-dz)} * q.x + ${f(dx)} * q.y, ( ${f(dx)} * q.x + ${f(dz)} * q.y ) / ${f(T.along)} ) / ${f(T.zone)};
@@ -84,9 +90,9 @@ vec3 w43Turf( vec2 q, vec3 c, float p, float v ) {
  c = mix( c, mix( c, vec3( g ), ${f(V.grey)} ) * vec3( ${V.warm.map(f).join(', ')} ) * ${f(V.lift)}, ${f(V.share)} * v * ( 1.0 - e ) );
  vec3 w43E = vec3( ${P.tone.map(f).join(', ')} );
 #ifdef W43_PATH_NIGHT
- w43E *= ${f(WAVERLEY_W43_PATH_NIGHT.night)};
+ w43E *= ${f(WAVERLEY_W43_PATH_NIGHT.night/W44P.earth)}; // W44 C6: W44's day earth (WAVERLEY_W44_PATH.earth) undone after dark (own capture c1: the night path 0.86 of the turf, BASE 1.41)
 #endif
- return mix( c, w43E * ( 0.85 + 0.3 * tuftNoise( q / 0.3 + 1.3 ) ), ${f(P.dry)} * e );
+ return mix( c, w44Earth( q, w43E, w44PathS( q ) ) * ( 0.85 + 0.3 * tuftNoise( q / 0.3 + 1.3 ) ), ${f(P.dry)} * e ); // W44 C6: darker, mottled, rutted, damp margins (WAVERLEY_W44_PATH)
 }
 // waverley-w43-turf-end
 `;
