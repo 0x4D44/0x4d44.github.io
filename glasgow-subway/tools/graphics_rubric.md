@@ -62,3 +62,4 @@ resting smile are deliberate.
 | r8 (2026-12-08): road through forecourt + kerbs, facade normal relief, cab lining panels, galvanised fence repaint, track pit lift | 6 | 5 | 6 | 6 | 5 | 6 | 5 | 5 | 4 |
 | r9 (2026-12-08): rounds 9-11 - blended fence mesh, facade parallax occlusion, slimmer cab mullions | 6 | 5 | 6 | 5 | 5 | 6 | 5 | 5 | 4 |
 | r10 (2026-12-08): round 12 - plaza near-plane triangle fixed, clear saloon glass, wider street crowd, toned saloon ceiling | 6 | 5 | 7 | 6 | 5 | 6 | 5 | 5 | 4 |
+| r11 (2026-12-08): round 13 - drawn stencil bolts, moquette 2.5x, soft-knee ceiling halos, tiled stair head | 6 | 5 | 7 | 6 | 5 | 6 | 5 | 5 | 4 |
