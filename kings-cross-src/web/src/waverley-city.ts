@@ -16,6 +16,7 @@ import {w42Roofs,w42Stone} from './waverley-oldtown-w42.ts';
 import {waverleyW43SlabGlsl,WAVERLEY_W43_SLAB} from './waverley-fabric-w43.ts';
 import {w44Stone,w44Roofs,w44RoofRise,waverleyW44SlabGlsl} from './waverley-fabric-w44.ts';
 import {w40ModernStone,WAVERLEY_W40_MODERN} from './waverley-calton-w40.ts';
+import {w45Calton,w45GovernorBox} from './waverley-calton-w45.ts';
 import {cityHeight,tinyBlock,LIDAR_HEIGHTS} from './waverley-city-heights.ts';
 import {roofPlan,roofSurface,roofPeak,withCreases,chimney,CHIMNEY,dormer,rectangleOf,crowSteps,ROOF_ASSUMED,gablet,DORMER,ringInset,ringRoof} from './waverley-city-roofs.ts';
 import type {RoofVariety,RoofPlan,Gablet} from './waverley-city-roofs.ts';
@@ -2130,7 +2131,7 @@ export function buildWaverleyCity(city:Pick<WaverleyData,'buildings'>,ground:Pic
  // a tall window and surround to each 3.0 x 3.6 m bay, materials.ts CITY_TEXTURES.stone), toned to Edinburgh's grey-buff sandstone
  // (R-wv3-c, -c3); the shades and the per-block variation are ASSUMED, not a facade survey.
  const style=options.style;
- const sandstone=cityMaterial('stone').clone() as THREE.MeshLambertMaterial;sandstone.color.setHex(style?.stone??WAVERLEY_CITY_STONE);sandstone.vertexColors=true;if(!style)w44Stone(w42Stone(w40Stone(fabricSoot(facadeWindowMaterial(fabricBounce(castleAir(sandstone,'fabric')))),'walls',OLD_TOWN_Z,CASTLE_CRAG.box),'walls',CASTLE_CRAG.box,FACADE_GLASS.stone),'walls',CASTLE_CRAG.box,FACADE_GLASS.stone); // W44 C5 (waverley-fabric-w44.ts) // W37 (FABRIC_SOOT); W40 C5 (waverley-fabric-w40.ts); W42 C5 (waverley-oldtown-w42.ts)
+ const sandstone=cityMaterial('stone').clone() as THREE.MeshLambertMaterial;sandstone.color.setHex(style?.stone??WAVERLEY_CITY_STONE);sandstone.vertexColors=true;if(!style)w45Calton(w44Stone(w42Stone(w40Stone(fabricSoot(facadeWindowMaterial(fabricBounce(castleAir(sandstone,'fabric')))),'walls',OLD_TOWN_Z,CASTLE_CRAG.box),'walls',CASTLE_CRAG.box,FACADE_GLASS.stone),'walls',CASTLE_CRAG.box,FACADE_GLASS.stone),w45Box(),FACADE_GLASS.stone); // W45 C4 (waverley-calton-w45.ts) // W44 C5 (waverley-fabric-w44.ts) // W37 (FABRIC_SOOT); W40 C5 (waverley-fabric-w40.ts); W42 C5 (waverley-oldtown-w42.ts)
  const slate=material('slate').clone() as THREE.MeshLambertMaterial;slate.color.multiply(new THREE.Color(0xada99f));slate.vertexColors=true;if(!style)w44Roofs(w42Roofs(w41Roofs(w40Roofs(slateFar(castleAir(slate,'fabric')),CASTLE_CRAG.box),CASTLE_CRAG.box),CASTLE_CRAG.box),CASTLE_CRAG.box); // W44 C5 (waverley-fabric-w44.ts) // W36 (SLATE_FAR); W40 C5 (waverley-fabric-w40.ts); W41 C5 (waverley-fabric-w41.ts); W42 C5 (waverley-oldtown-w42.ts)
  slate.userData.snowRoof=true;
  const snowRoof:number[]=[],roofKeys:number[]=[],roofRise:number[]=[]; // W41 C5: roofKeys, each roof's own draw (waverley-fabric-w41.ts w41RoofKey); W44 C5: roofRise (waverley-fabric-w44.ts w44RoofRise)
@@ -2140,7 +2141,7 @@ export function buildWaverleyCity(city:Pick<WaverleyData,'buildings'>,ground:Pic
  const fabricAttic:number[]=[]; // W29 C5 (ATTIC)
  const buildings=new Batch({colored:true}),plainWalls=new Batch({colored:true}),buildingTops=new Batch({colored:true}),shops=new Batch(),streets=options.style?.streets??new Streets();
  const foot=ground.heightAt?(p:Pt)=>ground.heightAt!(p[0],p[1]):undefined;
- const ashlar=material('stone').clone() as THREE.MeshLambertMaterial;ashlar.color.setHex(style?.ashlar??WAVERLEY_CITY_ASHLAR);ashlar.vertexColors=true;if(!style)w44Stone(w42Stone(w40Stone(fabricSoot(fabricBounce(castleAir(ashlar,'fabric'))),'ashlar',OLD_TOWN_Z,CASTLE_CRAG.box),'ashlar',CASTLE_CRAG.box,FACADE_GLASS.stone),'ashlar',CASTLE_CRAG.box,FACADE_GLASS.stone); // W44 C5 (waverley-fabric-w44.ts) // W37 (FABRIC_SOOT); W40 C5 (waverley-fabric-w40.ts); W42 C5 (waverley-oldtown-w42.ts)
+ const ashlar=material('stone').clone() as THREE.MeshLambertMaterial;ashlar.color.setHex(style?.ashlar??WAVERLEY_CITY_ASHLAR);ashlar.vertexColors=true;if(!style)w45Calton(w44Stone(w42Stone(w40Stone(fabricSoot(fabricBounce(castleAir(ashlar,'fabric'))),'ashlar',OLD_TOWN_Z,CASTLE_CRAG.box),'ashlar',CASTLE_CRAG.box,FACADE_GLASS.stone),'ashlar',CASTLE_CRAG.box,FACADE_GLASS.stone),w45Box(),FACADE_GLASS.stone); // W45 C4 // W44 C5 (waverley-fabric-w44.ts) // W37 (FABRIC_SOOT); W40 C5 (waverley-fabric-w40.ts); W42 C5 (waverley-oldtown-w42.ts)
  const omitted=new Set(options.omitBuildingIds??[]),buildingIds:string[]=[],heightBasis={OSM:0,LiDAR:0,ASSUMED:0};
  // W18 C5 (OLD_TOWN_TIERS): a tiered block drawn as its two tiers, each its own plan and LiDAR level, under the block's id
  const tierOf=new Map<object,{top:number;first:boolean}>();
@@ -3028,6 +3029,8 @@ diffuseColor.rgb *= mix( vec3( 1.0 ), vec3( ${F.even.map(f).join(', ')} ) * ( ${
 }
 let sceneData:ReturnType<typeof unpackWaverleyScene>|undefined;
 const scene=()=>sceneData??=unpackWaverleyScene(sceneFile);
+/** W45 C4: the Governor's House box (waverley-calton-w45.ts). */
+const w45Box=()=>w45GovernorBox(scene().buildings.find(b=>b.id===GOVERNORS_HOUSE.id)?.outer,GOVERNORS_HOUSE.west);
 
 /** The Scott Monument from its 98 mapped OSM parts, on one common base: the lowest ground under its outline; the Nelson and National
  *  Monuments and the Castle walls (waverley-city-monuments.ts); and, over a full terrain, the ground cover and trees. */
@@ -3293,7 +3296,7 @@ gablets(ring,sb+t.top);pinnacles(below,y,ring,k<SCOTT_TIERS.length-1);if(k<SCOTT
  // solid dark recess", where in R-wv3-b the statue sits under the open canopy: on the canopy's axis (the spire part's centre), not
  // OSM's plinth centroid 1 m south of it, behind the south-west pier from the frozen view (ASSUMED: the statue is centred))
  const house=scene().buildings.find(b=>b.id===GOVERNORS_HOUSE.id);governorsHouse(monuments,house,house?cityHeight(house).height:0,ground);if(house)sahWalls(monuments,ground); // W36 C4 (SAH_WALLS)
- const pale=material('stone').clone() as THREE.MeshLambertMaterial;pale.color.setHex(MONUMENT_STONE);pale.vertexColors=true;castleRubble(castleAir(pale,'fabric'));
+ const pale=material('stone').clone() as THREE.MeshLambertMaterial;pale.color.setHex(MONUMENT_STONE);pale.vertexColors=true;w45Calton(castleRubble(castleAir(pale,'fabric')),w45Box(),FACADE_GLASS.stone); // W45 C4 (waverley-calton-w45.ts)
  add(group,monuments,pale,'waverley-city-monuments');
  // the Castle's crag (CASTLE_CRAG): bare dolerite, smooth-shaded, its tones in the vertex colours
  // wave 6: over a jointed-rock map (CRAG_JOINTS), stored as a share of its brightest texel and scaled back by the colour
