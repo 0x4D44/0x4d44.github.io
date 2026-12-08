@@ -28,7 +28,9 @@ export function w41GutterTruss(x:number,length:number,clear:number):{n:number;di
  // the panel length steps round the three furrow to furrow (the furrow's index, its x over the roof's pitch), so no two
  // neighbouring bays share it; the diagonals' run is the hash's
  const T=WAVERLEY_W41_TRUSS,k=Math.round(x/WAVERLEY_ROOF_PROFILE.pitch),r=T.panel[((k%3)+3)%3]!;
- const n=Math.max(1,Math.round(length/(clear*r))),pratt=w41FurrowHash(x,1)<T.pratt,phase=w41FurrowHash(x,2)<.5?0:1;
+ // wave 43: a girder whose rounding leaves a panel over 1.15 x its length takes one more (the one short girder at 3.55 m, one panel,
+ // whose flat ran 4 m end to end: waverley-w13-roof-b.test.ts holds a flat's rivet u to 3 or less)
+ const n=Math.max(1,Math.round(length/(clear*r)),Math.ceil(length/(clear*r*1.15))),pratt=w41FurrowHash(x,1)<T.pratt,phase=w41FurrowHash(x,2)<.5?0:1;
  // Pratt: the diagonals fall toward the middle (from the top chord at the end, down to the bottom chord nearer the middle).
  return {n,diag:i=>pratt?((i+.5)<n/2?1:0):(((i+phase)%2) as 0|1)};
 }
