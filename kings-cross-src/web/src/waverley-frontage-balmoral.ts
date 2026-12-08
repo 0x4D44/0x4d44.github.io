@@ -15,6 +15,7 @@ import {atticDomeAxis,atticMansardFoot,atticW35,BALMORAL_W35_ATTIC} from './wave
 import {cantedGableW42} from './waverley-balmoral-w42.ts';
 import {NE_CAP_W43} from './waverley-balmoral-w43.ts';
 import {pedimentOutlinesW45,pedimentW45,BALMORAL_W45_PEDIMENT} from './waverley-balmoral-w45.ts';
+import {BALMORAL_W46_SITES} from './waverley-balmoral-w46.ts';
 
 /** Heights above P (m). ASSUMED unless marked: see the file header for the scaling. */
 export const BALMORAL_LEVELS={
@@ -1525,7 +1526,10 @@ export function balmoralBody(b:BalmoralBatches,input:BalmoralInput,tower:{centre
  // the window dressings in relief (wave 4, F1; R-wv2-a2, R-wv2-b): over the facade texture's window centres (bay-unit run + 0.5) a triangular
  // pediment on the first floor, a segmental one on the second, a hood on the third and a sill under each upper window, matching the
  // painted heads; 1 m clear of each wall edge and of the tower. Projections 0.08-0.3 m ASSUMED
- let runW=0;const oriels:{x:number;z:number}[]=[];
+ let runW=0,reliefSeqW46=0;const oriels:{x:number;z:number}[]=[];
+ // wave 46 p2 (the p1 score: painted aedicules over the bow bays' relief heads): the plan sites [x, z, radius] the facade's painted
+ // aedicules keep off (waverley-balmoral-w46.ts): every relief-headed window's bay, every oriel and every projecting bay
+ const reliefW46:[number,number,number][]=[];
  for(let i=0;i<ring.length;i++){
   const a=ring[i],c=ring[(i+1)%ring.length],len=Math.hypot(c[0]-a[0],c[1]-a[1]);if(len<1e-6)continue;
   const n:V3=[(c[1]-a[1])/len,0,-(c[0]-a[0])/len],along:V3=[(c[0]-a[0])/len,0,(c[1]-a[1])/len];
@@ -1539,16 +1543,22 @@ export function balmoralBody(b:BalmoralBatches,input:BalmoralInput,tower:{centre
    if((n[2]<-.8||n[0]>.8)&&s>=2.05&&len-s>=2.05&&Math.hypot(m[0]-tower.centre[0],m[1]-tower.centre[1])>=10
     &&cornerTurrets.every(t=>Math.hypot(m[0]-t[0],m[1]-t[1])>=4.5)&&oriels.every(o=>Math.hypot(m[0]-o.x,m[1]-o.z)>=8)
     &&bays.every(([ba,bc,bt,bw])=>Math.hypot(m[0]-(ba[0]+(bc[0]-ba[0])*bt),m[1]-(ba[1]+(bc[1]-ba[1])*bt))>=bw+2.4)){
-    oriel(b,P,m,along,n,0,v,shift(m,.5));oriels.push({x:m[0],z:m[1]});continue;}
+    oriel(b,P,m,along,n,0,v,shift(m,.5));oriels.push({x:m[0],z:m[1]});reliefW46.push([m[0],m[1],BALMORAL_W46_SITES.oriel]);continue;}
    // wave 6: none under or beside a projecting bay (its face hides them; a 1.15 m pediment beside it pokes out of its cheek)
    if(bays.some(([ba,bc,bt,bw])=>Math.hypot(m[0]-(ba[0]+(bc[0]-ba[0])*bt),m[1]-(ba[1]+(bc[1]-ba[1])*bt))<bw+1.2))continue;
    // wave 20 (F1, the frontage baseline 318381d5 s2: from the Mound, x 40-520 y 215-420, the windows read as plain dark openings; R-wv2-b:
    // pedimented heads): on the west face the heads in the pale dressing (BALMORAL_W20.westHead), so they read lit over their shadow
-   reliefHeads(b,P,m,along,n,0,1,n[0]>.8?RELIEF_EAST:1,false,n[0]<-.8?BALMORAL_W20.westHead:BALMORAL_COLOURS.stone,(k&1)===1);
+   // wave 46 (waverley-balmoral-w46.ts; the W45 p1 score and the brief: ten of the eleven relief pairs fell on even bays, so nearly every
+   // relief head took the same pair): the street fronts' relief heads alternate in the order they are placed, not by bay parity, and the
+   // projecting bays' heads below continue the count
+   const street=n[2]<-.8||n[0]>.8,swap=street?(reliefSeqW46++&1)===1:(k&1)===1;
+   reliefHeads(b,P,m,along,n,0,1,n[0]>.8?RELIEF_EAST:1,false,n[0]<-.8?BALMORAL_W20.westHead:BALMORAL_COLOURS.stone,swap);
+   reliefW46.push([m[0],m[1],BALMORAL_W46_SITES.relief]);
   }
   runW+=len;
  }
  // the body gables (see gableDraws), now the bays are placed
+ for(const [a,c,t,w] of bays)reliefW46.push([a[0]+(c[0]-a[0])*t,a[1]+(c[1]-a[1])*t,w+BALMORAL_W46_SITES.bay]);
  const bayAt=bays.map(([a,c,t,w,o0])=>{const len=Math.hypot(c[0]-a[0],c[1]-a[1]),al:Pt=[(c[0]-a[0])/len,(c[1]-a[1])/len],s=len*t;return {x:a[0]+al[0]*s+al[1]*o0,z:a[1]+al[1]*s-al[0]*o0,w};})
   .filter(q=>Math.hypot(q.x-tower.centre[0],q.z-tower.centre[1])>=12);
  for(const [draw,[gx,gz]] of gableDraws)draw(bayAt.some(q=>Math.hypot(q.x-gx,q.z-gz)<q.w+2.8+1));
@@ -1679,7 +1689,9 @@ export function balmoralBody(b:BalmoralBatches,input:BalmoralInput,tower:{centre
   {const g=.27,plan=[pt(-w-g,0,0),pt(-wf-g*kc,d+g,0),pt(wf+g*kc,d+g,0),pt(w+g,0,0)];
    for(let i=0;i<3;i++){const p0=plan[i]!,p1=plan[i+1]!,len=Math.hypot(p1[0]-p0[0],p1[2]-p0[2]),nb=Math.max(2,Math.round(len/.45));
     for(let j=i?1:0;j<=nb;j++){const f=j/nb;obox(b.paint,[p0[0]+(p1[0]-p0[0])*f,P+8.9,p0[2]+(p1[2]-p0[2])*f],along,[0,1,0],n,[.07,.4,.07],stone);}}}
-  xs.forEach((x,j)=>reliefHeads(b,P,[m[0]+along[0]*x,m[1]+along[2]*x],along,n,d,sx,n[0]>.8?RELIEF_EAST:1,true,BALMORAL_COLOURS.stone,(j&1)===1));
+  // wave 46: the bays' heads (one window each, so j never swapped: nine of the eleven relief pairs triangle-first) continue the street
+  // fronts' placing order, so the pairs alternate bay by bay round the hotel
+  xs.forEach(x=>reliefHeads(b,P,[m[0]+along[0]*x,m[1]+along[2]*x],along,n,d,sx,n[0]>.8?RELIEF_EAST:1,true,BALMORAL_COLOURS.stone,(reliefSeqW46++&1)===1));
   // the bay breaks the cornice and rises into its own gable (R-wv2-a2): a shaped gable on the bay's face, apex over the body's gables
   // wave 7: under the Mound's sight line to the tower (roofCap) the gable is drawn down, its finial with it
   // wave 10 (F1, R-wv2-a2): a stepped, scrolled Dutch gable of three tiers (dutchGable), same foot and apex, with finials on the steps
@@ -1787,5 +1799,5 @@ export function balmoralBody(b:BalmoralBatches,input:BalmoralInput,tower:{centre
  neTurretWindows(b,ne,P,ring);
  // wave 43 (waverley-balmoral-w43.ts NE_CAP_W43): a slimmer pointed cap on the same heights
  revolve(b.paint,ne[0],ne[1],NE_CAP_W43.map(([r,y])=>[r,P+L.cornice+y] as [number,number]),8,lead,Math.PI/8);
- return {features,attic,corners:{west,ne},bayGables,oriels,stacks,splays,towerStacks:[] as {min:[number,number];max:[number,number]}[]};
+ return {features,attic,corners:{west,ne},bayGables,oriels,reliefW46,stacks,splays,towerStacks:[] as {min:[number,number];max:[number,number]}[]};
 }

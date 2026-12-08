@@ -49,7 +49,9 @@ test('wave 45 F1: on the street fronts the pediments are a pale raking cornice o
   assert.ok(Math.abs(a-b)>.02,`${floor}: the two heads' tympana differ`);
   const at=(y:number)=>tym.filter(q=>Math.abs(q.y-y)<1e-3).length;
   // MEASURED: ten of the eleven relief bays fall on even bays, so one swaps (a segment's crown is two fan vertices, a triangle's apex one)
-  assert.ok(at(a)>=8&&at(b)>=1,`${floor} floor: ${at(a)} and ${at(b)} apexes of the two heads`);}
+  // re-pinned (Waverley wave 46 balmoral, F1 deliberately: the relief heads alternate in placing order, waverley-balmoral-w46.ts, so six
+  // pairs are triangle-first and five segment-first, MEASURED 6/10 and 12/5 apex vertices; same assertion; was at(a)>=8&&at(b)>=1)
+  assert.ok(at(a)>=5&&at(b)>=5,`${floor} floor: ${at(a)} and ${at(b)} apexes of the two heads`);}
  // the raking cornice in the dressing beside each tympanum
  const border=paint.filter(q=>is(q,BALMORAL_COLOURS.cornice)&&street(q)&&q.y>P+12-1e-3&&q.y<P+12.9);
  assert.ok(border.length>=tym.filter(q=>q.y<P+13).length,'a cornice round every first-floor tympanum');
