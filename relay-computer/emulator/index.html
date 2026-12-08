@@ -49,7 +49,7 @@
   <div><a href="../" style="color: #ffb45a">About this machine</a></div>
   <div class="dim" id="counts"></div>
   <h2>Front panel</h2>
-  <select id="program"><option value="pi">pi.asm</option><option value="e">e.asm</option><option value="fib">fib.asm</option></select>
+  <select id="program"><option value="pi">pi.asm</option><option value="e">e.asm</option><option value="fib">fib.asm</option><option value="hello">hello.asm</option></select>
   <button id="power" title="Power off and on: every relay drops">Power cycle</button><br>
   <button id="start">START</button><button id="step" title="STOP on, then START: one instruction">Step</button>
   <label><input type="checkbox" id="stop"> STOP switch (finish the instruction, then wait)</label>
@@ -329,7 +329,9 @@ function panel() {
   const at = k.model.pc, word = k.rom[at];
   let step = "-";
   STEPS.forEach(s => { if (k.rel["S" + s].pos === 1) step = s; });
-  show("nixie", Array.from({length: 8}, (_, i) => "<span>" + (k.out[k.out.length - 8 + i] ?? "") + "</span>").join(""));
+  // as the diagnostics board shows it: 0-9, then 10-35 as A to Z, 36 a blank, anything more a dash
+  const glyph = v => v === undefined ? "" : v < 36 ? "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ"[v] : v === 36 ? "&nbsp;" : "-";
+  show("nixie", Array.from({length: 8}, (_, i) => "<span>" + glyph(k.out[k.out.length - 8 + i]) + "</span>").join(""));
   show("reg", "PC " + String(k.pc()).padStart(3) + "  " + bits(k.pc(), 7) + "<br>A  " + String(k.a()).padStart(3) + "   " + bits(k.a(), 6) +
        "   C " + k.carry() + "<br>IR " + bits(word, 10) + "  " + disassemble(word) + "<br>step " + step + " &nbsp; " + (k.running() ? "running" : "stopped"));
   const ok = $("ok");
