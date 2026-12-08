@@ -20,6 +20,7 @@ import {hillGrass} from './waverley-hill-grass.ts'; // W34 C6/C3
 import {forecourtGlsl} from './waverley-forecourt-w40.ts'; // W40 F6
 import * as THREE from 'three';
 import {WAVERLEY_W39_BANK_BACK,WAVERLEY_W39_BANK_UNDER} from './waverley-w39-gardens.ts';
+import {w46Bark} from './waverley-shrubs-w46.ts'; // W46 C3
 import {w45ScottCrown,w45HasLimbs,w45Limbs,w45LimbCount,w45LimbTaper} from './waverley-gardens-w45.ts'; // W45 C3
 import {leafColour,crownShape,trunkRadius,spriteCrownGeometry,leafSprites,LEAF_SPRITES,barkColour,barkNight,SPECIES,BARK_PALETTE,coniferGeometry,CONIFER,castleCanopyTone,crownLow,CROWN_LOW,leafBloom,LEAF_BLOOM} from './waverley-city-trees.ts';
 import type {Pt} from '../../core/geo.ts';
@@ -1433,7 +1434,8 @@ export function buildWaverleyCityGround(ground:Terrain,footprints:Footprints,LAN
   // W8 C3: Waverley's crowns are clouds of leaf clumps turned to the eye (spriteCrownGeometry), not closed polyhedra
   const fineG=wv?spriteCrownGeometry(LEAF_SPRITES.tree):new THREE.SphereGeometry(1,6,4),coarseG=wv?spriteCrownGeometry(LEAF_SPRITES.wood):ico(0),trunkG=new THREE.CylinderGeometry(1,1,1,wv?4:3,1,true);geometries.push(fineG,coarseG,trunkG);
   const leaf=new THREE.MeshLambertMaterial({color:0xffffff}),bark=new THREE.MeshLambertMaterial({color:wv?0xffffff:0x4a3f33});materials.push(leaf,bark);leaf.name='waverley-tree-crowns';bark.name='waverley-tree-trunks';
-  if(wv)w45LimbTaper(barkNight(bark)); // W45 C3: the row limbs tapered (waverley-gardens-w45.ts) // pass 2: the pale trunks darken with the crowns after dark
+  if(wv)w46Bark(w45LimbTaper(barkNight(bark))); // W46 C3: the common barks' width and tone (waverley-shrubs-w46.ts)
+  // W45 C3: the row limbs tapered (waverley-gardens-w45.ts) // pass 2: the pale trunks darken with the crowns after dark
   if(wv)leafSprites(leaf); // W8 C3: clumps turned to the eye, their outline cut to leaves; W4 C3: ragged, clumped crowns in their own program, their haze capped (Perth's keep theirs; no CITY_HAZE grade: pass 2, far crowns read as pale puffs)
   const own=!options.mappedWithMassed,close=(t:Tree)=>wv&&t.kind!=='tree'&&(outlookDistance(t.x,t.z,LANDUSE)<CLOSE_CROWN.reach||!!t.hanging&&caltonClump(t.x,t.z)!==undefined||!!t.full||!!t.tone);
   const gardens=wv?trees.filter(t=>t.garden):[],round=new Set(gardens);

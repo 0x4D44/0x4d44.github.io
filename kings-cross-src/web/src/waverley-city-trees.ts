@@ -9,6 +9,7 @@ import {w42GardensGlsl} from './waverley-gardens-w42.ts';
 import {w43GardensGlsl,w43BankGlsl} from './waverley-gardens-w43.ts';
 import {w44GardensGlsl,w44BankGlsl,w44CrownFlankGlsl} from './waverley-gardens-w44.ts';
 import {w45BankGlsl} from './waverley-gardens-w45.ts';
+import {w46RowGlsl,w46EastCrownGlsl} from './waverley-shrubs-w46.ts'; // W46 C3
 
 /** A crown of `lobes` smooth blobs round the axis, inside the unit sphere: its outline is lumpy, not one ball. Each lobe's normals
  *  lean out from the crown's centre as well as from its own (CROWN_NORMAL_BLEND), so the lobes shade as one mass. */
@@ -395,7 +396,7 @@ export function leafSprites<M extends THREE.Material>(m:M,tight=false,grow=1):M{
  m.blending=THREE.CustomBlending;m.blendEquation=THREE.AddEquation;m.blendSrc=THREE.OneFactor;m.blendDst=THREE.ZeroFactor;m.blendSrcAlpha=THREE.ZeroFactor;m.blendDstAlpha=THREE.OneFactor;
  const before=m.onBeforeCompile,key=m.customProgramCacheKey(),C=LEAF_CLUMP,K=CANOPY_CLUMPS,A=LEAF_MASS,R=LEAF_RIM,Y=LEAF_FAMILY,Z=LEAF_SPECIES,f=(v:number)=>v.toFixed(3);
  m.onBeforeCompile=(sh,r)=>{before.call(m,sh,r);
-  sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute vec3 leafCorner;\nvarying vec2 vLeafUV;\nvarying float vLeafSeed;\nvarying float vLeafCastle;\nvarying float vLeafEast;\nvarying float vLeafTree;\nvarying vec3 vLeafCr;\nvarying vec4 vLeafTint;')
+  sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute vec3 leafCorner;\nvarying vec2 vLeafUV;\nvarying float vLeafSeed;\nvarying float vLeafCastle;\nvarying float vLeafEast;\nvarying float vLeafTree;\nvarying vec3 vLeafCr;\nvarying vec4 vLeafTint;\nvarying float vW46Row;')
    .replace('#include <morphtarget_vertex>',`#include <morphtarget_vertex>
  { mat4 leafMI = modelMatrix;
  #ifdef USE_INSTANCING
@@ -435,7 +436,7 @@ ${grow!==1?`   leafK *= ${f(grow)}; // W37 C3: the flowering bank's clumps grown
 ${[...Z.kinds].reverse().map(k=>`    if ( leafH < ${f(k.upTo)} ) leafSp = vec3( ${k.tint.map(f).join(', ')} );`).join('\n')}
     leafSp *= 1.0 + ${f(Z.vary)} * ( 2.0 * leafHashV( floor( leafO ) + 0.5 ) - 1.0 );
     vLeafTint = vec4( mix( vec3( 1.0 ), leafSp, leafBox * step( ${f(Y.from)}, length( leafMI[ 1 ].xyz ) ) ), leafCone ); }
-${w43GardensGlsl(grow!==1)}${w44GardensGlsl(grow!==1)}${w45BankGlsl(grow!==1)}   // W35 C3: a conifer's sprays keep their own place and size (CONIFER)
+${w43GardensGlsl(grow!==1)}${w44GardensGlsl(grow!==1)}${w45BankGlsl(grow!==1)}${w46RowGlsl(grow!==1)}   // W35 C3: a conifer's sprays keep their own place and size (CONIFER)
    if ( leafCone > 0.5 ) { leafK = max( leafConeW, ${f(CONE.size)} ); leafC = leafC0; vLeafEast = 0.0; vLeafCastle = 0.0; vLeafTint.rgb = vec3( ${CONIFER.tint.map(f).join(', ')} ); } }
   vec3 leafP = leafC + leafRight * leafCorner.x * leafCorner.z * leafS * leafK * leafWide + leafUpV * leafCorner.y * leafSy * mix( leafCorner.z * leafK, 1.0, leafCone );
   // W34 C3: where the corner stands in its crown, in the crown's own ellipsoid as the eye sees it; one place for every clump (LEAF_MASS)
@@ -450,7 +451,7 @@ ${w43GardensGlsl(grow!==1)}${w44GardensGlsl(grow!==1)}${w45BankGlsl(grow!==1)}  
   transformed = ( inverse( leafMI ) * vec4( leafP, 1.0 ) ).xyz;
   vLeafW = leafMI[ 3 ].xyz + leafRight * leafPl.x + leafUpV * leafPl.y; vLeafUp = 0.6 * vLeafCr.y; vLeafUV = leafCorner.xy; vLeafSeed = fract( dot( leafC, vec3( 0.1373, 0.2711, 0.4193 ) ) ); }`);
   sh.uniforms.uLeafNight=windowNight;
-  sh.fragmentShader=sh.fragmentShader.replace('#include <common>',`#include <common>\nvarying vec2 vLeafUV;\nvarying float vLeafSeed;\nvarying float vLeafCastle;\nvarying float vLeafEast;\nvarying float vLeafTree;\nvarying vec3 vLeafCr;\nvarying vec4 vLeafTint;\nuniform float uLeafNight;\nfloat leafAlpha = 1.0;
+  sh.fragmentShader=sh.fragmentShader.replace('#include <common>',`#include <common>\nvarying vec2 vLeafUV;\nvarying float vLeafSeed;\nvarying float vLeafCastle;\nvarying float vLeafEast;\nvarying float vLeafTree;\nvarying vec3 vLeafCr;\nvarying vec4 vLeafTint;\nvarying float vW46Row;\nuniform float uLeafNight;\nfloat leafAlpha = 1.0;
 vec3 leafHash3( vec3 p ) { p = fract( p * vec3( 0.1031, 0.1030, 0.0973 ) ); p += dot( p, p.yxz + 33.33 ); return fract( ( p.xxy + p.yxx ) * p.zyx ); }
 const mat3 leafTurn = mat3( 0.0, 0.8, 0.6, -0.8, 0.36, -0.48, -0.6, -0.48, 0.64 ); // the cells' lattice off the world's axes
 vec4 leafCell( vec3 p, out vec3 id ) { // W34 C3: from the nearest cell's centre (xyz), and how far (w), in cells; the cell's own seeds. W35 C3 (both city baselines: the panorama's near crowns "hard angular facets"): the cells shade into each other, and one is let go before the lattice drops it, so no straight cut shows
@@ -543,7 +544,7 @@ ${w44CrownFlankGlsl()}   // own capture (p1): the world mottle (leafBreakup's LE
    { float leafM = 0.6 * leafNoise( vLeafW / ${f(LEAF_BREAKUP.clump)} ) + 0.4 * leafNoise( vLeafW / ${f(LEAF_BREAKUP.clump*.42)} + 7.3 );
     diffuseColor.rgb /= mix( 1.0, mix( ${f(LEAF_BREAKUP.shade[0])}, ${f(LEAF_BREAKUP.shade[1])}, leafM ), leafNear ); }
   }
-  // W34 C3: the crown's boughs, sprays and leaves, on its own ellipsoid (LEAF_MASS)
+${w46EastCrownGlsl()}  // W34 C3: the crown's boughs, sprays and leaves, on its own ellipsoid (LEAF_MASS)
   { float leafM1 = max( length( dFdx( vLeafW ) ), 1e-4 );
    vec3 leafP3 = vLeafW + vec3( viewMatrix[ 0 ][ 2 ], viewMatrix[ 1 ][ 2 ], viewMatrix[ 2 ][ 2 ] ) * leafNz * vLeafCr.z;
    vec3 leafId = vec3( 0.5 );
