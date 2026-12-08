@@ -24,6 +24,7 @@ import {northRibPlates} from './waverley-bridges-w29.ts';
 import {NORTH_RIB_EDGE,ribEdgeNight} from './waverley-bridges-w31.ts';
 import {SUN,WB_STEEL_W32} from './waverley-bridges-w32.ts';
 import {frontColumns,markW34,paintStoneW34} from './waverley-bridges-w34.ts';
+import {NB_ARCADE_W43,northArcadeHeadsW43} from './waverley-nbarcade-w43.ts';
 
 export const NORTH_BRIDGE={spanLength:53,ribsPerSpan:6,rise:5.8,
  /** Nominal height of the night lighting wash. The actual spring line follows the deck grade. */
@@ -749,11 +750,11 @@ function northGirder(b:Batch,f:Frame,deck:Deck,sa:number,sb:number,t:number,oute
  }
  if(outer)northRibPlates(b,r0,sections,t<.5?9:3);// wave 29: plates (waverley-bridges-w29.ts)
  // The outer faces carry cast-iron arcading. The four interior girders carry straight posts.
- const bays=outer?20:10,pitch=length/bays;
+ const bays=outer?NB_ARCADE_W43.bays:10,pitch=length/bays;// wave 43: 24 (was 20)
  const springDrop=.87,headRise=.60,halfDepth=outer?.2:.11;// wave 8 (F3: the spandrel arcade needs depth): the outer arcade 0.4 m deep (was 0.26; ASSUMED)
  for(let i=0;i<=bays;i++){
   const s=sa+i*pitch,lo=intrados(s)+H-.025,hi=soffit(s);
-  const postHalf=outer?.11:.12;
+  const postHalf=outer?NB_ARCADE_W43.postHalf:.12;
   if(hi-lo>.09)bridgePrism(b,bridgeBand(f,s-postHalf,s+postHalf,t,-halfDepth,halfDepth),()=>lo,()=>hi,outer?P.arcade:P.steel);
  }
  // R-wv1-a: the outer girders' cream arcade is open; the spandrel behind it is the next girder's plate, dark grey-green in shadow
@@ -763,27 +764,7 @@ function northGirder(b:Batch,f:Frame,deck:Deck,sa:number,sb:number,t:number,oute
   const q:V3[]=[[pa[0],ya,pa[1]],[pc[0],yc,pc[1]],[pc[0],Math.max(yc,tc),pc[1]],[pa[0],Math.max(ya,ta),pa[1]]],n=unit([pc[1]-pa[1],0,-(pc[0]-pa[0])]);
   b.poly(q,undefined,{normal:n,color:P.spandrel});b.poly([...q].reverse(),undefined,{normal:[-n[0],0,-n[2]],color:P.spandrel});
  }
- if(outer)for(let i=0;i<bays;i++){
-  const start=sa+i*pitch,end=start+pitch;
-  // The small arcade opens through where there is depth for a full head and merges into the girder at the crown.
-  if([start,end].some(s=>soffit(s)-springDrop<intrados(s)+H+.04))continue;
-  const point=(angle:number):V3=>{
-   const s=start+pitch*(1-Math.cos(angle))/2,[x,z]=f.at(s,t);
-   return [x,soffit(s)-springDrop+headRise*Math.sin(angle),z];
-  };
-  for(let k=0;k<8;k++){
-   const a=point(k*Math.PI/8),c=point((k+1)*Math.PI/8),delta:V3=[c[0]-a[0],c[1]-a[1],c[2]-a[2]];
-   const along=unit(delta),out=unit([delta[2],0,-delta[0]]),up=crossV(along,out);
-   obox(b,[(a[0]+c[0])/2,(a[1]+c[1])/2,(a[2]+c[2])/2],along,up,out,[Math.hypot(...delta)/2+.012,.064,halfDepth],P.arcade);
-  }
-  // wave 6 (F3, R-wv1-a): the plate over the head, arch to soffit, in the girder's outer face 4 cm behind the arcade's, facing out
-  const face=(angle:number,y?:number):V3=>{const s=start+pitch*(1-Math.cos(angle))/2,[x,z]=f.at(s,t+(t<.5?-1:1)*(halfDepth-.04)/f.width(s));return [x,y??soffit(s)-springDrop+headRise*Math.sin(angle),z];};
-  const outward:V3=t<.5?outwardOf(f,0):outwardOf(f,1);
-  const fillFrom=b.count;
-  for(let k=0;k<8;k++){const a0=k*Math.PI/8,a1=(k+1)*Math.PI/8,sa0=start+pitch*(1-Math.cos(a0))/2,sa1=start+pitch*(1-Math.cos(a1))/2;
-   b.poly([face(a0),face(a1),face(a1,soffit(sa1)),face(a0,soffit(sa0))],undefined,{facing:outward,color:P.fill});}
-  leanOut(b,fillFrom,outward,NORTH_ARCADE.lean);
- }
+ if(outer)northArcadeHeadsW43(b,{f,t,sa,length,halfDepth,springDrop,soffit,ribTop:s=>intrados(s)+H,arcade:P.arcade,fill:P.fill,outward:outwardOf(f,t<.5?0:1),lean:NORTH_ARCADE.lean});// wave 43: the heads (waverley-nbarcade-w43.ts)
  // wave 10 (NORTH_ARCADE_BACK): the arcade's dark back, the rib's top to the soffit, behind the openings
  if(outer){const K=NORTH_ARCADE_BACK,o=(t<.5?1:-1)*(K.inset-halfDepth),dark=C(K.colour);
   for(let i=0;i<segments;i++){const a=line[i],c=line[i+1],ya=a.y+H,yc=c.y+H,ta=soffit(a.s),tc=soffit(c.s);if(ta-ya<.05&&tc-yc<.05)continue;

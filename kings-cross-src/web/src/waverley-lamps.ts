@@ -26,7 +26,7 @@ import { roadLight } from './light-source-adapters.ts';
 import { createStreetLights, headOf } from './streetlights.ts';
 import { northBridgeSpots, northBridgeStandards, seatOnDeck, standardsNight } from './waverley-bridge-lamps.ts';
 import { northBridgeDeckPools } from './waverley-northbridge-w40.ts';
-import { northBridgeDeckPoolSize } from './waverley-nbridge-w42.ts';
+import { northBridgeDeckPoolSizeW43 } from './waverley-nbridge-w43.ts';
 import type { StreetLights } from './streetlights.ts';
 
 /**
@@ -230,7 +230,7 @@ export async function loadWaverleyLamps(drawn: (x: number, z: number) => number,
   const rowSpots=surface&&surfaceRoot?await approachSpots(surfaceRoot,surface,spots):[];
   const approachSet=new Set(rowSpots);
   const nbPool=northBridgeDeckPools([...spots,...rowSpots],surfaceRoot?.getObjectByName('waverley-frontage')?.userData.frontage?.northBridge?.frame);// wave 40: North Bridge's deck pools each under its own lamp (waverley-northbridge-w40.ts)
-  const nbSize=northBridgeDeckPoolSize([...spots,...rowSpots],surfaceRoot?.getObjectByName('waverley-frontage')?.userData.frontage?.northBridge?.frame,urbanLampOptions(surface).poolSizeAt);// wave 42: the deck's pools short along the bridge (waverley-nbridge-w42.ts)
+  const nbSize=northBridgeDeckPoolSizeW43([...spots,...rowSpots],surfaceRoot?.getObjectByName('waverley-frontage')?.userData.frontage?.northBridge?.frame,urbanLampOptions(surface).poolSizeAt);// wave 43: the deck's pools round, 4 m (waverley-nbridge-w43.ts; wave 42's were 6.6 by 4.6 m)
   const princesStreet = (s: LampSpot) => s.x>20&&s.x<80&&s.z>-180&&s.z<-140;
   const layer=createStreetLights(spots,nightEffects?{postAt:s=>!standardSpots.has(s),...urbanLampOptions(surface),roughReflections:true,lightFog:true,softFog:true,waverleyStreetFog:true,lowPressureSodium:s=>approachSet.has(s),sourceCoreAt:s=>!approachSet.has(s),fogHaloSpread:18,
     // Princes Street's narrow footway lies almost at eye level in the frozen
