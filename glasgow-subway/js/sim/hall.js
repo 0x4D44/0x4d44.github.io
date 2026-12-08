@@ -431,11 +431,12 @@ export function lightenFence(THREE, tpl) {
       clear.add(m.material); m.material.color.setRGB(0.80, 0.86, 0.88); m.material.opacity = 0.1; m.material.depthWrite = false; m.material.needsUpdate = true; }
     if (!m.isMesh || !m.material || !/^fence_mesh/.test(m.material.name || '')) return;
     if (!tex) { const N = 128, c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d');
-      g.fillStyle = 'rgba(150,154,156,1)'; for (let k = 0; k < N; k += 16) { g.fillRect(k, 0, 2, N); g.fillRect(0, k, N, 2); }
-      g.fillStyle = 'rgba(210,214,216,1)'; for (let k = 0; k < N; k += 16) for (let j = 0; j < N; j += 16) g.fillRect(k, j, 1, 1);
+      g.fillStyle = 'rgba(118,122,126,1)'; for (let k = 0; k < N; k += 16) { g.fillRect(k, 0, 2, N); g.fillRect(0, k, N, 2); }
+      g.fillStyle = 'rgba(170,174,178,1)'; for (let k = 0; k < N; k += 16) for (let j = 0; j < N; j += 16) g.fillRect(k, j, 1, 1);
       tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.anisotropy = 16; tex.generateMipmaps = true; tex.minFilter = THREE.LinearMipmapLinearFilter;
       const o = m.material.map; if (o) { tex.repeat.copy(o.repeat); tex.offset.copy(o.offset); tex.flipY = o.flipY; } }
     m.material.map = tex; m.material.transparent = true; m.material.alphaTest = 0; m.material.depthWrite = false;   /* (blended, not alpha-tested: the cut 1 px bars crawled into moire at a distance - graphics review r8) */ m.material.side = THREE.DoubleSide; m.material.metalness = 0.5; m.material.roughness = 0.5; m.material.needsUpdate = true; n++;
+    fenceFrame(THREE, m);
   });
   return n;
 }
@@ -497,4 +498,21 @@ export function smoothNormals(geo, minDot = 0.8) {
       for (const j of ids) { const jx = src[3 * j], jy = src[3 * j + 1], jz = src[3 * j + 2]; if (ix * jx + iy * jy + iz * jz > minDot) { x += jx; y += jy; z += jz; } }
       const l = Math.hypot(x, y, z) || 1; N.setXYZ(i, x / l, y / l, z / l); } }
   N.needsUpdate = true;
+}
+
+/* posts and rails for a fence panel (each 4 vertices of the mesh, one quad): the weld mesh alone, unframed, read as
+ * a debug grid hung in space (graphics review r18) */
+let _fenceM = null;
+function fenceFrame(THREE, m) {
+  if (m.userData.framed) return; m.userData.framed = true;
+  const P = m.geometry.attributes.position; if (!P || P.count % 4) return;
+  _fenceM = _fenceM || new THREE.MeshStandardMaterial({ name: 'fence_frame', color: 0x7d8288, metalness: 0.6, roughness: 0.45 });
+  const v = (i) => new THREE.Vector3().fromBufferAttribute(P, i);
+  for (let q = 0; q < P.count; q += 4) {
+    const vs = [0, 1, 2, 3].map((k) => v(q + k)), y0 = Math.min(...vs.map((p) => p.y)), y1 = Math.max(...vs.map((p) => p.y)), lo = vs.filter((p) => p.y < (y0 + y1) / 2);
+    if (lo.length !== 2) continue; const [A, B] = lo, dx = B.x - A.x, dz = B.z - A.z, L = Math.hypot(dx, dz), H = y1 - y0; if (L < 1 || H < 0.3) continue;
+    const yaw = Math.atan2(dx, dz), n = Math.max(1, Math.round(L / 2.5));
+    for (let k = 0; k <= n; k++) { const t = k / n, post = new THREE.Mesh(new THREE.BoxGeometry(0.06, H + 0.04, 0.06), _fenceM); post.position.set(A.x + dx * t, y0 + H / 2, A.z + dz * t); post.rotation.y = yaw; post.name = 'fence_post'; m.add(post); }
+    for (const [hy, th] of [[y1 + 0.01, 0.05], [y0 + 0.03, 0.04], [y0 + H * 0.5, 0.03]]) { const r = new THREE.Mesh(new THREE.BoxGeometry(th * 0.8, th, L), _fenceM); r.position.set((A.x + B.x) / 2, hy, (A.z + B.z) / 2); r.rotation.y = yaw; r.name = 'fence_rail'; m.add(r); }
+  }
 }
