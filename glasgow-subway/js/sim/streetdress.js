@@ -762,15 +762,15 @@ export function streetFurniture(THREE, centre, y0, blockers, seed, onRoad = null
       return o;
     };
     let cars = 0; const spots = [];
-    for (let k = 0; k < 400 && cars < 14; k++) {
-      const a = rng() * Math.PI * 2, r = 20 + rng() * 45, x = centre.x + Math.cos(a) * r, z = centre.z + Math.sin(a) * r;
+    for (let k = 0; k < 1400 && cars < 24; k++) {   /* (24, packed to the near kerbs: with 14 spread over 20 - 65 m, shot 09b looked over an empty carriageway - blind review r29) */
+      const a = rng() * Math.PI * 2, r = 20 + Math.pow(rng(), 1.6) * 50, x = centre.x + Math.cos(a) * r, z = centre.z + Math.sin(a) * r;
       if (!onRoad(x, z, y0)) continue; const y = onRoad.y; /* (beyond the forecourt disc: it paves over the road, and a car inside it stood on the flags) */
       let best = null;   // the heading along which the road runs: the car's length on the road, and road on one side only (so it parks at a kerb)
       for (let h = 0; h < 12; h++) { const th = (h / 12) * Math.PI, cx = Math.cos(th), cz = Math.sin(th);
         if (![-2.6, 2.6].every((s) => onRoad(x + cx * s, z + cz * s, y0))) continue;
         for (const side of [-1, 1]) if (onRoad(x - cz * side * 2.2, z + cx * side * 2.2, y0) && !onRoad(x + cz * side * 1.6, z - cx * side * 1.6, y0)) { best = { th, side }; break; }
         if (best) break; }
-      if (!best || spots.some(([px, pz]) => Math.hypot(px - x, pz - z) < 6.5) || !clear(x, z, 1.4)) continue;
+      if (!best || spots.some(([px, pz]) => Math.hypot(px - x, pz - z) < 5.4) || !clear(x, z, 1.4)) continue;
       const c = car(paints[cars % paints.length]); c.traverse((q) => { if (q.isMesh) { q.castShadow = true; q.receiveShadow = true; } });
       c.position.set(x - Math.sin(best.th) * best.side * -0.15, y + 0.01, z); c.rotation.y = -best.th + (rng() < 0.5 ? Math.PI : 0); c.name = 'street_car'; G.add(c); spots.push([x, z]); cars++;
     }

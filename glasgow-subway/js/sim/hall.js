@@ -493,10 +493,10 @@ export function contactShade(THREE, hg) {
       const [p, q] = lo, L = Math.hypot(q.x - p.x, q.z - p.z); if (L < 0.05) continue;
       { const mx = (p.x + q.x) / 2, mz = (p.z + q.z) / 2, f = inFloor(mx + n.x * 0.2, mz + n.z * 0.2), b = inFloor(mx - n.x * 0.2, mz - n.z * 0.2);   // (double-sided walls: their normals often face away from the room)
         if (f === b) continue; if (b) n.negate(); }
-      const w = Math.min(0.55, 0.25 + hi * 0.12), up = Math.min(0.4, hi * 0.6), e = 0.006;
+      const w = Math.min(0.75, 0.35 + hi * 0.15), up = Math.min(0.55, hi * 0.6), e = 0.006;   /* (wider and darker: at 0.42 / 0.3 over 0.55 m, blind review r29 saw no darkening where wall meets floor) */
       const p0 = new THREE.Vector3(p.x + n.x * e, FY + 0.004, p.z + n.z * e), q0 = new THREE.Vector3(q.x + n.x * e, FY + 0.004, q.z + n.z * e);
-      quad(p0, q0, new THREE.Vector3(q0.x + n.x * w, q0.y, q0.z + n.z * w), new THREE.Vector3(p0.x + n.x * w, p0.y, p0.z + n.z * w), 0.42, 0);
-      quad(new THREE.Vector3(p0.x, FY, p0.z), new THREE.Vector3(q0.x, FY, q0.z), new THREE.Vector3(q0.x, FY + up, q0.z), new THREE.Vector3(p0.x, FY + up, p0.z), 0.3, 0);
+      quad(p0, q0, new THREE.Vector3(q0.x + n.x * w, q0.y, q0.z + n.z * w), new THREE.Vector3(p0.x + n.x * w, p0.y, p0.z + n.z * w), 0.6, 0);
+      quad(new THREE.Vector3(p0.x, FY, p0.z), new THREE.Vector3(q0.x, FY, q0.z), new THREE.Vector3(q0.x, FY + up, q0.z), new THREE.Vector3(p0.x, FY + up, p0.z), 0.45, 0);
     }
   }
   try { lightPools(THREE, hg, meshes, M, inv, FY, inFloor); } catch (e) { console.warn('[sim] light pools', e && e.message); }

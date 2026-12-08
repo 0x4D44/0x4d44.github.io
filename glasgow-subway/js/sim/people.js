@@ -926,6 +926,33 @@ export class AnimCrowd {
     const m = new T.Mesh(this._blobGeo, this._blobMat); m.name = 'contact_shadow'; m.position.y = 0.012; m.renderOrder = 1; m.frustumCulled = false; m.castShadow = m.receiveShadow = false;
     return m;
   }
+  /** a small dark shadow under each sole, following the foot bones: the round blob under the whole body read as a faint smudge, and blind graphics review r29 still saw
+   *  the people float. It fades and spreads as the foot lifts off the floor (a step), and is drawn only for people near the camera. */
+  _footShade(p, on) {
+    const o = p.obj, par = o && o.parent, T = this.THREE; if (!par) return;
+    if (!on) { if (p._fs && p._fs.obj === o) for (const m of p._fs.m) m.visible = false; return; }
+    const bs = this._footBones(p); if (!bs) return;
+    if (!this._fsGeo) {
+      let map = null;
+      if (typeof document !== 'undefined') {
+        const c = document.createElement('canvas'); c.width = 32; c.height = 64; const g = c.getContext('2d'); g.translate(16, 32); g.scale(1, 2);
+        const gr = g.createRadialGradient(0, 0, 0, 0, 0, 16); gr.addColorStop(0, 'rgba(0,0,0,0.95)'); gr.addColorStop(0.5, 'rgba(0,0,0,0.8)'); gr.addColorStop(0.75, 'rgba(0,0,0,0.35)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+        g.fillStyle = gr; g.fillRect(-16, -16, 32, 32); map = new T.CanvasTexture(c); map.colorSpace = T.SRGBColorSpace;
+      }
+      this._fsMap = map; this._fsGeo = new T.PlaneGeometry(0.27, 0.46).rotateX(-Math.PI / 2);
+    }
+    if (!p._fs || p._fs.obj !== o) p._fs = { obj: o, m: [0, 1].map(() => { const m = new T.Mesh(this._fsGeo, new T.MeshBasicMaterial({ color: 0x000000, map: this._fsMap, transparent: true, opacity: this._fsMap ? 0.85 : 0, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 })); m.name = 'foot_shadow'; m.renderOrder = 2; m.frustumCulled = false; m.castShadow = m.receiveShadow = false; o.add(m); return m; }) };
+    const v = this._v, w = this._v2 || (this._v2 = new T.Vector3());
+    ['l', 'r'].forEach((sd, k) => {
+      const m = p._fs.m[k], f = bs.find((b) => b.name === 'foot_' + sd), b = bs.find((x) => x.name === 'ball_' + sd); if (!f || !b) { m.visible = false; return; }
+      f.getWorldPosition(v); par.worldToLocal(v); b.getWorldPosition(w); par.worldToLocal(w);   /* (heights over the floor in the parent's frame, where p.y is) */
+      const lift = Math.max(0, Math.min(v.y, w.y) - p.y - 0.03), a = Math.max(0, 1 - lift / 0.14); m.visible = a > 0.02; if (!m.visible) return;
+      v.set(v.x * 0.35 + w.x * 0.65, p.y + 0.014, v.z * 0.35 + w.z * 0.65); o.worldToLocal(par.localToWorld(v)); m.position.copy(v);   /* (a child of the person: removed and swapped with them) */
+      f.getWorldPosition(w); o.worldToLocal(w); const fx = w.x, fz = w.z; b.getWorldPosition(w); o.worldToLocal(w);
+      const sc = 1 + lift * 3; m.rotation.set(0, Math.atan2(w.x - fx, w.z - fz), 0); m.scale.set(sc, 1, sc);
+      m.material.opacity = (this._fsMap ? 0.85 : 0) * a;
+    });
+  }
   /** a person's measurements for a bag (bags.js): taken once from the full-detail model, or from the simplified one until the full one has arrived */
   _bagFit(ch) {
     const src = ch.node ? 'full' : 'lod'; if (ch.bagFit && ch.bagFit.src === src) return ch.bagFit.fit;
@@ -1771,6 +1798,7 @@ export class AnimCrowd {
       if (hold && upd) this._holdStep(p, dt, !animate);
       if (upd) this._fingers(p, dt, !animate);
       // the look goes on after the hold (put on first, it sent a texting arm to 97% of full stretch at a full turn of the head). Someone holding a phone turns head and neck only: the shoulders, and so the hands, stay put
+      if (upd || p._fsOn !== (dist < 16 && !p.hidden && p.obj.visible)) { p._fsOn = dist < 16 && !p.hidden && p.obj.visible; this._footShade(p, p._fsOn); }
       if (animate && p.att && dist < 14) {
         const a = p.att, still = p.state !== 'walk' && p.state !== 'go', chest = still && dist < 8 ? Math.sin(a.breath) * 0.011 + a.bob * 0.03 : 0, pitch = a.pitch - (a.drop || 0) * 0.13;
         if (Math.abs(a.yaw) > 0.004 || Math.abs(pitch) > 0.004 || chest) { if (!p.look || p.look.obj !== p.obj) p.look = new LookRig(this.THREE, p.obj); const e = hold && hold.w > 0 ? hold.w * hold.w * (3 - 2 * hold.w) : 0, hk = 1 - e * (hold && hold.kind === 'call' ? 0.7 : 0); p.look.apply(a.yaw * hk, pitch * hk, chest * (1 - e), 1 - e); }   // (held to the hold's own eased weight: switched on whole when the weight fell under 0.02, the shoulders turned back with the head in one frame and the hand jumped 0.12 m as the phone went away - review 61)
