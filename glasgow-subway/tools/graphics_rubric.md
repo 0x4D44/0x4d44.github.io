@@ -89,3 +89,4 @@ resting smile are deliberate.
 | r30 (2026-12-08): round 33 - per-sole contact shadows, wider/darker wall-base shade, 24 parked cars packed to the near kerbs; scored blind | 6 | 6 | 7 | 5 | 6 | 6 | 5 | 6 | 4 |
 | r31 (2026-12-08): round 34 - parked cars get lamps, plates, seams and mirrors; moulded saloon ceiling panels; scored blind | 6 | 6 | 7 | 6 | 6 | 6 | 6 | 6 | 5 |
 | r32 (2026-12-08): round 35 - shop windows look into lit rooms (interior mapping); scored blind | 6 | 6 | 7 | 6 | 5 | 7 | 6 | 6 | 5 |
+| r33 (2026-12-08): round 36 - train body panel seams, waist/cantrail lines and gloss; softer light halos; scored blind | 6 | 6 | 7 | 6 | 6 | 7 | 6 | 6 | 5 |
