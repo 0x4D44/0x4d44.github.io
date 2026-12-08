@@ -17,7 +17,7 @@ import { buildStreet } from './street.js';
 import { loadAdvertAtlas, applyAdverts, trackWallAdverts } from './adverts.js';
 import { fitTrainAdverts } from './carcards.js';
 import { setLuggage, luggageNames } from './bags.js';
-import { layoutFor, loadGLB, disposeTemplate, lookHints, fixHallSigns, frontFaceSigns, stripIslandFurniture, stripBenchBacks, measureHallWalls, HALL_FULL, applyHallLightmap, HALL_BAKE, TRAIN_BAKE, TRAIN_SKIP, TRAIN_SPILL, trainLevel } from './hall.js';
+import { layoutFor, loadGLB, disposeTemplate, lookHints, fixHallSigns, frontFaceSigns, stripIslandFurniture, stripBenchBacks, lightenFence, measureHallWalls, HALL_FULL, applyHallLightmap, HALL_BAKE, TRAIN_BAKE, TRAIN_SKIP, TRAIN_SPILL, trainLevel } from './hall.js';
 import { cutStairHoles } from './stairs.js';
 import { Rats } from './rats.js';
 import { Fleet, measureCycle, advanceToLap } from './fleet.js';
@@ -1052,7 +1052,7 @@ class Sim {
     if (this.halls.has(id)) return Promise.resolve(this.halls.get(id).tpl);
     if (this.hallFailed.has(id) || !this.hallIndex || !this.hallIndex.stations[id]) return Promise.resolve(null);
     if (this.hallLoading.has(id)) return this.hallLoading.get(id);
-    const p = Promise.all([loadGLB(this.THREE, this.GLTFLoader, this.url('models/' + this.hallIndex.stations[id].hall)), this._advertAtlas()]).then(([tpl, ads]) => { try { const hi = this.hallIndex.stations[id]; fixHallSigns(tpl, hi); applyAdverts(tpl, ads.portrait, id); frontFaceSigns(tpl, /^route_map_panel$/); stripIslandFurniture(this.THREE, tpl, hi); stripBenchBacks(this.THREE, tpl, hi); tpl.userData.wallX = measureHallWalls(tpl); trackWallAdverts(this.THREE, tpl, hi, ads, id); this.advertAtlases = ads; cutStairHoles(this.THREE, tpl, hi); } catch (e) { console.warn('[sim] hall prepare', e); } return applyHallLightmap(this.THREE, tpl, this.hallIndex.stations[id], (f) => this.url('models/' + f)).catch((e) => console.warn('[sim] hall lightmap', id, e && e.message)).then(() => { this.halls.set(id, { tpl, t: this.time }); this.hallLoading.delete(id); this._evictHalls(id); return tpl; }); })
+    const p = Promise.all([loadGLB(this.THREE, this.GLTFLoader, this.url('models/' + this.hallIndex.stations[id].hall)), this._advertAtlas()]).then(([tpl, ads]) => { try { const hi = this.hallIndex.stations[id]; fixHallSigns(tpl, hi); applyAdverts(tpl, ads.portrait, id); frontFaceSigns(tpl, /^route_map_panel$/); stripIslandFurniture(this.THREE, tpl, hi); stripBenchBacks(this.THREE, tpl, hi); lightenFence(this.THREE, tpl); tpl.userData.wallX = measureHallWalls(tpl); trackWallAdverts(this.THREE, tpl, hi, ads, id); this.advertAtlases = ads; cutStairHoles(this.THREE, tpl, hi); } catch (e) { console.warn('[sim] hall prepare', e); } return applyHallLightmap(this.THREE, tpl, this.hallIndex.stations[id], (f) => this.url('models/' + f)).catch((e) => console.warn('[sim] hall lightmap', id, e && e.message)).then(() => { this.halls.set(id, { tpl, t: this.time }); this.hallLoading.delete(id); this._evictHalls(id); return tpl; }); })
       .catch((e) => { console.warn('[sim] hall load failed', id, e && e.message); this.hallFailed.add(id); this.hallLoading.delete(id); return null; });
     this.hallLoading.set(id, p); return p;
   }

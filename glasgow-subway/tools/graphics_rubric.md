@@ -58,3 +58,4 @@ resting smile are deliberate.
 | r4 (2026-12-08): stair railings + canopy, fBm sky, hall contact shading, neutral tunnel + rail sheen, cab blind removed, shot 10 fixed | 6 | 5 | 6 | 6 | 4 | 6 | 4 | 4 | 3 |
 | r5 (2026-12-08): cab recolour + slimmer pillars + glow lights, livery panel seams and grime, finer paving | 6 | 5 | 6 | 6 | 5 | 6 | 4 | 4 | 4 |
 | r6 (2026-12-08): street pedestrians, arched cab windscreen (no X), headlights, thinner saloon glass tint, shot 10 reframed | 6 | 5 | 6 | 6 | 5 | 6 | 5 | 4 | 4 |
+| r7 (2026-12-08): cab controllers + CCTV + grey shell, street kerbs + ground UV fix, backless seats | 6 | 5 | 6 | 6 | 5 | 6 | 5 | 5 | 4 |

@@ -141,8 +141,12 @@ export class TrainView {
       for (let i = 0; i < 70; i++) { const r = 10 + rnd() * 40, cx = rnd() * N, cy = rnd() * N, gr = x.createRadialGradient(cx, cy, 0, cx, cy, r), v = rnd() < 0.6 ? '0,0,0' : '255,255,255'; gr.addColorStop(0, `rgba(${v},0.05)`); gr.addColorStop(1, `rgba(${v},0)`); x.fillStyle = gr; x.fillRect(cx - r, cy - r, 2 * r, 2 * r); }
       for (let i = 0; i < 5000; i++) { const v = rnd() < 0.5 ? 0 : 255; x.fillStyle = `rgba(${v},${v},${v},${0.05 + rnd() * 0.05})`; x.fillRect(rnd() * N, rnd() * N, 1, 1); }
       x.fillStyle = 'rgba(0,0,0,0.55)'; x.fillRect(0, 0, N, 2); x.fillStyle = 'rgba(255,255,255,0.18)'; x.fillRect(0, 2, N, 1);   // joint + its lit lip
+      /* (a second joint across the arc, darker joints, and screw heads along both: a faint stipple alone read as an untextured grey dome - graphics review r7) */
+      x.fillStyle = 'rgba(0,0,0,0.5)'; x.fillRect(0, 0, 3, N); x.fillStyle = 'rgba(255,255,255,0.16)'; x.fillRect(3, 0, 1, N);
+      for (let k = 0; k < 8; k++) for (const [sx, sy] of [[16 + k * 32, 8], [9, 16 + k * 32]]) { x.fillStyle = 'rgba(0,0,0,0.45)'; x.beginPath(); x.arc(sx, sy, 2.4, 0, 7); x.fill(); x.fillStyle = 'rgba(255,255,255,0.35)'; x.beginPath(); x.arc(sx - 0.6, sy - 0.6, 1.1, 0, 7); x.fill(); }
+      { const gr = x.createLinearGradient(0, 0, 0, N); gr.addColorStop(0, 'rgba(0,0,0,0.10)'); gr.addColorStop(0.15, 'rgba(0,0,0,0)'); gr.addColorStop(0.85, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(0,0,0,0.12)'); x.fillStyle = gr; x.fillRect(0, 0, N, N); }   // each panel darkens toward its edges (grime in the joints)
       const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; t.repeat.set(1 / 0.9, 1 / 0.9); return t; })();
-    const ceilM = std(0x9c9fa3, { emissive: 0x141518, roughness: 0.55, map: lining });   /* (cool grey laminate: beige read as an untextured shell - graphics review r6) */   /* warm light grey GRP (the blue-navy palette read as flat unlit boxes - graphics review r4) */
+    const ceilM = std(0x7c7f84, { emissive: 0x0c0d0f, roughness: 0.6, map: lining });   /* (darker, 0x7c7f84 from 0x9c9fa3: the lit dome clipped toward white over the driver - graphics review r7) */   /* (cool grey laminate: beige read as an untextured shell - graphics review r6) */   /* warm light grey GRP (the blue-navy palette read as flat unlit boxes - graphics review r4) */
     const wallM = std(0x6b6a67, { emissive: 0x0e0d0c, roughness: 0.66, map: lining });
     const surroundM = std(0x2b2c2e, { roughness: 0.5, emissive: 0x060606, map: lining });
     const blackM = std(0x0b0c0e, { roughness: 0.6 }), deskM = std(0x34353a, { emissive: 0x0d0d0f, roughness: 0.48, metalness: 0.15 }), deskTop = std(0xffffff, { map: this._deskPanel(), emissive: 0x16181b, roughness: 0.65 });
@@ -286,7 +290,7 @@ export class TrainView {
       for (let k = 0; k < 7; k++) { g.fillStyle = '#9aa0a7'; g.fillRect(X(x - 0.06 + k * 0.02), V(0.355), 2, 6); } }
     lab(-0.56, 0.415, 'BRAKE', 11); lab(-0.20, 0.415, 'POWER', 11);
     sub(-0.45, -0.05, 0.44, 0.585);                                                // door / mode buttons
-    ['DOOR L', 'DOOR R', 'CLOSE', 'OPEN', 'HORN'].forEach((t, i) => lab(-0.40 + i * 0.075, 0.55, t, 7.5));   /* (buttons 36 px apart: 'DOORS L' at 9 px ran into its neighbours - graphics review r1) */
+    ['DOOR L', 'DOOR R', 'CLOSE', 'OPEN', 'HORN'].forEach((t, i) => lab(-0.40 + i * 0.075, i % 2 ? 0.565 : 0.535, t, 10));   /* (10 px on two staggered rows, 7.5 px could not be read - graphics review r7) */   /* (buttons 36 px apart: 'DOORS L' at 9 px ran into its neighbours - graphics review r1) */
     g.fillStyle = '#d6a818'; g.beginPath(); g.arc(X(0.05), V(0.34), 26, 0, 7); g.fill(); g.strokeStyle = '#3a300a'; g.lineWidth = 2; g.stroke();
     lab(0.05, 0.42, 'EMERGENCY', 9, '#e8c850');
     sub(0.28, 0.80, 0.30, 0.58);                                                   // switch panel

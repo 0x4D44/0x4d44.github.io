@@ -83,6 +83,39 @@ function tarmacTex(THREE, rng) {
 }
 
 /* world-metric UVs (u along the wall, v up) for every triangle of geometry group `gi`; returns the vertex set touched */
+/* relief for facadeTex, as a tangent-space normal map: the same layout (it uses only the fixed positions, none of the
+ * random tones) drawn as heights - courses sunk, string courses, architraves and sills proud, reveals and glass deep -
+ * so the low sun models each window instead of lighting a painted card (graphics review r7: "boxy cardboard facades") */
+function facadeNormals(THREE) {
+  if (typeof document === 'undefined') return null;
+  const N = 512, c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d');
+  const H = (v) => { const k = Math.round(v * 255); return `rgb(${k},${k},${k})`; };
+  g.fillStyle = H(0.5); g.fillRect(0, 0, N, N);
+  const course = N / 20; g.fillStyle = H(0.38); for (let r = 0; r < 20; r++) g.fillRect(0, r * course, N, 2);
+  for (let fy = 0; fy < 2; fy++) {
+    const y0 = fy * 256;
+    g.fillStyle = H(0.78); g.fillRect(0, y0 + 236, N, 12); g.fillStyle = H(0.66); g.fillRect(0, y0 + 248, N, 3);
+    for (let bx = 0; bx < 2; bx++) {
+      const x0 = bx * 256 + 70, x1 = bx * 256 + 186, wy0 = y0 + 46, wy1 = y0 + 200;
+      g.fillStyle = H(0.68); g.fillRect(x0 - 14, wy0 - 14, x1 - x0 + 28, wy1 - wy0 + 22);
+      g.fillStyle = H(0.12); g.fillRect(x0 - 6, wy0 - 6, x1 - x0 + 12, wy1 - wy0 + 6);
+      g.fillStyle = H(0.04); g.fillRect(x0, wy0, x1 - x0, wy1 - wy0);
+      g.fillStyle = H(0.16); const mx = (x0 + x1) / 2, my = (wy0 + wy1) / 2;
+      g.fillRect(x0, wy0, x1 - x0, 5); g.fillRect(x0, wy1 - 5, x1 - x0, 5); g.fillRect(x0, wy0, 5, wy1 - wy0); g.fillRect(x1 - 5, wy0, 5, wy1 - wy0);
+      g.fillRect(x0, my - 4, x1 - x0, 8); g.fillRect(mx - 2, wy0, 4, wy1 - wy0);
+      g.fillStyle = H(0.86); g.fillRect(x0 - 18, wy1, x1 - x0 + 36, 9);
+    }
+  }
+  const src = g.getImageData(0, 0, N, N).data, out = g.createImageData(N, N), o = out.data, K = 6;
+  const h = (x, y) => src[(((y + N) % N) * N + ((x + N) % N)) * 4] / 255;
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    const nx = -(h(x + 1, y) - h(x - 1, y)) * K, ny = (h(x, y + 1) - h(x, y - 1)) * K, l = Math.hypot(nx, ny, 1), i = (y * N + x) * 4;
+    o[i] = (nx / l * 0.5 + 0.5) * 255; o[i + 1] = (ny / l * 0.5 + 0.5) * 255; o[i + 2] = (1 / l * 0.5 + 0.5) * 255; o[i + 3] = 255;
+  }
+  g.putImageData(out, 0, 0);
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; return t;
+}
+
 function wallUVs(THREE, mesh, grp) {
   const geo = mesh.geometry, P = geo.attributes.position, idx = geo.index;
   const old = geo.attributes.uv, n = P.count, uv = new Float32Array(n * 2);
@@ -187,7 +220,7 @@ export function clearEntranceBuilding(THREE, group, centre, y0) {
 export function dressCity(THREE, group, centre, seed) {
   setGroundOrigin(centre.x, centre.z);
   const rng = mulberry32(seed);
-  const facade = facadeTex(THREE, rng), tarmac = tarmacTex(THREE, rng);
+  const facade = facadeTex(THREE, rng), facadeN = facadeNormals(THREE), tarmac = tarmacTex(THREE, rng);
   const plainMats = new Map();
   group.updateMatrixWorld(true);
   group.traverse((m) => {
@@ -203,7 +236,7 @@ export function dressCity(THREE, group, centre, seed) {
         const geo = m.geometry, all = { start: 0, count: geo.index ? geo.index.count : geo.attributes.position.count };
         const grp = Array.isArray(m.material) ? geo.groups.find((g) => (g.materialIndex ?? 0) === gi) : all; if (!grp) return;
         const verts = wallUVs(THREE, m, grp); if (!stone) liftColours(THREE, geo, verts);
-        let nm = plainMats.get(mt); if (!nm) { nm = new THREE.MeshStandardMaterial({ name: stone ? 'mat_wall_stone_dressed' : 'mat_wall_plain_dressed', map: facade, vertexColors: true, roughness: 0.88 }); plainMats.set(mt, nm); }
+        let nm = plainMats.get(mt); if (!nm) { nm = new THREE.MeshStandardMaterial({ name: stone ? 'mat_wall_stone_dressed' : 'mat_wall_plain_dressed', map: facade, normalMap: facadeN, normalScale: new THREE.Vector2(1.4, 1.4), vertexColors: true, roughness: 0.88 }); plainMats.set(mt, nm); }
         if (Array.isArray(m.material)) m.material[gi] = nm; else m.material = nm;
       });
     } else if (/^(roads|terrain|green|rail|water)/.test(name)) {
@@ -220,7 +253,7 @@ export function dressCity(THREE, group, centre, seed) {
           const nm = mt.clone(); if (/pavement/.test(mt.name)) { nm.map = paving(THREE, rng).clone(); nm.map.repeat.set(4 / PAVE_M, 4 / PAVE_M); } else nm.map = tarmac;   /* (the same flags as the forecourt, at the same size) */ nm.needsUpdate = true;
           nm.vertexColors = false; nm.color.set(/pavement/.test(mt.name) ? 0xd8d4cc : 0x8c8a86);   // (the vertex tint is a dark brown; under a map it went near-black and muddy)
           // near the entrance the road layer (built 0.30 / 0.42 m above the terrain) is brought down to the ground the walker stands on, so the forecourt shows
-          const drop = /pavement/.test(mt.name) ? 0.40 : 0.28, P = m.geometry.attributes.position, inv = m.matrixWorld.clone().invert(), v = new THREE.Vector3();
+          const drop = /pavement/.test(mt.name) ? 0.40 : 0.255,   /* (road 0.255: it now lies 1.5 cm over the forecourt disc, so the carriageway runs through the square instead of stopping at its edge - graphics review r7) */ P = m.geometry.attributes.position, inv = m.matrixWorld.clone().invert(), v = new THREE.Vector3();
           let moved = false;
           for (let i = 0; i < P.count; i++) {
             v.fromBufferAttribute(P, i).applyMatrix4(m.matrixWorld); const d = Math.hypot(v.x - centre.x, v.z - centre.z); if (d > 32) continue;
@@ -238,6 +271,15 @@ export function dressCity(THREE, group, centre, seed) {
 /* granite kerbs along the carriageway's edge near the entrance (graphics review r6: "no kerbs, no road edge" - the tarmac met the
    flags in a bare seam). An edge of the road's triangles is a kerb only where no road lies just beyond it (not across a junction
    or where one road tile meets the next). */
+/** a test for whether a spot lies on the city's carriageway (not its pavements): (x, z, y) -> boolean */
+export function roadProbe(THREE, group) {
+  group.updateMatrixWorld(true);
+  const roads = []; group.traverse((m) => { if (m.isMesh && /^roads/.test(m.name)) roads.push(m); });
+  const isRoad = (m, fi) => { const mt = Array.isArray(m.material) ? (m.geometry.groups.find((g) => fi * 3 >= g.start && fi * 3 < g.start + g.count) || {}).materialIndex : null; const x = mt == null ? m.material : m.material[mt]; return !!x && /road/.test(x.name || '') && !/pavement/.test(x.name || ''); };
+  const rc = new THREE.Raycaster(), o = new THREE.Vector3(), dn = new THREE.Vector3(0, -1, 0);
+  return (x, z, y) => { o.set(x, y + 3, z); rc.set(o, dn); rc.far = 6; for (const h of rc.intersectObjects(roads, false)) if (isRoad(h.object, h.faceIndex)) return true; return false; };
+}
+
 function kerbs(THREE, group, centre, R = 45) {
   group.updateMatrixWorld(true);
   const roads = []; group.traverse((m) => { if (m.isMesh && /^roads/.test(m.name)) roads.push(m); });
@@ -252,7 +294,7 @@ function kerbs(THREE, group, centre, R = 45) {
       for (let e = 0; e < 3; e++) { const i = t[e], j = t[(e + 1) % 3], k = key(i, j); const q = cnt.get(k); if (q) q.n++; else cnt.set(k, { n: 1, i, j, o: t[(e + 2) % 3] }); } }
     for (const { n, i, j, o: ko } of cnt.values()) { if (n !== 1) continue;
       a.fromBufferAttribute(P, i).applyMatrix4(m.matrixWorld); b.fromBufferAttribute(P, j).applyMatrix4(m.matrixWorld); c.fromBufferAttribute(P, ko).applyMatrix4(m.matrixWorld);
-      const mx = (a.x + b.x) / 2, mz = (a.z + b.z) / 2, L = Math.hypot(b.x - a.x, b.z - a.z); const dc = Math.min(Math.hypot(a.x - centre.x, a.z - centre.z), Math.hypot(b.x - centre.x, b.z - centre.z)); if (L < 0.2 || dc > R || dc < 18.6) continue;   /* (not under the forecourt's disc, which paves over the road there) */
+      const mx = (a.x + b.x) / 2, mz = (a.z + b.z) / 2, L = Math.hypot(b.x - a.x, b.z - a.z); const dc = Math.min(Math.hypot(a.x - centre.x, a.z - centre.z), Math.hypot(b.x - centre.x, b.z - centre.z)); if (L < 0.2 || dc > R) continue;   /* (not under the forecourt's disc, which paves over the road there) */
       let nx = -(b.z - a.z) / L, nz = (b.x - a.x) / L; if ((c.x - mx) * nx + (c.z - mz) * nz > 0) { nx = -nx; nz = -nz; }   // outward, away from the road
       if (roadAt(mx + nx * 0.4, mz + nz * 0.4, (a.y + b.y) / 2)) continue;
       const ya = a.y + 0.005, yb = b.y + 0.005, ox = nx * W, oz = nz * W;
@@ -266,7 +308,7 @@ function kerbs(THREE, group, centre, R = 45) {
 }
 
 /* a paved forecourt round the entrance and the furniture on it; returns the group */
-export function streetFurniture(THREE, centre, y0, blockers, seed) {
+export function streetFurniture(THREE, centre, y0, blockers, seed, onRoad = null) {
   const rng = mulberry32(seed + 7), G = new THREE.Group(); G.name = 'street_furniture';
   const pmat = new THREE.MeshStandardMaterial({ name: 'mat_paving', map: paving(THREE, rng), color: 0xd4d0c8, roughness: 0.9, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
   const plaza = new THREE.Mesh(new THREE.RingGeometry(0, 18, 56, 12).rotateX(-Math.PI / 2), pmat)   /* (rings, not a fan of 18 m slivers) */;
@@ -320,6 +362,7 @@ export function streetFurniture(THREE, centre, y0, blockers, seed) {
   for (let k = 0; k < 24; k++) {
     const a = (k / 24) * Math.PI * 2 + rng() * 0.12, r = 8.5 + rng() * 6.5, x = centre.x + Math.cos(a) * r, z = centre.z + Math.sin(a) * r;
     if (!clear(x, z, 1.2)) continue;
+    if (onRoad && [[0, 0], [1.3, 0], [-1.3, 0], [0, 1.3], [0, -1.3]].some(([dx, dz]) => onRoad(x + dx, z + dz, y0))) continue;   /* (once the road showed through the forecourt, a lamp post stood in the carriageway - graphics review r7) */
     const face = Math.atan2(centre.x - x, centre.z - z);
     if (k % 4 === 0 && lamps < 6) { put(lamp(), x, z, face + Math.PI / 2); lamps++; }
     else if (k % 6 === 1 && bins < 4) { put(bin(), x, z); bins++; }

@@ -2,7 +2,7 @@
 // a procedural tenement block, sky, sun. Returns { scene, update(), ground(x,z), spawn, stair, dispose }.
 import { mulberry32, hashStr, clamp } from './util.js';
 import { canvasTex } from './gfx.js';
-import { dressCity, streetFurniture, clearEntranceBuilding, maskEntranceGround, groundUVs, skyDome, rooflines } from './streetdress.js';
+import { dressCity, roadProbe, streetFurniture, clearEntranceBuilding, maskEntranceGround, groundUVs, skyDome, rooflines } from './streetdress.js';
 
 export async function buildStreet(THREE, o) {
   const { entrance, station, terrain, GLTFLoader, kioskTpl, base, newEntrance } = o;
@@ -123,7 +123,7 @@ export async function buildStreet(THREE, o) {
   }
   { const bl = []; group.traverse((m) => { if (m.isMesh && /^(buildings?|landmarks)/.test(m.name)) bl.push(m); }); if (kiosk) kiosk.traverse((m) => { if (m.isMesh) { bl.push(m); m.castShadow = m.receiveShadow = true; } });
     if (cityLoaded) group.add(rooflines(THREE, group, { x: ex, z: ez }, hashStr(station.id)));   // (after every clearing: a cornice made first floated where its building had gone)
-    const sf = streetFurniture(THREE, { x: ex, z: ez }, y0, bl, hashStr(station.id)); group.add(sf); if (cityLoaded) maskEntranceGround(THREE, group, kiosk, y0);
+    const sf = streetFurniture(THREE, { x: ex, z: ez }, y0, bl, hashStr(station.id), cityLoaded ? roadProbe(THREE, group) : null); group.add(sf); if (cityLoaded) maskEntranceGround(THREE, group, kiosk, y0);
     // the entrance model's own square in the same flags as the forecourt round it (it was a brown tarmac, a hard edge across the view)
     const pv = kiosk && kiosk.getObjectByName('pavement');
     if (pv) pv.traverse((m) => { if (m.isMesh && m.geometry.attributes.position) { m.geometry = m.geometry.clone(); groundUVs(THREE, m, 2.4); const pm = sf.userData.paving.clone(); pm.stencilWrite = false; pm.stencilFunc = THREE.AlwaysStencilFunc; m.material = pm; m.receiveShadow = true;   /* (its own copy: the forecourt's is masked off over this square) */ } }); }

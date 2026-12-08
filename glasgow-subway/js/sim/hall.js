@@ -294,6 +294,9 @@ const THREE_CHUNK = { lib: null, begin() { return this.lib.ShaderChunk.lights_fr
  * Puts a hall's baked lightmap on the meshes that were baked (those with a second UV set, uv1). Materials are cloned per hall so a
  * material shared with an unbaked mesh (no uv1) is left alone. Resolves to the number of meshes lit.
  */
+/* the track pit's materials take the bake almost to black under the platform edge, and the trackbed read as a void
+ * (graphics review r7): lift them, as the eye would adapt to the lit sleepers seen past the bright platform */
+const PIT_LIFT = /^(sleeper|concrete_dark|ballast|rail)/;
 export async function applyHallLightmap(THREE, tpl, info, url, opt = {}) {
   const lm = info && info.lightmap; if (!lm || !tpl) return 0;
   THREE_CHUNK.lib = THREE; if (!ZERO3) ZERO3 = new THREE.Vector3();
@@ -307,7 +310,7 @@ export async function applyHallLightmap(THREE, tpl, info, url, opt = {}) {
     const one = (m) => {
       if (!m || !m.isMeshStandardMaterial || (skip && skip.test(m.name || ''))) return m;
       if (cache.has(m)) return cache.get(m);
-      const c = m.clone(); c.lightMap = tex; c.lightMapIntensity = level(lm) * Math.PI;
+      const c = m.clone(); c.lightMap = tex; c.lightMapIntensity = level(lm) * Math.PI * (PIT_LIFT.test(m.name || '') ? 1.9 : 1);
       if (opt.spill) c.userData.spill = opt.spill;
       c.onBeforeCompile = bakedShader; c.customProgramCacheKey = () => 'hallbake5';
       c.userData.baked = true; cache.set(m, c); return c;
@@ -407,4 +410,20 @@ export function contactShade(THREE, hg) {
   const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 4)); geo.setIndex(idx);
   const mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ name: 'contact_shade', vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
   mesh.name = 'contact_shade'; mesh.renderOrder = 1; mesh.userData.noBake = true; hg.add(mesh); return mesh;
+}
+
+/** The between-tracks fence at side stations was baked with a near-black 2 px weld mesh: through a saloon window it read as
+ *  a black grid laid over the platform (graphics review r7). Repaint its map at load as a finer galvanised mesh. */
+export function lightenFence(THREE, tpl) {
+  if (!tpl || tpl.userData.fenceLit || typeof document === 'undefined') return 0; tpl.userData.fenceLit = true; let n = 0, tex = null;
+  tpl.traverse((m) => {
+    if (!m.isMesh || !m.material || !/^fence_mesh/.test(m.material.name || '')) return;
+    if (!tex) { const N = 128, c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d');
+      g.fillStyle = 'rgba(150,154,156,1)'; for (let k = 0; k < N; k += 16) { g.fillRect(k, 0, 1, N); g.fillRect(0, k, N, 1); }
+      g.fillStyle = 'rgba(210,214,216,1)'; for (let k = 0; k < N; k += 16) for (let j = 0; j < N; j += 16) g.fillRect(k, j, 1, 1);
+      tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.anisotropy = 8; tex.generateMipmaps = true;
+      const o = m.material.map; if (o) { tex.repeat.copy(o.repeat); tex.offset.copy(o.offset); tex.flipY = o.flipY; } }
+    m.material.map = tex; m.material.transparent = false; m.material.alphaTest = 0.3; m.material.side = THREE.DoubleSide; m.material.metalness = 0.5; m.material.roughness = 0.5; m.material.needsUpdate = true; n++;
+  });
+  return n;
 }
