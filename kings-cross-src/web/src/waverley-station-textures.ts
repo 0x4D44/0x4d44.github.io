@@ -23,6 +23,7 @@
 //             white bars and a light criss-cross over pale panes (WAVERLEY_W7_GLAZING), on a 2.4 m square tile.
 import * as THREE from 'three';
 import {rng} from './materials.ts';
+import {WAVERLEY_W46_FACE,WAVERLEY_W46_PIPE,waverleyW46Block} from './waverley-faces-w46.ts';
 
 export interface StationTextureSpec {tile:[number,number];px:[number,number]}
 export const WAVERLEY_STATION_TEXTURES={
@@ -216,14 +217,17 @@ const PAINT:Record<StationTextureName,(g:Ctx,w:number,h:number)=>void>={
   // ~6 cm of it shows under the 0.15 m nosing (v = 0 is the deck's level: the wave-6 band was mostly hidden behind the nosing).
   const random=rng(5150),mh=h/1.2,course=.36*mh,shadow=.1*mh,px=w/WAVERLEY_STATION_TEXTURES.coursing.tile[0],bed=Math.max(2,WAVERLEY_W7_PAVING.bed*mh)/2;
   g.fillStyle='#a39a88';g.fillRect(0,0,w,h);
-  for(let c=0;c<3;c++){const top=h-shadow-(c+1)*course;let x=-random()*px;
-   while(x<w){const len=(.9+random()*.6)*px,t=random(),r=100+Math.floor(t*26),gg=95+Math.floor(t*22),b=87+Math.floor(t*18);
-    g.fillStyle=`rgb(${r},${gg},${b})`;g.fillRect(x+1,top+bed,len-2,course-2*bed);
-    g.fillStyle='rgba(255,246,228,0.10)';g.fillRect(x+1,top+bed,len-2,3);
-    g.fillStyle='rgba(30,26,22,0.22)';g.fillRect(x+1,top+course-bed-4,len-2,4);
+  // Wave 46 (waverley-faces-w46.ts WAVERLEY_W46_FACE): each block its own tone over a wider spread and each course its own step, wider
+  // joints, and the rock face lit along its top and shaded along its foot (canvas rows run up the wall: the larger y is the higher).
+  const F46=WAVERLEY_W46_FACE,perp=F46.perp*px,bed46=Math.max(bed,F46.bed*mh),under=F46.under[1]*mh;
+  for(let c=0;c<3;c++){const top=h-shadow-(c+1)*course,step=random()*2-1;let x=-random()*px;
+   while(x<w){const len=(.9+random()*.6)*px,t=random();
+    g.fillStyle=waverleyW46Block(t,step,c/2,random());g.fillRect(x+perp/2,top+bed46,len-perp,course-2*bed46);
+    g.fillStyle=`rgba(255,246,228,${F46.arris})`;g.fillRect(x+perp/2,top+course-bed46-3,len-perp,3);
+    g.fillStyle=`rgba(30,26,22,${F46.under[0]})`;g.fillRect(x+perp/2,top+bed46,len-perp,under);
     x+=len;}}
   // Soot rising from the ballast (the canvas's top rows are the foot of the wall).
-  const soot=g.createLinearGradient(0,0,0,h*.75);soot.addColorStop(0,'rgba(22,20,18,0.78)');soot.addColorStop(.45,'rgba(26,23,20,0.32)');soot.addColorStop(1,'rgba(30,26,22,0)');
+  const soot=g.createLinearGradient(0,0,0,h*.75);soot.addColorStop(0,`rgba(22,20,18,${WAVERLEY_W46_FACE.soot[0]})`);soot.addColorStop(.45,`rgba(26,23,20,${WAVERLEY_W46_FACE.soot[1]})`);soot.addColorStop(1,'rgba(30,26,22,0)');// wave 46: the soot's alphas were .78, .32
   g.fillStyle=soot;g.fillRect(0,0,w,h*.75);
   // Wave 33 (station baselines fe31e32c, S3 gap 2, both scorers: "the faces carry a streaky repeating texture", wv-platform-11-east
   // x 680-1280, y 470-650): the tile 14.4 m long, not 3.6 m, so a face's pattern repeats four times less often; the soot along the
@@ -238,18 +242,19 @@ const PAINT:Record<StationTextureName,(g:Ctx,w:number,h:number)=>void>={
     for(const o of [0,-w,w])g.fillRect(x+o,top-len,sw,len);}} // damp streaks from the coper down, under a few wet joints
   // Wave 35 (WAVERLEY_W35_FACE): brake dust over the blocks, sooty blots, then the pipe with its own shadow on the wall.
   const W35=WAVERLEY_W35_FACE,P=W35.pipe,D=(d:number)=>h-d*mh;
-  g.fillStyle=W35.veil;g.fillRect(0,0,w,h);
+  g.fillStyle=W35.veil.replace(/[\d.]+\)$/,`${WAVERLEY_W46_FACE.veil})`);g.fillRect(0,0,w,h);// wave 46: the dust's alpha .26 -> WAVERLEY_W46_FACE.veil
   for(let k=0;k<W35.soot;k++){const bw=(.4+random()*1.4)*px,bh=(.2+random()*.5)*mh,x=random()*w,y=D(.3+random()*.8),a=.08+random()*.17;
    for(const o of [0,-w,w]){g.save();g.translate(x+o,y);g.scale(bw,bh);const b=g.createRadialGradient(0,0,0,0,0,1);b.addColorStop(0,`rgba(14,12,11,${a.toFixed(2)})`);b.addColorStop(1,'rgba(14,12,11,0)');g.fillStyle=b;g.fillRect(-1,-1,2,2);g.restore();}}
   {const y0=D(P.at-P.r),y1=D(P.at+P.r),tall=y0-y1;// canvas rows run down the wall: y0 (the pipe's top) is the larger
-   const cast=g.createLinearGradient(0,y1,0,y1-.16*mh);cast.addColorStop(0,'rgba(16,14,12,0.6)');cast.addColorStop(1,'rgba(8,7,6,0)');g.fillStyle=cast;g.fillRect(0,y1-.16*mh,w,.16*mh);
-   const tube=(top:number,bottom:number)=>{const t=g.createLinearGradient(0,top,0,bottom);t.addColorStop(0,'#8d867a');t.addColorStop(.25,'#b9b1a2');t.addColorStop(.6,'#7d766a');t.addColorStop(1,'#2c2823');return t;};
+   const PP=WAVERLEY_W46_PIPE,cl=PP.cast[1]*mh;// wave 46 pass 2: the pipe in shadow (was alpha .6 over .16 m, a tube #8d867a/#b9b1a2/#7d766a/#2c2823, 14 dirt patches)
+   const cast=g.createLinearGradient(0,y1,0,y1-cl);cast.addColorStop(0,`rgba(16,14,12,${PP.cast[0]})`);cast.addColorStop(1,'rgba(8,7,6,0)');g.fillStyle=cast;g.fillRect(0,y1-cl,w,cl);
+   const tube=(top:number,bottom:number)=>{const t=g.createLinearGradient(0,top,0,bottom);PP.tube.forEach(([o,c])=>t.addColorStop(o,c));return t;};
    g.fillStyle=tube(y0,y1);g.fillRect(0,y1,w,tall);
-   for(let k=0;k<14;k++){const x=random()*w,len=(.3+random()*1.2)*px;g.fillStyle=`rgba(40,30,22,${(.06+random()*.14).toFixed(2)})`;for(const o of [0,-w,w])g.fillRect(x+o,y1,len,tall);}// rust and dirt along it
+   for(let k=0;k<PP.dirt;k++){const x=random()*w,len=(.3+random()*1.2)*px;g.fillStyle=`rgba(40,30,22,${(PP.dirtAlpha[0]+random()*PP.dirtAlpha[1]).toFixed(2)})`;for(const o of [0,-w,w])g.fillRect(x+o,y1,len,tall);}// rust and dirt along it
    const c=.016*mh;g.fillStyle=tube(y0+c,y1-c);for(let m=P.collar/2;m<WAVERLEY_STATION_TEXTURES.coursing.tile[0];m+=P.collar)g.fillRect((m-.07)*px,y1-c,.14*px,tall+2*c);
    g.fillStyle='#1f1c19';for(let m=P.strap/2;m<WAVERLEY_STATION_TEXTURES.coursing.tile[0];m+=P.strap)g.fillRect((m-.03)*px,y1-.03*mh,.06*px,tall+.1*mh);}
   const solid=WAVERLEY_W7_PAVING.coperShadow*mh,fade=solid+W35.fade*mh;
-  const grad=g.createLinearGradient(0,h,0,h-fade);grad.addColorStop(0,'rgba(30,27,25,0.95)');grad.addColorStop(solid/fade,'rgba(32,29,27,0.82)');grad.addColorStop(1,'rgba(20,17,15,0)');
+  const grad=g.createLinearGradient(0,h,0,h-fade);grad.addColorStop(0,`rgba(30,27,25,${WAVERLEY_W46_FACE.lip[0]})`);grad.addColorStop(solid/fade,`rgba(32,29,27,${WAVERLEY_W46_FACE.lip[1]})`);grad.addColorStop(1,'rgba(20,17,15,0)');// wave 46: the lip shadow's alphas were .95, .82
   g.fillStyle=grad;g.fillRect(0,h-fade,w,fade);
  },
  cladding(g,w,h){
