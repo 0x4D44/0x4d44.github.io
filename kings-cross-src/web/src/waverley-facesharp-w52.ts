@@ -24,17 +24,26 @@ type Block=readonly [number,number,number,number,number];
  *  the bed above; the grime heaviest at the toe). `even` the share an evened tone is laid over each block (`pull` its share of the
  *  course mean); `lit`, `foot` the relief bands (rgb, alpha at the edge, height m); `vary` [min, max] a block's share of them (`seed`);
  *  `toe` the grime band at the foot (rgb, alpha, height m). */
-export const WAVERLEY_W52_FACESHARP={even:.5,pull:.3,lit:{rgb:'238,228,208',alpha:.2,h:.08},foot:{rgb:'16,14,12',alpha:.8,h:.12},
- vary:[.8,1] as const,seed:5252,toe:{rgb:'26,23,20',alpha:.65,h:.32},end:{rgb:'20,17,15',alpha:.4,w:.12}} as const;
+export const WAVERLEY_W52_FACESHARP={even:.75,lit:{rgb:'238,228,208',alpha:.18,h:.01},foot:{rgb:'16,14,12',alpha:.75,h:.012},
+ vary:[.8,1] as const,seed:5252,toe:{rgb:'26,23,20',alpha:.5,h:.15},end:{rgb:'20,17,15',alpha:.6,w:.012},
+ tone:{seed:5253,light:.11,warm:.035,grey:.35,gain:.745,soot:{p:.12,k:.7}}} as const;
 /* Pass 2 (the facesharp p1 score, LAND, S3 held at 9.0: "near the camera the face is blurry and pixel-blocky, a few texels per block,
  * no crisp block edges", wv-platform-11-east x 1000-1280 y 540-660, wv-platform-5-west x 0-300 y 500-620; "the vertical joints fade
  * beyond about 40 m, so the face reads banded rather than blocked"; "more per-block tone variation"): the map twice as fine (3072 x 256,
  * WAVERLEY_STATION_TEXTURES.coursing); each block's ends shaded over `end.w` m (rgb, alpha at the joint), a vertical mark as broad as
- * the course relief, so the perpends hold where the map is minified along the face; `pull` .5 -> .3, so a block keeps more of its own
+ * the course relief, so the perpends hold where the map is minified along the face; `pull` .5 -> .3 (pass 3: gone), so a block keeps more of its own
  * tone; and by day the map sampled `bias` mip levels finer (WAVERLEY_W52_MIP). ASSUMED. */
-/** The shade's map contrast (linear albedo luma): `gamma` the exponent laid back, `mid` the map's mean (MEASURED on the dumped map: linear luma .0742; BASE .0731; pass 2's 3072 x 256 map .0720),
+/* Pass 3 (the facesharp p2 score, LAND, S3 held at 9.0: "each course reads as a rounded rail or log, a light top fading to a dark
+ * bottom", wv-platform-5-west x 0-330 y 500-620, wv-platform-11-east x 1000-1280 y 560-660, where wv1-b2 shows flat dressed faces; "block
+ * tone still too even, and too brown and dark against wv1-b2's buff"): the relief cut to a dressed block's - a 1 cm lit arris and a
+ * 1.2 cm dark bed line at its foot (2-3 texels at 213 a metre), the ends a 1.2 cm dark perpend line, the toe band .15 m; and each block
+ * laid over at `even` (.5 -> .75, so the grime's gradients inside the blocks flatten) with its own tone (`tone`, its own stream `seed`):
+ * the course's mean, `grey` of the way toward its own grey (buff, not brown), lightness x(1 +- `light`), hue a little warmer or greyer
+ * (`warm`: red up and blue down by up to `warm`, or back by up to .4 of it, never blue), a `soot.p` share of the blocks x`soot.k` (a sooted block);
+ * `gain` holds the map's mean. ASSUMED, read off R-wv1-b2. */
+/** The shade's map contrast (linear albedo luma): `gamma` the exponent laid back, `mid` the map's mean (MEASURED on the dumped map: linear luma .0742; BASE .0731; pass 2's 3072 x 256 map .0720; pass 3 .0731),
  *  `clamp` the multiplier's bounds. */
-export const WAVERLEY_W52_SHADE={gamma:.6,mid:.072,clamp:[.55,1.6] as const} as const;
+export const WAVERLEY_W52_SHADE={gamma:.6,mid:.073,clamp:[.55,1.6] as const} as const;
 
 const rgbOf=(css:string)=>css.match(/[\d.]+/g)!.slice(0,3).map(Number);
 
@@ -42,7 +51,10 @@ const rgbOf=(css:string)=>css.match(/[\d.]+/g)!.slice(0,3).map(Number);
 export function waverleyW52Sharpen(g:Ctx,blocks:readonly Block[],tones:readonly string[],w:number,mh:number):void{
  const F=WAVERLEY_W52_FACESHARP,r=rng(F.seed),mean=new Map<number,number[]>();
  blocks.forEach(([,,,,c],i)=>{const m=mean.get(c)??[0,0,0,0],t=rgbOf(tones[i]!);mean.set(c,[m[0]!+t[0]!,m[1]!+t[1]!,m[2]!+t[2]!,m[3]!+1]);});
- blocks.forEach(([bx,by,bw,bh,c],i)=>{const m=mean.get(c)!,t=rgbOf(tones[i]!),e=t.map((v,k)=>Math.round(v+(m[k]!/m[3]!-v)*F.pull));
+ const TN=F.tone,tr=rng(TN.seed);
+ blocks.forEach(([bx,by,bw,bh,c],i)=>{const m=mean.get(c)!,cm=[0,1,2].map(k=>m[k]!/m[3]!),y=.2126*cm[0]!+.7152*cm[1]!+.0722*cm[2]!;
+  const L=(1+(tr()*2-1)*TN.light)*(tr()<TN.soot.p?TN.soot.k:1)*TN.gain,h=(tr()*1.4-.4)*TN.warm,shift=[1+h,1,1-h];
+  const e=cm.map((v,k)=>Math.max(0,Math.min(255,Math.round((v+(y-v)*TN.grey)*L*shift[k]!))));
   g.fillStyle=`rgba(${e.join(',')},${F.even})`;g.fillRect(bx,by,bw,bh);});
  for(const [bx,by,bw,bh] of blocks){const k=F.vary[0]+r()*(F.vary[1]-F.vary[0]),lh=Math.min(F.lit.h*mh,bh/2),fh=Math.min(F.foot.h*mh,bh/2);
   const top=by+bh,l=g.createLinearGradient(0,top,0,top-lh);l.addColorStop(0,`rgba(${F.lit.rgb},${(F.lit.alpha*k).toFixed(3)})`);l.addColorStop(1,`rgba(${F.lit.rgb},0)`);

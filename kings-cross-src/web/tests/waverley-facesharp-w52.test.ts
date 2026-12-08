@@ -1,6 +1,6 @@
 // Wave 52, platform faces read at distance (both station baselines 18d8ca11, S3: "a soft, low-resolution texture smeared along its
 // length; the joints barely register as coursing"): each block evened, each course lit along its top and shaded at its foot in bands
-// broad enough to survive the mips, the grime at the toe, and by day the map's contrast laid back in the floored shade
+// a dressed block's 1-3 texel arris and bed line, each block its own tone, the grime at the toe, and by day the map's contrast laid back in the floored shade
 // (web/src/waverley-facesharp-w52.ts).
 import assert from 'node:assert/strict';
 import test,{after} from 'node:test';
@@ -33,20 +33,27 @@ test('W52 S3 1: each block evened toward its course, then lit along its top and 
  assert.ok(blocks.length>=3*14.4/1.2,`${blocks.length} blocks in three courses`);
  const even=rects.filter(r=>typeof r.style==='string'&&r.style.endsWith(`,${F.even})`)&&blocks.some(b=>b.a.every((v,k)=>v===r.a[k])));
  assert.equal(even.length,blocks.length,'one evened tone over each block, on its own rect');
- let moved=0;
- for(const e of even){const b=blocks.find(k=>k.a.every((v,i)=>v===e.a[i]))!,t=nums(b.style as string),o=nums(e.style as string);
+ // pass 3 (the p2 score: "block tone too even, too brown"): each block its own lightness about its course's greyed mean, never blue,
+ // and a few sooted blocks (was: half way to the course mean, pulled .5 then .3)
+ const TN=F.tone,lum=(c:number[])=>.2126*c[0]!+.7152*c[1]!+.0722*c[2]!,ratios:number[]=[];
+ for(const e of even){const b=blocks.find(k=>k.a.every((v,i)=>v===e.a[i]))!,o=nums(e.style as string);
   const course=blocks.filter(k=>k.a[1]===b.a[1]).map(k=>nums(k.style as string)),mean=[0,1,2].map(i=>course.reduce((s,c)=>s+c[i]!,0)/course.length);
-  [0,1,2].forEach(i=>assert.equal(o[i],Math.round(t[i]!+(mean[i]!-t[i]!)*F.pull),'half way to its course\'s mean'));
-  if(o.slice(0,3).some((v,k)=>v!==t[k]))moved++;}
- assert.ok(moved>=even.length*.8,`pulled toward the course, not its own tone: ${moved} of ${even.length}`);
+  const y=lum(mean),grey=mean.map(v=>v+(y-v)*TN.grey),q=lum(o)/(lum(grey)*TN.gain);ratios.push(q);
+  assert.ok(q>=(1-TN.light)*TN.soot.k-.02&&q<=1+TN.light+.02,`a block's lightness x${q.toFixed(3)} of its course`);
+  assert.ok(o[2]!/o[0]!<=grey[2]!/grey[0]!*(1+.4*TN.warm)/(1-.4*TN.warm)+.01&&o[2]!<o[0]!,'warmer or a touch greyer, never blue');}
+ const clean=ratios.filter(q=>q>=1-TN.light-.01),soot=ratios.length-clean.length,sd=Math.sqrt(clean.reduce((s,q)=>s+(q-1)**2,0)/clean.length);
+ assert.ok(sd>=.04&&sd<=.08,`blocks vary about +-${(sd*100).toFixed(1)}% (uniform over +-${TN.light*100}%)`);
+ assert.ok(soot>=1&&soot<=ratios.length*.25,`${soot} sooted blocks of ${ratios.length}`);
+ assert.ok(TN.light>=.08&&TN.light<=.12,'+-8-12% lightness');
  const lit=grads(rects,F.lit.rgb),foot=grads(rects,F.foot.rgb).filter(r=>r.a[1]===r.style.y[0]);// the pipe's cast shares the colour, its gradient from the rect's far edge
  assert.equal(lit.length,blocks.length,'a lit band a block');assert.equal(foot.length,blocks.length,'a foot shade a block');
  blocks.forEach((b,i)=>{const [bx,by,bw,bh]=b.a,L=lit[i]!,S=foot[i]!;
   assert.ok(Math.abs(L.a[1]+L.a[3]-(by+bh))<1e-6&&L.style.y[0]===by+bh&&L.style.y[1]<L.style.y[0],'the lit band from the block\'s top (canvas rows run up the wall), fading down');
   assert.ok(S.a[1]===by&&S.style.y[0]===by&&S.style.y[1]>by,'the shade from its foot, fading up');
   assert.ok(L.a[0]===bx&&L.a[2]===bw&&S.a[0]===bx&&S.a[2]===bw,'over the block only, not the joints');
-  // broad enough to survive the third mip level (8 texels): the 0.05 m joint is 5 texels, under one there
-  assert.ok(L.a[3]>=.07*mh&&S.a[3]>=.07*mh&&L.a[3]+S.a[3]<=bh*.75,`bands ${(L.a[3]/mh).toFixed(2)} and ${(S.a[3]/mh).toFixed(2)} m, wide enough to survive the mips, the block's middle left`);
+  // pass 3 re-pin (the p2 score: "each course reads as a rounded rail or log"; was >= .07 m each to survive the mips): a dressed
+  // block's arris and bed line, 1-3 texels, the face flat between
+  assert.ok(L.a[3]>=1&&L.a[3]<=3&&S.a[3]>=1&&S.a[3]<=3,`an arris ${L.a[3].toFixed(1)} and a bed line ${S.a[3].toFixed(1)} texels`);
   assert.equal(nums(L.style.stops[1]![1])[3],0);assert.equal(nums(S.style.stops[1]![1])[3],0);});
  const a=(r:{style:Grad})=>nums(r.style.stops[0]![1])[3]!;
  assert.ok(lit.every(r=>a(r)>=F.lit.alpha*F.vary[0]-1e-3&&a(r)<=F.lit.alpha+1e-3)&&new Set(lit.map(a)).size>3,'the lit band\'s strength each block\'s own');
@@ -112,9 +119,8 @@ test('W52 S3 pass 2: the map twice as fine, each block\'s ends shaded so the per
  assert.equal(ends.length,2*blocks.length,'both ends of every block');
  blocks.forEach((b,i)=>{const [bx,by,bw,bh]=b.a,[l,r]=[ends[2*i]!,ends[2*i+1]!];
   assert.ok(l.a[0]===bx&&Math.abs(r.a[0]+r.a[2]-(bx+bw))<1e-6&&l.a[1]===by&&l.a[3]===bh,'inside the block, from each end');
-  assert.ok(l.a[2]>=.1*mh-1e-6&&l.a[2]<=bw/3+1e-6,`${(l.a[2]/mh).toFixed(2)} m: broad enough to survive the mips along the face`);
+  assert.ok(l.a[2]>=1&&l.a[2]<=3,`${l.a[2].toFixed(1)} texels: a perpend line, not a rounded end (pass 3 re-pin: was >= .1 m)`);
   assert.equal(nums(l.style.stops[1]![1])[3],0,'fading into the block');});
- assert.ok(F.pull<=.3,'a block keeps most of its own tone');
  assert.ok(WAVERLEY_W52_MIP.bias<0&&WAVERLEY_W52_MIP.bias>=-.75,'finer, short of aliasing');
  const scene=buildWaverleyScene({lighting:false}),glow=createWaverleyGlow(scene.group);after(()=>{glow.dispose();scene.dispose();});
  const m=(scene.group.getObjectByName('waverley-platform-faces') as THREE.Mesh).material as THREE.MeshLambertMaterial;
