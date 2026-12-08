@@ -76,9 +76,9 @@ function pavingTex(THREE, rng) {
 
 function tarmacTex(THREE, rng) {
   return canvasTex(THREE, 256, 256, (g, w, h) => {
-    g.fillStyle = '#6e7072'; g.fillRect(0, 0, w, h);   /* (neutral, a shade cool: the warm low sun and sky turned the old warm grey into a brown smear - graphics review r13) */
+    g.fillStyle = '#7a7c80'; g.fillRect(0, 0, w, h);   /* (neutral, a shade cool: the warm low sun and sky turned the old warm grey into a brown smear - graphics review r13) */
     for (let i = 0; i < 9000; i++) { const v = 50 + rng() * 90 | 0; g.fillStyle = `rgba(${v},${v},${v + 3},0.45)`; g.fillRect(rng() * w, rng() * h, 1 + rng() * 2, 1 + rng() * 2); }
-    for (let i = 0; i < 12; i++) { const x = rng() * w, y = rng() * h, r = 20 + rng() * 50; const gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, 'rgba(30,30,28,0.18)'); gr.addColorStop(1, 'rgba(30,30,28,0)'); g.fillStyle = gr; g.fillRect(x - r, y - r, 2 * r, 2 * r); }
+    for (let i = 0; i < 12; i++) { const x = rng() * w, y = rng() * h, r = 20 + rng() * 50; const gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, 'rgba(30,30,28,0.07)'); gr.addColorStop(1, 'rgba(30,30,28,0)'); g.fillStyle = gr; g.fillRect(x - r, y - r, 2 * r, 2 * r); }
   }, { repeat: true, aniso: 8 });
 }
 
@@ -276,6 +276,12 @@ export function dressCity(THREE, group, centre, seed) {
         const verts = wallUVs(THREE, m, grp); if (!stone) liftColours(THREE, geo, verts);
         let nm = plainMats.get(mt); if (!nm) { nm = new THREE.MeshStandardMaterial({ name: stone ? 'mat_wall_stone_dressed' : 'mat_wall_plain_dressed', map: facade, normalMap: facadeN, normalScale: new THREE.Vector2(1.4, 1.4), vertexColors: true, roughness: 0.88 }); facadeParallax(THREE, nm, facadeN && facadeN.userData.height); plainMats.set(mt, nm); }
         if (Array.isArray(m.material)) m.material[gi] = nm; else m.material = nm;
+        if (mt && /roof/.test(mt.name || '')) {   // Welsh slate in courses running along each pitch (graphics review r15: "flat untextured roofs")
+          const geo = m.geometry, grp = Array.isArray(m.material) ? geo.groups.find((g) => (g.materialIndex ?? 0) === gi) : { start: 0, count: geo.index ? geo.index.count : geo.attributes.position.count }; if (!grp) return;
+          roofUVs(THREE, m, grp);
+          let rm = plainMats.get(mt); if (!rm) { rm = new THREE.MeshStandardMaterial({ name: 'mat_roof_slate', map: slateTex(THREE, rng), color: 0xb4bac2, roughness: 0.62, metalness: 0.05 }); plainMats.set(mt, rm); }
+          if (Array.isArray(m.material)) m.material[gi] = rm; else m.material = rm;
+        }
       });
     } else if (/^(roads|terrain|green|rail|water)/.test(name)) {
       m.receiveShadow = true;
@@ -289,7 +295,7 @@ export function dressCity(THREE, group, centre, seed) {
         mats.forEach((mt, gi) => {
           if (!mt || !/road|pavement/.test(mt.name || '')) return;
           const nm = mt.clone(); if (/pavement/.test(mt.name)) { nm.map = paving(THREE, rng).clone(); nm.map.repeat.set(4 / PAVE_M, 4 / PAVE_M); } else nm.map = tarmac;   /* (the same flags as the forecourt, at the same size) */ nm.needsUpdate = true;
-          nm.vertexColors = false; nm.color.set(/pavement/.test(mt.name) ? 0xd8d4cc : 0x8e9196); nm.roughness = /pavement/.test(mt.name) ? nm.roughness : 0.86;   // (the vertex tint is a dark brown; under a map it went near-black and muddy)
+          nm.vertexColors = false; nm.color.set(/pavement/.test(mt.name) ? 0xd8d4cc : 0xc8cacf);   /* (asphalt ~0.1 albedo: map x tint was 0.04, a black slab - graphics review r15) */ nm.roughness = /pavement/.test(mt.name) ? nm.roughness : 0.86;   // (the vertex tint is a dark brown; under a map it went near-black and muddy)
           // near the entrance the road layer (built 0.30 / 0.42 m above the terrain) is brought down to the ground the walker stands on, so the forecourt shows
           const drop = /pavement/.test(mt.name) ? 0.40 : 0.255,   /* (road 0.255: it now lies 1.5 cm over the forecourt disc, so the carriageway runs through the square instead of stopping at its edge - graphics review r7) */ P = m.geometry.attributes.position, inv = m.matrixWorld.clone().invert(), v = new THREE.Vector3();
           let moved = false;
@@ -661,4 +667,35 @@ function leafTex(THREE) {
     for (let i = 0; i < 2600; i++) { const v = 120 + r() * 135 | 0; ctx.fillStyle = `rgb(${v},${v},${v})`; ctx.beginPath(); ctx.ellipse(r() * 256, r() * 256, 2 + r() * 4, 1 + r() * 2.5, r() * 3.14, 0, 6.28); ctx.fill(); } });
   _leaf.wrapS = _leaf.wrapT = THREE.RepeatWrapping;
   return _leaf;
+}
+
+/* uv for a roof: u along the eaves, v up the pitch (4 m of slate a tile across, 3 m up); flat roofs take plan coordinates */
+function roofUVs(THREE, mesh, grp) {
+  const geo = mesh.geometry, P = geo.attributes.position, idx = geo.index, n0 = P.count, uv = new Float32Array(n0 * 2), old = geo.attributes.uv;
+  if (old) for (let i = 0; i < n0; i++) { uv[2 * i] = old.getX(i); uv[2 * i + 1] = old.getY(i); }
+  const M = mesh.matrixWorld, a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), n = new THREE.Vector3(), t = new THREE.Vector3();
+  for (let k = grp.start; k < grp.start + grp.count; k += 3) {
+    const ii = [0, 1, 2].map((j) => (idx ? idx.getX(k + j) : k + j)); a.fromBufferAttribute(P, ii[0]).applyMatrix4(M); b.fromBufferAttribute(P, ii[1]).applyMatrix4(M); c.fromBufferAttribute(P, ii[2]).applyMatrix4(M);
+    n.subVectors(b, a).cross(t.subVectors(c, a)); if (n.lengthSq() < 1e-10) continue; n.normalize(); if (n.y < 0) n.negate();
+    const hx = n.x, hz = n.z, hl = Math.hypot(hx, hz);
+    [a, b, c].forEach((p, j) => { const i = ii[j];
+      if (hl < 0.15) { uv[2 * i] = p.x / 4; uv[2 * i + 1] = p.z / 3; return; }
+      const tx = -hz / hl, tz = hx / hl, bx = -n.x * n.y / hl, by = hl, bz = -n.z * n.y / hl;   // along the eaves; up the pitch, in its plane
+      uv[2 * i] = (p.x * tx + p.z * tz) / 4; uv[2 * i + 1] = (p.x * bx + p.y * by + p.z * bz) / 3; });
+  }
+  geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+}
+/* slate courses: overlapping blue-grey slates, each its own tone, joints staggered course to course, a lap shadow under each */
+let _slate = null;
+function slateTex(THREE, rng) {
+  if (_slate || typeof document === 'undefined') return _slate;
+  _slate = canvasTex(THREE, 512, 512, (g, w, h) => {
+    const rows = 24, rh = h / rows, sw = w / 16;   // ~0.125 m courses, 0.25 m slates
+    for (let r = 0; r < rows; r++) { const off = (r % 2) * sw / 2;
+      for (let x = -sw; x < w + sw; x += sw) { const v = rng() * 22 - 11, d = rng() < 0.06 ? -18 : 0;
+        g.fillStyle = `rgb(${74 + v + d | 0},${80 + v + d | 0},${90 + v * 0.8 + d | 0})`; g.fillRect(x + off + 1, r * rh, sw - 2, rh);
+        if (rng() < 0.3) { g.fillStyle = 'rgba(120,124,110,0.18)'; g.fillRect(x + off + 2, r * rh + rh * 0.4, sw * rng() * 0.6, rh * 0.5); } }   // lichen and weathering
+      const gr = g.createLinearGradient(0, r * rh, 0, r * rh + rh * 0.35); gr.addColorStop(0, 'rgba(10,12,16,0.55)'); gr.addColorStop(1, 'rgba(10,12,16,0)'); g.fillStyle = gr; g.fillRect(0, r * rh, w, rh * 0.35); }
+  }, { repeat: true, aniso: 8 });
+  return _slate;
 }

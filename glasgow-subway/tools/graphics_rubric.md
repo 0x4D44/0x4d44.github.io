@@ -67,3 +67,4 @@ resting smile are deliberate.
 | r13 (2026-12-08): round 16 - train body height shading, street trees, parked cars | 6 | 5 | 7 | 6 | 5 | 6 | 5 | 5 | 4 |
 | r14 (2026-12-08): round 17 - neutral asphalt, double yellow lines, drain grates, frieze names snapped to whole repeats | 6 | 5 | 7 | 6 | 5 | 6 | 5 | 5 | 4 |
 | r15 (2026-12-08): round 18 - stone facade trim (sills, hoods, string courses, cornices), floor light pools under hall fixtures | 6 | 5 | 7 | 6 | 5 | 6 | 5 | 5 | 4 |
+| r16 (2026-12-08): round 19 - asphalt albedo, slate roofs, smoothed vault normals, softer strip pools | 6 | 5 | 6 | 6 | 5 | 6 | 5 | 5 | 4 |

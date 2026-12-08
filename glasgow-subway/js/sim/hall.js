@@ -85,6 +85,7 @@ export function fixHallSigns(tpl, info) {
   tpl.traverse((m) => {
     if (!m.isMesh || !m.geometry || !m.material) return;
     const mn = m.material.name || '', pos = m.geometry.attributes.position; if (!pos) return;
+    if (/^(vault|soffit|ceiling)_/.test(mn) && m.geometry.attributes.normal) smoothNormals(m.geometry, 0.8);   // the vault was built as flat facets: each lit as its own band (graphics review r15: "flat-shaded facet bands")
     if (/^bandmat_/.test(mn)) { for (let i = 0; i < pos.count; i++) pos.setY(i, pos.getY(i) + dy); pos.needsUpdate = true;
       // the band carries the name twice per texture width (gaps at u = 0 and 0.5): stretch its u to a whole number of names, so it never ends on half a letter (graphics review r13: "a white block on the St Enoch frieze")
       const uv = m.geometry.attributes.uv; if (uv) { let u0 = Infinity, u1 = -Infinity; for (let i = 0; i < uv.count; i++) { u0 = Math.min(u0, uv.getX(i)); u1 = Math.max(u1, uv.getX(i)); }
@@ -471,7 +472,7 @@ function lightPools(THREE, hg, meshes, M, inv, FY, inFloor) {
     for (const [x0, x1, z0, z1, ys, nv] of boxes) {
       const y = ys / nv, h = y - FY; if (h < 1.5 || h > 9) continue;
       const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2; if (!inFloor(cx, cz)) continue;
-      const r = h * (warm ? 0.55 : 0.6), hx = (x1 - x0) / 2 + r, hz = (z1 - z0) / 2 + r, k = (warm ? [1.0, 0.82, 0.6] : [0.85, 0.9, 1.0]).map((c) => c * (warm ? 0.34 : 0.26) * Math.min(1, 4 / h));
+      const r = h * (warm ? 0.55 : 0.6), hx = (x1 - x0) / 2 + r, hz = (z1 - z0) / 2 + r, k = (warm ? [1.0, 0.82, 0.6] : [0.85, 0.9, 1.0]).map((c) => c * (warm ? 0.3 : 0.17) * Math.min(1, 4 / h));
       const b = pos.length / 3, Y = FY + 0.006;
       pos.push(cx - hx, Y, cz - hz, cx + hx, Y, cz - hz, cx + hx, Y, cz + hz, cx - hx, Y, cz + hz); uv.push(0, 0, 1, 0, 1, 1, 0, 1); for (let j = 0; j < 4; j++) col.push(...k);
       idx.push(b, b + 2, b + 1, b, b + 3, b + 2);
@@ -481,4 +482,15 @@ function lightPools(THREE, hg, meshes, M, inv, FY, inFloor) {
   const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); geo.setIndex(idx);
   const mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ name: 'light_pool', map: _poolTex, vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3, toneMapped: false }));
   mesh.name = 'light_pool'; mesh.renderOrder = 2; mesh.userData.noBake = true; hg.add(mesh);
+}
+
+/* average the normals of coincident corners whose faces meet at a shallow angle (cos > minDot), so a faceted curve shades smoothly */
+export function smoothNormals(geo, minDot = 0.8) {
+  const P = geo.attributes.position, N = geo.attributes.normal, n = P.count, key = new Map(), src = new Float32Array(N.array);
+  for (let i = 0; i < n; i++) { const k = Math.round(P.getX(i) * 200) + ',' + Math.round(P.getY(i) * 200) + ',' + Math.round(P.getZ(i) * 200); (key.get(k) || key.set(k, []).get(k)).push(i); }
+  for (const ids of key.values()) { if (ids.length < 2) continue;
+    for (const i of ids) { let x = 0, y = 0, z = 0; const ix = src[3 * i], iy = src[3 * i + 1], iz = src[3 * i + 2];
+      for (const j of ids) { const jx = src[3 * j], jy = src[3 * j + 1], jz = src[3 * j + 2]; if (ix * jx + iy * jy + iz * jz > minDot) { x += jx; y += jy; z += jz; } }
+      const l = Math.hypot(x, y, z) || 1; N.setXYZ(i, x / l, y / l, z / l); } }
+  N.needsUpdate = true;
 }
