@@ -21,6 +21,7 @@ import {forecourtGlsl} from './waverley-forecourt-w40.ts'; // W40 F6
 import * as THREE from 'three';
 import {WAVERLEY_W39_BANK_BACK,WAVERLEY_W39_BANK_UNDER} from './waverley-w39-gardens.ts';
 import {w46Bark} from './waverley-shrubs-w46.ts'; // W46 C3
+import {w47EastPoints} from './waverley-eastgardens-w47.ts'; // W47 C3
 import {w45ScottCrown,w45HasLimbs,w45Limbs,w45LimbCount,w45LimbTaper} from './waverley-gardens-w45.ts'; // W45 C3
 import {leafColour,crownShape,trunkRadius,spriteCrownGeometry,leafSprites,LEAF_SPRITES,barkColour,barkNight,SPECIES,BARK_PALETTE,coniferGeometry,CONIFER,castleCanopyTone,crownLow,CROWN_LOW,leafBloom,LEAF_BLOOM} from './waverley-city-trees.ts';
 import type {Pt} from '../../core/geo.ts';
@@ -550,6 +551,7 @@ export function placeTrees(ground:Pick<Terrain,'heightAt'>,footprints:Footprints
  if(LANDUSE===WAVERLEY_LANDUSE)for(const E of EAST_BANK_FILL)take(E.at[0],E.at[1],'tree',TREE_SIZE.tree,CROWN_SPREAD.tree,E.height);
  if(LANDUSE===WAVERLEY_LANDUSE)for(const E of WAVERLEY_W39_BANK_BACK)take(E.at[0],E.at[1],'tree',TREE_SIZE.tree,CROWN_SPREAD.tree,E.height); // W39 C3: the bank's back row (waverley-w39-gardens.ts)
  if(LANDUSE===WAVERLEY_LANDUSE)for(const E of WAVERLEY_W39_BANK_UNDER){const k=out.length;take(E.at[0],E.at[1],'wood',TREE_SIZE.wood,CROWN_SPREAD.wood,E.height);if(out.length>k)out[k].full=true;} // W39 pass 2: its understorey, foliage to the ground
+ if(LANDUSE===WAVERLEY_LANDUSE)for(const [ex,ez] of w47EastPoints(ground.heightAt.bind(ground),(x,z)=>Math.abs(ground.heightAt(x,z)-WAVERLEY_LEVELS.ground)<.3,(x,z)=>LANDUSE.areas.grass.some(rs=>pip(x,z,rs[0])&&!rs.slice(1).some(h=>pip(x,z,h))),out,LANDUSE.paths,(x,z)=>hash(x,z,48)<SPECIES.conifer.share))take(ex,ez,'tree'); // W47 C3: the East gardens' railway belt and south bank (waverley-eastgardens-w47.ts)
  if(LANDUSE===WAVERLEY_LANDUSE)for(const E of EDGE_SPECIMEN){const [ex,ez]=E.at;out.push({x:ex,z:ez,y:ground.heightAt(ex,ez),height:E.height,crown:E.crown,kind:'wood',garden:true});}
  // woods and scrub: a jittered lattice with gaps (a quarter of the cells left open), so a bank reads as clumps, not a grid of dots
  const fill=(rings:Ring[][],step:number,gaps:number,put:(x:number,z:number)=>void)=>{for(const rs of rings){const [o,...holes]=rs;let ax=Infinity,bx=-Infinity,az=Infinity,bz=-Infinity;for(const [x,z]of o){ax=Math.min(ax,x);bx=Math.max(bx,x);az=Math.min(az,z);bz=Math.max(bz,z);}
