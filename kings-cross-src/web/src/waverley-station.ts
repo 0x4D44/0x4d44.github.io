@@ -29,6 +29,7 @@ import {waverleyCabRoad} from './waverley-station-structure.ts';
 import {addW37Coper,addW37Deck} from './waverley-w37-platforms.ts';
 import {addW39Deck} from './waverley-w39-platforms.ts';
 import {addW42Deck} from './waverley-toes-w42.ts';
+import {addW48DeckFlags} from './waverley-deckflags-w48.ts';
 import {addCoperSlabs,addRoofSun,waverleyW30Casters,waverleyW30Sun,waverleyW30Watch,WAVERLEY_W30_SUN} from './waverley-w30-sun.ts';
 
 /** The mapped Waverley station roof (OSM relation/240040): drawn as the ridge-and-furrow shed, and flattened under by waverley-scene.ts. */
@@ -138,7 +139,7 @@ structure.ironwork.append(fitted.overhead);structure.ironwork.append(fitted.ole)
  if(courseMap){courseMap.repeat.y=-1/WAVERLEY_STATION_TEXTURES.coursing.tile[1];courseMap.offset.y=WAVERLEY_LEVELS.platform/WAVERLEY_STATION_TEXTURES.coursing.tile[1];faceStone.map=courseMap;faceStone.color.setHex(0xffffff);}else faceStone.color.multiply(new THREE.Color(0x7a6e60));
  // Paving: 0.6 m flags (waverley-station-textures.ts `flags`) where there is a document; the KX slab texture otherwise.
  const flagMap=stationTexture('flags'),paving=own(material('concourseFloor').clone() as THREE.MeshLambertMaterial);if(flagMap){paving.map=flagMap;paving.color.setHex(0xffffff);}paving.color.multiply(new THREE.Color().setRGB(...WAVERLEY_W25_PAVING.tint));// wave 25: cooler, darker (waverley-station-structure.ts)
- addFlagWear(paving,plan.frames.flatMap(f=>f.edges.filter(e=>e.kind==='track'&&e.length>1e-6).map(e=>[e.a,e.b] as const)));addW37Deck(paving);addW39Deck(paving,plan.ramps??[]);addW42Deck(paving);// wave 37 S3: grit near the eye, the end ramps' dark asphalt (waverley-w37-platforms.ts); wave 39: grit at every depth, each ramp its own (waverley-w39-platforms.ts); wave 42: repairs, trodden band, stained joints (waverley-toes-w42.ts)
+ addFlagWear(paving,plan.frames.flatMap(f=>f.edges.filter(e=>e.kind==='track'&&e.length>1e-6).map(e=>[e.a,e.b] as const)));addW37Deck(paving);addW39Deck(paving,plan.ramps??[]);addW42Deck(paving);addW48DeckFlags(paving);// wave 48: per-flag tone, stains and rims (waverley-deckflags-w48.ts); wave 37 S3: grit near the eye, the end ramps' dark asphalt (waverley-w37-platforms.ts); wave 39: grit at every depth, each ramp its own (waverley-w39-platforms.ts); wave 42: repairs, trodden band, stained joints (waverley-toes-w42.ts)
  // wave 11 S3: wear and staining; wave 21: grime behind the coper (waverley-station-structure.ts)
  // The concourse units (waverley-station-block.ts).
  const units=concourseUnitBatches(data.buildings.filter(b=>WAVERLEY_CONCOURSE_UNIT_IDS.includes(b.id)),u=>ground.rangeUnder(u.outer,4).min);

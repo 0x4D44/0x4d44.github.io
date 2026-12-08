@@ -25,6 +25,7 @@ import * as THREE from 'three';
 import {rng} from './materials.ts';
 import {WAVERLEY_W46_FACE,WAVERLEY_W46_PIPE,waverleyW46Block} from './waverley-faces-w46.ts';
 import {WAVERLEY_W47_FACETEX,waverleyW47Tone} from './waverley-facetex-w47.ts';
+import {waverleyW48SootStreaks} from './waverley-deckflags-w48.ts';
 
 export interface StationTextureSpec {tile:[number,number];px:[number,number]}
 export const WAVERLEY_STATION_TEXTURES={
@@ -246,6 +247,7 @@ const PAINT:Record<StationTextureName,(g:Ctx,w:number,h:number)=>void>={
    for(let k=0;k<n;k++){const x=cx+(random()-.5)*.8*px,sw=2+random()*4,len=h*(.25+random()*.45),top=h-shadow*.5;
     const d=g.createLinearGradient(0,top,0,top-len);d.addColorStop(0,`rgba(24,22,20,${(.08+random()*.10).toFixed(2)})`);d.addColorStop(1,'rgba(24,22,20,0)');g.fillStyle=d;
     for(const o of [0,-w,w])g.fillRect(x+o,top-len,sw,len);}} // damp streaks from the coper down, under a few wet joints
+  waverleyW48SootStreaks(g,w,h,px);// wave 48: vertical soot streaks up from the foot, on their own stream (waverley-deckflags-w48.ts)
   // Wave 35 (WAVERLEY_W35_FACE): brake dust over the blocks, sooty blots, then the pipe with its own shadow on the wall.
   const W35=WAVERLEY_W35_FACE,P=W35.pipe,D=(d:number)=>h-d*mh;
   g.fillStyle=W35.veil.replace(/[\d.]+\)$/,`${WAVERLEY_W46_FACE.veil})`);g.fillRect(0,0,w,h);// wave 46: the dust's alpha .26 -> WAVERLEY_W46_FACE.veil
