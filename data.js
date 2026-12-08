@@ -16,6 +16,19 @@
 
 window.ESSAYS = [
   {
+    slug: "relay-computer",
+    title: "A Computer Made of Relays",
+    tagline: "A 6-bit computer designed around 516 relays, to work out pi where you can watch every bit. The emulator runs the real netlist relay by relay: the tower in 3D, every LED, and the clicking if you turn the sound on. With the design and the boards explained; not yet built. Vanilla JS and WebGL 2.",
+    url: "https://0x4d44.github.io/relay-computer/",
+    illustration: "ill-relay-computer",
+    date: "2026-12-08T07:00:00",
+    year: 2026,
+    readingMin: 7,
+    words: 1450,
+    tags: ["simulation", "engineering"],
+    real: true,
+  },
+  {
     slug: "what-happens-next",
     title: "What Happens Next",
     tagline: "A 25-minute narrated film on intelligence as matter that guesses what happens next: from a bacterium steering toward food, through cells, swarms, brains and sleep, to language models and the last stars. Drawn live, and its seven simulations open as labs: feed the slime mould, wound a pattern, numb a neuron, redraw what a network is learning. Every claim is marked established, contested or speculative. WebGPU and WGSL shaders, with a recording for browsers without them.",
@@ -2242,7 +2255,7 @@ window.COLLECTIONS = [
   { id: "machine", name: "The Machine Room", icon: "ill-pc",
     blurb: "Emulators, retro hardware and vanished software, brought back.",
     slugs: ["f1gp-internals", "mos-6502", "winrisk", "triangle-engine", "x86-evolution", "win2k", "world-in-640k", "picoem", "mddskimg", "mdminecraft", "mddosem", "chasing-dosbox-x", "mddosem-win16",
-      "mdrll", "lighthouse", "spectrum-analyzer", "netmeeting", "data-logger", "pigeon-protocol", "third-party-bugs"] },
+      "mdrll", "lighthouse", "spectrum-analyzer", "netmeeting", "data-logger", "pigeon-protocol", "third-party-bugs", "relay-computer"] },
   { id: "code", name: "Code", icon: "ill-loc",
     blurb: "Code walkthroughs, Rust and libraries.",
     slugs: ["linux-hardening", "higher-computing", "f1gp-internals", "mos-6502", "winrisk", "mdtpw", "mdmdview", "mdkloc", "readex", "ropus", "mdmcp", "nonogram",

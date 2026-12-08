@@ -1,0 +1,456 @@
+<!doctype html>
+<!-- The tower in 3D, running. Open this file in a browser: it needs no server.
+     Board and part positions come from the routed boards (layout.js, from layout.py); the relays are
+     switched by a relay-level simulator in the page (sim.js) working on the real netlist (machine.js,
+     from export.py). Regenerate both after machine.py or a board changes. -->
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>mdrelay: the relay computer</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #0b0d10; color: #d8dde3; font: 13px/1.45 -apple-system, "Helvetica Neue", Arial, sans-serif; overflow: hidden; }
+  #view { position: absolute; left: 0; top: 0; right: 340px; bottom: 0; }
+  canvas { width: 100%; height: 100%; display: block; cursor: grab; touch-action: none; }
+  .floor { position: absolute; transform: translate(-100%, -50%); padding: 1px 8px; white-space: nowrap; color: #9aa4b1; cursor: pointer; border-radius: 3px; }
+  .floor:hover, .floor.top { color: #fff; background: #2a3340; }
+  #tip { position: absolute; display: none; pointer-events: none; background: #1d232b; border: 1px solid #3a4452; border-radius: 4px; padding: 3px 8px; }
+  #help { position: absolute; left: 12px; bottom: 10px; color: #6f7a88; }
+  #panel { position: absolute; right: 0; top: 0; bottom: 0; width: 340px; box-sizing: border-box; padding: 12px 14px; background: #14171c; border-left: 1px solid #262b33; overflow: auto; }
+  h1 { font-size: 16px; margin: 0 0 2px; }
+  h2 { font-size: 11px; margin: 14px 0 4px; color: #8893a1; text-transform: uppercase; letter-spacing: .06em; font-weight: 600; }
+  .dim { color: #8893a1; }
+  button, select { font: inherit; color: #e6ebf0; background: #2a3340; border: 1px solid #3d4857; border-radius: 4px; padding: 4px 10px; margin: 0 4px 6px 0; }
+  button:hover { background: #364253; }
+  label { display: block; margin: 2px 0 6px; }
+  input[type=range] { width: 150px; vertical-align: middle; }
+  #nixie { display: flex; gap: 4px; }
+  #nixie span { flex: 1; height: 46px; line-height: 46px; text-align: center; font: 30px/46px Georgia, serif; color: #ff9a3c; text-shadow: 0 0 6px #ff6a00, 0 0 16px #ff4a00; background: #1b1512; border: 1px solid #3a2a20; border-radius: 6px; }
+  table { border-collapse: collapse; font: 12px/1.5 Menlo, monospace; }
+  td { padding: 0 5px; text-align: right; color: #c9d1da; }
+  td.zero { color: #56606d; }
+  td.hot { color: #111; background: #ffd24a; }
+  td.h { color: #6f7a88; }
+  pre { font: 12px/1.5 Menlo, monospace; margin: 0; }
+  pre b { color: #ffd24a; }
+  #reg { font: 13px/1.6 Menlo, monospace; }
+  #ok { color: #6ddc8b; } #ok.bad { color: #ff6b5e; }
+  @media (max-width: 760px) {  /* a phone: the tower above, the panel below */
+    #view { right: 0; bottom: 50%; }
+    #panel { left: 0; top: 50%; width: auto; border-left: 0; border-top: 1px solid #262b33; }
+    #help { display: none; }
+    .floor { font-size: 10px; padding: 1px 4px; }
+    .floor span { display: none; }
+  }
+</style>
+<div id="view"><canvas></canvas><div id="tip"></div>
+  <div id="help">drag: turn &nbsp; shift-drag: move &nbsp; wheel: zoom &nbsp; click a floor name: lift off the floors above it</div></div>
+<div id="panel">
+  <h1>mdrelay</h1>
+  <div><a href="../" style="color: #ffb45a">About this machine</a></div>
+  <div class="dim" id="counts"></div>
+  <h2>Front panel</h2>
+  <select id="program"><option value="pi">pi.asm</option><option value="e">e.asm</option><option value="fib">fib.asm</option></select>
+  <button id="power" title="Power off and on: every relay drops">Power cycle</button><br>
+  <button id="start">START</button><button id="step" title="STOP on, then START: one instruction">Step</button>
+  <label><input type="checkbox" id="stop"> STOP switch (finish the instruction, then wait)</label>
+  <label>Speed <select id="speed"><option value="0">paused</option><option value="0.1">0.1 x</option><option value="0.25">0.25 x</option><option value="1">real time</option><option value="4">4 x</option><option value="16">16 x</option><option value="64">64 x</option><option value="Infinity">as fast as it goes</option></select></label>
+  <label>Floor gap <input type="range" id="gap" min="15" max="120" step="1"> <span id="gapmm"></span></label>
+  <label><input type="checkbox" id="cases" checked> Light the relay cases too (the real LEDs sit beside them)</label>
+  <label><input type="checkbox" id="sound"> Sound: a click as each relay lands</label>
+  <h2>Display</h2>
+  <div id="nixie"></div>
+  <h2>Machine</h2>
+  <div id="reg"></div>
+  <div id="ok"></div>
+  <h2>Program</h2>
+  <pre id="listing"></pre>
+  <h2>RAM (relay latches)</h2>
+  <table id="ram"></table>
+</div>
+<script src="machine.js"></script>
+<script src="layout.js"></script>
+<script src="sim.js"></script>
+<script>
+"use strict";
+const {assemble, disassemble, Computer} = MDRelay;
+const $ = id => document.getElementById(id);
+const params = new URLSearchParams(location.search);
+const BOARD = 1.6;  // mm of board; the gap above it is 15.24 mm with PC/104 connectors
+// The stack, bottom floor first. Any board can sit on any floor; this order keeps the switches on top.
+const FLOORS = [["RAM", 4], ["RAM", 3], ["RAM", 2], ["RAM", 1], ["RAM", 0], ["REG"], ["ALU"], ["CTL"], ["SEQ"], ["PRG", 1], ["PRG", 0]];
+const ABOUT = {REG: "address register, program counter", ALU: "adder, accumulator, carry", CTL: "decode and control", SEQ: "clock, steps, RAM address"};
+const LED = {red: [1, .13, .08], yellow: [1, .78, .1], green: [.15, 1, .32], blue: [.22, .48, 1], white: [.92, .95, 1], orange: [1, .45, .05]};
+const STEPS = "M1 M2 M3 E1 E2 E3 E4 E5 E6 E7 E8 E9 N1 N2 P1 P2 P3".split(" ");
+
+// ---- the scene: boxes, 11 numbers each: centre, half size, colour, glow, floor
+const N = 11, byName = new Map(MACHINE.relays.map((r, i) => [r[0], i]));
+const placed = [];  // per relay: floor, box of the case, box of the LED, LED colour
+function put(list, floor, x0, y0, x1, y1, low, high, colour, glow) {
+  list.push((x0 + x1) / 2 - 100, (low + high) / 2, (y0 + y1) / 2 - 50, (x1 - x0) / 2, (high - low) / 2, (y1 - y0) / 2,
+            colour[0], colour[1], colour[2], glow || 0, floor);
+}
+function scene(words) {
+  const list = [];
+  FLOORS.forEach(([kind, n], floor) => {
+    const b = LAYOUT[kind], local = name => n === undefined ? name : name.replace(/^([A-Z]+)0/, "$1" + n);
+    put(list, floor, 0, 0, b.size[0], b.size[1], -1.6, 0, [.04, .27, .15]);
+    for (const [part, back, x0, y0, x1, y1] of b.parts) {
+      if (part === "H") {  // standoff: a post up to the next floor
+        if (floor < FLOORS.length - 1) list.push((x0 + x1) / 2 - 100, 0, (y0 + y1) / 2 - 50, 2.75, -1, 2.75, .78, .62, .25, 0, floor);
+      } else if (part === "BUS") put(list, floor, x0, y0, x1, y1, 0, 11, [.07, .07, .08]);
+      else if (part === "C") put(list, floor, x0, y0, x1, y1, 0, 11, [.1, .12, .3]);
+      else {
+        const h = part === "D" ? 1.1 : 0.6, colour = part === "D" ? [.12, .12, .13] : [.3, .3, .32];
+        put(list, floor, x0, y0, x1, y1, back ? -1.6 - h : 0, back ? -1.6 : h, colour);
+      }
+    }
+    for (const [x0, y0, x1, y1, name] of b.jumpers) {
+      put(list, floor, x0, y0, x1, y1, 0, 6, [.08, .08, .09]);
+      if (MACHINE.switches[local(name)][2]) put(list, floor, x0 - .2, y0 - .2, x1 + .2, y1 + .2, 2.5, 8, [.85, .1, .1]);
+    }
+    b.dips.forEach(([x0, y0, x1, y1, , pads], d) => {
+      put(list, floor, x0, y0, x1, y1, 0, 5, [.55, .08, .08]);
+      const word = words[32 * n + d] || 0;
+      for (let j = 0; j < 10; j++) {  // position j sits between pins j+1 and 20-j
+        const p = pads[j], q = pads[19 - j], t = word >> j & 1 ? 0.3 : 0.7;
+        const x = p[0] + (q[0] - p[0]) * t, y = p[1] + (q[1] - p[1]) * t, along = Math.abs(q[0] - p[0]) > Math.abs(q[1] - p[1]);
+        put(list, floor, x - (along ? 1.1 : .6), y - (along ? .6 : 1.1), x + (along ? 1.1 : .6), y + (along ? .6 : 1.1), 5, 6, [.95, .95, .9]);
+      }
+    });
+    b.relays.forEach((r, i) => {
+      const index = byName.get(local(r[4])), led = b.leds[i];
+      if (index === undefined || placed[index] && placed[index].floor !== floor) throw new Error("no relay for " + kind + " " + r[4]);
+      placed[index] = {floor, box: r, led, colour: LED[led[4]]};
+    });
+  });
+  if (placed.filter(Boolean).length !== MACHINE.relays.length) throw new Error("some relays are not on any board");
+  return new Float32Array(list);
+}
+
+// ---- WebGL
+const canvas = document.querySelector("canvas"), gl = canvas.getContext("webgl2", {antialias: true, alpha: false});
+if (!gl) document.body.textContent = "This page needs WebGL 2.";
+function program(vertex, fragment) {
+  const p = gl.createProgram();
+  for (const [type, source] of [[gl.VERTEX_SHADER, vertex], [gl.FRAGMENT_SHADER, fragment]]) {
+    const s = gl.createShader(type);
+    gl.shaderSource(s, "#version 300 es\nprecision highp float;\n" + source);
+    gl.compileShader(s);
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
+    gl.attachShader(p, s);
+  }
+  gl.linkProgram(p);
+  if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
+  return p;
+}
+function attributes(p, buffer, list, perInstance) {
+  gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+  const stride = 4 * list.reduce((sum, a) => sum + a[1], 0);
+  let offset = 0;
+  for (const [name, size] of list) {
+    const at = gl.getAttribLocation(p, name);
+    gl.enableVertexAttribArray(at);
+    gl.vertexAttribPointer(at, size, gl.FLOAT, false, stride, offset);
+    gl.vertexAttribDivisor(at, perInstance ? 1 : 0);
+    offset += 4 * size;
+  }
+}
+const boxes = program(
+  "in vec3 corner, normal, centre, extent; in vec4 colour; in float level;\n" +
+  "uniform mat4 view; uniform float pitch, top; out vec3 shade;\n" +
+  "void main() {\n" +
+  "  vec3 h = extent, c = centre; bool post = h.y < 0.0;\n" +
+  "  if (post) { h.y = pitch * 0.5 - 0.8; c.y = h.y; }\n" +
+  "  vec3 p = c + corner * h; p.y += level * pitch;\n" +
+  "  gl_Position = level + (post ? 1.0 : 0.0) > top + 0.5 ? vec4(2.0, 2.0, 2.0, 1.0) : view * vec4(p, 1.0);\n" +
+  "  float light = 0.42 + 0.58 * max(dot(normal, normalize(vec3(0.35, 0.85, 0.4))), 0.0);\n" +
+  "  shade = colour.rgb * mix(light, 1.0, colour.a);\n" +
+  "}",
+  "in vec3 shade; out vec4 o; void main() { o = vec4(shade, 1.0); }");
+const glows = program(
+  "in vec2 corner; in vec3 centre; in float level; in vec4 colour;\n" +
+  "uniform mat4 view; uniform vec3 right, up; uniform float pitch, top; out vec2 uv; out vec4 tint;\n" +
+  "void main() {\n" +
+  "  vec3 p = centre + (right * corner.x + up * corner.y) * 8.0; p.y += level * pitch;\n" +
+  "  uv = corner; tint = colour;\n" +
+  "  gl_Position = level > top + 0.5 || colour.a < 0.02 ? vec4(2.0, 2.0, 2.0, 1.0) : view * vec4(p, 1.0);\n" +
+  "}",
+  "in vec2 uv; in vec4 tint; out vec4 o; void main() { o = vec4(tint.rgb * exp(-dot(uv, uv) * 4.0) * tint.a, 1.0); }");
+const cube = [];
+for (let axis = 0; axis < 3; axis++) for (const side of [-1, 1]) {
+  for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1]]) {
+    const p = [0, 0, 0], n = [0, 0, 0];
+    p[axis] = n[axis] = side; p[(axis + 1) % 3] = a; p[(axis + 2) % 3] = b;
+    cube.push(...p, ...n);
+  }
+}
+const buffer = data => { const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, data, gl.DYNAMIC_DRAW); return b; };
+const cubeBuffer = buffer(new Float32Array(cube)), quadBuffer = buffer(new Float32Array([-1, -1, 1, -1, 1, 1, -1, -1, 1, 1, -1, 1]));
+const INSTANCE = [["centre", 3], ["extent", 3], ["colour", 4], ["level", 1]];
+function boxArray(instances) {
+  const vao = gl.createVertexArray();
+  gl.bindVertexArray(vao);
+  attributes(boxes, cubeBuffer, [["corner", 3], ["normal", 3]], false);
+  attributes(boxes, instances, INSTANCE, true);
+  return vao;
+}
+const fixedBuffer = gl.createBuffer(), fixedArray = boxArray(fixedBuffer);
+let fixedCount = 0;
+const R = MACHINE.relays.length, moving = new Float32Array(R * 2 * N), movingBuffer = buffer(moving), movingArray = boxArray(movingBuffer);
+const glow = new Float32Array(R * 8), glowBuffer = buffer(glow), glowArray = gl.createVertexArray();
+gl.bindVertexArray(glowArray);
+attributes(glows, quadBuffer, [["corner", 2]], false);
+attributes(glows, glowBuffer, [["centre", 3], ["level", 1], ["colour", 4]], true);
+
+// ---- the machine
+let k, words, frameStart = 0;
+const since = new Float64Array(R), lit = new Float64Array(R), shown = new Float32Array(R);
+function power(name) {  // power off and on, with this program on the switches
+  words = assemble(PROGRAMS[name]);
+  k = new Computer(MACHINE, words, +params.get("seed") || 1);
+  k.setTiming(MACHINE.half_period, [0.007, 0.013]);  // 220 uF clock capacitors; relays slowed by their flyback diodes
+  k.setStop($("stop").checked);
+  since.fill(0); lit.fill(0); shown.fill(0); frameStart = 0;
+  k.sim.onCoil = (relay, on) => {
+    if (on) since[relay.index] = k.time;
+    else lit[relay.index] += k.time - Math.max(since[relay.index], frameStart);
+  };
+  const landed = k.sim.onMove;
+  k.sim.onMove = (relay, pos) => { landed(relay, pos); if (pos < 2) click(relay, pos); };
+  const data = scene(words);
+  gl.bindBuffer(gl.ARRAY_BUFFER, fixedBuffer);
+  gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
+  fixedCount = data.length / N;
+  placed.forEach((p, i) => {  // the relay case and its LED: only their colours change
+    const list = [];
+    put(list, p.floor, p.box[0], p.box[1], p.box[2], p.box[3], 0, p.box[6] === 2 ? 12 : 10, [0, 0, 0]);
+    put(list, p.floor, p.led[0], p.led[1], p.led[2], p.led[3], 0, 0.9, [0, 0, 0]);
+    moving.set(list, i * 2 * N);
+    glow.set([list[N], 1.6, list[N + 2], p.floor], i * 8);
+  });
+  cache.clear();
+}
+
+// ---- sound: a click as each armature lands. Made here, not recorded: a burst of noise and two dying tones.
+let audio = null, mixer = null, frameClicks = 0;
+const CLICK = [];  // the sound of an armature landing released, and landing operated
+function soundOn() {
+  if (!audio) {
+    audio = new (window.AudioContext || window.webkitAudioContext)();
+    mixer = audio.createDynamicsCompressor();  // a dozen relays landing together must not clip
+    mixer.connect(audio.destination);
+    for (const [tone, thud] of [[2300, 380], [3400, 520]]) {
+      const rate = audio.sampleRate, sound = audio.createBuffer(1, Math.round(rate * 0.04), rate), d = sound.getChannelData(0);
+      for (let i = 0; i < d.length; i++) {
+        const t = i / rate;
+        d[i] = (Math.random() * 2 - 1) * Math.exp(-t / 0.0012) * 0.7 + Math.sin(6.2832 * tone * t) * Math.exp(-t / 0.004) * 0.5 +
+               Math.sin(6.2832 * thud * t) * Math.exp(-t / 0.009) * 0.35;
+      }
+      CLICK.push(sound);
+    }
+  }
+  audio.resume();
+}
+function click(relay, pos) {
+  if (!audio || !$("sound").checked || frameClicks >= 30) return;  // 30 a frame: faster than that is only noise
+  frameClicks++;
+  const box = placed[relay.index].box, source = audio.createBufferSource(), gain = audio.createGain(), pan = audio.createStereoPanner();
+  source.buffer = CLICK[pos];
+  source.playbackRate.value = (box[6] === 2 ? 1 : 1.3) * (0.88 + 0.016 * (relay.index * 37 % 16));  // each relay has its own voice
+  gain.gain.value = pos ? 0.3 : 0.2;
+  pan.pan.value = ((box[0] + box[2]) / 2 - 100) / 125;  // where it sits on its board, left to right
+  source.connect(gain).connect(pan).connect(mixer);
+  source.start(audio.currentTime + 0.03 + (speed > 0 && isFinite(speed) ? (k.time - frameStart) / speed : Math.random() * 0.016));
+}
+
+// ---- camera
+const view = {yaw: +params.get("yaw") || 0.6, tilt: +params.get("tilt") || 0.42, distance: +params.get("distance") || 0, pan: [0, 0, 0],
+              gap: +params.get("gap") || 45, top: params.has("top") ? +params.get("top") : FLOORS.length - 1};
+let matrix, eye, right, up, forward, tangent, aspect;
+const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const unit = a => { const l = Math.hypot(...a); return a.map(v => v / l); };
+function camera() {
+  const gap = (BOARD + view.gap), height = gap * (FLOORS.length - 1);
+  const target = [view.pan[0], height / 2 + view.pan[1], view.pan[2]], distance = view.distance || 420 + height * 0.85;
+  eye = [target[0] + distance * Math.cos(view.tilt) * Math.sin(view.yaw), target[1] + distance * Math.sin(view.tilt),
+         target[2] + distance * Math.cos(view.tilt) * Math.cos(view.yaw)];
+  const z = unit([eye[0] - target[0], eye[1] - target[1], eye[2] - target[2]]);
+  right = unit(cross([0, 1, 0], z)); up = cross(z, right); forward = z.map(v => -v);
+  tangent = Math.tan(0.35); aspect = canvas.width / canvas.height;
+  const f = 1 / tangent, near = 20, far = 6000;
+  const look = [right[0], up[0], z[0], 0, right[1], up[1], z[1], 0, right[2], up[2], z[2], 0, -dot(right, eye), -dot(up, eye), -dot(z, eye), 1];
+  const lens = [f / aspect, 0, 0, 0, 0, f, 0, 0, 0, 0, (far + near) / (near - far), -1, 0, 0, 2 * far * near / (near - far), 0];
+  matrix = new Float32Array(16);
+  for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++)
+    matrix[c * 4 + r] = lens[r] * look[c * 4] + lens[4 + r] * look[c * 4 + 1] + lens[8 + r] * look[c * 4 + 2] + lens[12 + r] * look[c * 4 + 3];
+}
+function onScreen(p) {  // world point -> CSS pixels, or null behind the camera
+  const m = matrix, w = m[3] * p[0] + m[7] * p[1] + m[11] * p[2] + m[15];
+  if (w <= 0) return null;
+  const x = (m[0] * p[0] + m[4] * p[1] + m[8] * p[2] + m[12]) / w, y = (m[1] * p[0] + m[5] * p[1] + m[9] * p[2] + m[13]) / w;
+  return [(x + 1) / 2 * canvas.clientWidth, (1 - y) / 2 * canvas.clientHeight];
+}
+function pick(px, py) {  // the relay under the pointer
+  const nx = px / canvas.clientWidth * 2 - 1, ny = 1 - py / canvas.clientHeight * 2;
+  const d = [0, 1, 2].map(i => forward[i] + right[i] * nx * tangent * aspect + up[i] * ny * tangent);
+  let best = -1, nearest = Infinity;
+  placed.forEach((p, i) => {
+    if (p.floor > view.top) return;
+    const o = i * 2 * N, base = p.floor * (BOARD + view.gap);
+    let t0 = 0, t1 = Infinity;
+    for (let a = 0; a < 3; a++) {
+      const c = moving[o + a] + (a === 1 ? base : 0), h = moving[o + 3 + a];
+      const u = (c - h - eye[a]) / d[a], v = (c + h - eye[a]) / d[a];
+      t0 = Math.max(t0, Math.min(u, v)); t1 = Math.min(t1, Math.max(u, v));
+    }
+    if (t0 <= t1 && t0 < nearest) { nearest = t0; best = i; }
+  });
+  return best;
+}
+
+// ---- the panel
+const cache = new Map();
+function show(id, html) { if (cache.get(id) !== html) { cache.set(id, html); $(id).innerHTML = html; } }
+const labels = FLOORS.map(([kind, n], floor) => {
+  const el = document.createElement("div");
+  el.className = "floor";
+  el.textContent = kind + (n ?? "");
+  el.appendChild(document.createElement("span")).textContent = " · " + (kind === "RAM" ? "words " + 8 * n + "-" + (8 * n + 7)
+    : kind === "PRG" ? "instructions " + 32 * n + "-" + (32 * n + 31) : ABOUT[kind]);  // the span: left out on a phone
+  el.onclick = () => { view.top = view.top === floor ? FLOORS.length - 1 : floor; };
+  $("view").appendChild(el);
+  return el;
+});
+const bits = (value, n) => value.toString(2).padStart(n, "0").replace(/0/g, "·").replace(/1/g, "●");
+const clock = s => Math.floor(s / 3600) + ":" + String(Math.floor(s / 60) % 60).padStart(2, "0") + ":" + (s % 60).toFixed(1).padStart(4, "0");
+let ramWas = [];
+function panel() {
+  const at = k.model.pc, word = k.rom[at];
+  let step = "-";
+  STEPS.forEach(s => { if (k.rel["S" + s].pos === 1) step = s; });
+  show("nixie", Array.from({length: 8}, (_, i) => "<span>" + (k.out[k.out.length - 8 + i] ?? "") + "</span>").join(""));
+  show("reg", "PC " + String(k.pc()).padStart(3) + "  " + bits(k.pc(), 7) + "<br>A  " + String(k.a()).padStart(3) + "   " + bits(k.a(), 6) +
+       "   C " + k.carry() + "<br>IR " + bits(word, 10) + "  " + disassemble(word) + "<br>step " + step + " &nbsp; " + (k.running() ? "running" : "stopped"));
+  const ok = $("ok");
+  ok.className = k.fault ? "bad" : "";
+  show("ok", k.fault ? "Differs from the instruction model at " + k.fault
+    : k.checked + " instructions, each checked against the instruction model<br><span class='dim'>machine time " + clock(k.time) + "</span>");
+  const lines = [];
+  for (let a = Math.max(0, Math.min(at - 3, 119)); lines.length < 9; a++)
+    lines.push((a === at ? "<b>▶ " : "  ") + String(a).padStart(3) + "  " + disassemble(k.rom[a]) + (a === at ? "</b>" : ""));
+  show("listing", lines.join("\n"));
+  const count = 8 * FLOORS.filter(f => f[0] === "RAM").length, ram = Array.from({length: count}, (_, a) => k.ram(a));
+  let rows = "";
+  for (let a = 0; a < count; a += 8)
+    rows += "<tr><td class='h'>" + a + "</td>" + ram.slice(a, a + 8).map((v, i) =>
+      "<td class='" + (v !== ramWas[a + i] && ramWas.length ? "hot" : v ? "" : "zero") + "'>" + v + "</td>").join("") + "</tr>";
+  show("ram", rows);
+  ramWas = ram;
+}
+
+// ---- one frame
+let last = 0, speed = 1;
+function frame(now) {
+  const real = Math.min(0.05, (now - last) / 1000);
+  last = now;
+  frameStart = k.time; frameClicks = 0;
+  const until = k.time + real * speed, give = performance.now() + 13;
+  while (k.time < until && !k.idle() && performance.now() < give) k.advance(Math.min(until, k.time + 0.004));
+  const passed = k.time - frameStart, cases = $("cases").checked;
+  k.sim.relays.forEach((relay, i) => {
+    const on = lit[i] + (relay.want ? k.time - Math.max(since[i], frameStart) : 0);
+    lit[i] = 0;
+    const level = shown[i] = Math.max(passed > 0 ? Math.min(1, on / passed) : relay.want ? 1 : 0, speed ? shown[i] * 0.5 : 0);
+    const c = placed[i].colour, o = i * 2 * N + 6, body = cases ? level : 0;
+    moving[o] = .15 + c[0] * .5 * body; moving[o + 1] = .17 + c[1] * .5 * body; moving[o + 2] = .21 + c[2] * .5 * body; moving[o + 3] = .6 * body;
+    moving[o + N] = c[0] * (.22 + .78 * level); moving[o + N + 1] = c[1] * (.22 + .78 * level); moving[o + N + 2] = c[2] * (.22 + .78 * level); moving[o + N + 3] = level;
+    glow.set([c[0], c[1], c[2], level], i * 8 + 4);
+  });
+
+  const w = Math.round(canvas.clientWidth * devicePixelRatio), h = Math.round(canvas.clientHeight * devicePixelRatio);
+  if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+  camera();
+  gl.viewport(0, 0, w, h);
+  gl.clearColor(.043, .05, .063, 1);
+  gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+  gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.disable(gl.BLEND);
+  gl.useProgram(boxes);
+  gl.uniformMatrix4fv(gl.getUniformLocation(boxes, "view"), false, matrix);
+  gl.uniform1f(gl.getUniformLocation(boxes, "pitch"), (BOARD + view.gap));
+  gl.uniform1f(gl.getUniformLocation(boxes, "top"), view.top);
+  gl.bindVertexArray(fixedArray);
+  gl.drawArraysInstanced(gl.TRIANGLES, 0, 36, fixedCount);
+  gl.bindBuffer(gl.ARRAY_BUFFER, movingBuffer);
+  gl.bufferSubData(gl.ARRAY_BUFFER, 0, moving);
+  gl.bindVertexArray(movingArray);
+  gl.drawArraysInstanced(gl.TRIANGLES, 0, 36, R * 2);
+  gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); gl.depthMask(false);
+  gl.useProgram(glows);
+  gl.uniformMatrix4fv(gl.getUniformLocation(glows, "view"), false, matrix);
+  gl.uniform3fv(gl.getUniformLocation(glows, "right"), right);
+  gl.uniform3fv(gl.getUniformLocation(glows, "up"), up);
+  gl.uniform1f(gl.getUniformLocation(glows, "pitch"), (BOARD + view.gap));
+  gl.uniform1f(gl.getUniformLocation(glows, "top"), view.top);
+  gl.bindBuffer(gl.ARRAY_BUFFER, glowBuffer);
+  gl.bufferSubData(gl.ARRAY_BUFFER, 0, glow);
+  gl.bindVertexArray(glowArray);
+  gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, R);
+
+  labels.forEach((el, floor) => {
+    const p = onScreen([-104, floor * (BOARD + view.gap), 50]);
+    el.style.display = p ? "" : "none";
+    if (p) { el.style.left = p[0] + "px"; el.style.top = p[1] + "px"; }
+    el.classList.toggle("top", view.top === floor && floor < FLOORS.length - 1);
+    el.style.opacity = floor > view.top ? 0.35 : 1;
+  });
+  panel();
+  requestAnimationFrame(frame);
+}
+
+// ---- controls
+$("counts").textContent = R + " relays, " + MACHINE.diodes.length + " diodes, " + FLOORS.length + " floors of 200 x 100 mm";
+$("program").value = PROGRAMS[params.get("program")] ? params.get("program") : "pi";
+$("speed").value = params.get("speed") || "1";
+$("gap").value = view.gap;
+$("gapmm").textContent = view.gap + " mm";
+speed = +$("speed").value;
+$("program").onchange = $("power").onclick = () => power($("program").value);
+$("start").onclick = () => { if (!k.running()) k.pressStart(); };
+$("stop").onchange = () => k.setStop($("stop").checked);
+$("step").onclick = () => { $("stop").checked = true; k.setStop(true); if (!k.running()) k.pressStart(); };
+$("speed").onchange = () => { speed = +$("speed").value; };
+$("sound").onchange = () => { if ($("sound").checked) soundOn(); };
+$("gap").oninput = () => { view.gap = +$("gap").value; $("gapmm").textContent = view.gap + " mm"; };
+let drag = null;
+canvas.onpointerdown = e => { drag = [e.clientX, e.clientY]; canvas.setPointerCapture(e.pointerId); $("tip").style.display = "none"; };
+canvas.onpointerup = () => { drag = null; };
+canvas.onpointermove = e => {
+  if (drag) {
+    const dx = e.clientX - drag[0], dy = e.clientY - drag[1];
+    drag = [e.clientX, e.clientY];
+    if (e.shiftKey) for (let i = 0; i < 3; i++) view.pan[i] += (-dx * right[i] + dy * up[i]) * 0.9;
+    else { view.yaw -= dx * 0.006; view.tilt = Math.max(-1.45, Math.min(1.5, view.tilt + dy * 0.006)); }
+    return;
+  }
+  const box = canvas.getBoundingClientRect(), i = pick(e.clientX - box.left, e.clientY - box.top), tip = $("tip");
+  tip.style.display = i < 0 ? "none" : "block";
+  if (i >= 0) {
+    const r = k.sim.relays[i], f = FLOORS[placed[i].floor];
+    tip.textContent = f[0] + (f[1] ?? "") + " · " + r.name + " · " + r.group + " · " + (r.want ? "coil on" : "coil off");
+    tip.style.left = e.clientX - box.left + 14 + "px"; tip.style.top = e.clientY - box.top + 14 + "px";
+  }
+};
+canvas.onwheel = e => {
+  e.preventDefault();
+  const gap = (BOARD + view.gap) * (FLOORS.length - 1);
+  view.distance = Math.max(90, Math.min(4000, (view.distance || 420 + gap * 0.85) * Math.exp(e.deltaY * 0.0012)));
+};
+
+power($("program").value);
+if (params.has("start")) k.pressStart();
+if (params.has("warp")) k.advance(+params.get("warp"));  // start the picture this many seconds in
+requestAnimationFrame(frame);
+</script>
+<script defer src="/almanac-back.js"></script>
+</html>
