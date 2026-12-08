@@ -33,6 +33,7 @@ import {WAVERLEY_W43_BALLAST,WAVERLEY_W43_TILT} from './waverley-ramps-w43.ts';
 import {waverleyW44TrackbedGlsl} from './waverley-deck-w44.ts'; // wave 44: the west ballast's stones (item 3) // wave 43: the ramps' one tilt gate (1:24 ramps); the west ballast's tints
 import {WAVERLEY_W42_TOES} from './waverley-toes-w42.ts';
 import {w40LeafCorners,WAVERLEY_W40_CAPITAL,WAVERLEY_W40_COLUMN} from './waverley-columns-w40.ts';
+import {WAVERLEY_W46_PEDESTAL_PROFILE} from './waverley-columns-w46.ts';
 import {footprintRuns,gableEdgePath,roofHeight,waverleyCutVerge,WAVERLEY_GABLE_WALL,WAVERLEY_W33_VERGE,WAVERLEY_ROOF_PROFILE} from './waverley-roof.ts';
 
 export const WAVERLEY_STRUCTURE={
@@ -793,7 +794,9 @@ function frustum(b:Batch,x:number,z:number,r0:number,r1:number,y0:number,y1:numb
 export const WAVERLEY_W14_PEDESTAL={
  // wave 40 (waverley-columns-w40.ts; s2 b3b73706: "the green bases bulky octagons"): every radius times pedestalScale (0.76), about the shaft's own
  // ratio, so the die and plinth keep their measure against the slimmer shaft; heights kept. Was [.41,.41,.355,.29,.27,.325,.265,.4,.4].
- profile:([[0,.41,'p'],[.16,.41,'g'],[.27,.355,'p'],[.36,.29,'p'],[.82,.27,'g'],[.9,.325,'p'],[.95,.265,'p'],[1.16,.4,'g'],[1.2,.4,'p']] as const).map(([y,r,k])=>[y,r*WAVERLEY_W40_COLUMN.pedestalScale,k] as const) as readonly (readonly [number,number,'p'|'g'])[],
+ // wave 46 (waverley-columns-w46.ts; s2 39c3e14a: "a chunky octagon, heavier than b's slender ornate bases"): the plinth, torus, collar and
+ // cornice drawn in toward the die, widest 2.4 -> 1.92 shaft widths; the die and every height kept.
+ profile:WAVERLEY_W46_PEDESTAL_PROFILE,
  /** a gilt roundel (a hexagon `boss` m across the flats, `proud` m off the die) on every second face of the die, `at` m over the deck */
  boss:.08,proud:.012,at:.6, // wave 26 p2 (w26 p1 cmp score: the bosses straddled the new panels' frames): .11 -> .08, inside WAVERLEY_W26_PEDESTAL.panel
 } as const;
