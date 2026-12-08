@@ -31,6 +31,7 @@ import {CRAG_JOINTS,caltonCragBreakup,caltonCrag,sahWalls,nelsonMonument,nationa
 import {CRAG_RELIEF,cragReliefGlsl,cragReliefNormal,cragReliefTexture} from './waverley-w35-crag.ts';
 import {castleVegGlsl,castleVegVertex,castleVegVertexSet,castleVegWeights} from './waverley-w39-castle.ts';
 import {cragScrubW49,cragCreaseWeights} from './waverley-cragscrub-w49.ts'; // W49 C6
+import {cragTopW52} from './waverley-cragtop-w52.ts'; // W52 C6/C1
 import type {CragClump,WallRun} from './waverley-city-monuments.ts';
 import {runTone} from './waverley-city-monuments.ts';
 import {unpackWaverleyScene} from '../../core/waverley-data.ts';
@@ -3297,6 +3298,7 @@ gablets(ring,sb+t.top);pinnacles(below,y,ring,k<SCOTT_TIERS.length-1);if(k<SCOTT
  const crag=new Batch({colored:true}),wallsFrom=monuments.positions.length,wallRuns:WallRun[]=[];castleWalls(monuments,LANDUSE.castleWalls,ground,crag,castleBuildingAt(),cragScrub,wallRuns);for(const r of wallRuns)runTone(monuments,r);castleBattery(monuments,ground);
  // W24 C1: the rock ridge over the north curtain's foot (CRAG_PLUG), only where the Castle's crag is drawn (not over a test stub's ground)
  if(crag.count)cragPlug(crag,ground);
+ if(crag.count)cragTopW52(crag,ground); // W52 C6/C1: outcrops break the crag's top line under the walls (waverley-cragtop-w52.ts)
  for(let i=wallsFrom;i<monuments.positions.length;i+=3)if(inCastle([monuments.positions[i],monuments.positions[i+2]]))for(let k=0;k<3;k++)monuments.colors[i+k]*=CASTLE_TONE.walls[k]*CASTLE_RUBBLE.curtain[k];
  // (the white marble statue under the Scott canopy is drawn with the monument above; W15 C2, both city scorers: the front arch "a
  // solid dark recess", where in R-wv3-b the statue sits under the open canopy: on the canopy's axis (the spire part's centre), not
