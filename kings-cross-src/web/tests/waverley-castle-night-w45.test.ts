@@ -28,7 +28,9 @@ const run=(name:string,tag:string,vars:Record<string,unknown>)=>{glow.setLevel(1
 test('day programs carry none of wave 45',()=>{
  glow.setLevel(0);
  for(const n of ['waverley-city-monuments','waverley-castle-crag','waverley-crag-scrub','waverley-ground-cover','waverley-building-walls'])
-  assert.ok(!source(n).includes('w45'),`${n}'s day program`);
+  // Wave 45 stack (castlenight + calton): calton's day Governor's House bounce also names its GLSL w45*, deliberately in the day program;
+  // the check is for this file's own blocks and names (same assertion over the castle-night code).
+  assert.ok(!/w45-castle|w45-scott|w45Pre|w45Floods/.test(source(n)),`${n}'s day program`);
 });
 
 /** The north curtain's face (MEASURED, Node raycast from the castle eye: its feet 60-66 m, copings about 71 m; the face's normal). */
