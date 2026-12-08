@@ -169,22 +169,22 @@ export class TrainView {
     const bar = (a, b, r, m) => { const d = new THREE.Vector3().subVectors(b, a), L = d.length(); const c = new THREE.Mesh(new THREE.CylinderGeometry(r, r, L, 6), m); c.position.copy(a).addScaledVector(d, 0.5); c.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()); return add(c); };
     for (const side of [-1, 1]) { const ids = []; for (let i = 0; i < prof.length - 1; i++) if (inWin(i) && Math.sign(prof[i][0] + prof[i + 1][0]) === side) ids.push(i);
       const pts = ids.map((i) => prof[i]).concat([prof[ids[ids.length - 1] + 1]]);
-      for (const zz of [w0, w1]) for (let k = 0; k < pts.length - 1; k++) bar(new THREE.Vector3(pts[k][0], pts[k][1], zz - zc), new THREE.Vector3(pts[k + 1][0], pts[k + 1][1], zz - zc), 0.022, blackM);
-      for (const p of [pts[0], pts[pts.length - 1]]) bar(new THREE.Vector3(p[0], p[1], w0 - zc), new THREE.Vector3(p[0], p[1], w1 - zc), 0.022, blackM); }
+      for (const zz of [w0, w1]) for (let k = 0; k < pts.length - 1; k++) bar(new THREE.Vector3(pts[k][0], pts[k][1], zz - zc), new THREE.Vector3(pts[k + 1][0], pts[k + 1][1], zz - zc), 0.012, blackM);
+      for (const p of [pts[0], pts[pts.length - 1]]) bar(new THREE.Vector3(p[0], p[1], w0 - zc), new THREE.Vector3(p[0], p[1], w1 - zc), 0.012, blackM); }
     // front wall with three windscreen bays (driver / centre evacuation door / right); frames are the black wall between them
     { const sh = new THREE.Shape(); sh.moveTo(prof[0][0], prof[0][1]); for (const p of prof) sh.lineTo(p[0], p[1]);
       const arch = (x) => Math.abs(x) >= R ? FL : YC + Math.sqrt(R * R - x * x);
       // each bay's head follows the arch (straight heads between two corners crossed the bays as a black X - graphics review r5), corners rounded
-      for (const [xa, xb] of [[-1.0, -0.27], [-0.235, 0.235], [0.27, 1.0]]) { const top = (x) => arch(x) - 0.07, rc = 0.05, h = new THREE.Path();
+      for (const [xa, xb] of [[-1.0, -0.247], [-0.232, 0.232], [0.247, 1.0]]) {   /* (1.5 cm mullions, were 3.5 cm and read as a thick post across the forward view - graphics review r8) */ const top = (x) => arch(x) - 0.07, rc = 0.05, h = new THREE.Path();
         h.moveTo(xa + rc, 1.40); h.lineTo(xb - rc, 1.40); h.quadraticCurveTo(xb, 1.40, xb, 1.40 + rc); h.lineTo(xb, top(xb) - rc);
         h.quadraticCurveTo(xb, top(xb), xb - Math.sign(xb - xa) * rc * 0.7, top(xb - rc * 0.7));
         for (let k = 1; k < 16; k++) { const x = (xb - rc * 0.7) + ((xa + rc * 0.7) - (xb - rc * 0.7)) * k / 16; h.lineTo(x, top(x)); }
         h.lineTo(xa + rc * 0.7, top(xa + rc * 0.7)); h.quadraticCurveTo(xa, top(xa), xa, top(xa) - rc); h.lineTo(xa, 1.40 + rc); h.quadraticCurveTo(xa, 1.40, xa + rc, 1.40); sh.holes.push(h); }
       // a moulded surround: extruded with a bevel, so each windscreen bay has a rounded reveal that catches the cab light
-      const fg = new THREE.ExtrudeGeometry(sh, { depth: 0.035, bevelEnabled: true, bevelThickness: 0.02, bevelSize: 0.012, bevelSegments: 3, curveSegments: 6 });
+      const fg = new THREE.ExtrudeGeometry(sh, { depth: 0.035, bevelEnabled: true, bevelThickness: 0.014, bevelSize: 0.005, bevelSegments: 3, curveSegments: 6 });
       const fm = new THREE.Mesh(fg, surroundM); fm.position.z = zf - zc - 0.01; add(fm);
       // central door: thin grey handle strip + hinge line
-      const hd = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.2, 0.012), std(0x8a8f95)); hd.position.set(0.215, 1.62, zf + 0.02 - zc); add(hd); }
+      const hd = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.2, 0.012), std(0x8a8f95)); hd.position.set(0.21, 1.62, zf + 0.02 - zc); add(hd); }
     // rear partition (solid, with a small door window) and floor
     { const sh = new THREE.Shape(); sh.moveTo(prof[0][0], prof[0][1]); for (const p of prof) sh.lineTo(p[0], p[1]);
       const h = new THREE.Path(); h.moveTo(-0.55, 1.5); h.lineTo(-0.15, 1.5); h.lineTo(-0.15, 2.05); h.lineTo(-0.55, 2.05); h.lineTo(-0.55, 1.5); sh.holes.push(h);
