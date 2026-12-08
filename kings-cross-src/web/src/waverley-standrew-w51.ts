@@ -45,7 +45,9 @@ export const WAVERLEY_W51_STANDREW={spandrel:.4,spandrelLit:.75,pier:1.55,margin
  *  way/320978924 (z -177 to -163) takes none; the school's north face looks away from every view that shows it. */
 export const W51_SCHOOL_BOX=[590,678,-218,-178] as const;
 /** ASSUMED (St Andrew's House's cornice, about .5 m proud): MID_ROOFS' cornice shape; `tone` the stone's, `minHeight` m, `skip` ids. */
-export const W51_SAH_CORNICE={out:.25,under:.6,over:0,top:.6,tone:[.94,.92,.9] as const,minHeight:7,skip:['way/938128681'],probe:.75,eye:[122,-54] as const} as const;
+/* W52 standrew2 (waverley-standrew-w52.ts): `tone` .94/.92/.9 to .6/.59/.58 (sa3's .42 blackened the panorama's near wall), a darker head band at least 2 px deep at d2 (both 18d8ca11 city
+ * scorers: the set-back tiers do not read); the lip and back-eave rules above are unchanged. */
+export const W51_SAH_CORNICE={out:.25,under:.6,over:0,top:.6,tone:[.6,.59,.58] as const,minHeight:7,skip:['way/938128681'],probe:.75,eye:[122,-54] as const} as const;
 /* sa4 landing score: a 1-px light lip line along the far eaves and hip past the roof outline (panorama x 80-170, y 529-541; overview
  * x 1085-1135, y 271-283). Now no lip (`over` 0: the cornice's top at the eave, toned `top` of its face, like its soffit, so a far
  * eave's sliver reads as the roof edge's shadow, not a light rim), and only on the edges facing `eye`, d2's frozen camera (MEASURED, the
