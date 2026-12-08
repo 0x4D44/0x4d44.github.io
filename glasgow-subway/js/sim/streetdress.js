@@ -76,8 +76,8 @@ function pavingTex(THREE, rng) {
 
 function tarmacTex(THREE, rng) {
   return canvasTex(THREE, 256, 256, (g, w, h) => {
-    g.fillStyle = '#7d7b76'; g.fillRect(0, 0, w, h);
-    for (let i = 0; i < 9000; i++) { const v = 50 + rng() * 90 | 0; g.fillStyle = `rgba(${v},${v},${v - 4},0.35)`; g.fillRect(rng() * w, rng() * h, 1 + rng() * 2, 1 + rng() * 2); }
+    g.fillStyle = '#6e7072'; g.fillRect(0, 0, w, h);   /* (neutral, a shade cool: the warm low sun and sky turned the old warm grey into a brown smear - graphics review r13) */
+    for (let i = 0; i < 9000; i++) { const v = 50 + rng() * 90 | 0; g.fillStyle = `rgba(${v},${v},${v + 3},0.45)`; g.fillRect(rng() * w, rng() * h, 1 + rng() * 2, 1 + rng() * 2); }
     for (let i = 0; i < 12; i++) { const x = rng() * w, y = rng() * h, r = 20 + rng() * 50; const gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, 'rgba(30,30,28,0.18)'); gr.addColorStop(1, 'rgba(30,30,28,0)'); g.fillStyle = gr; g.fillRect(x - r, y - r, 2 * r, 2 * r); }
   }, { repeat: true, aniso: 8 });
 }
@@ -289,7 +289,7 @@ export function dressCity(THREE, group, centre, seed) {
         mats.forEach((mt, gi) => {
           if (!mt || !/road|pavement/.test(mt.name || '')) return;
           const nm = mt.clone(); if (/pavement/.test(mt.name)) { nm.map = paving(THREE, rng).clone(); nm.map.repeat.set(4 / PAVE_M, 4 / PAVE_M); } else nm.map = tarmac;   /* (the same flags as the forecourt, at the same size) */ nm.needsUpdate = true;
-          nm.vertexColors = false; nm.color.set(/pavement/.test(mt.name) ? 0xd8d4cc : 0x8c8a86);   // (the vertex tint is a dark brown; under a map it went near-black and muddy)
+          nm.vertexColors = false; nm.color.set(/pavement/.test(mt.name) ? 0xd8d4cc : 0x8e9196); nm.roughness = /pavement/.test(mt.name) ? nm.roughness : 0.86;   // (the vertex tint is a dark brown; under a map it went near-black and muddy)
           // near the entrance the road layer (built 0.30 / 0.42 m above the terrain) is brought down to the ground the walker stands on, so the forecourt shows
           const drop = /pavement/.test(mt.name) ? 0.40 : 0.255,   /* (road 0.255: it now lies 1.5 cm over the forecourt disc, so the carriageway runs through the square instead of stopping at its edge - graphics review r7) */ P = m.geometry.attributes.position, inv = m.matrixWorld.clone().invert(), v = new THREE.Vector3();
           let moved = false;
@@ -325,6 +325,7 @@ function kerbs(THREE, group, centre, R = 45) {
   const isRoad = (m, fi) => { const mt = Array.isArray(m.material) ? (m.geometry.groups.find((g) => fi * 3 >= g.start && fi * 3 < g.start + g.count) || {}).materialIndex : null; const x = mt == null ? m.material : m.material[mt]; return !!x && /road/.test(x.name || '') && !/pavement/.test(x.name || ''); };
   const rc = new THREE.Raycaster(), o = new THREE.Vector3(), dn = new THREE.Vector3(0, -1, 0);
   const roadAt = (x, z, y) => { o.set(x, y + 3, z); rc.set(o, dn); rc.far = 6; for (const h of rc.intersectObjects(roads, false)) if (isRoad(h.object, h.faceIndex)) return true; return false; };
+  const lpos = [], grates = []; let run = 0;
   const pos = [], idx = [], H = 0.13, W = 0.24, a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3();
   const quad = (p0, p1, p2, p3) => { const n = pos.length / 3; pos.push(...p0, ...p1, ...p2, ...p3); idx.push(n, n + 1, n + 2, n, n + 2, n + 3); };
   for (const m of roads) {
@@ -339,10 +340,22 @@ function kerbs(THREE, group, centre, R = 45) {
       const ya = a.y + 0.005, yb = b.y + 0.005, ox = nx * W, oz = nz * W;
       quad([a.x, ya + H, a.z], [b.x, yb + H, b.z], [b.x + ox, yb + H, b.z + oz], [a.x + ox, ya + H, a.z + oz]);   // top
       quad([a.x, ya - 0.05, a.z], [b.x, yb - 0.05, b.z], [b.x, yb + H, b.z], [a.x, ya + H, a.z]);                 // face to the road
+      // double yellow lines in the gutter, and a drain grate every 9 m or so (graphics review r13: "a muddy slab with no markings or gutters")
+      for (const off of [0.16, 0.34]) { const ix = -nx * off, iz = -nz * off, jx = -nx * (off + 0.1), jz = -nz * (off + 0.1);
+        lpos.push(a.x + ix, ya + 0.008, a.z + iz, b.x + ix, yb + 0.008, b.z + iz, b.x + jx, yb + 0.008, b.z + jz, a.x + jx, ya + 0.008, a.z + jz); }
+      run += L; if (run > 9) { run = 0; grates.push([mx - nx * 0.25, (a.y + b.y) / 2 + 0.01, mz - nz * 0.25, Math.atan2(b.x - a.x, b.z - a.z)]); }
     }
   }
   const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setIndex(idx); geo.computeVertexNormals();
   const k = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ name: 'mat_kerb', color: 0x8f8d88, roughness: 0.8, side: THREE.DoubleSide })); k.name = 'street_kerbs'; k.receiveShadow = true; k.castShadow = true;
+  if (lpos.length) { const lg = new THREE.BufferGeometry(), li = []; for (let n = 0; n < lpos.length / 3; n += 4) li.push(n, n + 1, n + 2, n, n + 2, n + 3);
+    lg.setAttribute('position', new THREE.Float32BufferAttribute(lpos, 3)); lg.setIndex(li); lg.computeVertexNormals();
+    const lm = new THREE.Mesh(lg, new THREE.MeshStandardMaterial({ name: 'mat_road_lines', color: 0xd9a514, roughness: 0.7, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })); lm.name = 'street_lines'; lm.receiveShadow = true; k.add(lm); }
+  if (grates.length) { const gm = new THREE.MeshStandardMaterial({ name: 'mat_grate', color: 0x2a2826, roughness: 0.55, metalness: 0.6 }), sm = new THREE.MeshStandardMaterial({ color: 0x0c0c0c, roughness: 1 });
+    for (const [x, y, z, yaw] of grates) { const g = new THREE.Group(); g.add(new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.01, 0.62), sm));
+      for (let i = -3; i <= 3; i++) g.add(new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.018, 0.56).translate(i * 0.055, 0.008, 0), gm));
+      g.add(new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.016, 0.03).translate(0, 0.008, 0.3), gm), new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.016, 0.03).translate(0, 0.008, -0.3), gm));
+      g.position.set(x, y, z); g.rotation.y = yaw + Math.PI / 2; g.name = 'street_grate'; k.add(g); } }
   return k;
 }
 

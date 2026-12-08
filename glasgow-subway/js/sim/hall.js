@@ -85,7 +85,11 @@ export function fixHallSigns(tpl, info) {
   tpl.traverse((m) => {
     if (!m.isMesh || !m.geometry || !m.material) return;
     const mn = m.material.name || '', pos = m.geometry.attributes.position; if (!pos) return;
-    if (/^bandmat_/.test(mn)) { for (let i = 0; i < pos.count; i++) pos.setY(i, pos.getY(i) + dy); pos.needsUpdate = true; }
+    if (/^bandmat_/.test(mn)) { for (let i = 0; i < pos.count; i++) pos.setY(i, pos.getY(i) + dy); pos.needsUpdate = true;
+      // the band carries the name twice per texture width (gaps at u = 0 and 0.5): stretch its u to a whole number of names, so it never ends on half a letter (graphics review r13: "a white block on the St Enoch frieze")
+      const uv = m.geometry.attributes.uv; if (uv) { let u0 = Infinity, u1 = -Infinity; for (let i = 0; i < uv.count; i++) { u0 = Math.min(u0, uv.getX(i)); u1 = Math.max(u1, uv.getX(i)); }
+        const span = u1 - u0; if (span > 0.05) { const ns = Math.max(0.5, Math.round(span / 0.5) * 0.5); for (let i = 0; i < uv.count; i++) uv.setX(i, (uv.getX(i) - u0) * ns / span); uv.needsUpdate = true;
+          const mp = m.material.map; if (mp && ns > 1 && mp.wrapS !== 1000) { mp.wrapS = 1000; mp.needsUpdate = true; } } } }   /* (1000: THREE.RepeatWrapping) */
     else if (/^art_/.test(mn)) {   // the mural was built in the very plane of its own backing plate's face (and 2 mm off the name band): it flickered through both.
       // Stand it 8 mm clear of the plate, towards the middle of the hall, and let it win any tie in depth that is left.
       let cx = 0; for (let i = 0; i < pos.count; i++) cx += pos.getX(i); const s = Math.sign(cx) || 1;
