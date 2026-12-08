@@ -69,3 +69,4 @@ resting smile are deliberate.
 | r15 (2026-12-08): round 18 - stone facade trim (sills, hoods, string courses, cornices), floor light pools under hall fixtures | 6 | 5 | 7 | 6 | 5 | 6 | 5 | 5 | 4 |
 | r16 (2026-12-08): round 19 - asphalt albedo, slate roofs, smoothed vault normals, softer strip pools | 6 | 5 | 6 | 6 | 5 | 6 | 5 | 5 | 4 |
 | r17 (2026-12-08): round 20 - shared light between overlapping strip pools, slate roofs applied, weathered stone, grass texture | 6 | 5 | 7 | 6 | 5 | 6 | 5 | 5 | 4 |
+| r18 (2026-12-08): round 21 - plaza edge bollards and planters, brighter grass, bevelled quadrant controller housings | 6 | 5 | 7 | 6 | 5 | 6 | 5 | 5 | 4 |
