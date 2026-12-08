@@ -27,13 +27,17 @@ import {WAVERLEY_GABLE_FACE} from './waverley-station-textures.ts';
 export const WAVERLEY_W42_WALL={
  pitch:1.5,across:1.5556,half:.42,chamfer:.05,shaft:.24,spring:5.9,capital:.2,flare:.05,
  ring:{band:.13,groove:.035,fillet:.05},string:[6.7,.3] as const,plinth:[1.9,2.15] as const,base:.25,
- course:.15,block:.26,vary:.04,tone:.06,jitter:.03,joint:.013,bed:.007,recess:.78,shaftTone:1.16,top:7.58,
+ course:.225,block:.52,vary:.08,tone:.06,jitter:.03,joint:.013,bed:.007,recess:.78,shaftTone:1.16,top:7.58,
  stone:[.6,.57,.49] as const,tan:[1.1,.97,.78] as const,plinthTone:.76,
  tanShare:.25,jointShade:.07,mottle:.07,
  warm:[1.04,1.0,.92] as const,cool:[.99,1.0,1.04] as const,gapTone:.84,plinthCourse:.48,plinthBlock:2.6,
- ochre:{tint:[1.13,.98,.66] as const,patch:[1.04,1.0,.91] as const,share:.22,deep:.3,width:.17,len:[3.3,1.5] as const,below:.9},
- stain:{under:.9,deep:.1,streak:2.4,streakDeep:.12,cap:.6,foot:[2.15,3.2] as const,footDeep:.12},
+ ochre:{tint:[1.13,.98,.66] as const,patch:[1.04,1.0,.91] as const,share:.22,deep:.3,width:.17,len:[3.3,1.5] as const,below:.9,keep:.5},
+ stain:{under:.9,deep:.1,streak:2.4,streakDeep:.12,streakKeep:.3,cap:.6,foot:[2.15,3.2] as const,footDeep:.12},
 } as const;
+// Wave 53 arcade2 (waverley-arcade-w53.ts; station baseline b772c898 s2: "soft brown vertical streaks wash down the arcade panels, heavier than b2's even grime"):
+// `course` .15 -> .225 m and `block` + `vary` .26 + .04 -> .52 + .08 m (w52 arcade p1 score: "the courses read brick-scale ... raise the course
+// height about 1.5x and make blocks about 2.5:1", R-wv1-b2), so waves 42, 45 and 52 lay the taller courses; the streaks kept at
+// `stain.streakKeep` and the ochre runs at `ochre.keep` of their strength, an even soot (wave 53) in their place. ASSUMED.
 // Wave 43 (waverley-lattice-w43.ts item 2; station baselines 38ed197f s1 and s2, both: "the ashlar reads as a blotchy grey/buff
 // checkerboard", "flat blocks, no weathering against b2's mottled stone", wv-roof-underside x 1000-1280 y 200-520): each course takes ONE
 // tone (+-`tone` .05) and one warm-to-cool tint, each block only +-`jitter` on it, so the courses read as runs, not a checker; blocks
@@ -153,7 +157,7 @@ export function w42WallGlsl():string{
   w42T *= 1.0-0.4*w42Wide*( 1.0-smoothstep( 0.0, 0.08, ${f(A.spring-A.capital)}-w42Y ) )*step( w42Y, ${f(A.spring-A.capital)} );
   // weathering: a stain under the capitals on the shafts, and under the string course over the whole face with streaks running down
   float w42Below = ${f(A.string[0])}-w42Y;
-  float w42Streak = smoothstep( 0.5, 0.8, w35Noise( vec2( w42U*5.0, w42Y*0.35 ) ) )*( 1.0-smoothstep( 0.0, ${f(A.stain.streak)}, w42Below ) )*step( 0.0, w42Below );
+  float w42Streak = ${f(A.stain.streakKeep)}*smoothstep( 0.5, 0.8, w35Noise( vec2( w42U*5.0, w42Y*0.35 ) ) )*( 1.0-smoothstep( 0.0, ${f(A.stain.streak)}, w42Below ) )*step( 0.0, w42Below );
   float w42Stain = ( 1.0-smoothstep( 0.0, ${f(A.stain.under)}, w42Below ) )*step( 0.0, w42Below )*( 0.6+0.4*w35Noise( vec2( w42U*2.0, 3.0 ) ) );
   float w42CapStain = w42Shaft*( 1.0-smoothstep( 0.0, ${f(A.stain.cap)}, ${f(A.spring-A.capital)}-w42Y ) )*step( w42Y, ${f(A.spring-A.capital)} );
   w42T *= ( 1.0-${f(A.stain.deep)}*max( w42Stain, w42CapStain ) )*( 1.0-${f(A.stain.streakDeep)}*w42Streak*( 1.0-w42Shaft ) );
@@ -181,7 +185,7 @@ export function w42WallGlsl():string{
   float w43Down = ${f(A.string[0])}-w42Y;
   float w43Len = ${f(A.ochre.len[0])}+${f(A.ochre.len[1])}*w35Hash( vec2( floor( w42World.x/${f(A.pitch)} ), step( 0.0, w42X ) ) );
   float w43Run = w43Col*step( 0.0, w43Down )*( 1.0-smoothstep( ${f(A.ochre.len[0]*.3)}, w43Len, w43Down ) )*( 1.0-w42Str )*step( ${f(A.plinth[1])}, w42Y );
-  float w43Str = 0.55+0.45*w35Hash( vec2( floor( w42World.x/${f(A.pitch)} ), 3.0+step( 0.0, w42X ) ) );
+  float w43Str = ${f(A.ochre.keep)}*0.55+${f(A.ochre.keep)}*0.45*w35Hash( vec2( floor( w42World.x/${f(A.pitch)} ), 3.0+step( 0.0, w42X ) ) );
   w42T *= 1.0-${f(A.ochre.deep)}*w43Run*w43Str;
   w42Tint = mix( w42Tint, ${v3(A.ochre.tint)}, 0.85*w43Run*w43Str );
   diffuseColor.rgb = ${v3(A.stone)}*w42Tint*w42T;

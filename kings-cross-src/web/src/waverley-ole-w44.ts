@@ -73,6 +73,9 @@ export const WAVERLEY_OLE_W44_WALL={
   *  the stone's colour (waverley-wall-w42.ts), is as it was; a hard dark line `line[1]` m deep at `line[0]` of the light, just under the
   *  top course; the pipe's contact shadow `pipeContact` deep at its foot over `pipeShadow` m, crisp at the pipe. ASSUMED, R-wv1-b2. */
  soot:.68,sootVary:.08,line:[.04,.45] as const,pipeContact:.5,
+ /** Wave 53 arcade2 (station baseline b772c898 s2: "soft brown vertical streaks wash down the arcade panels, heavier than b2's even
+  *  grime"): the runs and drips kept at `runKeep` of their depth and tint, wave 53's even soot (waverley-arcade-w53.ts) in their place. */
+ runKeep:.3,
 } as const;
 
 const hash=(n:number)=>{const s=Math.sin(n*127.1+311.7)*43758.5453;return s-Math.floor(s);};
@@ -197,6 +200,7 @@ ${[0,1].map(e=>`  {
   float w44Dl = ${f(W.dripLen[0])}+${f(W.dripLen[1])}*w35Hash( vec2( w44Did, 73.0 ) );
   float w44Ring = step( ${f(A.spring)}, w44Y )*( 1.0-smoothstep( ${f(ro)}, ${f(ro+.03)}, w44R ) );
   w44Run = max( w44Run, ( 1.0-w44Ring )*w44Dm*step( w35Hash( vec2( w44Did, 79.0 ) ), ${f(W.dripShare)} )*step( 0.0, w44Dd )*( 1.0-smoothstep( w44Dl*0.5, w44Dl, w44Dd ) )*step( ${f(A.spring-1.0)}, w44Y )*( 1.0-step( ${f(o)}, w44D )*step( w44D, ${f(s1)} )*step( w44Y, ${f(A.spring)} ) ) );
+  w44Run *= ${f(W.runKeep)};
   float w44Grime = w44Span*${f(W.spandrel)}*smoothstep( ${f(A.spring)}, ${f(A.string[0])}, w44Y )*( 0.6+0.4*w35Noise( vec2( w44U*3.0, w44Y*2.5 ) ) );
   // each blind panel its own tone
   float w44Panel = step( w44D, ${f(A.half)} )*( 1.0-step( ${f(A.spring)}+sqrt( max( ${f(A.half*A.half)}-w44X*w44X, 0.0 ) ), w44Y ) );

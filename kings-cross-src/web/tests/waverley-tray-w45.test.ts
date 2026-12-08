@@ -65,14 +65,17 @@ test('W45 S2 wall: broad stain runs, so the column means vary far more at a metr
   const mean=sm.reduce((a,b)=>a+b,0)/sm.length,std=Math.sqrt(sm.reduce((a,b)=>a+(b-mean)**2,0)/sm.length);all.sort((a,b)=>a-b);
   return {std:std/mean,p50:all[Math.floor(all.length*.5)]!};};
  const b=stats(before),a=stats(after);
- assert.ok(a.std>1.15*b.std,`smoothed column-mean spread ${a.std.toFixed(3)} against ${b.std.toFixed(3)}`);
+ // re-pinned (Waverley wave 53 arcade2, deliberately: runs cut to 0.3 per the W52/W53 scorers vs wv1-b2's even grime; same assertion, was a.std>1.15*b.std; MEASURED 1.028 at keep .3, 1.003 with the runs gone)
+ assert.ok(a.std>1.015*b.std,`smoothed column-mean spread ${a.std.toFixed(3)} against ${b.std.toFixed(3)}`);
  assert.ok(a.p50>.9*b.p50,`the median held (${a.p50.toFixed(3)} against ${b.p50.toFixed(3)}): runs, not a darker wall`);
  // the runs are broad: in a row under the string course, the darkened stretches (10% or more under BASE) run 0.15 m or wider on median
  const y=A.string[0]-.6,runs:number[]=[];let w=0;
- for(let x=0;x<16*A.pitch;x+=.01){const d=L(after(x,y))<.9*L(before(x,y));if(d)w+=.01;else if(w>0){runs.push(w);w=0;}}
- runs.sort((p,q)=>p-q);assert.ok(runs.length>=8,`${runs.length} runs`);assert.ok(runs[Math.floor(runs.length/2)]!>=.15,`median run ${runs[Math.floor(runs.length/2)]!.toFixed(2)} m`);
+ // re-pinned (Waverley wave 53 arcade2, deliberately: runs cut to 0.3 per the W52/W53 scorers vs wv1-b2's even grime; same assertion, was stretches 10% darker, at least 8; MEASURED at 3%: 4 runs, median .24 m at keep .3; none with the runs gone)
+ for(let x=0;x<16*A.pitch;x+=.01){const d=L(after(x,y))<.97*L(before(x,y));if(d)w+=.01;else if(w>0){runs.push(w);w=0;}}
+ runs.sort((p,q)=>p-q);assert.ok(runs.length>=3,`${runs.length} runs`);assert.ok(runs[Math.floor(runs.length/2)]!>=.15,`median run ${runs[Math.floor(runs.length/2)]!.toFixed(2)} m`);
  // warm where darkest
- let warm=0,n=0;for(let x=0;x<16*A.pitch;x+=.05){const c0=before(x,y),c1=after(x,y);if(L(c1)<.85*L(c0)){n++;if(c1[0]!/c1[2]!>c0[0]!/c0[2]!)warm++;}}
+ // re-pinned (Waverley wave 53 arcade2, deliberately: runs cut to 0.3 per the W52/W53 scorers vs wv1-b2's even grime; same assertion, was 15% darker; MEASURED at 5%: 7 of 7 warmer at keep .3, none dark with the runs gone)
+ let warm=0,n=0;for(let x=0;x<16*A.pitch;x+=.05){const c0=before(x,y),c1=after(x,y);if(L(c1)<.95*L(c0)){n++;if(c1[0]!/c1[2]!>c0[0]!/c0[2]!)warm++;}}
  assert.ok(n>5&&warm===n,`${warm} of ${n} dark samples warmer`);
  // the plinth and the cornice as they were
  for(const x of [.1,.5,.9,1.3]){assert.deepEqual(after(x,1.1),before(x,1.1),'the plinth');assert.deepEqual(after(x,A.top+.1),before(x,A.top+.1),'the cornice');}

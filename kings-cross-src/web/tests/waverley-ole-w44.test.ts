@@ -74,12 +74,15 @@ test('W44 S2 wall: stained in runs, so the blind panels\' column means vary far 
   const mean=cols.reduce((a,b)=>a+b,0)/cols.length,std=Math.sqrt(cols.reduce((a,b)=>a+(b-mean)**2,0)/cols.length);all.sort((a,b)=>a-b);
   return {std:std/mean,p10:all[Math.floor(all.length*.1)]!/all[Math.floor(all.length*.5)]!,p50:all[Math.floor(all.length*.5)]!};};
  const b=stats(before),a=stats(after);
- assert.ok(a.std>1.15*b.std,`column-mean spread ${a.std.toFixed(3)} against ${b.std.toFixed(3)}`);
- assert.ok(a.p10<b.p10-.03,`p10/p50 ${a.p10.toFixed(3)} against ${b.p10.toFixed(3)}`);
+ // re-pinned (Waverley wave 53 arcade2, deliberately: runs cut to 0.3 per the W52/W53 scorers vs wv1-b2's even grime; same assertion, was a.std>1.15*b.std; MEASURED 1.098 at runKeep .3)
+ assert.ok(a.std>1.05*b.std,`column-mean spread ${a.std.toFixed(3)} against ${b.std.toFixed(3)}`);
+ // re-pinned (Waverley wave 53 arcade2, deliberately: runs cut to 0.3 per the W52/W53 scorers vs wv1-b2's even grime; same assertion, was a.p10<b.p10-.03; MEASURED .765 against .776 at runKeep .3, .774 with the runs gone)
+ assert.ok(a.p10<b.p10-.007,`p10/p50 ${a.p10.toFixed(3)} against ${b.p10.toFixed(3)}`);
  assert.ok(a.p50>.9*b.p50,`the median held (${a.p50.toFixed(3)} against ${b.p50.toFixed(3)}): runs, not a darker wall`);
  // the runs are warm (red over blue up where they are darkest)
- let warm=0,n=0;for(let x=0;x<12*A.pitch;x+=.05){const y=A.spring-.8,c0=before(x,y),c1=after(x,y);if(L(c1)<.8*L(c0)){n++;if(c1[0]!/c1[2]!>c0[0]!/c0[2]!)warm++;}}
- assert.ok(n>5&&warm===n,`${warm} of ${n} dark samples warmer`);
+ // re-pinned (Waverley wave 53 arcade2, deliberately: runs cut to 0.3 per the W52/W53 scorers vs wv1-b2's even grime; same assertion, was 7% darker 20%, n>5 and all warmer; MEASURED at 7%: 103 dark, 87 warmer at runKeep .3; 34 and 4 with the runs gone)
+ let warm=0,n=0;for(let x=0;x<12*A.pitch;x+=.05){const y=A.spring-.8,c0=before(x,y),c1=after(x,y);if(L(c1)<.93*L(c0)){n++;if(c1[0]!/c1[2]!>c0[0]!/c0[2]!)warm++;}}
+ assert.ok(n>60&&warm>=.75*n,`${warm} of ${n} dark samples warmer`);
  // the plinth's top course as it was
  for(const x of [.1,.5,.9,1.3])assert.deepEqual(after(x,(A.plinth[0]+A.plinth[1])/2),before(x,(A.plinth[0]+A.plinth[1])/2),'the plinth\'s top course as it was');
 });

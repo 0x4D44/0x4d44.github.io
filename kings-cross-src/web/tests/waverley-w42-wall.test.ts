@@ -23,7 +23,8 @@ test('W42 wall layout (R-wv1-b2): two narrow arches a 3 m girder bay, each betwe
  assert.ok(w42RingOuter()-o>=.2&&w42RingOuter()<A.across/2,'a moulded ring at least 0.2 m deep, clear of its neighbour');
  assert.ok(A.string[0]>A.spring+w42RingOuter()&&A.string[0]+A.string[1]<A.top,'the string course between the heads and the cornice');
  assert.ok(A.course<WAVERLEY_W35_WALL.course&&A.block+A.vary<WAVERLEY_W35_WALL.block+WAVERLEY_W35_WALL.vary,'finer ashlar than wave 35\'s');
- assert.ok(A.block+A.vary<=.3&&A.course<=.16,'pass 2 (R-wv1-b2): small blocks, about six to an arch\'s width');
+ // re-pinned (Waverley wave 53 arcade2, deliberately: taller courses per the W52 scorer vs wv1-b2; was course<=.16, block+vary<=.3)
+ assert.ok(A.block+A.vary<=.6&&A.course<=.225,'wave 53 (R-wv1-b2): ashlar courses ~.225 m, blocks about 2.5:1, about three to an arch\'s width');
  // pass 3 (the p2 score): blocks told apart by tone (+-0.08, warm buff to pale grey), the joints faint, the beds thinner than the perpends
  assert.ok(A.tone<=.08&&A.jointShade>=.05&&A.jointShade<=.08&&A.bed<A.joint,'faint joints, the beds the thinner');
  assert.ok(A.cool[2]>A.warm[2]&&A.warm[0]>A.cool[0],'a warm and a cool stone');

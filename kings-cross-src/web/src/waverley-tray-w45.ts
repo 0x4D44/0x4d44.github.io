@@ -23,6 +23,9 @@ import {WAVERLEY_GABLE_FACE} from './waverley-station-textures.ts';
 export const WAVERLEY_TRAY_W45_WALL={
  streaks:3,share:.85,width:[.2,.4] as const,ragged:.25,fromCap:.35,len:[2,3.4] as const,deep:[.18,.16] as const,striate:.35,
  tint:[1.05,.94,.76] as const,course:.1,courseDeep:.1,courseRun:6,mottle:.06,mottleScale:1.3,lift:1.07,
+ /** Wave 53 arcade2 (station baseline b772c898 s2: the streaks "heavier than the even grime in b2"): kept at `keep` of their depth and
+  *  tint, wave 53's even soot (waverley-arcade-w53.ts) in their place. ASSUMED. */
+ keep:.3,
 } as const;
 
 const f=(x:number)=>x.toFixed(4),v3=(a:readonly number[])=>`vec3(${a.map(f).join(', ')})`;
@@ -54,7 +57,8 @@ ${Array.from({length:W.streaks},(_,k)=>`  {
     float w45D${k} = ( ${f(W.deep[0])}+${f(W.deep[1])}*w35Hash( vec2( w45Id${k}, 113.0 ) ) )*step( w35Hash( vec2( w45Id${k}, 127.0 ) ), ${f(W.share)} );
     w45Dark = max( w45Dark, w45M${k}*w45V${k}*w45S${k}*w45D${k} );
   }
-`).join('')}  // a few darker courses, faded along their run
+`).join('')}  w45Dark *= ${f(W.keep)};
+  // a few darker courses, faded along their run
   float w45Course = floor( w45Y/${f(A.course)} );
   float w45Run = floor( w45World.x/${f(W.courseRun)} );
   float w45Cd = ${f(W.courseDeep)}*step( w35Hash( vec2( w45Course, w45Run*7.0+131.0 ) ), ${f(W.course)} )*smoothstep( 0.2, 0.7, w35Noise( vec2( w45World.x/2.0, w45Course ) ) );
