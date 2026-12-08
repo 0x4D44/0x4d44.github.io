@@ -190,7 +190,8 @@ export class TrainView {
       const fg = new THREE.ExtrudeGeometry(sh, { depth: 0.035, bevelEnabled: true, bevelThickness: 0.014, bevelSize: 0.005, bevelSegments: 3, curveSegments: 6 });
       const fm = new THREE.Mesh(fg, surroundM); fm.position.z = zf - zc - 0.01; add(fm);
       // central door: thin grey handle strip + hinge line
-      const hd = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.2, 0.012), std(0x8a8f95)); hd.position.set(0.21, 1.62, zf + 0.02 - zc); add(hd); }
+      { const hm = std(0x3c4046, { metalness: 0.6, roughness: 0.4 }), hd = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.2, 0.012), hm); hd.position.set(0.21, 1.62, zf + 0.035 - zc); add(hd);   /* (in pale grey it caught the cab light: a stray white rod floating in front of the desk - graphics review r56) */
+        for (const dy of [-0.085, 0.085]) { const so = new THREE.Mesh(new THREE.BoxGeometry(0.014, 0.014, 0.03), hm); so.position.set(0.21, 1.62 + dy, zf + 0.018 - zc); add(so); } } }   /* stand-offs into the door */
     // rear partition (solid, with a small door window) and floor
     { const sh = new THREE.Shape(); sh.moveTo(prof[0][0], prof[0][1]); for (const p of prof) sh.lineTo(p[0], p[1]);
       const h = new THREE.Path(); h.moveTo(-0.55, 1.5); h.lineTo(-0.15, 1.5); h.lineTo(-0.15, 2.05); h.lineTo(-0.55, 2.05); h.lineTo(-0.55, 1.5); sh.holes.push(h);

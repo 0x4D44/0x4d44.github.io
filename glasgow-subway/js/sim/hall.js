@@ -493,7 +493,7 @@ function lightPools(THREE, hg, meshes, M, inv, FY, inFloor) {
       const pr = []; for (let a = 0; a < 4; a++) for (let b2 = a + 1; b2 < 4; b2++) pr.push(c4[b2].clone().sub(c4[a])); pr.sort((p1, p2) => p1.length() - p2.length());   // (corners in any order: the two shortest pairs are the ends, the next two the sides, the longest the diagonals)
       const e1 = pr[2], e2 = pr[0]; if (e1.length() < 0.05 || e2.length() < 0.02 || Math.abs(e1.clone().normalize().dot(e2.clone().normalize())) > 0.2) continue;
       const nrm = e1.clone().cross(e2).normalize(); if (Math.abs(nrm.y) < 0.3) continue; if (nrm.y > 0) nrm.negate();
-      const [U, W] = e1.length() >= e2.length() ? [e1, e2] : [e2, e1], hu = U.length() / 2 + 0.1, hw = W.length() / 2 + 0.28, u = U.clone().normalize(), w = W.clone().normalize();
+      const [U, W] = e1.length() >= e2.length() ? [e1, e2] : [e2, e1], hu = U.length() / 2 + 0.06, hw = W.length() / 2 + 0.17, u = U.clone().normalize(), w = W.clone().normalize();
       const at = cen.clone().addScaledVector(nrm, 0.01), dup = halo.findIndex((h) => Math.hypot(h[0].x - at.x, h[0].z - at.z) < 0.06 && Math.abs(h[0].y - at.y) < 0.2);   // (a box's top and bottom faces: one halo, at the lower)
       if (dup >= 0) { if (at.y < halo[dup][0].y) halo[dup][0] = at; continue; }
       halo.push([at, u, w, hu, hw, U.length() / (2 * hu), W.length() / (2 * hw)]); }
@@ -502,23 +502,28 @@ function lightPools(THREE, hg, meshes, M, inv, FY, inFloor) {
     for (let merged = true; merged;) { merged = false;   // a fixture's faces may not share corners: one pool per fixture, not one per face
       for (let i = 0; i < boxes.length && !merged; i++) for (let j = i + 1; j < boxes.length; j++) { const A = boxes[i], B = boxes[j];
         if (A[0] <= B[1] + 0.1 && B[0] <= A[1] + 0.1 && A[2] <= B[3] + 0.1 && B[2] <= A[3] + 0.1) { boxes[i] = [Math.min(A[0], B[0]), Math.max(A[1], B[1]), Math.min(A[2], B[2]), Math.max(A[3], B[3]), A[4] + B[4], A[5] + B[5]]; boxes.splice(j, 1); merged = true; break; } } }
-    const ctr = boxes.map((B) => [(B[0] + B[1]) / 2, (B[2] + B[3]) / 2, B[4] / B[5] - FY]);
     for (const [x0, x1, z0, z1, ys, nv] of boxes) {
       const y = ys / nv, h = y - FY; if (h < 1.5 || h > 9) continue;
       /* a run of close-set fixtures: their pools stack additively into one white stripe (graphics review r16: "the Hillhead opposite edge blows out"), so share the light between the pools that overlap */
-      const ccx = (x0 + x1) / 2, ccz = (z0 + z1) / 2, rr = h * 0.6; let over = 0; for (const [ox, oz] of ctr) { const d = Math.hypot(ox - ccx, oz - ccz); if (d > 1e-3 && d < rr * 1.2) over += 1 - d / (rr * 1.2); }
+      /* (measured between the fixtures' outlines, not their centres: long strips set end to end are 4 m apart centre to centre, yet their pools met and doubled - graphics review r56: "the 01 trackside wall is blown out") */
+      const rr = h * 0.6; let over = 0; for (const O of boxes) { if (O[0] === x0 && O[2] === z0 && O[1] === x1 && O[3] === z1) continue;
+        const gx = Math.max(0, O[0] - x1, x0 - O[1]), gz = Math.max(0, O[2] - z1, z0 - O[3]), d = Math.hypot(gx, gz); if (d < rr * 1.2) over += 1 - d / (rr * 1.2); }
       const share = 1 / (1 + over);
       const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2; if (!inFloor(cx, cz)) continue;
-      const r = h * (warm ? 0.55 : 0.6), hx = (x1 - x0) / 2 + r, hz = (z1 - z0) / 2 + r, k = (warm ? [1.0, 0.82, 0.6] : [0.85, 0.9, 1.0]).map((c) => c * (warm ? 0.3 : 0.17) * Math.min(1, 4 / h) * share);
+      const r = h * (warm ? 0.55 : 0.6), hx = (x1 - x0) / 2 + r, hz = (z1 - z0) / 2 + r, k = (warm ? [1.0, 0.82, 0.6] : [0.85, 0.9, 1.0]).map((c) => c * (warm ? 0.3 : 0.12) * Math.min(1, 4 / h) * share);
       const b = pos.length / 3, Y = FY + 0.006;
-      pos.push(cx - hx, Y, cz - hz, cx + hx, Y, cz - hz, cx + hx, Y, cz + hz, cx - hx, Y, cz + hz); uv.push(0, 0, 1, 0, 1, 1, 0, 1); for (let j = 0; j < 4; j++) col.push(...k);
+      /* clip each side back to the floor's edge: the pool lies flat at platform height, so past the platform edge it hung in mid-air over the trackbed, a glowing sheet
+         (graphics review r56: "the 01 trackside wall is blown out"). The falloff keeps its centre: the UVs are cut with the quad */
+      const side = (sx, sz, ext) => { let e = ext; const ok = (t) => [-0.4, 0, 0.4].some((f) => inFloor(cx + sx * t + (sz ? hx * f : 0), cz + sz * t + (sx ? hz * f : 0))); while (e > 0.2 && !ok(e)) e -= 0.15; return e; };
+      const ex0 = side(-1, 0, hx), ex1 = side(1, 0, hx), ez0 = side(0, -1, hz), ez1 = side(0, 1, hz), ua = 0.5 - ex0 / (2 * hx), ub = 0.5 + ex1 / (2 * hx), va = 0.5 - ez0 / (2 * hz), vb = 0.5 + ez1 / (2 * hz);
+      pos.push(cx - ex0, Y, cz - ez0, cx + ex1, Y, cz - ez0, cx + ex1, Y, cz + ez1, cx - ex0, Y, cz + ez1); uv.push(ua, va, ub, va, ub, vb, ua, vb); for (let j = 0; j < 4; j++) col.push(...k);
       idx.push(b, b + 2, b + 1, b, b + 3, b + 2);
     }
   }
   for (let i = halo.length - 1; i >= 0; i--) { const [c, u, w, hu, hw, fu, fw] = halo[i];   // a face over others (a long top face spanning two strips and the gap between): only the lowest faces glow
     if (halo.some((g, j) => j !== i && g[0].y < c.y - 0.004 && Math.abs((g[0].x - c.x) * u.x + (g[0].z - c.z) * u.z) < hu * fu && Math.abs((g[0].x - c.x) * w.x + (g[0].z - c.z) * w.z) < hw * fw)) halo.splice(i, 1); }
   if (halo.length) {   // each halo a ring: full at the strip's edge, nothing at its rim (one shared texture fitted only one size of strip)
-    const hp = [], hc = [], hi = [], K = 0.32;
+    const hp = [], hc = [], hi = [], K = 0.22;   /* (0.32 over a 0.28 m rim: "oversized square halos" - graphics review r56) */
     for (const [c, u, w, hu, hw, fu, fw] of halo) { const b = hp.length / 3, iu = hu * fu, iw = hw * fw;
       for (const [su, sw] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { const q = c.clone().addScaledVector(u, su * iu).addScaledVector(w, sw * iw); hp.push(q.x, q.y, q.z); hc.push(K, K, K * 1.08, 1); }
       for (const [su, sw] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { const q = c.clone().addScaledVector(u, su * hu).addScaledVector(w, sw * hw); hp.push(q.x, q.y, q.z); hc.push(0, 0, 0, 0); }

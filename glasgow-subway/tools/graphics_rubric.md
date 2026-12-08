@@ -72,3 +72,4 @@ resting smile are deliberate.
 | r18 (2026-12-08): round 21 - plaza edge bollards and planters, brighter grass, bevelled quadrant controller housings | 6 | 5 | 7 | 6 | 5 | 6 | 5 | 5 | 4 |
 | r19 (2026-12-08): round 22 - framed trackside fence, strip-light halos, pools under contact shadows | 6 | 5 | 7 | 6 | 5 | 6 | 5 | 5 | 4 |
 | r20 (2026-12-08): round 23 - panelled enamel vault sheets, modelled shopfronts with fascia signs on the plaza tenements | 6 | 5 | 7 | 6 | 5 | 6 | 5 | 5 | 4 |
+| r21 (2026-12-08): round 24 - leaf-card street trees, light pools clipped to the floor, smaller strip halos, cab door handle | 6 | 5 | 7 | 6 | 5 | 6 | 5 | 5 | 4 |
