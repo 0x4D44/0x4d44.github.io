@@ -3,7 +3,7 @@
 export const RING = 0.61;
 export const LAMP_EVERY = 8;
 export const FAR_LEN = 2.44;
-const LINING_TINT = [0.40, 0.395, 0.385];   /* sooty grey, not warm */
+const LINING_TINT = [0.36, 0.385, 0.42];   /* sooty grey, not warm: the ring_concrete map is beige, and under the headlight a neutral tint still read as mustard/olive (graphics review r3) */
 const LINING_TINT_C = (THREE) => new THREE.Color().setRGB(...LINING_TINT);
 /** Per-slot tone of the lining rings (instance colours): each ring a slightly different grime, some markedly darker (water staining, soot). */
 function ringTones(THREE, im, n, seed) {
@@ -68,6 +68,11 @@ export class TunnelView {
     { const m = (tpl.parts.seg_plain || []).map((x) => x.material).find((x) => x && x.name === 'ring_concrete'); this.liningMat = m || null; }
     // a running tunnel is a century of brake dust and soot, not fresh concrete: the lining's base colour down to a warm dark grey (once per template)
     for (const ms of Object.values(tpl.parts)) for (const x of ms || []) { const mt = x.material; if (mt && /^ring_/.test(mt.name || '') && !mt.userData.sooted) { mt.userData.sooted = true; mt.color.multiply(LINING_TINT_C(THREE)); } }
+    // the rail heads and cable runs gave the headlight nothing to catch (graphics review r3: no track or cable detail reads): polished rail tops, a faint sheen on the cable sheaths
+    for (const ms of Object.values(tpl.parts)) for (const x of ms || []) { const mt = x.material; if (!mt || mt.userData.tuned) continue; mt.userData.tuned = true;
+      if (mt.name === 'rail_steel') { mt.color.setRGB(0.62, 0.62, 0.64); mt.metalness = 0.85; mt.roughness = 0.26; }
+      else if (mt.name === 'conductor_rail') { mt.metalness = 0.6; mt.roughness = 0.4; }
+      else if (mt.name === 'rubber_black' || mt.name === 'plastic_black') { mt.roughness = Math.min(mt.roughness ?? 1, 0.45); } }
     this._buildFar();
     this.setWindow(this.ahead, this.behind);
   }

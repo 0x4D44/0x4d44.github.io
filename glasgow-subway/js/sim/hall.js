@@ -334,3 +334,54 @@ export function hallProbe(THREE, tpl, tex, lm, zone = {}) {
   out.level = hallLevel(lm);
   return out;
 }
+
+/** Contact shading where walls, plinths and furniture meet the floor (graphics review r3: "no ambient-occlusion falloff where walls meet
+ *  the floor", from both reviewers). The bake has no occlusion term, so every junction read as a cut-out pasted on the floor.
+ *  For each upright triangle edge lying on the floor, a soft dark band on the floor in front of it and a shorter one up its face,
+ *  built from the hall's own geometry (hall-local: call before the hall is placed). Returns the mesh, or null. */
+export function contactShade(THREE, hg) {
+  hg.updateMatrixWorld(true);
+  const inv = new THREE.Matrix4().copy(hg.matrixWorld).invert(), fy = [], A = new THREE.Vector3(), B = new THREE.Vector3(), C = new THREE.Vector3(), n = new THREE.Vector3(), t = new THREE.Vector3(), M = new THREE.Matrix4();
+  const casts = /^(wall_|dado_|tile_white|edge_|mouthbrick|wood_bench|steel_dark|plastic_|concrete_dark|platform_stone)/, floorRe = /^(floor_|tactile_)/;
+  const meshes = []; hg.traverse((m) => { if (m.isMesh && m.material && !Array.isArray(m.material)) meshes.push(m); });
+  // the walking surface: the height carrying the most upward-facing floor area (the floor meshes also run down to the trackbed)
+  const hist = new Map();
+  for (const m of meshes) if (floorRe.test(m.material.name || '')) { const g = m.geometry, P = g.attributes.position, ix = g.index, cnt = ix ? ix.count : P.count; M.multiplyMatrices(inv, m.matrixWorld);
+    for (let k = 0; k < cnt; k += 3) { [A, B, C].forEach((V, j) => V.fromBufferAttribute(P, ix ? ix.getX(k + j) : k + j).applyMatrix4(M)); n.subVectors(B, A).cross(t.subVectors(C, A)); const ar = n.length() / 2; if (ar < 1e-6 || n.y / (2 * ar) < 0.9) continue;
+      const y = Math.round((A.y + B.y + C.y) / 3 * 50) / 50; hist.set(y, (hist.get(y) || 0) + ar); } }
+  for (const [y, a] of hist) fy.push([a, y]); if (!fy.length) return null; fy.sort((a, b) => b[0] - a[0]); const FY = fy[0][1];
+  // the floor's own triangles (plan view), so a band is laid only where there is floor in front of the face (not over the trackbed, not behind the wall)
+  const ft = [];
+  for (const m of meshes) if (floorRe.test(m.material.name || '')) { const g = m.geometry, P = g.attributes.position, ix = g.index, cnt = ix ? ix.count : P.count; M.multiplyMatrices(inv, m.matrixWorld);
+    for (let k = 0; k < cnt; k += 3) { const tv = [0, 1, 2].map((j) => new THREE.Vector3().fromBufferAttribute(P, ix ? ix.getX(k + j) : k + j).applyMatrix4(M)); if (tv.some((p) => Math.abs(p.y - FY) > 0.1)) continue; ft.push(tv.flatMap((p) => [p.x, p.z])); } }
+  const inFloor = (x, z) => ft.some(([ax, az, bx, bz, cx, cz]) => { const d1 = (x - bx) * (az - bz) - (ax - bx) * (z - bz), d2 = (x - cx) * (bz - cz) - (bx - cx) * (z - cz), d3 = (x - ax) * (cz - az) - (cx - ax) * (z - az);
+    return !((d1 < 0 || d2 < 0 || d3 < 0) && (d1 > 0 || d2 > 0 || d3 > 0)); });
+  const pos = [], col = [], idx = [];
+  const quad = (p0, p1, p2, p3, a0, a1) => { const b = pos.length / 3; for (const p of [p0, p1, p2, p3]) pos.push(p.x, p.y, p.z); col.push(0, 0, 0, a0, 0, 0, 0, a0, 0, 0, 0, a1, 0, 0, 0, a1); idx.push(b, b + 1, b + 2, b, b + 2, b + 3); };
+  for (const m of meshes) {
+    if (!casts.test(m.material.name || '')) continue;
+    const g = m.geometry, P = g.attributes.position, NA = g.attributes.normal, ix = g.index, cnt = ix ? ix.count : P.count; M.multiplyMatrices(inv, m.matrixWorld);
+    const v = [A, B, C];
+    for (let k = 0; k < cnt; k += 3) {
+      const ii = [0, 1, 2].map((j) => ix ? ix.getX(k + j) : k + j); ii.forEach((i, j) => v[j].fromBufferAttribute(P, i).applyMatrix4(M));
+      n.subVectors(B, A).cross(t.subVectors(C, A)); if (n.lengthSq() < 1e-10) continue; n.normalize(); if (Math.abs(n.y) > 0.3) continue;
+      n.y = 0; n.normalize();
+      // where the triangle meets the floor plane: its edge lying on it, or (walls run on down past the floor) its cut by it
+      const hi = Math.max(A.y, B.y, C.y) - FY; if (hi < 0.08 || Math.min(A.y, B.y, C.y) > FY + 0.06) continue;
+      let lo = v.filter((p) => Math.abs(p.y - FY) < 0.06);
+      if (lo.length !== 2) { const Y = FY + 0.01; lo = []; for (let j = 0; j < 3; j++) { const a = v[j], b = v[(j + 1) % 3]; if ((a.y - Y) * (b.y - Y) < 0) { const f = (Y - a.y) / (b.y - a.y); lo.push(new THREE.Vector3(a.x + (b.x - a.x) * f, FY, a.z + (b.z - a.z) * f)); } } }
+      if (lo.length !== 2) continue;
+      const [p, q] = lo, L = Math.hypot(q.x - p.x, q.z - p.z); if (L < 0.05) continue;
+      { const mx = (p.x + q.x) / 2, mz = (p.z + q.z) / 2, f = inFloor(mx + n.x * 0.2, mz + n.z * 0.2), b = inFloor(mx - n.x * 0.2, mz - n.z * 0.2);   // (double-sided walls: their normals often face away from the room)
+        if (f === b) continue; if (b) n.negate(); }
+      const w = Math.min(0.55, 0.25 + hi * 0.12), up = Math.min(0.4, hi * 0.6), e = 0.006;
+      const p0 = new THREE.Vector3(p.x + n.x * e, FY + 0.004, p.z + n.z * e), q0 = new THREE.Vector3(q.x + n.x * e, FY + 0.004, q.z + n.z * e);
+      quad(p0, q0, new THREE.Vector3(q0.x + n.x * w, q0.y, q0.z + n.z * w), new THREE.Vector3(p0.x + n.x * w, p0.y, p0.z + n.z * w), 0.42, 0);
+      quad(new THREE.Vector3(p0.x, FY, p0.z), new THREE.Vector3(q0.x, FY, q0.z), new THREE.Vector3(q0.x, FY + up, q0.z), new THREE.Vector3(p0.x, FY + up, p0.z), 0.3, 0);
+    }
+  }
+  if (!idx.length) return null;
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 4)); geo.setIndex(idx);
+  const mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ name: 'contact_shade', vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+  mesh.name = 'contact_shade'; mesh.renderOrder = 1; mesh.userData.noBake = true; hg.add(mesh); return mesh;
+}

@@ -221,10 +221,7 @@ export class TrainView {
         const rim = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.056, 0.03, 24), std(0x2a2e33, { metalness: 0.5, roughness: 0.4 })); rim.rotation.x = Math.PI / 2; gr.add(rim);
         const face = new THREE.Mesh(new THREE.CircleGeometry(0.046, 24), new THREE.MeshStandardMaterial({ map: dial(lab, red), roughness: 0.3, emissive: 0xffffff, emissiveIntensity: 0.08, emissiveMap: null })); face.position.z = 0.016; gr.add(face);
         add(gr); gr.lookAt(eyeV.x, eyeV.y, eyeV.z - zc); }); }
-    // roller sun blind in its cassette across the top of the driver's windscreen
-    { const cas = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.05, 0.06), std(0x1b1e22, { roughness: 0.5 })); cas.position.set(-0.645, 2.30, zf + 0.06 - zc); add(cas);
-      const bl = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.11), std(0x2a2620, { roughness: 0.9, transparent: true, opacity: 0.85 })); bl.position.set(-0.645, 2.22, zf + 0.04 - zc); add(bl);
-      const pull = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.012, 0.012), steel); pull.position.set(-0.645, 2.16, zf + 0.04 - zc); add(pull); }
+    /* (a roller sun blind here hung clear of the windscreen frame: both reviewers read it as a floating black plank - graphics review r3; removed) */
     // driver's seat (seen when looking round) and side-wall furniture
     { const sm = std(0x1d2024), sx = ey.x, sz = ey.z + 0.28; const cu = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.09, 0.46), sm); cu.position.set(sx, FL + 0.45, sz - zc); add(cu);
       const bk = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.60, 0.09), sm); bk.position.set(sx, FL + 0.82, sz + 0.24 - zc); bk.rotation.x = -0.12; add(bk);

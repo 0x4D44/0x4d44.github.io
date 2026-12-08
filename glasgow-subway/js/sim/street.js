@@ -92,6 +92,27 @@ export async function buildStreet(THREE, o) {
       const pn = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.03, 0.5), new THREE.MeshBasicMaterial({ color: 0xfff2dc })); pn.position.set(c.x, bb.max.y - 0.55, c.z); pn.rotation.y = kiosk.rotation.y; group.add(pn); } }
     if (cityLoaded) { const eb = kiosk.getObjectByName('building'); if (eb) { const bb = new THREE.Box3().setFromObject(eb), c = bb.getCenter(new THREE.Vector3()); clearEntranceBuilding(THREE, group, { x: c.x, z: c.z }, y0); } }
     const sw = kiosk.getObjectByName('stair_top'); if (sw) { stairPos = new THREE.Vector3(); sw.getWorldPosition(stairPos); }
+    // the stair well opened straight out of the paving, unattached to anything (graphics review r3): a painted railing round its three
+    // open sides and a glazed canopy on posts carrying it back to the entrance building
+    { const wl = kiosk.getObjectByName('stair_well'); if (wl && newEntrance) { const bb = new THREE.Box3(); wl.traverse((m) => { if (m.isMesh) { m.geometry.computeBoundingBox(); bb.union(m.geometry.boundingBox); } });
+      const eb = kiosk.getObjectByName('building'), bz = new THREE.Box3(); if (eb) eb.traverse((m) => { if (m.isMesh) { m.geometry.computeBoundingBox(); bz.union(m.geometry.boundingBox); } });
+      const x0 = bb.min.x - 0.05, x1 = bb.max.x + 0.05, z0 = bb.min.z - 0.05, z1 = bb.max.z, H = 1.05;
+      const iron = new THREE.MeshStandardMaterial({ name: 'stair_railing', color: 0x1d3328, roughness: 0.45, metalness: 0.6 }), rg = new THREE.Group(); rg.name = 'stair_enclosure';
+      const bar = (ax, az, bx, bz2, y, t) => { const L = Math.hypot(bx - ax, bz2 - az), m = new THREE.Mesh(new THREE.BoxGeometry(t, t, L), iron); m.position.set((ax + bx) / 2, y, (az + bz2) / 2); m.rotation.y = Math.atan2(bx - ax, bz2 - az); m.castShadow = true; rg.add(m); };
+      const post = (x, z, h = H, t = 0.06) => { const m = new THREE.Mesh(new THREE.BoxGeometry(t, h, t), iron); m.position.set(x, h / 2, z); m.castShadow = true; rg.add(m); };
+      const run = (ax, az, bx, bz2) => { bar(ax, az, bx, bz2, H, 0.06); bar(ax, az, bx, bz2, 0.12, 0.04); const L = Math.hypot(bx - ax, bz2 - az), n = Math.max(2, Math.round(L / 0.13));
+        for (let i = 0; i <= n; i++) { const t = i / n, m = new THREE.Mesh(new THREE.BoxGeometry(0.018, H - 0.12, 0.018), iron); m.position.set(ax + (bx - ax) * t, 0.12 + (H - 0.12) / 2, az + (bz2 - az) * t); rg.add(m); }
+        for (let i = 0; i <= Math.ceil(L / 1.5); i++) { const t = Math.min(1, i * 1.5 / L); post(ax + (bx - ax) * t, az + (bz2 - az) * t); } };
+      run(x0, z1, x0, z0); run(x0, z0, x1, z0); run(x1, z0, x1, z1);
+      // canopy: a steel frame and smoked glass over the well, from its far end to the building face
+      const zb = eb && isFinite(bz.min.z) && bz.min.z > z1 && bz.min.z < z1 + 3 ? bz.min.z : z1 + 0.6, cy = 2.75, cw = (x1 - x0) + 0.5, cl = zb - z0 + 0.3, cz = (zb + z0 - 0.3) / 2, cx = (x0 + x1) / 2;
+      const glass = new THREE.Mesh(new THREE.BoxGeometry(cw, 0.03, cl), new THREE.MeshStandardMaterial({ name: 'stair_canopy_glass', color: 0x8fa3a8, roughness: 0.1, metalness: 0.2, transparent: true, opacity: 0.45 }));
+      glass.position.set(cx, cy + 0.12, cz); rg.add(glass);
+      for (const sx of [-1, 1]) { bar(cx + sx * cw / 2, z0 - 0.3, cx + sx * cw / 2, zb, cy, 0.12); post(cx + sx * (cw / 2 - 0.05), z0 - 0.2, cy + 0.06, 0.1); }
+      bar(cx - cw / 2, z0 - 0.3, cx + cw / 2, z0 - 0.3, cy, 0.12); for (let z = z0; z < zb; z += 1.2) bar(cx - cw / 2, z, cx + cw / 2, z, cy + 0.08, 0.05);
+      const lamp = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.04, 0.18), new THREE.MeshBasicMaterial({ color: 0xfff1d6 })); lamp.position.set(cx, cy - 0.04, (z0 + z1) / 2); rg.add(lamp);
+      const pl = new THREE.PointLight(0xffe6c0, 6, 7, 1.6); pl.position.set(cx, cy - 0.3, (z0 + z1) / 2); rg.add(pl);
+      kiosk.add(rg); } }
     // station name plates
     const fas = kiosk.getObjectByName('sign_fascia'), pyl = kiosk.getObjectByName('pylon_roundel');
     const nameTex = canvasTex(THREE, 512, 128, (g, w, h) => { g.fillStyle = '#0f2a4a'; g.fillRect(0, 0, w, h); g.fillStyle = '#fff'; g.font = '600 60px Arial'; g.textBaseline = 'middle'; g.textAlign = 'center'; g.fillText(station.name, w / 2, h / 2 + 2); });

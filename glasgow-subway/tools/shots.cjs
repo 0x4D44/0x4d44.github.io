@@ -9,7 +9,7 @@ const SHOTS = [
   ['06_saloon_station', 'mode=ride&station=partick&line=outer', 0, ''],
   ['07_cab_tunnel', 'mode=drive&station=hillhead&line=outer', 45, ''],
   ['08_cab_station', 'mode=drive&station=st-enoch&line=outer', 0, ''],
-  ['10_train_platform', 'mode=ride&station=partick&line=outer', 0, 'await S.alight(); await new Promise(r => setTimeout(r, 1200)); S.sim.look.yaw += 0.45; S.sim.look.pitch = -0.08;'],
+  ['10_train_platform', 'mode=ride&station=partick&line=outer', 0, 'let g = 0; while (!(S.svc().phase === "station" && S.svc().doorsOpen) && g++ < 6000) S.ff(0.5, 0.1); S.sim._alight(); await new Promise(r => setTimeout(r, 800)); S.sim.look.yaw = S.sim.walker.yaw + Math.PI - 0.75; S.sim.look.pitch = -0.06;'],
   ['09_street', 'mode=walk&station=hillhead&line=outer', 0, 'await S.sim.enterStreet()'],
 ];
 (async () => {

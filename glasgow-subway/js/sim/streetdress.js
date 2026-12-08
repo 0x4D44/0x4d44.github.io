@@ -326,18 +326,24 @@ export function maskEntranceGround(THREE, group, kiosk, y0) {
 /* A sky dome: a Glasgow afternoon - pale blue overhead, hazy warm white at the horizon, banks of cumulus and a thin cirrus veil
  * (graphics review r2: the flat blue fill read as an empty test map). Equirectangular canvas on an inside-out sphere, unfogged. */
 export function skyDome(THREE, seed) {
-  const rng = mulberry32(seed + 99), W = 2048, H = 512;
+  /* a broken stratocumulus deck from tileable value-noise fBm (the painted puffs read as cartoon blobs - graphics review r3):
+   * stretched along the horizon, thinning into haze below, each texel lit from above by how much cloud lies over it */
+  const rng = mulberry32(seed + 99), W = 1024, H = 256, PX = 256, lat = new Float32Array(PX * 64).map(() => rng());   /* (PX >= the finest octave's period, 8 * 2^5: at 64 the fine octaves read past the lattice, NaN, drawn as black streaks) */
+  const vn = (x, y, per) => { const xi = Math.floor(x), yi = Math.floor(y), fx = x - xi, fy = y - yi, u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy);
+    const L = (i, j) => lat[(((i % per) + per) % per) + ((j & 63) * PX)];
+    return (L(xi, yi) * (1 - u) + L(xi + 1, yi) * u) * (1 - v) + (L(xi, yi + 1) * (1 - u) + L(xi + 1, yi + 1) * u) * v; };
+  const fbm = (x, y) => { let s = 0, a = 0.5, f = 1; for (let o = 0; o < 6; o++) { s += a * vn(x * f, y * f, 8 * f); a *= 0.5; f *= 2; } return s; };
+  const dens = (x, y) => { const e = y / (H * 0.5); if (e >= 1) return 0; const k = Math.pow(1 - e, 0.6);   // elevation: e 0 zenith .. 1 horizon
+    const d = fbm(x / W * 8, (y / (H * 0.5)) * 3.2 / Math.max(0.25, 1 - e * 0.75)); return Math.max(0, Math.min(1, (d - 0.47) * 3.2)) * (0.55 + 0.45 * k); };
   const tex = canvasTex(THREE, W, H, (g) => {
-    const gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, '#5f8fc4'); gr.addColorStop(0.32, '#8fb2d8'); gr.addColorStop(0.47, '#d6e0e6'); gr.addColorStop(0.5, '#e4e4de'); gr.addColorStop(1, '#c9c9c2');
-    g.fillStyle = gr; g.fillRect(0, 0, W, H);
-    for (let i = 0; i < 40; i++) { const y = 40 + rng() * 120, x = rng() * W; g.strokeStyle = `rgba(255,255,255,${0.05 + rng() * 0.06})`; g.lineWidth = 2 + rng() * 5; g.beginPath(); g.moveTo(x, y); g.bezierCurveTo(x + 80, y - 6, x + 200, y + 8, x + 320 + rng() * 200, y + (rng() - 0.5) * 10); g.stroke(); }   // cirrus
-    for (let c = 0; c < 34; c++) {   // cumulus: a lit dome of puffs over a flat grey base, smaller and flatter toward the horizon
-      const cy = 150 + rng() * 95, k = 0.35 + (cy - 150) / 95 * -0.2 + 0.25, cx = rng() * W, cw = (90 + rng() * 170) * k * 2;
-      for (let p = 0; p < 16; p++) { const px = cx + (rng() - 0.5) * cw, r = (14 + rng() * 26) * k * 2, py = cy - rng() * r * 0.9;
-        const pg = g.createRadialGradient(px - r * 0.3, py - r * 0.4, r * 0.1, px, py, r); pg.addColorStop(0, 'rgba(255,255,252,0.95)'); pg.addColorStop(0.7, 'rgba(232,236,240,0.85)'); pg.addColorStop(1, 'rgba(200,210,222,0)');
-        g.fillStyle = pg; g.beginPath(); g.arc(px, py, r, 0, 6.283); g.fill(); }
-      g.fillStyle = 'rgba(160,170,186,0.35)'; g.beginPath(); g.ellipse(cx, cy + 4, cw * 0.55, 6 * k * 2, 0, 0, 6.283); g.fill();
-    }
+    const img = g.createImageData(W, H), D = img.data;
+    for (let y = 0; y < H; y++) { const e = Math.min(1, y / (H * 0.5)), sk = [0x6f + 0x5e * e ** 1.6, 0x97 + 0x4a * e ** 1.6, 0xc6 + 0x22 * e ** 1.6];
+      for (let x = 0; x < W; x++) { const i = (y * W + x) * 4; let r = sk[0], gg = sk[1], b = sk[2];
+        if (y >= H * 0.5) { const t = (y - H * 0.5) / (H * 0.5); r = 0xd8 - 0x18 * t; gg = 0xd9 - 0x18 * t; b = 0xd6 - 0x18 * t; }
+        else { const d = dens(x, y); if (d > 0) { const over = dens(x, Math.max(0, y - 5)), lit = 1 - 0.38 * Math.min(1, over * 1.4) + 0.1 * (1 - d);   // shaded where cloud lies above
+          const c = 236 * lit; r += (c - r) * d; gg += (c + 2 - gg) * d; b += (c + 6 - b) * d; } }
+        D[i] = r; D[i + 1] = gg; D[i + 2] = b; D[i + 3] = 255; } }
+    g.putImageData(img, 0, 0);
   });
   tex.wrapS = THREE.RepeatWrapping;
   const m = new THREE.Mesh(new THREE.SphereGeometry(560, 48, 24), new THREE.MeshBasicMaterial({ map: tex, side: THREE.BackSide, fog: false, depthWrite: false }));

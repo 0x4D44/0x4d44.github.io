@@ -4,7 +4,7 @@
 // Origin = platform centre on the (straightened) track. Group is rotated/positioned into the world.
 // Also returns walker zones / obstacles (in x_l, z_l) and interaction anchors.
 import { GeoBuilder, canvasTex, tileTexture, nameSignTexture, infoPanelTexture, styleFor, drawRoundel, wrapText, drawIndicator } from './gfx.js';
-import { hallPosterZone, ceilingAtHallX, hallWallClutter } from './hall.js';
+import { hallPosterZone, ceilingAtHallX, hallWallClutter, contactShade } from './hall.js';
 import { hashStr, mulberry32, clamp } from './util.js';
 import { kitParts, instanceKit, placeMatrix } from './kit.js';
 import { buildStairs, stairZ, STAIR } from './stairs.js';
@@ -139,6 +139,7 @@ export function buildStation(THREE, o) {
     // ---- A3 per-station hall (models/station_<id>.glb): placed so the own track sits at x=0, train centred on z=0
     const hg = hall.tpl.clone(true); hg.name = 'hall';
     hg.updateMatrixWorld(true);
+    try { contactShade(THREE, hg); } catch (e) { console.warn('[sim] contact shade', e && e.message); }
     // bore stubs at the hall ends: the lit-concrete lining read as a glaring white ring against the unlit tunnel; fade it toward the dark bore
     { const dm = new Map(); hg.traverse((m) => { if (m.isMesh && /^end_walls/.test(m.name) && m.material && m.material.name === 'ring_concrete') { if (!dm.has(m.material)) { const c = m.material.clone(); c.color.multiplyScalar(0.4); dm.set(m.material, c); } m.material = dm.get(m.material); } }); }
     const sg = HL.sg, own = HL.ownX, toL = (x, z) => [sg * (x - own), sg * z];
