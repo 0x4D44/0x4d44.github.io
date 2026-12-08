@@ -1,0 +1,68 @@
+// Wave 52, platform faces read at distance (S3; both station baselines 18d8ca11: "in a 2x crop the face is a soft, low-resolution
+// texture smeared along its length; the paler, wider joints barely register as coursing", wv-platform-11-east x 760-1280 y 480-660,
+// wv-platform-5-west x 0-560 y 480-620; the w51-facefix p3 score: "the joints show only within about 30 m of the eye ... they need more
+// contrast against the block (a lit top edge on each bed) and must survive mipmapping"; "the grime should be cut much further").
+// 1. The coursing map (waverley-station-textures.ts `coursing`), after wave 51's joints, before the pipe and the coper's lip shadow:
+//    - each block evened: a tone half way between its own and its course's mean laid over it at `even`, so the grime inside the blocks
+//      (soot blots, drifts, drips, streaks: the lengthwise runs once the map is seen along the face) and the block-to-block patchwork
+//      fall by that share; the grime kept as a band at the toe instead (`toe`);
+//    - each course lit along its top and shaded along its foot over `lit.h` and `foot.h` m: a relief as broad as a fifth of the course,
+//      so it survives the mip levels a face seen at a slant is sampled from (the 0.05 m joint is ~1 texel by the third level, the bands
+//      ~2-3), the amplitude each block's own (`vary`, its own stream).
+// 2. The shade (a wave-30 day block after wave 51's floor): where the floor holds the light up (in the roof's sun shadows the face's
+//    light sits under the floor, so the floor's near-flat albedo term ate the map), the map's contrast laid back at `gamma`, weighted by
+//    the floor's share of the light, `mid` the map's mean albedo so the shade's mean is kept.
+// Texture and shader only: no triangles, no draws.
+import type * as THREE from 'three';
+import {rng} from './materials.ts';
+import {WAVERLEY_W51_FLOOR} from './waverley-facefix-w51.ts';
+
+type Ctx=CanvasRenderingContext2D;
+type Block=readonly [number,number,number,number,number];
+
+/** ASSUMED, read off R-wv1-b / b2's coursed face (in memory: each course's top edge catches the light, its foot sits in the shadow of
+ *  the bed above; the grime heaviest at the toe). `even` the share an evened tone is laid over each block (`pull` its share of the
+ *  course mean); `lit`, `foot` the relief bands (rgb, alpha at the edge, height m); `vary` [min, max] a block's share of them (`seed`);
+ *  `toe` the grime band at the foot (rgb, alpha, height m). */
+export const WAVERLEY_W52_FACESHARP={even:.5,pull:.5,lit:{rgb:'238,228,208',alpha:.26,h:.08},foot:{rgb:'16,14,12',alpha:.7,h:.12},
+ vary:[.8,1] as const,seed:5252,toe:{rgb:'26,23,20',alpha:.55,h:.32}} as const;
+/** The shade's map contrast (linear albedo luma): `gamma` the exponent laid back, `mid` the map's mean (MEASURED on the map, see below),
+ *  `clamp` the multiplier's bounds. */
+export const WAVERLEY_W52_SHADE={gamma:.6,mid:.078,clamp:[.55,1.6] as const} as const;
+
+const rgbOf=(css:string)=>css.match(/[\d.]+/g)!.slice(0,3).map(Number);
+
+/** The map's pass: `blocks` [x, y, w, h, course] (canvas rows run up the wall: y the block's foot), `tones` their `rgb(...)` fills. */
+export function waverleyW52Sharpen(g:Ctx,blocks:readonly Block[],tones:readonly string[],w:number,mh:number):void{
+ const F=WAVERLEY_W52_FACESHARP,r=rng(F.seed),mean=new Map<number,number[]>();
+ blocks.forEach(([,,,,c],i)=>{const m=mean.get(c)??[0,0,0,0],t=rgbOf(tones[i]!);mean.set(c,[m[0]!+t[0]!,m[1]!+t[1]!,m[2]!+t[2]!,m[3]!+1]);});
+ blocks.forEach(([bx,by,bw,bh,c],i)=>{const m=mean.get(c)!,t=rgbOf(tones[i]!),e=t.map((v,k)=>Math.round(v+(m[k]!/m[3]!-v)*F.pull));
+  g.fillStyle=`rgba(${e.join(',')},${F.even})`;g.fillRect(bx,by,bw,bh);});
+ for(const [bx,by,bw,bh] of blocks){const k=F.vary[0]+r()*(F.vary[1]-F.vary[0]),lh=Math.min(F.lit.h*mh,bh/2),fh=Math.min(F.foot.h*mh,bh/2);
+  const top=by+bh,l=g.createLinearGradient(0,top,0,top-lh);l.addColorStop(0,`rgba(${F.lit.rgb},${(F.lit.alpha*k).toFixed(3)})`);l.addColorStop(1,`rgba(${F.lit.rgb},0)`);
+  g.fillStyle=l;g.fillRect(bx,top-lh,bw,lh);
+  const f=g.createLinearGradient(0,by,0,by+fh);f.addColorStop(0,`rgba(${F.foot.rgb},${(F.foot.alpha*k).toFixed(3)})`);f.addColorStop(1,`rgba(${F.foot.rgb},0)`);
+  g.fillStyle=f;g.fillRect(bx,by,bw,fh);}
+ const T=F.toe,th=T.h*mh,d=g.createLinearGradient(0,0,0,th);d.addColorStop(0,`rgba(${T.rgb},${T.alpha})`);d.addColorStop(1,`rgba(${T.rgb},0)`);
+ g.fillStyle=d;g.fillRect(0,0,w,th);
+}
+
+const f=(x:number)=>x.toFixed(4);
+/** The day block, after wave 51's floor: `s` the floor's share of the light (exact: the floor gives T'^3 = k^3 (T^3 + (F a)^3)). */
+export const waverleyW52ShadeGlsl=():string=>{const L=WAVERLEY_W51_FLOOR,S=WAVERLEY_W52_SHADE,Y='vec3(0.2126, 0.7152, 0.0722)';
+ return `// waverley-w30-facesharp-begin
+{ float w52Al = max(dot(diffuseColor.rgb, ${Y}), 1e-6);
+  float w52A = clamp(pow(w52Al / ${f(L.mid)}, ${f(L.exp)}), ${f(L.clamp[0])}, ${f(L.clamp[1])});
+  float w52S = clamp(${f(L.k*L.F)} * w52A / max(dot(outgoingLight, ${Y}), 1e-6), 0.0, 1.0);
+  w52S = w52S * w52S * w52S;
+  outgoingLight *= pow(clamp(pow(w52Al / ${f(S.mid)}, ${f(S.gamma)}), ${f(S.clamp[0])}, ${f(S.clamp[1])}), w52S); // wave 52: the map's contrast back in the shade
+}
+// waverley-w30-facesharp-end
+`;};
+/** Lay the map's contrast back in `m`'s floored shade by day (after addFaceFloorW51; only where the roof's sun is on it). */
+export function addFaceSharpW52(m:THREE.MeshLambertMaterial):void{
+ if(!m.userData.w30RoofSun)return;
+ const before=m.onBeforeCompile,key=m.customProgramCacheKey();
+ m.onBeforeCompile=(shader,renderer)=>{before.call(m,shader,renderer);shader.fragmentShader=shader.fragmentShader.replace('#include <envmap_fragment>',`${waverleyW52ShadeGlsl()}#include <envmap_fragment>`);};
+ m.customProgramCacheKey=()=>key+'+waverley-w52-facesharp';
+}

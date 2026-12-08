@@ -28,6 +28,7 @@ import {WAVERLEY_W47_FACETEX,waverleyW47Tone} from './waverley-facetex-w47.ts';
 import {waverleyW48SootStreaks} from './waverley-deckflags-w48.ts';
 import {WAVERLEY_W49_FACEWEAR,waverleyW49BlockSoot,waverleyW49Joints,type W49Block} from './waverley-deckwear-w49.ts';
 import {WAVERLEY_W51_FACEFIX,waverleyW51Coursing,waverleyW51Restore,waverleyW51Soften,waverleyW51Wash} from './waverley-facefix-w51.ts';
+import {waverleyW52Sharpen} from './waverley-facesharp-w52.ts';
 
 export interface StationTextureSpec {tile:[number,number];px:[number,number]}
 export const WAVERLEY_STATION_TEXTURES={
@@ -262,6 +263,7 @@ const PAINT:Record<StationTextureName,(g:Ctx,w:number,h:number)=>void>={
   waverleyW51Restore(g,blocks,tones);// wave 51 pass 4: each block's tone laid back at a share, so the grime's amplitude falls
   waverleyW51Wash(g,w,h);// wave 51: the grime wash over the stone and its soot (waverley-facefix-w51.ts)
   waverleyW51Coursing(g,blocks,w,px,mh,bed46,perp,3,under);// wave 51 pass 3: the arris and foot bands broken per block, crisp mid-tone joints
+  waverleyW52Sharpen(g,blocks,tones,w,mh);// wave 52: the blocks evened, each course lit along its top and shaded at its foot, the grime at the toe (waverley-facesharp-w52.ts)
   {const y0=D(P.at-P.r),y1=D(P.at+P.r),tall=y0-y1;// canvas rows run down the wall: y0 (the pipe's top) is the larger
    const PP=WAVERLEY_W46_PIPE,cl=PP.cast[1]*mh;// wave 46 pass 2: the pipe in shadow (was alpha .6 over .16 m, a tube #8d867a/#b9b1a2/#7d766a/#2c2823, 14 dirt patches)
    const cast=g.createLinearGradient(0,y1,0,y1-cl);cast.addColorStop(0,`rgba(16,14,12,${PP.cast[0]})`);cast.addColorStop(1,'rgba(8,7,6,0)');g.fillStyle=cast;g.fillRect(0,y1-cl,w,cl);
