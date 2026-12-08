@@ -2,7 +2,7 @@
 // a procedural tenement block, sky, sun. Returns { scene, update(), ground(x,z), spawn, stair, dispose }.
 import { mulberry32, hashStr, clamp } from './util.js';
 import { canvasTex } from './gfx.js';
-import { PAVE_M, dressCity, facadeTrim, roadProbe, streetFurniture, clearEntranceBuilding, maskEntranceGround, groundUVs, skyDome, rooflines } from './streetdress.js';
+import { PAVE_M, dressCity, facadeTrim, roadProbe, streetFurniture, cutForRoad, kerbDrop, clearEntranceBuilding, maskEntranceGround, groundUVs, skyDome, rooflines } from './streetdress.js';
 
 export async function buildStreet(THREE, o) {
   const { entrance, station, terrain, GLTFLoader, kioskTpl, base, newEntrance } = o;
@@ -33,6 +33,7 @@ export async function buildStreet(THREE, o) {
   { const c = sun.shadow.camera; c.left = c.bottom = -70; c.right = c.top = 70; c.near = 1; c.far = 400; c.updateProjectionMatrix(); }
   sun.position.set(ex - 90, y0 + 75, ez + 70);   /* (a lower afternoon sun: long shadows across the square) */ sun.target.position.set(ex, y0, ez); scene.add(sun.target);
   const ground = (x, z) => (cityLoaded ? gh(x, z) : gh(x, z));
+  let roadMask = null;
   if (!cityLoaded) {
     // terrain patch
     const N = 48, S = 280, geo = new THREE.PlaneGeometry(S, S, N, N); geo.rotateX(-Math.PI / 2);
@@ -133,7 +134,7 @@ export async function buildStreet(THREE, o) {
   }
   { const bl = []; group.traverse((m) => { if (m.isMesh && /^(buildings?|landmarks)/.test(m.name)) bl.push(m); }); if (kiosk) kiosk.traverse((m) => { if (m.isMesh) { bl.push(m); m.castShadow = m.receiveShadow = true; } });
     if (cityLoaded) group.add(rooflines(THREE, group, { x: ex, z: ez }, hashStr(station.id)));   // (after every clearing: a cornice made first floated where its building had gone)
-    const sf = streetFurniture(THREE, { x: ex, z: ez }, y0, bl, hashStr(station.id), cityLoaded ? roadProbe(THREE, group) : null); group.add(sf); if (cityLoaded) maskEntranceGround(THREE, group, kiosk, y0);
+    const sf = streetFurniture(THREE, { x: ex, z: ez }, y0, bl, hashStr(station.id), cityLoaded ? roadProbe(THREE, group) : null); group.add(sf); roadMask = sf.userData.roadMask || null; if (cityLoaded && sf.userData.roadMask) group.traverse((m) => { if (m.isMesh && /^terrain/.test(m.name)) cutForRoad(THREE, m, sf.userData.roadMask, { x: ex, z: ez }, 32); }); if (cityLoaded) maskEntranceGround(THREE, group, kiosk, y0);
     // the entrance model's own square in the same flags as the forecourt round it (it was a brown tarmac, a hard edge across the view)
     const pv = kiosk && kiosk.getObjectByName('pavement');
     if (pv) pv.traverse((m) => { if (m.isMesh && m.geometry.attributes.position) { m.geometry = m.geometry.clone(); groundUVs(THREE, m, PAVE_M); const pm = sf.userData.paving.clone();   /* (PAVE_M, was 2.4: its flags came out a third larger and the square read as a grey slab in the forecourt - graphics review r9) */ pm.stencilWrite = false; pm.stencilFunc = THREE.AlwaysStencilFunc; m.material = pm; m.receiveShadow = true;   /* (its own copy: the forecourt's is masked off over this square) */ } }); }
@@ -142,7 +143,7 @@ export async function buildStreet(THREE, o) {
   if (kiosk) { const sp = kiosk.localToWorld(new THREE.Vector3(0, 0, newEntrance ? -(kiosk.userData.spawnDist || 7.5) : 9)); const dx = ex - sp.x, dz = ez - sp.z; spawn = { x: sp.x, z: sp.z, yaw: Math.atan2(-dx, -dz), y: gh(sp.x, sp.z) }; }
   { const near = []; group.traverse((o) => { if (o.name === 'street_bollard' && Math.hypot(o.position.x - spawn.x, o.position.z - spawn.z) < 4.5) near.push(o); }); near.forEach((o) => o.parent.remove(o)); }   // (not a bollard at your feet as you come up the stairs)
   return {
-    scene, ground: gh, spawn, stair: stairPos, center, radius: 85,
+    scene, ground: (x, z) => { const g = gh(x, z), rm = roadMask && roadMask.userData.road; return rm && rm(x, z) ? g - kerbDrop(Math.hypot(x - ex, z - ez)) : g; }, spawn, stair: stairPos, center, radius: 85,
     update(t) {}, dispose() { scene.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); },
   };
 }

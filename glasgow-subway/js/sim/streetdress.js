@@ -336,7 +336,7 @@ export function dressCity(THREE, group, centre, seed) {
           let moved = false;
           for (let i = 0; i < P.count; i++) {
             v.fromBufferAttribute(P, i).applyMatrix4(m.matrixWorld); const d = Math.hypot(v.x - centre.x, v.z - centre.z); if (d > 32) continue;
-            v.y -= drop * (d < 20 ? 1 : (32 - d) / 12); v.applyMatrix4(inv); P.setXYZ(i, v.x, v.y, v.z); moved = true;
+            v.y -= drop * (d < 20 ? 1 : (32 - d) / 12) + (/pavement/.test(mt.name) ? 0 : kerbDrop(d));   /* (and the carriageway a kerb's height under the forecourt's flags, which are cut away over it: the two lay level and crossed in a raw diagonal - graphics review r22) */ v.applyMatrix4(inv); P.setXYZ(i, v.x, v.y, v.z); moved = true;
           }
           if (moved) { P.needsUpdate = true; m.geometry.computeBoundingSphere(); }
           if (Array.isArray(m.material)) m.material[gi] = nm; else m.material = nm;
@@ -479,6 +479,20 @@ export function roadProbe(THREE, group) {
   const isRoad = (m, fi) => { const mt = Array.isArray(m.material) ? (m.geometry.groups.find((g) => fi * 3 >= g.start && fi * 3 < g.start + g.count) || {}).materialIndex : null; const x = mt == null ? m.material : m.material[mt]; return !!x && /road/.test(x.name || '') && !/pavement/.test(x.name || ''); };
   const rc = new THREE.Raycaster(), o = new THREE.Vector3(), dn = new THREE.Vector3(0, -1, 0);
   const f = (x, z, y) => { o.set(x, y + 3, z); rc.set(o, dn); rc.far = 6; for (const h of rc.intersectObjects(roads, false)) if (isRoad(h.object, h.faceIndex)) { f.y = h.point.y; return true; } return false; };   // (f.y: the carriageway's height at the last hit)
+  // a top-down mask of the carriageway round (cx, cz), half-width h m: white flags, black road (the forecourt is cut away over it)
+  f.mask = (cx, cz, h, N = 512) => {
+    const cv = document.createElement('canvas'); cv.width = cv.height = N; const g = cv.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, N, N); g.fillStyle = '#000';
+    const v = new THREE.Vector3(), px = (q) => [(q.x - cx) / (2 * h) * N + N / 2, (q.z - cz) / (2 * h) * N + N / 2];
+    for (const m of roads) { const G = m.geometry, P = G.attributes.position, I = G.index, n = I ? I.count : P.count;
+      for (let k = 0; k < n; k += 3) { if (!isRoad(m, k / 3)) continue; const pts = [0, 1, 2].map((j) => px(v.fromBufferAttribute(P, I ? I.getX(k + j) : k + j).applyMatrix4(m.matrixWorld)));
+        if (pts.every(([x]) => x < 0) || pts.every(([x]) => x > N) || pts.every(([, y]) => y < 0) || pts.every(([, y]) => y > N)) continue;
+        g.beginPath(); g.moveTo(...pts[0]); g.lineTo(...pts[1]); g.lineTo(...pts[2]); g.closePath(); g.fill(); } }
+    g.strokeStyle = '#fff'; g.lineWidth = 4; g.strokeRect(0, 0, N, N);   /* (a white rim: clamped beyond the mask, nothing is cut) */
+    const t = new THREE.CanvasTexture(cv); t.flipY = false; t.channel = 1; t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping;
+    const D = g.getImageData(0, 0, N, N).data;   // (on the road? - for the walker, who steps down the kerb onto it)
+    t.userData.road = (x, z) => { const i = Math.floor((x - cx) / (2 * h) * N + N / 2), j = Math.floor((z - cz) / (2 * h) * N + N / 2); return i >= 0 && j >= 0 && i < N && j < N && D[4 * (j * N + i)] < 128; };
+    return t;
+  };
   return f;
 }
 
@@ -522,12 +536,27 @@ function kerbs(THREE, group, centre, R = 45) {
   return k;
 }
 
+/* how far the carriageway is let down below the forecourt's flags, d m from the entrance: a kerb's height in the square, easing out by 30 m */
+export const kerbDrop = (d) => 0.145 * (d < 18.5 ? 1 : Math.max(0, (30 - d) / 11.5));
+
+/* cuts a ground mesh away over the carriageway mask (half-width h round centre): the flags stop at the kerb */
+export function cutForRoad(THREE, mesh, mask, centre, h) {
+  const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+  const cut = mats.map((m) => { const c = m.clone(); c.alphaMap = mask; c.alphaTest = 0.5; return c; }); mesh.material = Array.isArray(mesh.material) ? cut : cut[0];
+  mesh.updateMatrixWorld(true); const P = mesh.geometry.attributes.position, uv1 = new Float32Array(P.count * 2), v = new THREE.Vector3();
+  for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i).applyMatrix4(mesh.matrixWorld); uv1[2 * i] = (v.x - centre.x) / (2 * h) + 0.5; uv1[2 * i + 1] = (v.z - centre.z) / (2 * h) + 0.5; }
+  mesh.geometry.setAttribute('uv1', new THREE.BufferAttribute(uv1, 2));
+}
+
 /* a paved forecourt round the entrance and the furniture on it; returns the group */
 export function streetFurniture(THREE, centre, y0, blockers, seed, onRoad = null) {
   const rng = mulberry32(seed + 7), G = new THREE.Group(); G.name = 'street_furniture';
   const pmat = new THREE.MeshStandardMaterial({ name: 'mat_paving', map: paving(THREE, rng), color: 0xd4d0c8, roughness: 0.9, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
   const plaza = new THREE.Mesh(new THREE.RingGeometry(0, 18, 56, 36).rotateX(-Math.PI / 2), pmat)   /* (rings, not a fan of 18 m slivers; 0.5 m rings, as a 1.5 m first ring that crossed the near plane at your feet drew one flat untextured triangle - graphics review r9) */;
   plaza.position.set(centre.x, y0 + 0.035, centre.z); plaza.receiveShadow = true; plaza.name = 'street_plaza'; plaza.updateMatrixWorld(true); groundUVs(THREE, plaza, PAVE_M); G.add(plaza);
+  if (onRoad && onRoad.mask) {   // the flags stop at the carriageway, which runs a kerb's height below them (graphics review r22: "asphalt runs into the paving in a raw diagonal")
+    G.userData.roadMask = onRoad.mask(centre.x, centre.z, 32); cutForRoad(THREE, plaza, G.userData.roadMask, centre, 32);
+  }
   G.userData.paving = pmat;
   // under everything, a ground of the same flags: the city's road and terrain pieces do not quite meet once lowered round the entrance, and the sky showed in the cracks
   { const um = new THREE.MeshStandardMaterial({ name: 'mat_underlay', map: pmat.map, color: 0xb8b4ac, roughness: 0.95 });
