@@ -763,16 +763,29 @@ export function streetFurniture(THREE, centre, y0, blockers, seed, onRoad = null
     const tree = () => {
       const o = new THREE.Group(), h = 2.6 + rng() * 0.8, blobs = [];
       o.add(new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.16, h, 8).translate(0, h / 2, 0), bark));
-      for (let b = 0; b < 3; b++) { const a = rng() * 6.28; o.add(new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.07, 1.3, 6).translate(0, 0.65, 0).rotateZ(0.6).rotateY(a).translate(0, h - 0.4, 0), bark)); }
-      for (let c = 0; c < 7; c++) { const r = 0.9 + rng() * 0.7, ph = rng() * 9, g = new THREE.IcosahedronGeometry(r, 3), P = g.attributes.position;
-        for (let i = 0; i < P.count; i++) { const X = P.getX(i), Y = P.getY(i), Z = P.getZ(i), j = 0.86 + 0.14 * Math.sin(X * 4.1 + ph) * Math.sin(Y * 3.7 - ph) * Math.sin(Z * 4.4 + 1.3) + 0.05 * Math.sin(X * 11 + Z * 9 + ph);   /* (a smooth function of position: the polyhedron's faces are unshared, so a random scale per vertex tore it into shards) */
-          P.setXYZ(i, X * j, Y * j * 0.85, Z * j); }
-        const mg = mergeVerts(THREE, g); mg.computeVertexNormals(); const a = (c / 7) * 6.28, d = c ? 0.9 + rng() * 0.5 : 0, cy = h + 0.5 + rng() * 1.1 + (c ? 0 : 0.8);
-        mg.scale(0.82, 0.82, 0.82); o.add(new THREE.Mesh(mg.translate(Math.cos(a) * d, cy, Math.sin(a) * d), leafM[c % 3])); blobs.push([Math.cos(a) * d, cy, Math.sin(a) * d, r]); }
+      /* a branching crown (graphics reviews r86 - r91: "lumpy blobs", "faceted blob trees"): limbs forking from the trunk head, a cluster of
+         leaf cards at each twig end, and only small dark cores inside so the crown has holes and a ragged edge rather than a solid ball */
+      const Y = new THREE.Vector3(0, 1, 0), qq = new THREE.Quaternion();
+      const limb = (p0, dir, len, r0, depth) => {
+        const p1 = p0.clone().addScaledVector(dir, len), g = new THREE.CylinderGeometry(r0 * 0.62, r0, len, 6).translate(0, len / 2, 0);
+        qq.setFromUnitVectors(Y, dir); g.applyQuaternion(qq); g.translate(p0.x, p0.y, p0.z); o.add(new THREE.Mesh(g, bark));
+        if (depth === 0) { blobs.push([p1.x, p1.y + 0.1, p1.z, 0.55 + rng() * 0.25]); return; }
+        const n = depth === 2 ? 3 + (rng() < 0.5 ? 1 : 0) : 2;
+        for (let k = 0; k < n; k++) { const a = rng() * 6.28, tilt = 0.25 + rng() * 0.5;
+          const d = new THREE.Vector3(Math.cos(a) * Math.sin(tilt), Math.cos(tilt), Math.sin(a) * Math.sin(tilt)).lerp(dir, 0.35).normalize();
+          limb(p1, d, len * (0.62 + rng() * 0.18), r0 * 0.62, depth - 1); }
+      };
+      for (let b = 0; b < 4; b++) { const a = (b / 4) * 6.28 + rng() * 0.8, tilt = 0.45 + rng() * 0.35;
+        limb(new THREE.Vector3(0, h - 0.15, 0), new THREE.Vector3(Math.cos(a) * Math.sin(tilt), Math.cos(tilt), Math.sin(a) * Math.sin(tilt)), 1.5 + rng() * 0.4, 0.09, 2); }
+      { let cx = 0, cy = 0, cz = 0; for (const q of blobs) { cx += q[0]; cy += q[1]; cz += q[2]; } cx /= blobs.length; cy /= blobs.length; cz /= blobs.length;
+        for (let c = 0; c < 4; c++) { const r = 0.7 + rng() * 0.3, g = new THREE.IcosahedronGeometry(r, 2), P = g.attributes.position, ph = rng() * 9;
+          for (let i = 0; i < P.count; i++) { const X = P.getX(i), Yv = P.getY(i), Z = P.getZ(i), j = 0.8 + 0.2 * Math.sin(X * 4.1 + ph) * Math.sin(Yv * 3.7 - ph) * Math.sin(Z * 4.4 + 1.3); P.setXYZ(i, X * j, Yv * j * 0.8, Z * j); }
+          const mg = mergeVerts(THREE, g); mg.computeVertexNormals(); const a = (c / 4) * 6.28 + ph;
+          o.add(new THREE.Mesh(mg.translate(cx + Math.cos(a) * 0.6, cy - 0.35 + rng() * 0.3, cz + Math.sin(a) * 0.6), leafM[2])); } }
       // leaf cards over each blob (graphics review r56: "lumpy sphere clusters"): sprigs that break the outline, lit as the canopy's volume (each card's normal points out from its blob)
       { const P = [], N = [], U = [], v = new THREE.Vector3(), t1 = new THREE.Vector3(), t2 = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
-        for (const [bx, by, bz, br] of blobs) for (let k = 0; k < 16; k++) {
-          v.set(rng() * 2 - 1, rng() * 1.6 - 0.6, rng() * 2 - 1).normalize(); const sz = 0.55 + rng() * 0.45, cx = bx + v.x * br * 0.86, cy2 = by + v.y * br * 0.86 * 0.85, cz = bz + v.z * br * 0.86;
+        for (const [bx, by, bz, br] of blobs) for (let k = 0; k < 14; k++) {
+          v.set(rng() * 2 - 1, rng() * 1.6 - 0.6, rng() * 2 - 1).normalize(); const sz = 0.42 + rng() * 0.32, cx = bx + v.x * br * 0.86, cy2 = by + v.y * br * 0.86 * 0.85, cz = bz + v.z * br * 0.86;
           t1.set(rng() - 0.5, rng() - 0.5, rng() - 0.5).cross(v).normalize(); t2.crossVectors(v, t1).normalize(); t1.multiplyScalar(sz); t2.multiplyScalar(sz);
           const q = [[-1, -1, 0, 0], [1, -1, 1, 0], [1, 1, 1, 1], [-1, 1, 0, 1]].map(([a_, b_, u_, w_]) => [cx + t1.x * a_ + t2.x * b_ + v.x * 0.1 * (1 - Math.abs(a_ * b_)), cy2 + t1.y * a_ + t2.y * b_, cz + t1.z * a_ + t2.z * b_, u_, w_]);
           for (const i of [0, 1, 2, 0, 2, 3]) { P.push(q[i][0], q[i][1], q[i][2]); N.push(v.x * 0.8 + up.x * 0.2, v.y * 0.8 + 0.2, v.z * 0.8); U.push(q[i][3], q[i][4]); } }
