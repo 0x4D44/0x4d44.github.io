@@ -32,7 +32,9 @@ export function w47FlutedShaft(b:Batch,cx:number,cz:number,r:number,depth:number
  const F=WAVERLEY_W47_FLUTING,pitch=Math.PI*2/F.flutes,tone=(k:number):Rgb=>[paint[0]*k,paint[1]*k,paint[2]*k],lit=tone(F.lit),floor=tone(F.floor);
  const p=(a:number,f:number):[number,number]=>[cx+r*f*Math.cos(a),cz+r*f*Math.sin(a)];
  const face=(a0:number,f0:number,c0:Rgb,a1:number,f1:number,c1:Rgb):void=>{const A=p(a0,f0),B=p(a1,f1),m=(a0+a1)/2;
-  b.poly([[A[0],y1,A[1]],[B[0],y1,B[1]],[B[0],y2,B[1]],[A[0],y2,A[1]]],undefined,{facing:[Math.cos(m),0,Math.sin(m)],colors:[c0,c1,c1,c0],color:paint});};
+  // wave 48: each corner's normal radial (n), so the fittings' program reads the angle round the axis (waverley-flutes-w48.ts)
+  const n=(a:number):[number,number,number]=>[Math.cos(a),0,Math.sin(a)];
+  b.poly([[A[0],y1,A[1]],[B[0],y1,B[1]],[B[0],y2,B[1]],[A[0],y2,A[1]]],undefined,{facing:[Math.cos(m),0,Math.sin(m)],normals:[n(a0),n(a1),n(a1),n(a0)],colors:[c0,c1,c1,c0],color:paint});};
  for(let k=0;k<F.flutes;k++){
   const a=k*pitch,h=F.fillet*pitch/2,mid=a+pitch/2,next=a+pitch-h;
   face(a-h,1,lit,a+h,1,lit); // the fillet

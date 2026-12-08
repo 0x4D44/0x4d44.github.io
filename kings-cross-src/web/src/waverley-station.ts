@@ -15,6 +15,7 @@ import {w34FrontMaterial,w34FrontUV,waverleyW34Fronts} from './waverley-w34-fron
 import {waverleyW36BoardBatch,waverleyW36Boards,waverleyW36Depth,WAVERLEY_W36_LEGS} from './waverley-w36-kiosks.ts';
 import frontage from './data/waverley-frontage.json' with {type:'json'};
 import {WAVERLEY_LEVELS,fillSurface,meshAdder} from './waverley-mesh.ts';
+import {addShaftFlutesW48} from './waverley-flutes-w48.ts'; // wave 48 S2: the shafts' finer flutes
 import {addCabRoadGrain,addFlagWear,addGuideWear,addIronProfile,capitalTexture,deckFootprints,guideTexture,paintMaterial,WAVERLEY_W8_GUIDE_MESH,WAVERLEY_W7_IRON_GLOW,waverleyCapital,waverleyFitClear,waverleyOpenPlatformLamps,waverleyRailPieces,waverleyStationPlan,waverleyStructureBatches,waverleyCessGrime,waverleyCessMaterial,waverleyPedestalTexture,WAVERLEY_STRUCTURE,WAVERLEY_W25_PAVING,WAVERLEY_W26_PEDESTAL_MESH} from './waverley-station-structure.ts';
 import {WAVERLEY_FURNITURE,boardMaterial,cageMaterial,catenaryLines,globeMaterial,lightClusterPools,trayMaterial,waverleyFurnitureBatches,waverleyFurniturePlan,waverleyWestCanopies,westCanopyBatch,westCanopyLamps} from './waverley-furniture.ts';
 import {lightOpenPlatformPaving} from './station-lamps.ts';
@@ -163,7 +164,7 @@ structure.ironwork.append(fitted.overhead);structure.ironwork.append(fitted.ole)
  // (UV 0, the map's white texel, their paint in vertex colour), apart from the fittings so the night lights them (waverley-night.ts).
  const guideMap=guideTexture();{const m=own(new THREE.MeshLambertMaterial({map:guideMap,vertexColors:true,emissive:0x2a2c2e}));addGuideWear(m);roofSun(m,false,1,true);add(platforms,structure.guide,m,WAVERLEY_W8_GUIDE_MESH);} // wave 27 pass 4: the strip broken into a worn scuff (waverley-station-structure.ts addGuideWear)
  waverleyCabRoad(structure.fittings,plan); // wave 26 S3 item 4: the floor under the roof asphalt, not the bare ground's khaki; in this draw (no polygon offset), under the ballast (waverley-station-structure.ts)
- {const m=own(paintMaterial(material('whiteSteel')));addCabRoadGrain(m);add(platforms,structure.fittings,m,'waverley-columns-and-furniture');} // wave 27 S3: the cab road's tarmac grain (waverley-station-structure.ts)
+ {const m=own(paintMaterial(material('whiteSteel')));addCabRoadGrain(m);addShaftFlutesW48(m);add(platforms,structure.fittings,m,'waverley-columns-and-furniture');} // wave 27 S3: the cab road's tarmac grain (waverley-station-structure.ts)
  // wave 26 S4: the turned pedestals in their own draw, the fittings' paint under a relief map (waverley-station-structure.ts WAVERLEY_W26_PEDESTAL)
  if(structure.pedestals.triangles){const m=own(paintMaterial(material('whiteSteel')));m.map=waverleyPedestalTexture();add(platforms,structure.pedestals,m,WAVERLEY_W26_PEDESTAL_MESH);}
  // Wave 6, S2: the gilt Corinthian capitals, one geometry instanced on every column (waverley-station-structure.ts waverleyCapital), both
