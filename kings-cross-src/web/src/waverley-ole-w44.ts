@@ -33,17 +33,24 @@ import type * as THREE from 'three';
  *  `tube` of a drop tube, `fitting` of a hung screen or sign, and is kept if `min` m or longer; a strap every `strap` m (at least two), a
  *  flat bar `strapWidth` m across, from the inner lip to the chord's underside `chord` m off the axis. */
 export const WAVERLEY_OLE_W44={
- share:.8,inner:.62,width:.45,bottom:6,lip:.12,clear:WAVERLEY_W24_KNEE.reach+.55,cage:2,tube:.6,fitting:1.6,min:2.5,step:.25,strap:8,strapWidth:.06,chord:.1,
+ share:.8,inner:.62,width:.3,bottom:6.12,lip:.1,clear:WAVERLEY_W24_KNEE.reach+.55,cage:2,tube:.6,fitting:1.6,min:2.5,step:.25,strap:8,strapWidth:.06,chord:.1,
  /** the earth wire over each messenger run, m above it */
  earth:.65,
  /** pass 2 (own p1 capture: the trays in the mid grey of the platform trays read as pale grids against the white steel, wv-platform-5-west
   *  x 450-780 y 245-255): the cross trays' underside and lips a darker galvanised grey than those (0xbec4c8, 0xa3aaae), R-wv1-b3's grey runs */
- underColor:0x99a1a6,lipColor:0x858c91,
+ underColor:0x8a9196,lipColor:0xb3babe, // wave 45: the cables dark grey under the chord's mid grey (pass 2, own p1 capture: 0x4f565b rendered near black, 10-30 luma), the rails pale (were 0x99a1a6, 0x858c91)
  /** pass 3 (w44 ole p1 score: "the near trays are empty rung frames with dark gaps ... a louvred grille; in wv1-b3 and wv1-b2 the trays
   *  are visibly loaded with cable bundles", wv-roof-underside x 750-1220 y 80-160, wv-platform-11-east x 0-410 y 20-110): the underside
   *  samples the ladder map at one row `loaded` of its tile between the rungs (WAVERLEY_TRAY_MAP: rungs in rows 0-2 and 32-34 of 64), all
   *  along the piece, so it shows the rails and the dark cables laid along the tray and no rungs: a tray full of cable. No triangles. */
  loaded:.25,
+ /** Wave 45 (station baseline 6e336ca8 s2: the near cross tray "a smooth, grooved grey bar running through the middle of the view ... a
+  *  heavy duct, not b3's thin, high, cable-laden trays", wv-roof-underside x 0-1280 y 85-230): the tray thin, high and open. `w45` holds
+  *  what changed from wave 44 (width .45 -> .3 m, underside 6.0 -> 6.12 m, so tucked under the 6.45 m chord with its .1 m lips (were .12)
+  *  under the 6.25 m earth wire); the underside is now only the cable bundle, `bundle` of the tray's width on its axis, its u `cableU` over
+  *  the map's cable columns (3-28 of 32; no rails), dark (`underColor`), with open gaps each side to the pale galvanised lips (`lipColor`),
+  *  the rails: R-wv1-b3's trays read as dark cable between two pale rails, the glass showing past them. Same triangles. ASSUMED. */
+ bundle:.55,cableU:[.12,.86] as const,
 } as const;
 /** The wall's staining: runs `width` [min, max] m wide (+-`ragged` of a run's width by noise down it), `deep` darker and tinted
  *  `tint`; the shafts' runs at `edge` m inside each edge, `edgeShare` of them drawn, `edgeLen` [min, + up to] m down from the capital;
@@ -106,7 +113,9 @@ export function oleW44Batches(trays:readonly OleW44Tray[]):{trays:Batch;iron:Bat
  const tray=rgb(T.underColor),lip=rgb(T.lipColor),steel=rgb(C.ole),y=T.bottom,top=S.gutterGirderTop-S.gutterGirderDepth;
  for(const t of trays){
   const xa=t.x+t.side*T.inner,xb=t.x+t.side*(T.inner+T.width),k=under.normals.length;
-  under.poly([[xa,y,t.z0],[xa,y,t.z1],[xb,y,t.z1],[xb,y,t.z0]],[[0,T.loaded],[0,T.loaded],[1,T.loaded],[1,T.loaded]],{facing:[0,-1,0],color:tray});
+  // wave 45: the underside only the cable bundle on the tray's axis, open each side to the lips
+  const g=t.side*T.width*(1-T.bundle)/2,ca=xa+g,cb=xb-g,[u0,u1]=T.cableU;
+  under.poly([[ca,y,t.z0],[ca,y,t.z1],[cb,y,t.z1],[cb,y,t.z0]],[[u0,T.loaded],[u0,T.loaded],[u1,T.loaded],[u1,T.loaded]],{facing:[0,-1,0],color:tray});
   for(let i=k;i<under.normals.length;i+=3){under.normals[i]=0;under.normals[i+1]=1;under.normals[i+2]=0;}
   for(const [x,s]of [[xa,-t.side],[xb,t.side]] as const)iron.poly([[x,y,t.z0],[x,y,t.z1],[x,y+T.lip,t.z1],[x,y+T.lip,t.z0]],undefined,{facing:[s,0,0],color:lip});
   const n=Math.max(2,Math.round((t.z1-t.z0)/T.strap));
