@@ -78,3 +78,4 @@ resting smile are deliberate.
 | r24 (2026-12-08): round 27 - fine 4 mm tarmac with chippings and cracks, contact shade under parked cars, zebra crossing with Belisha beacons outside the entrance | 6 | 5 | 7 | 6 | 5 | 6 | 5 | 5 | 4 |
 | r25 (2026-12-08): round 28 - raised stone jambs and head round every street window, painted sash frames, meeting rail and glazing bar proud of the glass | 6 | 5 | 7 | 6 | 5 | 6 | 5 | 5 | 4 |
 | r26 (2026-12-08): round 29 - kerb top and face given shared normals and consistent winding, removing the sawtooth striping in 09c | 6 | 5 | 7 | 6 | 5 | 6 | 5 | 5 | 4 |
+| r27 (2026-12-08): round 30 - park grass tiles given normals (they lit pure black: the 'void' beyond the plaza), contact shade at every wall foot near the entrance | 6 | 5 | 7 | 6 | 5 | 6 | 5 | 5 | 4 |

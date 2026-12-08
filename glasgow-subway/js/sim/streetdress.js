@@ -323,6 +323,9 @@ export function dressCity(THREE, group, centre, seed) {
       });
     } else if (/^(roads|terrain|green|rail|water)/.test(name)) {
       m.receiveShadow = true;
+      /* some park tiles come in without normals, which a lit material shades pure black whatever its colour
+       * (graphics review r26: "a black void under the plaza edge, a hole in the world") */
+      if (!m.geometry.attributes.normal) m.geometry.computeVertexNormals();
       if (/^terrain/.test(name)) {
         // the vertex tint is landuse colour (olive in the built-up core); near the entrance it is tarmac, back lanes and yards
         // (paved like the forecourt: tarmac here met the forecourt's flags in a hard seam across the view)
@@ -390,7 +393,7 @@ export function facadeTrim(THREE, group, centre, R = 75, plazaY = null) {   // (
       }
     });
   });
-  const pos = [], col = [], gpos = [], spos = [], suv = [];
+  const pos = [], col = [], gpos = [], spos = [], suv = [], apos = [], acol = [];
   const gnd = []; group.traverse((m) => { if (m.isMesh && /^(terrain|roads|green$|green_\d|street_plaza|street_underlay)/.test(m.name || '')) gnd.push(m); });
   const rc = new THREE.Raycaster(), ro = new THREE.Vector3(), rd = new THREE.Vector3(0, -1, 0);
   const groundAt = (x, z, y) => { ro.set(x, y + 40, z); rc.set(ro, rd); rc.far = 80; const h = rc.intersectObjects(gnd, false)[0]; let gy = h ? h.point.y : null; if (plazaY != null && Math.hypot(x - centre.x, z - centre.z) < 19) gy = Math.max(gy ?? -Infinity, plazaY); return gy; };   /* (the entrance plaza, 18 m round, is laid later, and stands above the terrain) */   /* (a wall's foot can run below the street: the city's buildings stand on the terrain under it) */
@@ -421,6 +424,20 @@ export function facadeTrim(THREE, group, centre, R = 75, plazaY = null) {   // (
       // shopfronts on the ground storey of the walls nearest the entrance (graphics review r54: "nothing at eye level", "painted windows"):
       // stone pilasters between the bays, a painted fascia carrying a sign, plate glass in a timber frame over a stall riser
       const sm = (r.s0 + r.s1) / 2, mx = pl.n.x * pl.d - pl.n.z * sm, mz = pl.n.z * pl.d + pl.n.x * sm, shop = Math.hypot(mx - centre.x, mz - centre.z) < 55;
+      // contact shade where the wall meets the ground: a darkening up the stone's foot and out across the flags
+      // (graphics review r26: "no ambient occlusion where walls meet the ground", "flat-lit boxes")
+      if (Math.hypot(mx - centre.x, mz - centre.z) < 140) {
+        const tx = -pl.n.z, tz = pl.n.x, P = (s_, y, o) => [pl.n.x * (pl.d + o) + tx * s_, y, pl.n.z * (pl.d + o) + tz * s_];
+        const aq = (p0, p1, p2, p3, a0, a1) => { apos.push(...p0, ...p1, ...p2, ...p0, ...p2, ...p3); acol.push(0, 0, 0, a0, 0, 0, 0, a0, 0, 0, 0, a1, 0, 0, 0, a0, 0, 0, 0, a1, 0, 0, 0, a1); };
+        let prev = null;
+        for (let s_ = L0; ; s_ = Math.min(L1, s_ + 2)) {
+          const [wx, , wz] = P(s_, 0, 0.6), gy = groundAt(wx, wz, y0), cur = gy != null && gy > y0 - 0.5 && cov(s_, Math.max(y0, gy) + 0.3) ? [s_, gy] : null;
+          if (prev && cur) { const [sa, ga] = prev, [sb_, gb] = cur;
+            aq(P(sa, ga - 0.05, 0.012), P(sb_, gb - 0.05, 0.012), P(sb_, gb + 1.3, 0.012), P(sa, ga + 1.3, 0.012), 0.42, 0);   /* up the wall */
+            aq(P(sa, ga + 0.025, 0.012), P(sb_, gb + 0.025, 0.012), P(sb_, gb + 0.025, 1.1), P(sa, ga + 0.025, 1.1), 0.38, 0); }   /* out over the ground */
+          prev = cur; if (s_ >= L1) break;
+        }
+      }
       let shopTop = -Infinity;
       if (shop) {
         const gy = groundAt(mx + pl.n.x * 1.5, mz + pl.n.z * 1.5, y0), yb = gy == null ? y0 : Math.max(y0, gy);
@@ -471,6 +488,9 @@ export function facadeTrim(THREE, group, centre, R = 75, plazaY = null) {   // (
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.computeVertexNormals();
   const mesh = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ name: 'mat_facade_trim', vertexColors: true, roughness: 0.85, side: THREE.DoubleSide }));
   mesh.name = 'street_facade_trim'; mesh.castShadow = true; mesh.receiveShadow = true;
+  if (apos.length) { const ag = new THREE.BufferGeometry(); ag.setAttribute('position', new THREE.Float32BufferAttribute(apos, 3)); ag.setAttribute('color', new THREE.Float32BufferAttribute(acol, 4));
+    const ao = new THREE.Mesh(ag, new THREE.MeshBasicMaterial({ name: 'mat_wall_contact', vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+    ao.name = 'street_wall_contact'; ao.renderOrder = 1; mesh.add(ao); }
   if (!gpos.length) return mesh;
   const G = new THREE.Group(); G.name = 'street_facade_dressing'; G.add(mesh);
   const gg = new THREE.BufferGeometry(); gg.setAttribute('position', new THREE.Float32BufferAttribute(gpos, 3)); gg.computeVertexNormals();
