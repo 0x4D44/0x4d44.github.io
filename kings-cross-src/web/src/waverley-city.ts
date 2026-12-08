@@ -15,6 +15,7 @@ import {w41Roofs,w41RoofKey,waverleyW41PitchGlsl} from './waverley-fabric-w41.ts
 import {w42Roofs,w42Stone} from './waverley-oldtown-w42.ts';
 import {waverleyW43SlabGlsl,WAVERLEY_W43_SLAB} from './waverley-fabric-w43.ts';
 import {w44Stone,w44Roofs,w44RoofRise,waverleyW44SlabGlsl} from './waverley-fabric-w44.ts';
+import {w46Stone,w46Roofs} from './waverley-fabric-w46.ts';
 import {w40ModernStone,WAVERLEY_W40_MODERN} from './waverley-calton-w40.ts';
 import {w45Calton,w45GovernorBox} from './waverley-calton-w45.ts';
 import {cityHeight,tinyBlock,LIDAR_HEIGHTS} from './waverley-city-heights.ts';
@@ -2131,8 +2132,8 @@ export function buildWaverleyCity(city:Pick<WaverleyData,'buildings'>,ground:Pic
  // a tall window and surround to each 3.0 x 3.6 m bay, materials.ts CITY_TEXTURES.stone), toned to Edinburgh's grey-buff sandstone
  // (R-wv3-c, -c3); the shades and the per-block variation are ASSUMED, not a facade survey.
  const style=options.style;
- const sandstone=cityMaterial('stone').clone() as THREE.MeshLambertMaterial;sandstone.color.setHex(style?.stone??WAVERLEY_CITY_STONE);sandstone.vertexColors=true;if(!style)w45Calton(w44Stone(w42Stone(w40Stone(fabricSoot(facadeWindowMaterial(fabricBounce(castleAir(sandstone,'fabric')))),'walls',OLD_TOWN_Z,CASTLE_CRAG.box),'walls',CASTLE_CRAG.box,FACADE_GLASS.stone),'walls',CASTLE_CRAG.box,FACADE_GLASS.stone),w45Box(),FACADE_GLASS.stone); // W45 C4 (waverley-calton-w45.ts) // W44 C5 (waverley-fabric-w44.ts) // W37 (FABRIC_SOOT); W40 C5 (waverley-fabric-w40.ts); W42 C5 (waverley-oldtown-w42.ts)
- const slate=material('slate').clone() as THREE.MeshLambertMaterial;slate.color.multiply(new THREE.Color(0xada99f));slate.vertexColors=true;if(!style)w44Roofs(w42Roofs(w41Roofs(w40Roofs(slateFar(castleAir(slate,'fabric')),CASTLE_CRAG.box),CASTLE_CRAG.box),CASTLE_CRAG.box),CASTLE_CRAG.box); // W44 C5 (waverley-fabric-w44.ts) // W36 (SLATE_FAR); W40 C5 (waverley-fabric-w40.ts); W41 C5 (waverley-fabric-w41.ts); W42 C5 (waverley-oldtown-w42.ts)
+ const sandstone=cityMaterial('stone').clone() as THREE.MeshLambertMaterial;sandstone.color.setHex(style?.stone??WAVERLEY_CITY_STONE);sandstone.vertexColors=true;if(!style)w46Stone(w45Calton(w44Stone(w42Stone(w40Stone(fabricSoot(facadeWindowMaterial(fabricBounce(castleAir(sandstone,'fabric')))),'walls',OLD_TOWN_Z,CASTLE_CRAG.box),'walls',CASTLE_CRAG.box,FACADE_GLASS.stone),'walls',CASTLE_CRAG.box,FACADE_GLASS.stone),w45Box(),FACADE_GLASS.stone),'walls',CASTLE_CRAG.box,FACADE_GLASS.stone,WAVERLEY_W43_SLAB); // W46 C5 (waverley-fabric-w46.ts) // W45 C4 (waverley-calton-w45.ts) // W44 C5 (waverley-fabric-w44.ts) // W37 (FABRIC_SOOT); W40 C5 (waverley-fabric-w40.ts); W42 C5 (waverley-oldtown-w42.ts)
+ const slate=material('slate').clone() as THREE.MeshLambertMaterial;slate.color.multiply(new THREE.Color(0xada99f));slate.vertexColors=true;if(!style)w46Roofs(w44Roofs(w42Roofs(w41Roofs(w40Roofs(slateFar(castleAir(slate,'fabric')),CASTLE_CRAG.box),CASTLE_CRAG.box),CASTLE_CRAG.box),CASTLE_CRAG.box),CASTLE_CRAG.box); // W46 C5 (waverley-fabric-w46.ts) // W44 C5 (waverley-fabric-w44.ts) // W36 (SLATE_FAR); W40 C5 (waverley-fabric-w40.ts); W41 C5 (waverley-fabric-w41.ts); W42 C5 (waverley-oldtown-w42.ts)
  slate.userData.snowRoof=true;
  const snowRoof:number[]=[],roofKeys:number[]=[],roofRise:number[]=[]; // W41 C5: roofKeys, each roof's own draw (waverley-fabric-w41.ts w41RoofKey); W44 C5: roofRise (waverley-fabric-w44.ts w44RoofRise)
  const wallWindowData:number[]=[];
@@ -2141,7 +2142,7 @@ export function buildWaverleyCity(city:Pick<WaverleyData,'buildings'>,ground:Pic
  const fabricAttic:number[]=[]; // W29 C5 (ATTIC)
  const buildings=new Batch({colored:true}),plainWalls=new Batch({colored:true}),buildingTops=new Batch({colored:true}),shops=new Batch(),streets=options.style?.streets??new Streets();
  const foot=ground.heightAt?(p:Pt)=>ground.heightAt!(p[0],p[1]):undefined;
- const ashlar=material('stone').clone() as THREE.MeshLambertMaterial;ashlar.color.setHex(style?.ashlar??WAVERLEY_CITY_ASHLAR);ashlar.vertexColors=true;if(!style)w45Calton(w44Stone(w42Stone(w40Stone(fabricSoot(fabricBounce(castleAir(ashlar,'fabric'))),'ashlar',OLD_TOWN_Z,CASTLE_CRAG.box),'ashlar',CASTLE_CRAG.box,FACADE_GLASS.stone),'ashlar',CASTLE_CRAG.box,FACADE_GLASS.stone),w45Box(),FACADE_GLASS.stone); // W45 C4 // W44 C5 (waverley-fabric-w44.ts) // W37 (FABRIC_SOOT); W40 C5 (waverley-fabric-w40.ts); W42 C5 (waverley-oldtown-w42.ts)
+ const ashlar=material('stone').clone() as THREE.MeshLambertMaterial;ashlar.color.setHex(style?.ashlar??WAVERLEY_CITY_ASHLAR);ashlar.vertexColors=true;if(!style)w46Stone(w45Calton(w44Stone(w42Stone(w40Stone(fabricSoot(fabricBounce(castleAir(ashlar,'fabric'))),'ashlar',OLD_TOWN_Z,CASTLE_CRAG.box),'ashlar',CASTLE_CRAG.box,FACADE_GLASS.stone),'ashlar',CASTLE_CRAG.box,FACADE_GLASS.stone),w45Box(),FACADE_GLASS.stone),'ashlar',CASTLE_CRAG.box,FACADE_GLASS.stone,WAVERLEY_W43_SLAB); // W46 C5 (waverley-fabric-w46.ts) // W45 C4 // W44 C5 (waverley-fabric-w44.ts) // W37 (FABRIC_SOOT); W40 C5 (waverley-fabric-w40.ts); W42 C5 (waverley-oldtown-w42.ts)
  const omitted=new Set(options.omitBuildingIds??[]),buildingIds:string[]=[],heightBasis={OSM:0,LiDAR:0,ASSUMED:0};
  // W18 C5 (OLD_TOWN_TIERS): a tiered block drawn as its two tiers, each its own plan and LiDAR level, under the block's id
  const tierOf=new Map<object,{top:number;first:boolean}>();
