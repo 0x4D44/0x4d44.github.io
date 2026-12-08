@@ -3,6 +3,7 @@
 // size: each block its own tone over a wider spread, the courses a step paler, wider joints with a shadow under each course, and the
 // soot, brake dust and lip shadow thinner, so the face sits at about R-wv1-b's shaded face rather than near black.
 // Texture only: no triangles, no draws, no shader text.
+import {WAVERLEY_W47_FACETEX} from './waverley-facetex-w47.ts';
 
 /** MEASURED in memory, R-wv1-b's shaded left platform face (x 0-400 y 800-880): p50 28, p90 70, against the lit deck's 150-200: the face
  *  about 0.15-0.25 of the deck, the blocks distinct by tone and dark joints. MEASURED on BASE 39c3e14a: the faces p50 15-17 against the
@@ -25,8 +26,8 @@ export const WAVERLEY_W46_SOOT={low:.08,cool:.05} as const;
 /** A block's fill: tone `t` in 0..1, its course's step `c` in -1..1, the course's depth `low` (0 the top course, 1 the lowest) and the
  *  block's own soot `s` in 0..1. */
 export function waverleyW46Block(t:number,c:number,low=0,s=0):string{
- const F=WAVERLEY_W46_FACE,S=WAVERLEY_W46_SOOT,r=(F.block[0]+t*F.block[1])*(1+c*F.course)*(1-low*S.low*(.5+.5*s));
- return `rgb(${Math.round(r)},${Math.round(r*(.94+low*S.cool*.4))},${Math.round(r*(.86+low*S.cool))})`;
+ const F=WAVERLEY_W46_FACE,S=WAVERLEY_W46_SOOT,G=WAVERLEY_W47_FACETEX,r=(F.block[0]+t*F.block[1])*(1+c*F.course)*(1-low*S.low*(.5+.5*s))*G.lift;// wave 47 pass 2: G.lift
+ return `rgb(${Math.round(r)},${Math.round(r*(G.green+low*S.cool*.4))},${Math.round(r*(G.blue+low*S.cool))})`;// wave 47: green and blue were .94 and .86 (WAVERLEY_W47_FACETEX)
 }
 
 /** Pass 2 (the w46-faces p1 score: "a bright horizontal highlight streak along each face at mid-height reads as a rendered stripe; wv1-b

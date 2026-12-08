@@ -24,6 +24,7 @@
 import * as THREE from 'three';
 import {rng} from './materials.ts';
 import {WAVERLEY_W46_FACE,WAVERLEY_W46_PIPE,waverleyW46Block} from './waverley-faces-w46.ts';
+import {WAVERLEY_W47_FACETEX,waverleyW47Tone} from './waverley-facetex-w47.ts';
 
 export interface StationTextureSpec {tile:[number,number];px:[number,number]}
 export const WAVERLEY_STATION_TEXTURES={
@@ -216,13 +217,17 @@ const PAINT:Record<StationTextureName,(g:Ctx,w:number,h:number)=>void>={
   // were dark joints that averaged into the stone at distance), and the shadow under the coper solid to coperShadow below the deck, so
   // ~6 cm of it shows under the 0.15 m nosing (v = 0 is the deck's level: the wave-6 band was mostly hidden behind the nosing).
   const random=rng(5150),mh=h/1.2,course=.36*mh,shadow=.1*mh,px=w/WAVERLEY_STATION_TEXTURES.coursing.tile[0],bed=Math.max(2,WAVERLEY_W7_PAVING.bed*mh)/2;
-  g.fillStyle='#a39a88';g.fillRect(0,0,w,h);
+  g.fillStyle=WAVERLEY_W47_FACETEX.mortar;g.fillRect(0,0,w,h);// wave 47: was '#a39a88'
   // Wave 46 (waverley-faces-w46.ts WAVERLEY_W46_FACE): each block its own tone over a wider spread and each course its own step, wider
   // joints, and the rock face lit along its top and shaded along its foot (canvas rows run up the wall: the larger y is the higher).
+  const toneRandom=rng(4748);// wave 47 pass 2c: each course's first tone; 4748 starts the top course below the middle and the lowest above it, so
+  // the lowest course stays under .97 of the top's mean (waverley-faces-w46.test.ts:60: MEASURED .967; 4747 gave 130 against 133)
   const F46=WAVERLEY_W46_FACE,perp=F46.perp*px,bed46=Math.max(bed,F46.bed*mh),under=F46.under[1]*mh;
   for(let c=0;c<3;c++){const top=h-shadow-(c+1)*course,step=random()*2-1;let x=-random()*px;
-   while(x<w){const len=(.9+random()*.6)*px,t=random();
+   let prev=toneRandom();// wave 47 pass 2: each block's tone away from its neighbour's (waverleyW47Tone); its own stream, so the course steps keep BASE's draws
+   while(x<w){const len=(.9+random()*.6)*px,t=waverleyW47Tone(prev,random());prev=t;
     g.fillStyle=waverleyW46Block(t,step,c/2,random());g.fillRect(x+perp/2,top+bed46,len-perp,course-2*bed46);
+    g.fillStyle=`rgba(${WAVERLEY_W47_FACETEX.perp.rgb},${WAVERLEY_W47_FACETEX.perp.alpha})`;g.fillRect(x-perp/2,top+bed46,perp,course-2*bed46);// wave 47: the perpend shaded
     g.fillStyle=`rgba(255,246,228,${F46.arris})`;g.fillRect(x+perp/2,top+course-bed46-3,len-perp,3);
     g.fillStyle=`rgba(30,26,22,${F46.under[0]})`;g.fillRect(x+perp/2,top+bed46,len-perp,under);
     x+=len;}}
@@ -233,7 +238,8 @@ const PAINT:Record<StationTextureName,(g:Ctx,w:number,h:number)=>void>={
   // x 680-1280, y 470-650): the tile 14.4 m long, not 3.6 m, so a face's pattern repeats four times less often; the soot along the
   // foot in long uneven drifts, 3-9 m, not one even band; and the damp streaks fewer a metre (12 in 3.6 m were 3.3 a metre, now about
   // 1.2), clustered under a few wet joints, each fading out downward and fainter. ASSUMED, read off R-wv1-b's left platform wall.
-  for(let k=0;k<6;k++){const x=random()*w,len=(3+random()*6)*px,deep=h*(.25+random()*.3),a=.10+random()*.12;
+  const DR=WAVERLEY_W47_FACETEX.drift;// wave 47 pass 2: block-sized drifts (were six of 3-9 m)
+  for(let k=0;k<DR.n;k++){const x=random()*w,len=(DR.len[0]+random()*DR.len[1])*px,deep=h*(.25+random()*.3),a=.10+random()*.12;
    const d=g.createLinearGradient(0,0,0,deep);d.addColorStop(0,`rgba(24,22,20,${a.toFixed(2)})`);d.addColorStop(1,'rgba(24,22,20,0)');g.fillStyle=d;
    for(const o of [0,-w,w])g.fillRect(x+o,0,len,deep);} // soot drifts (wrapped at the tile's ends)
   for(let c=0;c<6;c++){const cx=random()*w,n=1+Math.floor(random()*4);
@@ -318,7 +324,7 @@ export function stationTexture(name:StationTextureName):THREE.CanvasTexture|null
  let t:THREE.CanvasTexture|null=null;
  if(typeof document!=='undefined'){
   const spec=WAVERLEY_STATION_TEXTURES[name],c=document.createElement('canvas');[c.width,c.height]=spec.px;const g=c.getContext('2d');
-  if(g){PAINT[name](g,c.width,c.height);t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(1/spec.tile[0],1/spec.tile[1]);}
+  if(g){PAINT[name](g,c.width,c.height);t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=name==='coursing'?WAVERLEY_W47_FACETEX.anisotropy:8;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(1/spec.tile[0],1/spec.tile[1]);}// wave 47: the faces' map 16x
  }
  cache.set(name,t);return t;
 }
