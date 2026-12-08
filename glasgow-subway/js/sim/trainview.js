@@ -194,6 +194,14 @@ export class TrainView {
     // desk: extruded side profile (z, y): cowl at the glass, sloping down toward the driver
     { const sh = new THREE.Shape(); const P = [[0.02, FL], [0.02, 1.50], [0.28, 1.50], [0.58, 1.37], [0.60, 1.34], [0.60, FL]]; sh.moveTo(zf + P[0][0], P[0][1]); for (const p of P) sh.lineTo(zf + p[0], p[1]);
       const ge = new THREE.ExtrudeGeometry(sh, { depth: 2 * R - 0.02, bevelEnabled: false }); ge.rotateY(-Math.PI / 2); ge.translate(R - 0.01, 0, -zc);
+      { const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d'), id = g.createImageData(256, 256);   // a moulded-plastic grain: the desk was one flat dark plane (graphics review r11: 'a huge featureless slab')
+        let sd = 9; const rnd = () => ((sd = (sd * 16807) % 2147483647) / 2147483647); for (let i = 0; i < 256 * 256; i++) { const v = 150 + rnd() * 70; id.data.set([v, v, v, 255], i * 4); } g.putImageData(id, 0, 0);
+        const bump = new THREE.CanvasTexture(c); bump.wrapS = bump.wrapT = THREE.RepeatWrapping; bump.repeat.set(9, 9); deskM.bumpMap = bump; deskM.bumpScale = 0.6; deskM.roughnessMap = bump; deskM.roughness = 0.62; deskM.needsUpdate = true; }
+      { const seam = std(0x050506, { roughness: 0.7 }), trim = std(0x8a8d92, { roughness: 0.35, metalness: 0.7 }), Wd = 2 * R - 0.08, zF = zf + 0.603 - zc;   // the knee panel: two shut lines, a brushed kick strip and a louvre for the cab heater
+        for (const y of [1.18, 0.92]) { const m = new THREE.Mesh(new THREE.BoxGeometry(Wd, 0.006, 0.006), seam); m.position.set(0, y, zF); add(m); }
+        for (const x of [-0.42, 0.42]) { const m = new THREE.Mesh(new THREE.BoxGeometry(0.006, 0.26, 0.006), seam); m.position.set(x, 1.05, zF); add(m); }
+        { const m = new THREE.Mesh(new THREE.BoxGeometry(Wd, 0.05, 0.01), trim); m.position.set(0, FL + 0.06, zF); add(m); }
+        for (let i = 0; i < 7; i++) { const m = new THREE.Mesh(new THREE.BoxGeometry(0.30, 0.008, 0.012), seam); m.position.set(0.62, 0.80 + i * 0.015, zF); add(m); } }
       add(new THREE.Mesh(ge, deskM)); const top = new THREE.Mesh(new THREE.BoxGeometry(2 * R - 0.04, 0.012, 0.32), deskTop); top.position.set(0, 1.434, zf + 0.44 - zc); top.rotation.x = Math.atan2(0.13, 0.30) * -1; add(top); }
     const deskY = (u) => 1.50 - Math.max(0, u - 0.28) * (0.13 / 0.30);    // desk top height at u metres behind the glass
     // TMS screens: bezel + display, turned toward the driver's eye

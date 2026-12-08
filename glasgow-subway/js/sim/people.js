@@ -917,7 +917,7 @@ export class AnimCrowd {
       let map = null;
       if (typeof document !== 'undefined') {
         const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d');
-        const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(0,0,0,0.82)'); gr.addColorStop(0.22, 'rgba(0,0,0,0.62)'); gr.addColorStop(0.55, 'rgba(0,0,0,0.24)'); gr.addColorStop(1, 'rgba(0,0,0,0)');   /* (a dark core under the feet: at 0.55 neither reviewer saw it - graphics review r2) */
+        const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(0,0,0,0.92)'); gr.addColorStop(0.18, 'rgba(0,0,0,0.8)'); gr.addColorStop(0.42, 'rgba(0,0,0,0.38)'); gr.addColorStop(0.7, 'rgba(0,0,0,0.1)'); gr.addColorStop(1, 'rgba(0,0,0,0)');   /* (darker still: r10/r11 reviewers still saw walkers float) */   /* (a dark core under the feet: at 0.55 neither reviewer saw it - graphics review r2) */
         g.fillStyle = gr; g.fillRect(0, 0, 64, 64); map = new T.CanvasTexture(c); map.colorSpace = T.SRGBColorSpace;
       }
       this._blobMat = new T.MeshBasicMaterial({ color: 0x000000, map, transparent: true, opacity: map ? 1 : 0, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
