@@ -7,6 +7,7 @@ import {w38LeafCalmGlsl} from './waverley-w38-calton.ts';
 import {w39FarCrowns} from './waverley-w39-fabric.ts';
 import {w42GardensGlsl} from './waverley-gardens-w42.ts';
 import {w43GardensGlsl,w43BankGlsl} from './waverley-gardens-w43.ts';
+import {w44GardensGlsl,w44BankGlsl,w44CrownFlankGlsl} from './waverley-gardens-w44.ts';
 
 /** A crown of `lobes` smooth blobs round the axis, inside the unit sphere: its outline is lumpy, not one ball. Each lobe's normals
  *  lean out from the crown's centre as well as from its own (CROWN_NORMAL_BLEND), so the lobes shade as one mass. */
@@ -433,7 +434,7 @@ ${grow!==1?`   leafK *= ${f(grow)}; // W37 C3: the flowering bank's clumps grown
 ${[...Z.kinds].reverse().map(k=>`    if ( leafH < ${f(k.upTo)} ) leafSp = vec3( ${k.tint.map(f).join(', ')} );`).join('\n')}
     leafSp *= 1.0 + ${f(Z.vary)} * ( 2.0 * leafHashV( floor( leafO ) + 0.5 ) - 1.0 );
     vLeafTint = vec4( mix( vec3( 1.0 ), leafSp, leafBox * step( ${f(Y.from)}, length( leafMI[ 1 ].xyz ) ) ), leafCone ); }
-${w43GardensGlsl(grow!==1)}   // W35 C3: a conifer's sprays keep their own place and size (CONIFER)
+${w43GardensGlsl(grow!==1)}${w44GardensGlsl(grow!==1)}   // W35 C3: a conifer's sprays keep their own place and size (CONIFER)
    if ( leafCone > 0.5 ) { leafK = max( leafConeW, ${f(CONE.size)} ); leafC = leafC0; vLeafEast = 0.0; vLeafCastle = 0.0; vLeafTint.rgb = vec3( ${CONIFER.tint.map(f).join(', ')} ); } }
   vec3 leafP = leafC + leafRight * leafCorner.x * leafCorner.z * leafS * leafK * leafWide + leafUpV * leafCorner.y * leafSy * mix( leafCorner.z * leafK, 1.0, leafCone );
   // W34 C3: where the corner stands in its crown, in the crown's own ellipsoid as the eye sees it; one place for every clump (LEAF_MASS)
@@ -537,7 +538,7 @@ vec4 leafCell( vec3 p, out vec3 id ) { // W34 C3: from the nearest cell's centre
    { float leafHalf = smoothstep( ${f(CROWN_HALVES.at[0])}, ${f(CROWN_HALVES.at[1])}, dot( leafNc.xy, normalize( directionalLights[ 0 ].direction.xy + vec2( 0.0, 1e-4 ) ) ) );
     diffuseColor.rgb *= mix( vec3( 1.0 ), mix( vec3( ${f(CROWN_HALVES.shade)} ), ${f(CROWN_HALVES.lit)} * vec3( ${CROWN_HALVES.tint.map(f).join(', ')} ), leafHalf ), 1.0 - clamp( uLeafNight, 0.0, 1.0 ) ); }
  #endif
-   // own capture (p1): the world mottle (leafBreakup's LEAF_BREAKUP.shade) out again where the leaves show: no smear
+${w44CrownFlankGlsl()}   // own capture (p1): the world mottle (leafBreakup's LEAF_BREAKUP.shade) out again where the leaves show: no smear
    { float leafM = 0.6 * leafNoise( vLeafW / ${f(LEAF_BREAKUP.clump)} ) + 0.4 * leafNoise( vLeafW / ${f(LEAF_BREAKUP.clump*.42)} + 7.3 );
     diffuseColor.rgb /= mix( 1.0, mix( ${f(LEAF_BREAKUP.shade[0])}, ${f(LEAF_BREAKUP.shade[1])}, leafM ), leafNear ); }
   }
@@ -620,7 +621,7 @@ export function leafBloom<M extends THREE.Material>(m:M):M{
   // W37 C3: sparse white trusses on the bank's upper face (LEAF_TRUSS)
   float trussK = ${f(LEAF_TRUSS.peak)} * smoothstep( ${f(LEAF_TRUSS.cut)}, ${f(LEAF_TRUSS.cut+LEAF_TRUSS.soft)}, leafNoise( vLeafW / ${f(LEAF_TRUSS.cell)} + 8.1 ) ) * smoothstep( 0.35, 0.6, leafNoise( vLeafW / ${f(LEAF_TRUSS.group)} + 2.2 ) ) * smoothstep( ${f(LEAF_TRUSS.up[0])}, ${f(LEAF_TRUSS.up[1])}, vLeafUp ) * smoothstep( ${f(BLOOM_BANK.bloomFrom[0])}, ${f(BLOOM_BANK.bloomFrom[1])}, bloomH ) * bloomDay;
   diffuseColor.rgb = mix( diffuseColor.rgb, pow( vec3( ${LEAF_TRUSS.tone.map(f).join(', ')} ), vec3( 2.2 ) ), trussK );
-${w43BankGlsl()} }`);};
+${w43BankGlsl()}${w44BankGlsl()} }`);};
  m.customProgramCacheKey=()=>`${key}+${LEAF_BLOOM_KEY}-w39`;
  return m;
 }
