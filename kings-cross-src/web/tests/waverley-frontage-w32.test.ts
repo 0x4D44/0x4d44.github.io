@@ -48,7 +48,10 @@ test('wave 32 F6: the street fronts\' shade a greyer pink-brown at its own luma;
 });
 
 test('wave 32 F6: the street fronts\' walling in coursed blocks, one tone within a block, none far off and none on the Mound',()=>{
- const A=BALMORAL_W32.ashlar,fw=1/(A.course*10);// a 10 px course
+ /* re-pinned (Waverley wave 47 soot, F1/F6 deliberately: the glsl harness's fwidth is the argument's own footprint, so fwidth(zCo) for a
+    10 px course is 1/10; the old 1/(course*10) sampled a 6.2 px course, the size the 8095ac11 baselines name as blocky tiles; same assertions;
+    was 1/(A.course*10)) */
+ const A=BALMORAL_W32.ashlar,fw=1/10;// a 10 px course
  const l=(x:number,h:number,n=S,f=fw)=>luma(run('facade',stone,n,n===S?[x,h,0]:[0,h,x],{fw:f}));
  const blocks=Array.from({length:16},(_,i)=>l((i+.5)*A.block,(6.5)*A.course));
  assert.ok(Math.max(...blocks)/Math.min(...blocks)>1.15,'blocks part');

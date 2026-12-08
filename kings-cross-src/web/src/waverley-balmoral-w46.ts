@@ -56,7 +56,10 @@ export const BALMORAL_W46_SITES={relief:2.0,oriel:2.4,bay:1.6} as const;
  *  0.8-2.4), the architraves and sill lifted 1.32 and 1.36 (1.16, 1.22), the fillets 0.2 m (0.16) at 0.45 and 0.66 (0.52, 0.74), the
  *  pilasters 1.36 (1.24), the pediments' dressing 1.4 (1.3) over a 0.6 tympanum (0.64).
  *  ASSUMED weights, read off R-wv2-a2 and R-wv2-b; no painted blotches (the wave-30 lesson): soft, low-frequency, all from known edges. */
-export const BALMORAL_W46_SOOT={at:[8.98,12.78,16.48,20.08,23.6] as readonly number[],fall:1.4,reach:3.2,cell:.32,len:[1.3,3.0] as const,
+// wave 47 soot (F1, F6; both frontage baselines 8095ac11: the soot read as blocky ~4 px tiles at native size): the streak columns 0.9 m
+// (was 0.32 m, under 3 px at the east end's ~9 px/m, where the column-to-column strength aliased into speckle), so each streak runs down
+// as a tongue ~8 px wide, as R-wv2-a2's do. ASSUMED width.
+export const BALMORAL_W46_SOOT={at:[8.98,12.78,16.48,20.08,23.6] as readonly number[],fall:1.4,reach:3.2,cell:.9,len:[1.3,3.0] as const,
  under:1.0,pier:.6,spread:1.15,weight:[.55,1.0] as const,depth:.5} as const;
 
 /** GLSL-equivalent hash (fract(sin(x*12.9898+y*78.233)*43758.5453)) in double precision. */

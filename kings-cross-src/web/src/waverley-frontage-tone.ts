@@ -894,7 +894,11 @@ function balmoralTower31(P:number):string{
 // y 380-660; R-wv2-a2 MEASURED: the darkest row 0.69 of the wall's, 0.58 in the p2 capture ed3d1308): the soot under the courses 0.85
 // (was 0.72). ASSUMED.
 export const BALMORAL_W32={pink:{tint:[.97,.98,1.17] as const,grey:.4,from:[.04,.12] as const},
- ashlar:{course:.62,block:1.25,k:.26,fade:[3,5] as const},
+ // wave 47 soot (F1, F6; both frontage baselines 8095ac11: blocky square tiles about 4 px across at native size, east end x 300-940
+ // y 440-700): a 0.62 m course at the east end draws ~5.8 px (MEASURED: window pitch ~39 px per 4.2 m bay, BASE x 640-800), where
+ // the blocks' hard-edged +-26% tones read as pixel tiles, not ashlar; the blocks now show only where a course draws 10 px or more, and are
+ // gone by 8 px (was 5 and 3). ASSUMED limits.
+ ashlar:{course:.62,block:1.25,k:.26,fade:[8,10] as const},
  soot:{under:[8.2,12.78,16.48,20.08,23.9] as const,dark:.85,reach:1.4},
  mound:{even:.8,split:[19.6,20.4] as const,low:[150,132,111] as const,high:[131,118,106] as const,chroma:1.6,drop:[15.5,20.4] as const,dark:.78,roof:25.0,soot:.9},
  hump:{rise:[26.1,28.5] as const,foot:.95,crown:2.2,turn:.45},
