@@ -741,15 +741,20 @@ export function streetFurniture(THREE, centre, y0, blockers, seed, onRoad = null
     const paints = [0x7a1f22, 0x1f3550, 0xb9bbbd, 0x2b2d30, 0x355a3a, 0xd8d6cf, 0x5a5f66], glass = new THREE.MeshStandardMaterial({ name: 'mat_carglass', color: 0x1a2128, roughness: 0.08, metalness: 0.6 });
     const tyre = new THREE.MeshStandardMaterial({ color: 0x141414, roughness: 0.9 }), hub = new THREE.MeshStandardMaterial({ color: 0x9a9ca0, roughness: 0.35, metalness: 0.8 });
     const lampF = new THREE.MeshStandardMaterial({ color: 0xe8e8e0, emissive: 0x404038, roughness: 0.2 }), lampR = new THREE.MeshStandardMaterial({ color: 0x8a1010, emissive: 0x300404, roughness: 0.3 }), trim = new THREE.MeshStandardMaterial({ color: 0x1b1c1e, roughness: 0.6 });
-    const taper = (g, kx, kz) => { const P = g.attributes.position; for (let i = 0; i < P.count; i++) if (P.getY(i) > 0) { P.setX(i, P.getX(i) * kx); P.setZ(i, P.getZ(i) * kz); } g.computeVertexNormals(); return g; };
     const aoMat = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3,
       alphaMap: canvasTex(THREE, 128, 64, (g, w, h) => { g.fillStyle = '#000'; g.fillRect(0, 0, w, h); g.filter = 'blur(9px)'; g.fillStyle = '#d8d8d8'; g.fillRect(w * 0.16, h * 0.2, w * 0.68, h * 0.6); g.filter = 'none'; }) });
     const car = (paint) => {
-      const o = new THREE.Group(), L = 4.0 + rng() * 0.5, W = 1.75, body = new THREE.MeshStandardMaterial({ name: 'mat_carpaint', color: paint, roughness: 0.28, metalness: 0.55 });
-      o.add(new THREE.Mesh(taper(new THREE.BoxGeometry(L, 0.62, W, 4, 1, 2), 0.98, 0.96).translate(0, 0.62, 0), body));
-      o.add(new THREE.Mesh(new THREE.BoxGeometry(L + 0.04, 0.16, W + 0.02).translate(0, 0.36, 0), trim));
-      o.add(new THREE.Mesh(taper(new THREE.BoxGeometry(L * 0.52, 0.5, W * 0.9), 0.72, 0.84).translate(0, 0.25, 0).translate(-L * 0.06, 0.93, 0), glass));
-      o.add(new THREE.Mesh(new THREE.BoxGeometry(L * 0.37, 0.04, W * 0.74).translate(-L * 0.06, 1.18, 0), body));
+      const o = new THREE.Group(), L = 3.8 + rng() * 0.5, W = 1.78, body = new THREE.MeshStandardMaterial({ name: 'mat_carpaint', color: paint, roughness: 0.28, metalness: 0.55 });
+      // a side profile extruded across the car and rounded at its edges - bonnet, raked screen, roof, boot - with the glasshouse
+      // set in from the flanks and dark wheel arches (graphics review r27: "the parked car is a low-poly brick")
+      const ext = (pts, depth, bev, mat) => { const sh = new THREE.Shape(pts.map(([x, y]) => new THREE.Vector2(x * L, y)));
+        const g = new THREE.ExtrudeGeometry(sh, { depth: depth - 2 * bev, bevelEnabled: true, bevelThickness: bev, bevelSize: bev, bevelSegments: 3, curveSegments: 4 }); g.translate(0, 0, -(depth - 2 * bev) / 2); g.computeVertexNormals(); return new THREE.Mesh(g, mat); };
+      o.add(ext([[-0.5, 0.3], [0.5, 0.3], [0.5, 0.62], [0.47, 0.78], [0.38, 0.86], [0.2, 0.93], [-0.3, 0.96], [-0.47, 0.93], [-0.5, 0.78]], W, 0.08, body));
+      o.add(ext([[0.19, 0.93], [0.04, 1.4], [-0.21, 1.42], [-0.34, 0.95]], W * 0.84, 0.05, glass));
+      o.add(ext([[0.05, 1.39], [0.03, 1.45], [-0.2, 1.47], [-0.225, 1.4]], W * 0.86, 0.04, body));   /* the roof panel over the glass */
+      o.add(new THREE.Mesh(new THREE.BoxGeometry(L + 0.06, 0.13, W + 0.04).translate(0, 0.34, 0), trim));   /* bumpers and sills */
+      const arch = new THREE.MeshBasicMaterial({ color: 0x050505, side: THREE.DoubleSide });
+      for (const sx of [-1, 1]) for (const sz of [-1, 1]) o.add(new THREE.Mesh(new THREE.CircleGeometry(0.4, 16, 0, Math.PI).translate(sx * L * 0.33, 0.31, sz * (W / 2 + 0.005)), arch));
       for (const sx of [-1, 1]) for (const sz of [-1, 1]) { const w = new THREE.Mesh(new THREE.CylinderGeometry(0.31, 0.31, 0.2, 16).rotateX(Math.PI / 2).translate(sx * L * 0.33, 0.31, sz * (W / 2 - 0.08)), tyre); o.add(w);
         o.add(new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.21, 12).rotateX(Math.PI / 2).translate(sx * L * 0.33, 0.31, sz * (W / 2 - 0.07)), hub)); }
       { const ao = new THREE.Mesh(new THREE.PlaneGeometry(L + 0.7, W + 0.6).rotateX(-Math.PI / 2).translate(0, 0.012, 0), aoMat); ao.renderOrder = 1; o.add(ao); }   // contact shade: the car sat on its sun shadow alone and read as floating (graphics review r23)
@@ -757,17 +762,27 @@ export function streetFurniture(THREE, centre, y0, blockers, seed, onRoad = null
       return o;
     };
     let cars = 0; const spots = [];
-    for (let k = 0; k < 160 && cars < 6; k++) {
-      const a = rng() * Math.PI * 2, r = 20 + rng() * 20, x = centre.x + Math.cos(a) * r, z = centre.z + Math.sin(a) * r;
+    for (let k = 0; k < 400 && cars < 14; k++) {
+      const a = rng() * Math.PI * 2, r = 20 + rng() * 45, x = centre.x + Math.cos(a) * r, z = centre.z + Math.sin(a) * r;
       if (!onRoad(x, z, y0)) continue; const y = onRoad.y; /* (beyond the forecourt disc: it paves over the road, and a car inside it stood on the flags) */
       let best = null;   // the heading along which the road runs: the car's length on the road, and road on one side only (so it parks at a kerb)
       for (let h = 0; h < 12; h++) { const th = (h / 12) * Math.PI, cx = Math.cos(th), cz = Math.sin(th);
         if (![-2.6, 2.6].every((s) => onRoad(x + cx * s, z + cz * s, y0))) continue;
         for (const side of [-1, 1]) if (onRoad(x - cz * side * 2.2, z + cx * side * 2.2, y0) && !onRoad(x + cz * side * 1.6, z - cx * side * 1.6, y0)) { best = { th, side }; break; }
         if (best) break; }
-      if (!best || spots.some(([px, pz]) => Math.hypot(px - x, pz - z) < 5.2) || !clear(x, z, 1.4)) continue;
+      if (!best || spots.some(([px, pz]) => Math.hypot(px - x, pz - z) < 6.5) || !clear(x, z, 1.4)) continue;
       const c = car(paints[cars % paints.length]); c.traverse((q) => { if (q.isMesh) { q.castShadow = true; q.receiveShadow = true; } });
       c.position.set(x - Math.sin(best.th) * best.side * -0.15, y + 0.01, z); c.rotation.y = -best.th + (rng() < 0.5 ? Math.PI : 0); c.name = 'street_car'; G.add(c); spots.push([x, z]); cars++;
+    }
+    // lamp columns down the pavements, one every 20 m or so at the kerb, the lantern out over the road
+    // (graphics review r27: "fill it with lamp columns at ~25 m spacing")
+    const posts = []; G.children.forEach((q) => { if (q.name === 'street_lamp') posts.push([q.position.x, q.position.z]); });
+    for (let k = 0; k < 900 && posts.length < 26; k++) {
+      const a = rng() * Math.PI * 2, r = 16 + rng() * 60, x = centre.x + Math.cos(a) * r, z = centre.z + Math.sin(a) * r;
+      if (onRoad(x, z, y0) || posts.some(([px, pz]) => Math.hypot(px - x, pz - z) < 18)) continue;
+      let dir = null; for (let h = 0; h < 16 && !dir; h++) { const th = (h / 16) * Math.PI * 2, cx = Math.cos(th), cz = Math.sin(th); if (onRoad(x + cx * 0.7, z + cz * 0.7, y0) && onRoad(x + cx * 3, z + cz * 3, y0) && !onRoad(x - cx * 0.8, z - cz * 0.8, y0)) dir = th; }
+      if (dir == null || !clear(x, z, 0.6)) continue;
+      const gy = onRoad.y != null ? onRoad.y : y0, l = lamp(); put(l, x, z, -dir); l.position.y = Math.max(y0 - 4, Math.min(y0 + 4, gy + 0.15)); l.name = 'street_lamp'; posts.push([x, z]);
     }
   }
   return G;

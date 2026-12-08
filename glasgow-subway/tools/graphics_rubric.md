@@ -79,3 +79,4 @@ resting smile are deliberate.
 | r25 (2026-12-08): round 28 - raised stone jambs and head round every street window, painted sash frames, meeting rail and glazing bar proud of the glass | 6 | 5 | 7 | 6 | 5 | 6 | 5 | 5 | 4 |
 | r26 (2026-12-08): round 29 - kerb top and face given shared normals and consistent winding, removing the sawtooth striping in 09c | 6 | 5 | 7 | 6 | 5 | 6 | 5 | 5 | 4 |
 | r27 (2026-12-08): round 30 - park grass tiles given normals (they lit pure black: the 'void' beyond the plaza), contact shade at every wall foot near the entrance | 6 | 5 | 7 | 6 | 5 | 6 | 5 | 5 | 4 |
+| r28 (2026-12-08): round 31 - parked cars rebuilt as bevelled side-profile extrusions with wheel arches (14, not 6), lamp columns down the kerbs every ~18 m | 6 | 5 | 7 | 6 | 5 | 6 | 5 | 5 | 4 |
