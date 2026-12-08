@@ -191,6 +191,40 @@ export class TrainView {
       const pts = ids.map((i) => prof[i]).concat([prof[ids[ids.length - 1] + 1]]);
       for (const zz of [w0, w1]) for (let k = 0; k < pts.length - 1; k++) bar(new THREE.Vector3(pts[k][0], pts[k][1], zz - zc), new THREE.Vector3(pts[k + 1][0], pts[k + 1][1], zz - zc), 0.012, blackM);
       for (const p of [pts[0], pts[pts.length - 1]]) bar(new THREE.Vector3(p[0], p[1], w0 - zc), new THREE.Vector3(p[0], p[1], w1 - zc), 0.012, blackM); }
+    /* the left side wall under the window was one blank grey sheet (blind reviews r91 - r93: "a huge blank grey panel", "looks unfinished"): a side
+       switch panel with its labels, a handset in a cradle, a grab rail along the window sill, and a fire extinguisher on its bracket by the floor */
+    { const c = document.createElement('canvas'); c.width = 512; c.height = 256; const x = c.getContext('2d');
+      x.fillStyle = '#2e3034'; x.fillRect(0, 0, 512, 256); x.strokeStyle = '#6a6e74'; x.lineWidth = 4; x.strokeRect(6, 6, 500, 244);
+      x.fillStyle = '#9097a0'; for (const [px, py] of [[20, 20], [492, 20], [20, 236], [492, 236]]) { x.beginPath(); x.arc(px, py, 6, 0, 7); x.fill(); }
+      x.font = '600 22px Arial, sans-serif'; x.textAlign = 'center'; x.fillStyle = '#c8ccd2';
+      ['DOOR ISOL', 'SALOON LT', 'P.A.', 'HEATER'].forEach((t, i) => { const cx = 70 + i * 124; x.fillText(t, cx, 206); x.fillStyle = '#15171a'; x.fillRect(cx - 22, 70, 44, 90); x.fillStyle = '#c8ccd2'; });
+      x.font = '700 20px Arial, sans-serif'; x.fillStyle = '#e8c850'; x.fillText('CAB SIDE PANEL', 256, 44);
+      const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
+      const sx = -R + 0.006, z0 = zf + 0.2, z1 = zf + 0.85, zm = (z0 + z1) / 2 - zc, panelM = std(0xffffff, { map: tex, roughness: 0.55, side: THREE.FrontSide });
+      const pl = add(new THREE.Mesh(new THREE.PlaneGeometry(z1 - z0, 0.32), panelM)); pl.rotation.y = Math.PI / 2; pl.position.set(sx + 0.012, 1.02, zm);
+      add(new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.34, z1 - z0 + 0.03), surroundM)).position.set(sx + 0.003, 1.02, zm);
+      const sw = std(0xb8bcc2, { roughness: 0.3, metalness: 0.7 });
+      for (let i = 0; i < 4; i++) { const zz = z0 + (70 + i * 124) / 512 * (z1 - z0) - zc; const t = add(new THREE.Mesh(new THREE.CylinderGeometry(0.005, 0.007, 0.045, 8), sw)); t.rotation.z = Math.PI / 2 - (i % 2 ? 0.45 : -0.45); t.position.set(sx + 0.035, 1.045, zz); }
+      const rail = std(0x9aa0a8, { roughness: 0.25, metalness: 0.85 });
+      bar(new THREE.Vector3(sx + 0.06, 1.24, z0 - zc), new THREE.Vector3(sx + 0.06, 1.24, w1 - 0.05 - zc), 0.014, rail);
+      for (const zz of [z0, w1 - 0.05]) bar(new THREE.Vector3(sx, 1.24, zz - zc), new THREE.Vector3(sx + 0.06, 1.24, zz - zc), 0.01, rail);
+      const hs = add(new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.2, 0.07), blackM)); hs.position.set(sx + 0.03, 0.95, z1 + 0.12 - zc);
+      add(new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.05, 0.22), blackM)).position.set(sx + 0.055, 1.07, z1 + 0.12 - zc);
+      const red = std(0xb01818, { roughness: 0.35, metalness: 0.2 }), ex = add(new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.065, 0.42, 16), red)); ex.position.set(sx + 0.09, FL + 0.27, z1 + 0.45 - zc);
+      add(new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.05, 0.06, 12), blackM)).position.set(sx + 0.09, FL + 0.51, z1 + 0.45 - zc);
+      add(new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.06, 0.16), blackM)).position.set(sx + 0.012, FL + 0.38, z1 + 0.45 - zc); }
+    /* and the strip of wall between the side window and the windscreen, the blank grey in both cab shots: a notice plate and a grab handle */
+    { const c = document.createElement('canvas'); c.width = 256; c.height = 160; const x = c.getContext('2d');
+      x.fillStyle = '#d8d6cf'; x.fillRect(0, 0, 256, 160); x.fillStyle = '#e2b51c'; x.fillRect(0, 0, 256, 44);
+      x.fillStyle = '#111'; x.font = '700 26px Arial, sans-serif'; x.textAlign = 'center'; x.fillText('CAB 1', 128, 32);
+      x.font = '600 20px Arial, sans-serif'; ['NO UNAUTHORISED', 'PERSONS', 'BEYOND THIS POINT'].forEach((t, i) => x.fillText(t, 128, 78 + i * 26));
+      x.fillStyle = '#7a7f86'; for (const [px, py] of [[10, 10], [246, 10], [10, 150], [246, 150]]) { x.beginPath(); x.arc(px, py, 4, 0, 7); x.fill(); }
+      const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
+      const zm = (zf + w0) / 2 - zc, wz = Math.max(0.1, Math.min(0.22, w0 - zf - 0.04)), y = 1.86, px = -Math.sqrt(R * R - (y - YC) * (y - YC)) + 0.012;
+      const pl = add(new THREE.Mesh(new THREE.PlaneGeometry(wz, wz * 0.625), std(0xffffff, { map: tex, roughness: 0.5, side: THREE.FrontSide }))); { const n = new THREE.Vector3(-px, YC - y, 0).normalize(), u = new THREE.Vector3(0, 1, 0).addScaledVector(n, -n.y).normalize(); pl.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3().crossVectors(u, n), u, n)); } pl.position.set(px, y, zm);   /* square to the curved wall, which leans in above the waist */
+      const rail = std(0x9aa0a8, { roughness: 0.25, metalness: 0.85 }), hz = zf + 0.035 - zc, hx = -R + 0.07;
+      bar(new THREE.Vector3(hx, 1.15, hz), new THREE.Vector3(hx, 1.75, hz), 0.013, rail);
+      for (const yy of [1.15, 1.75]) bar(new THREE.Vector3(-R + 0.005, yy, hz), new THREE.Vector3(hx, yy, hz), 0.009, rail); }
     // front wall with three windscreen bays (driver / centre evacuation door / right); frames are the black wall between them
     { const sh = new THREE.Shape(); sh.moveTo(prof[0][0], prof[0][1]); for (const p of prof) sh.lineTo(p[0], p[1]);
       const arch = (x) => Math.abs(x) >= R ? FL : YC + Math.sqrt(R * R - x * x);
