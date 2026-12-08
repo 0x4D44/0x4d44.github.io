@@ -10,6 +10,8 @@ import {rgb} from '../src/materials.ts';
 import {MALL_ROOF} from '../src/waverley-frontage-mall.ts';
 import {STEPS_COLOURS,STEPS_CUTTING,WAVERLEY_STEPS} from '../src/waverley-frontage-steps.ts';
 import {ccw,simplifyRing} from '../src/waverley-frontage-mesh.ts';
+import {southBaysW43} from '../src/waverley-balmoral-w43.ts';
+import {southEdgeW41} from '../src/waverley-hotel-w41.ts';
 import {buildWaverleyScene,waverleyRailwayFootprint,waverleyRailwayIntrusions,waverleyTrackSegments} from '../src/waverley-scene.ts';
 import {WAVERLEY_LEVELS} from '../src/waverley-mesh.ts';
 import {WAVERLEY_ROOF_PROFILE,WAVERLEY_ROOF_STRIP_LIFT} from '../src/waverley-roof.ts';
@@ -100,7 +102,10 @@ test('the hotel stands on its unchanged OSM outline, walls to the main cornice, 
   // bay is 12 vertices; the stepped bays' cheeks are plain paint, not facade; the same 1.45 m reach)
   // Re-pinned (wave 17, F1: the street bays are bowed, BAY_BOW.facets facets to each of three lights, four vertices a facet, inside the
   // same 1.45 m reach; the Mound's canted bays keep 12)
-  assert.ok(nb>=2&&nb<=11&&nc>=0&&bays===12*nc+4*3*BAY_BOW.facets*(nb-nc)+12*hotel.oriels.length,`${nb} projecting bays (${nc} canted) and ${hotel.oriels.length} wall oriels for ${bays} vertices`);
+  // Re-pinned (Waverley wave 43 balmoral, F1 deliberately: the south side elevation's canted bays, waverley-balmoral-w43.ts southBaysW43,
+  // 12 facade vertices each as the Mound's canted bays, inside the same 1.45 m reach and over the balcony; same assertion otherwise)
+  const ns=southBaysW43(southEdgeW41(body,BALMORAL_LEVELS.bay),BALMORAL_LEVELS.bay).length;
+  assert.ok(nb>=2&&nb<=11&&nc>=0&&ns>=3&&bays===12*nc+4*3*BAY_BOW.facets*(nb-nc)+12*hotel.oriels.length+12*ns,`${nb} projecting bays (${nc} canted), ${ns} south bays and ${hotel.oriels.length} wall oriels for ${bays} vertices`);
   assert.ok(facade.some(v=>Math.abs(v.y-P-BALMORAL_LEVELS.cornice)<1e-3));
   for(const v of positions(built.group.getObjectByName('waverley-balmoral-tower') as THREE.Mesh))assert.ok(v.y>=P+BALMORAL_LEVELS.cornice-1e-3,'the textured tower starts at the cornice, above the coplanar body wall');
   // HES: 5 storeys, mezzanine and attic. The cornice holds six levels; the attic is above it

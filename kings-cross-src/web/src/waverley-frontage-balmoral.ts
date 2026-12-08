@@ -13,6 +13,7 @@ import {cap} from './waverley-mesh.ts';
 import {ccw,insetRing,obox,prism,revolve,simplifyRing,slab,unit,wallBox} from './waverley-frontage-mesh.ts';
 import {atticDomeAxis,atticMansardFoot,atticW35,BALMORAL_W35_ATTIC} from './waverley-frontage-w35.ts';
 import {cantedGableW42} from './waverley-balmoral-w42.ts';
+import {NE_CAP_W43} from './waverley-balmoral-w43.ts';
 
 /** Heights above P (m). ASSUMED unless marked: see the file header for the scaling. */
 export const BALMORAL_LEVELS={
@@ -1780,6 +1781,7 @@ export function balmoralBody(b:BalmoralBatches,input:BalmoralInput,tower:{centre
  // fourth floor and the attic (NE_TURRET), and a tall ogee bell to a ball finial, within the night rule's 2.15 m turret envelope (the
  // shaft and its lamps keep their heights)
  neTurretWindows(b,ne,P,ring);
- revolve(b.paint,ne[0],ne[1],NE_TURRET.cap.map(([r,y])=>[r,P+L.cornice+y] as [number,number]),8,lead,Math.PI/8);
+ // wave 43 (waverley-balmoral-w43.ts NE_CAP_W43): a slimmer pointed cap on the same heights
+ revolve(b.paint,ne[0],ne[1],NE_CAP_W43.map(([r,y])=>[r,P+L.cornice+y] as [number,number]),8,lead,Math.PI/8);
  return {features,attic,corners:{west,ne},bayGables,oriels,stacks,splays,towerStacks:[] as {min:[number,number];max:[number,number]}[]};
 }
