@@ -90,7 +90,7 @@ export async function buildStreet(THREE, o) {
     { const eb = kiosk.getObjectByName('building'); if (eb) { const bb = new THREE.Box3().setFromObject(eb), c = bb.getCenter(new THREE.Vector3());   // lit inside: a warm downlight panel under its roof (the doorway was a black void - graphics review r2)
       const pl = new THREE.PointLight(0xffe0b4, 14, 10, 1.6); pl.position.set(c.x, bb.max.y - 0.9, c.z); group.add(pl);
       const pn = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.03, 0.5), new THREE.MeshBasicMaterial({ color: 0xfff2dc })); pn.position.set(c.x, bb.max.y - 0.55, c.z); pn.rotation.y = kiosk.rotation.y; group.add(pn); } }
-    if (cityLoaded) { const eb = kiosk.getObjectByName('building'); if (eb) { const bb = new THREE.Box3().setFromObject(eb), c = bb.getCenter(new THREE.Vector3()); clearEntranceBuilding(THREE, group, { x: c.x, z: c.z }, y0); } try { const ft = facadeTrim(THREE, group, { x: ex, z: ez }); if (ft) group.add(ft); } catch (e) { console.warn('facade trim', e); } }
+    if (cityLoaded) { const eb = kiosk.getObjectByName('building'); if (eb) { const bb = new THREE.Box3().setFromObject(eb), c = bb.getCenter(new THREE.Vector3()); clearEntranceBuilding(THREE, group, { x: c.x, z: c.z }, y0); } try { const ft = facadeTrim(THREE, group, { x: ex, z: ez }, 75, y0); if (ft) group.add(ft); } catch (e) { console.warn('facade trim', e); } }
     const sw = kiosk.getObjectByName('stair_top'); if (sw) { stairPos = new THREE.Vector3(); sw.getWorldPosition(stairPos); }
     // the stair well opened straight out of the paving, unattached to anything (graphics review r3): a painted railing round its three
     // open sides and a glazed canopy on posts carrying it back to the entrance building

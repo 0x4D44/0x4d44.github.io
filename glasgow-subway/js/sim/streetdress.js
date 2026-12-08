@@ -341,7 +341,18 @@ export function dressCity(THREE, group, centre, seed) {
    windows, no cornices or sills"): a projecting sill under every window of the facade texture, a string course along each storey
    and a moulded cornice at the eaves, laid to the texture's own layout (two 3.4 m bays a storey, window 0.93-2.47 m along a bay
    and 0.74-2.79 m up it, string course 0.11-0.27 m up). Walls are found as runs of coplanar wall triangles. */
-export function facadeTrim(THREE, group, centre, R = 75) {   // (built once the entrance's own building is cleared: street.js clears it a second time after the kiosk loads)
+const SHOP_COL = [[0.03, 0.12, 0.06], [0.22, 0.03, 0.04], [0.03, 0.05, 0.16], [0.02, 0.02, 0.02], [0.02, 0.13, 0.13], [0.2, 0.1, 0.02]];   /* fascia paint (linear): bottle green, maroon, navy, black, teal, brown */
+let shopN = 0;
+function shopSigns(THREE) {   /* 8 shop names, one per row, gilt on a clear ground (the fascia's paint shows through) */
+  const names = ['NEWSAGENT', 'CAFE', 'BAKERY', 'PHARMACY', 'BOOKSELLER', 'BARBER', 'OFF SALES', 'FISH  &  CHIPS'];
+  return canvasTex(THREE, 1024, 1024, (g, w, h) => {
+    g.clearRect(0, 0, w, h); g.textAlign = 'center'; g.textBaseline = 'middle';
+    names.forEach((t, i) => { const y = i * 128 + 64; g.font = 'bold 74px Georgia, "Times New Roman", serif';
+      g.fillStyle = 'rgba(0,0,0,0.45)'; g.fillText(t, w / 2 + 3, y + 4, w * 0.86); g.fillStyle = '#e8cf8a'; g.fillText(t, w / 2, y, w * 0.86);
+      g.strokeStyle = 'rgba(232,207,138,0.8)'; g.lineWidth = 3; g.strokeRect(14, i * 128 + 14, w - 28, 100); });
+  }, { aniso: 8 });
+}
+export function facadeTrim(THREE, group, centre, R = 75, plazaY = null) {   // (built once the entrance's own building is cleared: street.js clears it a second time after the kiosk loads)
   group.updateMatrixWorld(true);
   const planes = new Map(), a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), n = new THREE.Vector3(), e = new THREE.Vector3();
   group.traverse((m) => {
@@ -363,10 +374,13 @@ export function facadeTrim(THREE, group, centre, R = 75) {   // (built once the 
       }
     });
   });
-  const pos = [], col = [];
-  const box = (n, d, s0, s1, y0, y1, out, rgb, inset = 0) => {   // a slab proud of the wall plane: s along the wall, y up, out from the face
+  const pos = [], col = [], gpos = [], spos = [], suv = [];
+  const gnd = []; group.traverse((m) => { if (m.isMesh && /^(terrain|roads|green$|green_\d|street_plaza|street_underlay)/.test(m.name || '')) gnd.push(m); });
+  const rc = new THREE.Raycaster(), ro = new THREE.Vector3(), rd = new THREE.Vector3(0, -1, 0);
+  const groundAt = (x, z, y) => { ro.set(x, y + 40, z); rc.set(ro, rd); rc.far = 80; const h = rc.intersectObjects(gnd, false)[0]; let gy = h ? h.point.y : null; if (plazaY != null && Math.hypot(x - centre.x, z - centre.z) < 19) gy = Math.max(gy ?? -Infinity, plazaY); return gy; };   /* (the entrance plaza, 18 m round, is laid later, and stands above the terrain) */   /* (a wall's foot can run below the street: the city's buildings stand on the terrain under it) */
+  const box = (n, d, s0, s1, y0, y1, out, rgb, inset = 0, tp = pos) => {   // a slab proud of the wall plane: s along the wall, y up, out from the face
     const tx = -n.z, tz = n.x, P = (s, y, o) => [n.x * (d + o) + tx * s, y, n.z * (d + o) + tz * s];
-    const q = (p0, p1, p2, p3) => { pos.push(...p0, ...p1, ...p2, ...p0, ...p2, ...p3); for (let i = 0; i < 6; i++) col.push(...rgb); };
+    const q = (p0, p1, p2, p3) => { tp.push(...p0, ...p1, ...p2, ...p0, ...p2, ...p3); if (tp === pos) for (let i = 0; i < 6; i++) col.push(...rgb); };
     const f0 = P(s0, y0, out), f1 = P(s1, y0, out), f2 = P(s1, y1, out), f3 = P(s0, y1, out), b0 = P(s0 - inset, y0, 0), b1 = P(s1 + inset, y0, 0), b2 = P(s1 + inset, y1, 0), b3 = P(s0 - inset, y1, 0);
     q(f0, f1, f2, f3); q(f3, f2, b2, b3); q(b0, b1, f1, f0); q(b0, f0, f3, b3); q(f1, b1, b2, f2);   // front, top, underside, ends
   };
@@ -388,11 +402,41 @@ export function facadeTrim(THREE, group, centre, R = 75) {   // (built once the 
         const ym = (y0b + y1b) / 2; let a0 = null;
         for (let sq = L0; sq <= L1 + 0.25; sq += 0.25) { const ok = sq <= L1 && cov(sq, ym);
           if (ok && a0 === null) a0 = sq; else if (!ok && a0 !== null) { const a1 = Math.min(L1, sq - 0.25); if (a1 - a0 > 0.4) box(pl.n, pl.d, a0 - (a0 <= L0 + 0.01 ? ext : 0), a1 + (a1 >= L1 - 0.01 ? ext : 0), y0b, y1b, out, rgb); a0 = null; } } };
+      // shopfronts on the ground storey of the walls nearest the entrance (graphics review r54: "nothing at eye level", "painted windows"):
+      // stone pilasters between the bays, a painted fascia carrying a sign, plate glass in a timber frame over a stall riser
+      const sm = (r.s0 + r.s1) / 2, mx = pl.n.x * pl.d - pl.n.z * sm, mz = pl.n.z * pl.d + pl.n.x * sm, shop = Math.hypot(mx - centre.x, mz - centre.z) < 55;
+      let shopTop = -Infinity;
+      if (shop) {
+        const gy = groundAt(mx + pl.n.x * 1.5, mz + pl.n.z * 1.5, y0), yb = gy == null ? y0 : Math.max(y0, gy);
+        let st = 0.3; while (st <= yb + 2.9) st += FLOOR; shopTop = Math.min(st + 0.06, eave - 0.45);   /* (a single-storey frontage: under its own cornice) */
+        if (shopTop - yb < 2.9) shopTop = -Infinity;
+        const fc = SHOP_COL[shopN % SHOP_COL.length], fr = fc.map((v) => v * 0.75);
+        let prevEnd = -Infinity, bays = 0;
+        if (shopTop > -Infinity) for (let s = Math.ceil(L0 / FLOOR) * FLOOR; s + FLOOR <= L1 + 0.01; s += FLOOR) {
+          if (!cov(s + 0.3, yb + 0.3) || !cov(s + FLOOR - 0.3, yb + 0.3) || !cov(s + 1.7, shopTop - 0.3)) continue;
+          if (Math.abs(prevEnd - s) > 0.01) box(pl.n, pl.d, s - 0.17, s + 0.17, y0 - 0.05, shopTop, 0.14, stone);
+          box(pl.n, pl.d, s + FLOOR - 0.17, s + FLOOR + 0.17, y0 - 0.05, shopTop, 0.14, stone); prevEnd = s + FLOOR;
+          const a0 = s + 0.17, a1 = s + FLOOR - 0.17, ft = shopTop - 0.04, fb = shopTop - 0.64, gt = fb - 0.04;
+          box(pl.n, pl.d, a0, a1, fb, ft, 0.16, fc);                                   // fascia
+          box(pl.n, pl.d, a0, a1, ft, ft + 0.06, 0.2, dark);                            // its cornice
+          box(pl.n, pl.d, a0, a1, y0 - 0.05, yb + 0.5, 0.07, fr);                      // stall riser
+          box(pl.n, pl.d, a0, a1, yb + 0.5, yb + 0.58, 0.09, fc);                      // sill rail
+          box(pl.n, pl.d, a0, a1, gt - 0.06, gt, 0.06, fc);                            // head rail
+          box(pl.n, pl.d, a0, a1, gt - 0.42, gt - 0.36, 0.06, fc);                     // transom
+          for (const f of [0, 1 / 3, 2 / 3, 1]) { const x = a0 + (a1 - a0) * f; box(pl.n, pl.d, x - (f === 0 ? 0 : 0.035), x + (f === 1 ? 0 : 0.035), yb + 0.58, gt - 0.06, 0.06, fc); }   // mullions
+          box(pl.n, pl.d, a0, a1, yb + 0.5, gt, 0.02, null, 0, gpos);                  // plate glass
+          { const tx = -pl.n.z, tz = pl.n.x, o = pl.d + 0.163, P = (s_, y) => [pl.n.x * o + tx * s_, y, pl.n.z * o + tz * s_], row = (shopN * 3 + bays) % 8, v0 = 1 - (row + 1) / 8, v1 = 1 - row / 8;
+            const c0 = P(a0 + 0.08, fb + 0.06), c1 = P(a1 - 0.08, fb + 0.06), c2 = P(a1 - 0.08, ft - 0.06), c3 = P(a0 + 0.08, ft - 0.06);
+            spos.push(...c0, ...c1, ...c2, ...c0, ...c2, ...c3); suv.push(1, v0, 0, v0, 0, v1, 1, v0, 0, v1, 1, v1); }   /* (s runs leftwards for a viewer facing the wall: u runs the other way, or the name reads mirrored) */
+          bays++;
+        }
+        if (bays) shopN++; else shopTop = -Infinity;
+      }
       for (let k = 0; 0.3 + k * FLOOR + 0.27 < eave - 0.4; k++) {
         const sb = 0.3 + k * FLOOR; if (k > 0 && sb + 0.27 > y0 + 0.3) band(sb + 0.11, sb + 0.27, 0.07, dark);   // string course
         if (sb + FLOOR > eave + 0.05 || sb + 0.6 < y0) continue;
         for (let s = Math.ceil((L0 - 0.69) / FLOOR) * FLOOR; s + 2.71 <= L1; s += FLOOR) {
-          if (s + 0.69 < L0 || !cov(s + 1.7, sb + 1.7)) continue;
+          if (s + 0.69 < L0 || !cov(s + 1.7, sb + 1.7) || sb + 0.6 < shopTop) continue;
           box(pl.n, pl.d, s + 0.69, s + 2.71, sb + 0.61, sb + 0.74, 0.09, stone);   // sill
           box(pl.n, pl.d, s + 0.83, s + 2.57, sb + 2.79 + 0.12, sb + 2.79 + 0.26, 0.06, stone);   // a moulded hood over the architrave
         }
@@ -403,7 +447,16 @@ export function facadeTrim(THREE, group, centre, R = 75) {   // (built once the 
   if (!pos.length) return null;
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.computeVertexNormals();
   const mesh = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ name: 'mat_facade_trim', vertexColors: true, roughness: 0.85, side: THREE.DoubleSide }));
-  mesh.name = 'street_facade_trim'; mesh.castShadow = true; mesh.receiveShadow = true; return mesh;
+  mesh.name = 'street_facade_trim'; mesh.castShadow = true; mesh.receiveShadow = true;
+  if (!gpos.length) return mesh;
+  const G = new THREE.Group(); G.name = 'street_facade_dressing'; G.add(mesh);
+  const gg = new THREE.BufferGeometry(); gg.setAttribute('position', new THREE.Float32BufferAttribute(gpos, 3)); gg.computeVertexNormals();
+  const glass = new THREE.Mesh(gg, new THREE.MeshStandardMaterial({ name: 'mat_shop_glass', color: 0x2a3540, emissive: 0x3a3226, emissiveIntensity: 0.35, roughness: 0.08, metalness: 0.2, side: THREE.DoubleSide }));   /* (a faint warm glow: a lit shop interior behind dark glass) */
+  glass.name = 'street_shop_glass'; glass.receiveShadow = true; G.add(glass);
+  const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.Float32BufferAttribute(spos, 3)); sg.setAttribute('uv', new THREE.Float32BufferAttribute(suv, 2)); sg.computeVertexNormals();
+  const sign = new THREE.Mesh(sg, new THREE.MeshStandardMaterial({ name: 'mat_shop_sign', map: shopSigns(THREE), transparent: true, roughness: 0.6, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }));
+  sign.name = 'street_shop_signs'; G.add(sign);
+  return G;
 }
 
 /* granite kerbs along the carriageway's edge near the entrance (graphics review r6: "no kerbs, no road edge" - the tarmac met the

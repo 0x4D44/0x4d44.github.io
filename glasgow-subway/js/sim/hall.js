@@ -85,7 +85,10 @@ export function fixHallSigns(tpl, info) {
   tpl.traverse((m) => {
     if (!m.isMesh || !m.geometry || !m.material) return;
     const mn = m.material.name || '', pos = m.geometry.attributes.position; if (!pos) return;
-    if (/^(vault|soffit|ceiling)_/.test(mn) && m.geometry.attributes.normal) smoothNormals(m.geometry, 0.8);   // the vault was built as flat facets: each lit as its own band (graphics review r15: "flat-shaded facet bands")
+    if (/^(vault|soffit|ceiling)_/.test(mn) && m.geometry.attributes.normal) smoothNormals(m.geometry, 0.8);
+    if (/^vault_/.test(mn) && m.material.map && !m.material.map.userData.painted && typeof document !== 'undefined') {   // the baked enamel was one perfectly uniform panel, repeated: the vault read as bare grey ribs (graphics review r54: "no tile or material").
+      // Repaint it as 4 panels by 3 sheets (2.6 m round the arc x 4 m along): each sheet its own tone, joints both ways, fixings at the corners, faint weathering.
+      const mp = m.material.map; mp.image = enamelPanels(); mp.userData.painted = true; mp.wrapS = mp.wrapT = 1000; mp.repeat.set(0.25, 0.25); mp.needsUpdate = true; }   // the vault was built as flat facets: each lit as its own band (graphics review r15: "flat-shaded facet bands")
     if (/^bandmat_/.test(mn)) { for (let i = 0; i < pos.count; i++) pos.setY(i, pos.getY(i) + dy); pos.needsUpdate = true;
       // the band carries the name twice per texture width (gaps at u = 0 and 0.5): stretch its u to a whole number of names, so it never ends on half a letter (graphics review r13: "a white block on the St Enoch frieze")
       const uv = m.geometry.attributes.uv; if (uv) { let u0 = Infinity, u1 = -Infinity; for (let i = 0; i < uv.count; i++) { u0 = Math.min(u0, uv.getX(i)); u1 = Math.max(u1, uv.getX(i)); }
@@ -442,6 +445,26 @@ export function lightenFence(THREE, tpl) {
 }
 
 /* the track-wall stencil, 'DANGER (bolt) LIVE RAIL (bolt)' twice, as tools/assets_tex.py tex_danger lays it out; the bolt is drawn, as no font here has one */
+function enamelPanels() {
+  const W = 512, H = 512, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'), pw = W / 4, sh = H / 3;
+  let seed = 7; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) {
+    const t = 0.95 + rnd() * 0.08, x0 = i * pw, y0 = j * sh, gr = g.createLinearGradient(x0, 0, x0 + pw, 0);
+    /* the pressed rib: brighter at its crown, falling off to the joints */
+    for (const [f, k] of [[0, 0.9], [0.5, 1], [1, 0.9]]) { const v = Math.round(Math.min(255, 236 * t * k)); gr.addColorStop(f, `rgb(${v},${v},${v})`); }
+    g.fillStyle = gr; g.fillRect(x0, y0, pw, sh);
+    /* weathering: soft streaks along the sheet, darker towards its lower end */
+    for (let k = 0; k < 6; k++) { g.fillStyle = `rgba(70,64,58,${0.015 + rnd() * 0.03})`; g.fillRect(x0 + rnd() * pw, y0, 2 + rnd() * 10, sh); }
+    const dg = g.createLinearGradient(0, y0, 0, y0 + sh); dg.addColorStop(0, 'rgba(60,55,50,0)'); dg.addColorStop(1, 'rgba(60,55,50,0.06)'); g.fillStyle = dg; g.fillRect(x0, y0, pw, sh);
+  }
+  for (let k = 0; k < 2500; k++) { g.fillStyle = rnd() < 0.5 ? 'rgba(0,0,0,0.05)' : 'rgba(255,255,255,0.06)'; g.fillRect(rnd() * W, rnd() * H, 1 + rnd() * 2, 1 + rnd() * 2); }
+  g.fillStyle = 'rgb(118,118,116)'; for (let i = 0; i <= 4; i++) g.fillRect(i * pw - 2, 0, 4, H);   /* the joints between sheets, both ways */
+  g.fillStyle = 'rgb(168,168,166)'; for (let j = 0; j <= 3; j++) g.fillRect(0, j * sh - 1.5, W, 3);
+  for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) for (const [fx, fy] of [[0.12, 0.08], [0.88, 0.08], [0.12, 0.92], [0.88, 0.92]]) {   /* fixings */
+    const x = (i + fx) * pw, y = (j + fy) * sh; g.fillStyle = 'rgb(150,150,148)'; g.beginPath(); g.arc(x, y, 3.2, 0, 7); g.fill(); g.fillStyle = 'rgb(225,225,222)'; g.beginPath(); g.arc(x - 0.8, y - 0.8, 1.4, 0, 7); g.fill(); }
+  return c;
+}
+
 function dangerStencil() {
   const w = 1024, h = 64, c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d');
   g.fillStyle = 'rgb(36,36,38)'; g.fillRect(0, 0, w, h); g.fillStyle = 'rgb(232,190,20)'; g.font = 'bold 34px Arial, Helvetica, sans-serif'; g.textBaseline = 'middle';
