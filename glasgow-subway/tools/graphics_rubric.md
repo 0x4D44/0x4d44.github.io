@@ -64,3 +64,4 @@ resting smile are deliberate.
 | r10 (2026-12-08): round 12 - plaza near-plane triangle fixed, clear saloon glass, wider street crowd, toned saloon ceiling | 6 | 5 | 7 | 6 | 5 | 6 | 5 | 5 | 4 |
 | r11 (2026-12-08): round 13 - drawn stencil bolts, moquette 2.5x, soft-knee ceiling halos, tiled stair head | 6 | 5 | 7 | 6 | 5 | 6 | 5 | 5 | 4 |
 | r12 (2026-12-08): round 14 - 0.3 m paving flags, darker contact shadows, cab desk grain + knee panel | 6 | 5 | 7 | 6 | 5 | 6 | 5 | 5 | 4 |
+| r13 (2026-12-08): round 16 - train body height shading, street trees, parked cars | 6 | 5 | 7 | 6 | 5 | 6 | 5 | 5 | 4 |

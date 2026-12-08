@@ -315,7 +315,8 @@ export function roadProbe(THREE, group) {
   const roads = []; group.traverse((m) => { if (m.isMesh && /^roads/.test(m.name)) roads.push(m); });
   const isRoad = (m, fi) => { const mt = Array.isArray(m.material) ? (m.geometry.groups.find((g) => fi * 3 >= g.start && fi * 3 < g.start + g.count) || {}).materialIndex : null; const x = mt == null ? m.material : m.material[mt]; return !!x && /road/.test(x.name || '') && !/pavement/.test(x.name || ''); };
   const rc = new THREE.Raycaster(), o = new THREE.Vector3(), dn = new THREE.Vector3(0, -1, 0);
-  return (x, z, y) => { o.set(x, y + 3, z); rc.set(o, dn); rc.far = 6; for (const h of rc.intersectObjects(roads, false)) if (isRoad(h.object, h.faceIndex)) return true; return false; };
+  const f = (x, z, y) => { o.set(x, y + 3, z); rc.set(o, dn); rc.far = 6; for (const h of rc.intersectObjects(roads, false)) if (isRoad(h.object, h.faceIndex)) { f.y = h.point.y; return true; } return false; };   // (f.y: the carriageway's height at the last hit)
+  return f;
 }
 
 function kerbs(THREE, group, centre, R = 45) {
@@ -406,6 +407,59 @@ export function streetFurniture(THREE, centre, y0, blockers, seed, onRoad = null
     else if (k % 6 === 1 && bins < 4) { put(bin(), x, z); bins++; }
     else if (k % 8 === 3 && benches < 3) { put(bench(), x, z, face + Math.PI); benches++; }
     else if (r > 12.5) put(bollard(), x, z);
+  }
+  // street trees in iron grilles round the square (graphics review r12: "an empty plaza, nothing but flags")
+  { const bark = new THREE.MeshStandardMaterial({ name: 'mat_bark', color: 0x4a3f35, roughness: 0.95 }), grille = new THREE.MeshStandardMaterial({ color: 0x232426, roughness: 0.6, metalness: 0.5 });
+    const leafM = [0x3f5a2a, 0x4b6630, 0x36502a].map((c) => new THREE.MeshStandardMaterial({ name: 'mat_leaves', color: c, roughness: 0.85, map: leafTex(THREE) }));
+    const tree = () => {
+      const o = new THREE.Group(), h = 2.6 + rng() * 0.8;
+      o.add(new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.16, h, 8).translate(0, h / 2, 0), bark));
+      for (let b = 0; b < 3; b++) { const a = rng() * 6.28; o.add(new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.07, 1.3, 6).translate(0, 0.65, 0).rotateZ(0.6).rotateY(a).translate(0, h - 0.4, 0), bark)); }
+      for (let c = 0; c < 7; c++) { const r = 0.9 + rng() * 0.7, ph = rng() * 9, g = new THREE.IcosahedronGeometry(r, 3), P = g.attributes.position;
+        for (let i = 0; i < P.count; i++) { const X = P.getX(i), Y = P.getY(i), Z = P.getZ(i), j = 0.86 + 0.14 * Math.sin(X * 4.1 + ph) * Math.sin(Y * 3.7 - ph) * Math.sin(Z * 4.4 + 1.3) + 0.05 * Math.sin(X * 11 + Z * 9 + ph);   /* (a smooth function of position: the polyhedron's faces are unshared, so a random scale per vertex tore it into shards) */
+          P.setXYZ(i, X * j, Y * j * 0.85, Z * j); }
+        const mg = mergeVerts(THREE, g); mg.computeVertexNormals(); const a = (c / 7) * 6.28, d = c ? 0.9 + rng() * 0.5 : 0; o.add(new THREE.Mesh(mg.translate(Math.cos(a) * d, h + 0.5 + rng() * 1.1 + (c ? 0 : 0.8), Math.sin(a) * d), leafM[c % 3])); }
+      o.add(new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.03, 1.2).translate(0, 0.015, 0), grille));
+      return o;
+    };
+    let trees = 0;
+    for (let k = 0; k < 40 && trees < 5; k++) {
+      const a = (k / 40) * Math.PI * 2 * 3 + rng() * 0.3, r = 11 + rng() * 5, x = centre.x + Math.cos(a) * r, z = centre.z + Math.sin(a) * r;
+      if (!clear(x, z, 2.2) || G.children.some((q) => q !== G.children[0] && q.name !== 'street_underlay' && Math.hypot(q.position.x - x, q.position.z - z) < 2.6)) continue;
+      if (onRoad && [[0, 0], [2, 0], [-2, 0], [0, 2], [0, -2]].some(([dx, dz]) => onRoad(x + dx, z + dz, y0))) continue;
+      const t = tree(); put(t, x, z, rng() * 6.28); t.name = 'street_tree'; trees++;
+    }
+  }
+  // parked cars along the carriageway near the entrance (graphics review r12: "no road, no cars")
+  if (onRoad) {
+    const paints = [0x7a1f22, 0x1f3550, 0xb9bbbd, 0x2b2d30, 0x355a3a, 0xd8d6cf, 0x5a5f66], glass = new THREE.MeshStandardMaterial({ name: 'mat_carglass', color: 0x1a2128, roughness: 0.08, metalness: 0.6 });
+    const tyre = new THREE.MeshStandardMaterial({ color: 0x141414, roughness: 0.9 }), hub = new THREE.MeshStandardMaterial({ color: 0x9a9ca0, roughness: 0.35, metalness: 0.8 });
+    const lampF = new THREE.MeshStandardMaterial({ color: 0xe8e8e0, emissive: 0x404038, roughness: 0.2 }), lampR = new THREE.MeshStandardMaterial({ color: 0x8a1010, emissive: 0x300404, roughness: 0.3 }), trim = new THREE.MeshStandardMaterial({ color: 0x1b1c1e, roughness: 0.6 });
+    const taper = (g, kx, kz) => { const P = g.attributes.position; for (let i = 0; i < P.count; i++) if (P.getY(i) > 0) { P.setX(i, P.getX(i) * kx); P.setZ(i, P.getZ(i) * kz); } g.computeVertexNormals(); return g; };
+    const car = (paint) => {
+      const o = new THREE.Group(), L = 4.0 + rng() * 0.5, W = 1.75, body = new THREE.MeshStandardMaterial({ name: 'mat_carpaint', color: paint, roughness: 0.28, metalness: 0.55 });
+      o.add(new THREE.Mesh(taper(new THREE.BoxGeometry(L, 0.62, W, 4, 1, 2), 0.98, 0.96).translate(0, 0.62, 0), body));
+      o.add(new THREE.Mesh(new THREE.BoxGeometry(L + 0.04, 0.16, W + 0.02).translate(0, 0.36, 0), trim));
+      o.add(new THREE.Mesh(taper(new THREE.BoxGeometry(L * 0.52, 0.5, W * 0.9), 0.72, 0.84).translate(0, 0.25, 0).translate(-L * 0.06, 0.93, 0), glass));
+      o.add(new THREE.Mesh(new THREE.BoxGeometry(L * 0.37, 0.04, W * 0.74).translate(-L * 0.06, 1.18, 0), body));
+      for (const sx of [-1, 1]) for (const sz of [-1, 1]) { const w = new THREE.Mesh(new THREE.CylinderGeometry(0.31, 0.31, 0.2, 16).rotateX(Math.PI / 2).translate(sx * L * 0.33, 0.31, sz * (W / 2 - 0.08)), tyre); o.add(w);
+        o.add(new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.21, 12).rotateX(Math.PI / 2).translate(sx * L * 0.33, 0.31, sz * (W / 2 - 0.07)), hub)); }
+      for (const sz of [-1, 1]) { o.add(new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.12, 0.32).translate(L / 2, 0.72, sz * 0.6), lampF)); o.add(new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.14, 0.28).translate(-L / 2, 0.76, sz * 0.62), lampR)); }
+      return o;
+    };
+    let cars = 0; const spots = [];
+    for (let k = 0; k < 160 && cars < 6; k++) {
+      const a = rng() * Math.PI * 2, r = 20 + rng() * 20, x = centre.x + Math.cos(a) * r, z = centre.z + Math.sin(a) * r;
+      if (!onRoad(x, z, y0)) continue; const y = onRoad.y; /* (beyond the forecourt disc: it paves over the road, and a car inside it stood on the flags) */
+      let best = null;   // the heading along which the road runs: the car's length on the road, and road on one side only (so it parks at a kerb)
+      for (let h = 0; h < 12; h++) { const th = (h / 12) * Math.PI, cx = Math.cos(th), cz = Math.sin(th);
+        if (![-2.6, 2.6].every((s) => onRoad(x + cx * s, z + cz * s, y0))) continue;
+        for (const side of [-1, 1]) if (onRoad(x - cz * side * 2.2, z + cx * side * 2.2, y0) && !onRoad(x + cz * side * 1.6, z - cx * side * 1.6, y0)) { best = { th, side }; break; }
+        if (best) break; }
+      if (!best || spots.some(([px, pz]) => Math.hypot(px - x, pz - z) < 5.2) || !clear(x, z, 1.4)) continue;
+      const c = car(paints[cars % paints.length]); c.traverse((q) => { if (q.isMesh) { q.castShadow = true; q.receiveShadow = true; } });
+      c.position.set(x - Math.sin(best.th) * best.side * -0.15, y + 0.01, z); c.rotation.y = -best.th + (rng() < 0.5 ? Math.PI : 0); c.name = 'street_car'; G.add(c); spots.push([x, z]); cars++;
+    }
   }
   return G;
 }
@@ -507,4 +561,22 @@ export function rooflines(THREE, group, centre, seed, R = 140) {
     S.castShadow = Pt.castShadow = true; out.add(S, Pt);
   }
   return out;
+}
+
+/* welds a non-indexed geometry's coincident vertices, so its normals come out smooth */
+function mergeVerts(THREE, g) {
+  const P = g.attributes.position, key = new Map(), idx = [], pos = [];
+  for (let i = 0; i < P.count; i++) { const k = P.getX(i).toFixed(4) + ',' + P.getY(i).toFixed(4) + ',' + P.getZ(i).toFixed(4); let n = key.get(k); if (n === undefined) { n = pos.length / 3; key.set(k, n); pos.push(P.getX(i), P.getY(i), P.getZ(i)); } idx.push(n); }
+  const o = new THREE.BufferGeometry(); o.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); o.setIndex(idx);
+  const uv = []; for (let i = 0; i < pos.length; i += 3) uv.push(Math.atan2(pos[i + 2], pos[i]) * 0.8, pos[i + 1] * 0.7); o.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  return o;
+}
+/* a dappled leaf texture: light and dark leaf flecks over the canopy's base colour */
+let _leaf = null;
+function leafTex(THREE) {
+  if (_leaf || typeof document === 'undefined') return _leaf;
+  _leaf = canvasTex(THREE, 256, 256, (ctx) => { ctx.fillStyle = '#b8b8b8'; ctx.fillRect(0, 0, 256, 256); const r = mulberry32(5);
+    for (let i = 0; i < 2600; i++) { const v = 120 + r() * 135 | 0; ctx.fillStyle = `rgb(${v},${v},${v})`; ctx.beginPath(); ctx.ellipse(r() * 256, r() * 256, 2 + r() * 4, 1 + r() * 2.5, r() * 3.14, 0, 6.28); ctx.fill(); } });
+  _leaf.wrapS = _leaf.wrapT = THREE.RepeatWrapping;
+  return _leaf;
 }
