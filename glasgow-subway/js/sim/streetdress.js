@@ -194,7 +194,7 @@ function weatherStone(THREE, geo, verts) {
   const C = geo.attributes.color; if (!C) return; const done = geo.userData.weathered || (geo.userData.weathered = new Set());
   const tone = [0.74, 0.66, 0.62];
   for (const i of verts) { if (done.has(i)) continue; done.add(i); const r = C.getX(i), g = C.getY(i), b = C.getZ(i), L = 0.2126 * r + 0.7152 * g + 0.0722 * b;
-    C.setXYZ(i, 0.5 * r + 0.3 * L + 0.2 * L * tone[0] / 0.68, 0.5 * g + 0.3 * L + 0.2 * L * tone[1] / 0.68, 0.5 * b + 0.3 * L + 0.2 * L * tone[2] / 0.68); }
+    C.setXYZ(i, 0.3 * r + 0.4 * L + 0.3 * L * tone[0] / 0.68, 0.3 * g + 0.4 * L + 0.3 * L * tone[1] / 0.68, 0.3 * b + 0.4 * L + 0.3 * L * tone[2] / 0.68); }
   C.needsUpdate = true;
 }
 
