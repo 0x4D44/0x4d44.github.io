@@ -251,7 +251,7 @@
    "title": "Keyboard and interrupts",
    "description": "Write tests for an emulated keyboard controller and its interrupt path. Graded by how many planted bugs the tests catch.",
    "tags": [],
-   "note": "Opus 4.5 wrote its 61 tests into an existing test file rather than a new one. The brief says only new test files there are run, so none of its tests ran and it caught none of the planted bugs. The four seats added on 19 Nov (GPT-6.2 Astra xhigh, GPT-6.2 Sol ultra, Opus 4.8 high and GPT-5 high) were judged in a separate panel with four of the published seats as anchors. The anchors moved by up to 10.1 points against their published scores, all upward; these scores probably read high by a similar margin, so compare them with the anchors in that panel rather than with this table. They have no panel rank. In the separate panel, Opus 4.5 high and GPT-5 high score within 3 points of each other; their order is within judge noise. The three seats added on 25 Nov (GPT-5.6 Sol high, GPT-5.3-Codex high and GPT-4.1) were judged in a separate panel with four of the published seats as anchors. The anchors moved by up to 8.1 points against their published scores, all upward; these scores probably read high by a similar margin, so compare them with the anchors in that panel rather than with this table. They have no panel rank. The three seats added on 6 Dec (Opus 5 high, Opus 4.7 high and Opus 4.6 high) were judged in a separate panel with four of the published seats as anchors. The anchors moved by up to 9.1 points against their published scores, all upward; these scores probably read high by a similar margin, so compare them with the anchors in that panel rather than with this table. They have no panel rank."
+   "note": "Opus 4.5 wrote its 61 tests into an existing test file rather than a new one. The brief says only new test files there are run, so none of its tests ran and it caught none of the planted bugs. The four seats added on 19 Nov (GPT-6.2 Astra xhigh, GPT-6.2 Sol ultra, Opus 4.8 high and GPT-5 high) were judged in a separate panel with four of the published seats as anchors. The anchors moved by up to 10.1 points against their published scores, all upward; these scores probably read high by a similar margin, so compare them with the anchors in that panel rather than with this table. They have no panel rank. In the separate panel, Opus 4.5 high and GPT-5 high score within 3 points of each other; their order is within judge noise. The three seats added on 25 Nov (GPT-5.6 Sol high, GPT-5.3-Codex high and GPT-4.1) were judged in a separate panel with four of the published seats as anchors. The anchors moved by up to 8.1 points against their published scores, all upward; these scores probably read high by a similar margin, so compare them with the anchors in that panel rather than with this table. They have no panel rank. The two seats added on 6 Dec (Gemini 4 Carbon high and Gemini 4 Neon high) were judged in a separate panel with four of the published seats as anchors. The anchors moved by up to 9.6 points against their published scores, all upward; these scores probably read high by a similar margin, so compare them with the anchors in that panel rather than with this table. They have no panel rank. In the separate panel these seats score within 3 points of the next, so their order is within judge noise: Gemini 4 Carbon high, Gemini 4 Neon high, GPT-6 Astra xhigh and GPT-6.1 Sol ultra. The three seats added on 6 Dec (Opus 5 high, Opus 4.7 high and Opus 4.6 high) were judged in a separate panel with four of the published seats as anchors. The anchors moved by up to 9.1 points against their published scores, all upward; these scores probably read high by a similar margin, so compare them with the anchors in that panel rather than with this table. They have no panel rank."
   },
   {
    "id": "TST-02",
@@ -3361,6 +3361,48 @@
     "bonus": 0.0,
     "cost_usd": 2.605,
     "wall_min": 11.0,
+    "gates_ok": true,
+    "builds": true
+   },
+   "flags": [
+    "separate_panel"
+   ]
+  },
+  {
+   "seat": "gemini-4-neon-high",
+   "task": "TST-01",
+   "run": 1,
+   "date": "2026-12-06",
+   "metrics": {
+    "score": 93.8,
+    "rubric": 95.0,
+    "score_claude": 95.0,
+    "score_gpt": 92.7,
+    "judge_sd": 1.2,
+    "bonus": 0.0,
+    "cost_usd": 5.974,
+    "wall_min": 19.0,
+    "gates_ok": true,
+    "builds": true
+   },
+   "flags": [
+    "separate_panel"
+   ]
+  },
+  {
+   "seat": "gemini-4-carbon-high",
+   "task": "TST-01",
+   "run": 1,
+   "date": "2026-12-06",
+   "metrics": {
+    "score": 95.2,
+    "rubric": 95.6,
+    "score_claude": 96.0,
+    "score_gpt": 94.3,
+    "judge_sd": 0.9,
+    "bonus": 0.0,
+    "cost_usd": 15.316,
+    "wall_min": 49.7,
     "gates_ok": true,
     "builds": true
    },
