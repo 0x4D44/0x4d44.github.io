@@ -99,3 +99,4 @@ resting smile are deliberate.
 | r40 (2026-12-08): round 43 - cable runs on hangers along both tunnel walls; scored blind | 7 | 6 | 7 | 6 | 6 | 7 | 5 | 6 | 5 |
 | r41 (2026-12-09): round 44 - thicker, lighter tunnel cables; dashed centre lines on the carriageways; scored blind | 6 | 6 | 7 | 6 | 6 | 7 | 6 | 6 | 5 |
 | r42 (2026-12-09): round 45 - ambient occlusion (GTAO) on the high tier. From this round the review shots render at the high tier (q=high): every earlier round ran at the low tier, as the 4-core render box auto-detected 'low'; scored blind | 6 | 6 | 7 | 5 | 6 | 6 | 6 | 6 | 5 |
+| r43 (2026-12-09): round 46 - AO multiplied over the direct render (linear-blend glass ghosts and the vault smudge gone), AO normal pass double-sided; scored blind at the high tier | 6 | 6 | 7 | 5 | 6 | 6 | 5 | 6 | 4 |
