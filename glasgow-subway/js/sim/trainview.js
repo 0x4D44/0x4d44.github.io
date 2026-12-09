@@ -268,7 +268,7 @@ export class TrainView {
     screen(-0.92, 0.22, 0.34, 0.34 * 320 / 512, texTms);
     // controls on the driver's right: master controller (traction) and brake handle, door buttons, emergency mushroom
     const cyl = (r, h, x, y, z, m, rx = 0) => { const c = new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, 16), m); c.position.set(x, y, z - zc); c.rotation.x = rx; return add(c); };
-    const steel = std(0xb9bdc2, { metalness: 0.6, roughness: 0.35 }), redM = std(0xb02020, { emissive: 0x300808 }), grip = std(0x101113);
+    const steel = std(0xb9bdc2, { metalness: 0.6, roughness: 0.35 }), redM = std(0xb02020, { emissive: 0x300808 }), grip = std(0x1a1b1e, { roughness: 0.55 });
     const rubber = std(0x15171a, { roughness: 0.9 });
     const handle = (x, u, kind) => { const y0 = deskY(u);
       // a quadrant housing standing proud of the desk, the lever in a slot along it (graphics review r6: "cones on stalks")
@@ -282,13 +282,19 @@ export class TrainView {
         for (let k = 0; k < 7; k++) { const t = -t0 * 0.85 + (2 * t0 * 0.85) * k / 6, nt = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.003, 0.005), std(k === 3 ? 0xe0b020 : 0xd8d8d0, { emissive: 0x202020 }));
           const ly = (R + 0.009) * Math.cos(t), lz = (R + 0.009) * Math.sin(t), c = Math.cos(-0.4), s_ = Math.sin(-0.4);
           nt.position.set(x + 0.03, cy0 + ly * c - lz * s_ + R * Math.cos(t0) * (1 - c), zf + u - zc + ly * s_ + lz * c - R * Math.cos(t0) * s_); nt.rotation.x = -0.4 + t; add(nt); } }
-      const ga = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.022, 0.025, 12), rubber); ga.position.set(x, y0 + 0.06, zf + u - zc); add(ga);   // boot
+      /* a ribbed rubber bellows boot, and grips turned with a barrel and finger ridges (blind reviews r112, r113: "levers are boxes and cylinders, basic primitives") */
+      const lathe = (prof, seg = 20) => new THREE.LatheGeometry(prof.map(([r_, y_]) => new THREE.Vector2(r_, y_)), seg);
+      const ga = new THREE.Mesh(lathe(Array.from({ length: 13 }, (_, i) => [0.017 + 0.006 * (i / 12) + (i % 2 ? 0.0045 : 0), -0.0125 + 0.025 * (i / 12)]).reverse()), rubber); ga.position.set(x, y0 + 0.06, zf + u - zc); add(ga);   // boot
+      const grip2 = (a, b, r, m) => { const d = new THREE.Vector3().subVectors(b, a), L = d.length(), n = 28;
+        const prof = []; for (let i = 0; i <= n; i++) { const t = i / n; prof.push([r * (0.82 + 0.22 * Math.sin(Math.PI * t)) * (1 - 0.07 * (0.5 + 0.5 * Math.cos(2 * Math.PI * 4 * t))), -L / 2 + L * t]); }
+        prof.unshift([0.0001, -L / 2]); prof.push([0.0001, L / 2]);
+        const c = new THREE.Mesh(lathe(prof, 18), m); c.position.copy(a).addScaledVector(d, 0.5); c.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()); return add(c); };
       { const st = cyl(0.009, 0.12, x, y0 + 0.12, zf + u + 0.02, steel); st.rotation.x = 0.35; }
       const ty = y0 + 0.12 + 0.06 * Math.cos(0.35) + 0.008, tz = zf + u + 0.02 + 0.06 * Math.sin(0.35) - zc;   // the raked stem's tip: the grip sits on it
-      if (kind === 'T') { bar(new THREE.Vector3(x - 0.065, ty, tz), new THREE.Vector3(x + 0.065, ty, tz), 0.017, grip);   // T-handle, dead-man grip
+      if (kind === 'T') { grip2(new THREE.Vector3(x - 0.065, ty, tz), new THREE.Vector3(x + 0.065, ty, tz), 0.018, grip);   // T-handle, dead-man grip
         const k = new THREE.Mesh(new THREE.SphereGeometry(0.021, 12, 8), redM); k.position.set(x + 0.068, ty, tz); add(k);
         const e = new THREE.Mesh(new THREE.SphereGeometry(0.018, 12, 8), grip); e.position.set(x - 0.066, ty, tz); add(e); }
-      else { bar(new THREE.Vector3(x, ty, tz - 0.05), new THREE.Vector3(x, ty, tz + 0.05), 0.017, grip);
+      else { grip2(new THREE.Vector3(x, ty, tz - 0.05), new THREE.Vector3(x, ty, tz + 0.05), 0.018, grip);
         for (const d of [-0.05, 0.05]) { const e = new THREE.Mesh(new THREE.SphereGeometry(0.018, 12, 8), grip); e.position.set(x, ty, tz + d); add(e); } } };
     handle(-0.20, 0.40, 'T');       // master controller
     handle(-0.56, 0.40, 'lever');   // brake handle
