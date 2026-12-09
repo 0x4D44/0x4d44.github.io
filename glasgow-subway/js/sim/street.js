@@ -2,7 +2,7 @@
 // a procedural tenement block, sky, sun. Returns { scene, update(), ground(x,z), spawn, stair, dispose }.
 import { mulberry32, hashStr, clamp } from './util.js';
 import { canvasTex } from './gfx.js';
-import { PAVE_M, dressCity, facadeTrim, roadProbe, streetFurniture, cutForRoad, kerbDrop, clearEntranceBuilding, maskEntranceGround, groundUVs, pavingWear, skyDome, rooflines } from './streetdress.js';
+import { PAVE_M, dressCity, facadeTrim, roadProbe, streetFurniture, cutForRoad, kerbDrop, clearEntranceBuilding, maskEntranceGround, groundUVs, pavingWear, skyDome, rooflines, farSkyline } from './streetdress.js';
 
 export async function buildStreet(THREE, o) {
   const { entrance, station, terrain, GLTFLoader, kioskTpl, base, newEntrance } = o;
@@ -21,7 +21,8 @@ export async function buildStreet(THREE, o) {
     const et = new THREE.CanvasTexture(c); et.mapping = THREE.EquirectangularReflectionMapping; et.colorSpace = THREE.SRGBColorSpace;
     scene.environment = et; scene.environmentIntensity = 0.45;
   }
-  { const sd = skyDome(THREE, hashStr(station.id)); sd.position.set(ex, y0, ez); scene.add(sd); }   // (inside the camera's 600 m far plane)
+  { const sd = skyDome(THREE, hashStr(station.id)); sd.position.set(ex, y0, ez); scene.add(sd); }
+  { const fs = farSkyline(THREE, hashStr(station.id), (x, z) => gh(ex + x, ez + z) - y0); fs.position.set(ex, y0, ez); scene.add(fs); }   // (inside the camera's 600 m far plane)
   const group = new THREE.Group(); scene.add(group);
   const dispose = [];
   let cityLoaded = false;

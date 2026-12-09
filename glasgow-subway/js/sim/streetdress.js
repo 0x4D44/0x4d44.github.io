@@ -996,6 +996,46 @@ export function skyDome(THREE, seed) {
   m.name = 'street_sky'; m.renderOrder = -20; m.frustumCulled = false; return m;
 }
 
+/* the far city: rows of tenement blocks, the odd tower and spire, 280 - 520 m out round the entrance, past the loaded city chunks (blind review
+ * r119: "a vast empty plane with a hard horizon and nothing in the distance"). Unlit and unfogged, each block's colour already carried most of
+ * the way to the horizon haze by its distance (aerial perspective), its faces two-toned so the blocks read as solids, not a cut-out frieze */
+export function farSkyline(THREE, seed, groundAt = () => 0) {   // groundAt(x, z): the ground's height under a local point, relative to the group
+  const rng = mulberry32(seed + 57), haze = new THREE.Color().setRGB(205 / 255, 225 / 255, 232 / 255, THREE.SRGBColorSpace);
+  const box = new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0), roof = new THREE.CylinderGeometry(0.5, 0.5, 1, 3, 1).rotateZ(Math.PI / 2).translate(0, 0.25, 0).scale(1, 1 / 0.75, 1 / 0.866);   // a prism, ridge along x, 0 - 1 high, +-0.5 deep
+  roof.computeVertexNormals();
+  const spire = new THREE.ConeGeometry(0.5, 1, 6).translate(0, 0.5, 0);
+  const tone = (g) => { const N = g.attributes.normal, c = []; for (let i = 0; i < N.count; i++) { const x = N.getX(i), y = N.getY(i), z = N.getZ(i); const k = y > 0.5 ? 1.08 : y < -0.5 ? 0.6 : 0.8 + 0.2 * x + 0.06 * z; c.push(k, k, k); } g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); return g; };
+  [box, roof, spire].forEach(tone);
+  const items = { box: [], roof: [], spire: [] }, base = -8;
+  const stone = [[0.36, 0.29, 0.22], [0.38, 0.22, 0.16], [0.3, 0.27, 0.24], [0.42, 0.36, 0.28]], slate = [0.2, 0.21, 0.24];
+  for (const R of [290, 345, 410, 480]) {
+    const hz = 0.22 + 0.3 * (R - 290) / 190;   /* (0.42 - 0.82 sank them into the sky, a ghost of a tower) */
+    for (let a = rng() * 0.05; a < Math.PI * 2; ) {
+      const w = 22 + rng() * 34, r = R + (rng() - 0.5) * 30, da = w / r; if (rng() < 0.12) { a += da * 0.7; continue; }   // a gap: a street or park
+      const x = Math.sin(a + da / 2) * r, z = Math.cos(a + da / 2) * r, yaw = a + da / 2, d = 11 + rng() * 5;
+      const col = stone[Math.floor(rng() * stone.length)], g0 = groundAt(x, z);   /* (set on the ground under it: at Hillhead the hills 300 m out stand 20 m over the entrance, and blocks at its height were buried) */
+      if (rng() < 0.07) {   // a tower block or an office slab
+        const h = 34 + rng() * 40; items.box.push([x, z, yaw, Math.min(w, 26), h, 16, [0.45, 0.46, 0.47], hz, g0]);
+      } else {
+        const h = 12 + rng() * 6; items.box.push([x, z, yaw, w, h, d, col, hz, g0]); items.roof.push([x, z, yaw, w, 4 + rng() * 1.5, d, slate, hz, g0 + h]);
+        if (rng() < 0.03) { items.box.push([x, z, yaw, 6, h + 14, 6, col, hz, g0]); items.spire.push([x, z, yaw, 6.5, 22, 6.5, slate, hz, g0 + h + 14]); }   // a church tower and its spire
+      }
+      a += da + 0.004;
+    }
+  }
+  const G = new THREE.Group(); G.name = 'street_far_skyline';
+  const o = new THREE.Object3D(), c = new THREE.Color();
+  for (const [key, geo] of [['box', box], ['roof', roof], ['spire', spire]]) {
+    const L = items[key]; if (!L.length) continue;
+    const im = new THREE.InstancedMesh(geo, new THREE.MeshBasicMaterial({ vertexColors: true, fog: false }), L.length);
+    L.forEach(([x, z, yaw, sx, sy, sz, col, hz, y = 0], i) => {
+      o.position.set(x, key === 'box' ? y + base : y, z); o.rotation.set(0, yaw, 0); o.scale.set(sx, key === 'box' ? sy - base : sy, sz); o.updateMatrix(); im.setMatrixAt(i, o.matrix);
+      c.setRGB(...col, THREE.SRGBColorSpace).lerp(haze, hz); im.setColorAt(i, c); });
+    im.frustumCulled = false; im.renderOrder = -10; G.add(im);
+  }
+  return G;
+}
+
 /* Rooflines: a moulded cornice along the top edge of every building wall (the walls stopped dead in a flat cut), and chimney
  * stacks with pots at intervals along it - the tenement skyline. Built from the dressed walls' own top edges. */
 export function rooflines(THREE, group, centre, seed, R = 140) {
