@@ -258,7 +258,7 @@ export class TrainView {
         for (const x of [-0.42, 0.42]) { const m = new THREE.Mesh(new THREE.BoxGeometry(0.006, 0.26, 0.006), seam); m.position.set(x, 1.05, zF); add(m); }
         { const m = new THREE.Mesh(new THREE.BoxGeometry(Wd, 0.05, 0.01), trim); m.position.set(0, FL + 0.06, zF); add(m); }
         for (let i = 0; i < 7; i++) { const m = new THREE.Mesh(new THREE.BoxGeometry(0.30, 0.008, 0.012), seam); m.position.set(0.62, 0.80 + i * 0.015, zF); add(m); } }
-      add(new THREE.Mesh(ge, deskM)); const top = new THREE.Mesh(new THREE.BoxGeometry(2 * R - 0.04, 0.012, 0.32), deskTop); top.position.set(0, 1.434, zf + 0.44 - zc); top.rotation.x = Math.atan2(0.13, 0.30) * -1; add(top); }
+      add(new THREE.Mesh(ge, deskM)); const top = new THREE.Mesh(new THREE.BoxGeometry(2 * R - 0.04, 0.012, 0.32), [deskM, deskM, deskTop, deskM, deskM, deskM]); top.position.set(0, 1.434, zf + 0.44 - zc); top.rotation.x = Math.atan2(0.13, 0.30) * -1; add(top); }   /* (texture on the top face only: the 12 mm front edge carried a squashed second copy of the legends - blind review r117) */
     const deskY = (u) => 1.50 - Math.max(0, u - 0.28) * (0.13 / 0.30);    // desk top height at u metres behind the glass
     // TMS screens: bezel + display, turned toward the driver's eye
     const eyeV = new THREE.Vector3(ey.x, ey.y, ey.z);
