@@ -114,3 +114,4 @@ resting smile are deliberate.
 | r55 (2026-12-09): round r115 - taller street trees with a third branching level, one bark mesh per tree; scored blind at the high tier | 7 | 7 | 7 | 6 | 6 | 7 | 6 | 6 | 5 |
 | r56 (2026-12-09): round r116 - ash-brown woman_dress hair, dimmer warm livery with heavier grime, CCTV platform camera views, tunnel rust seepage; scored blind at the high tier | 6 | 6 | 6 | 5 | 6 | 6 | 5 | 6 | 5 |
 | r57 (2026-12-09): round r117 - legible cab door legends, three kinds of shop interior; scored blind at the high tier | 6 | 6 | 7 | 5 | 6 | 6 | 5 | 6 | 5 |
+| r58 (2026-12-09): round r118 - cab legend on the desk top face only, darker livery base white; scored blind at the high tier | 6 | 6 | 7 | 5 | 6 | 6 | 5 | 6 | 5 |
