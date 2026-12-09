@@ -901,13 +901,13 @@ class Sim {
         sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vPanelP;').replace('#include <color_fragment>', `#include <color_fragment>
           { float u = vPanelP.z / 1.85; float d = abs(fract(u) - 0.5) * 1.85; float w = max(fwidth(vPanelP.z), 0.002);
             float seam = 1.0 - smoothstep(0.0, 0.006 + w, 0.925 - d);
-            float grime = (1.0 - smoothstep(0.25, 1.15, vPanelP.y)) * 0.22;
+            float grime = (1.0 - smoothstep(0.25, 1.3, vPanelP.y)) * 0.3;
             float streak = (1.0 - smoothstep(0.0, 0.9, vPanelP.y)) * 0.06 * (0.5 + 0.5 * sin(vPanelP.z * 7.3 + sin(vPanelP.z * 1.7) * 3.0));
             float hz = floor(vPanelP.z * 4.0), col = fract(sin(hz * 91.7 + 3.1) * 43758.5), cz = fract(vPanelP.z * 4.0);
             float drip = step(0.72, col) * smoothstep(0.0, 0.25, cz) * smoothstep(1.0, 0.75, cz) * smoothstep(1.3, 0.95, vPanelP.y) * smoothstep(0.3, 0.6, vPanelP.y) * 0.07;
             float wash = 0.035 * sin(vPanelP.z * 0.9 + 1.3 * sin(vPanelP.y * 2.1 + vPanelP.z * 0.4));
-            diffuseColor.rgb *= 0.93 * (1.0 - 0.45 * seam) * (1.0 - grime - streak - drip - wash); }`); };   /* (0.93, rain-streak drips from the sills and wash marks: the side clipped to "stark flat white, too clean" - blind reviews r45, r46) */
-      mt.customProgramCacheKey = () => 'panelled2'; mt.needsUpdate = true; };
+            diffuseColor.rgb *= 0.85 * vec3(1.0, 0.985, 0.955) * (1.0 - 0.45 * seam) * (1.0 - grime - streak - drip - wash); }`); };   /* (0.93, rain-streak drips from the sills and wash marks: the side clipped to "stark flat white, too clean" - blind reviews r45, r46) */
+      mt.customProgramCacheKey = () => 'panelled3';   /* (0.85 and a warm cast: under the platform tubes the side still clipped to "a flat white extrusion" - blind reviews r115) */ mt.needsUpdate = true; };
     root.traverse((m) => { if (!m.isMesh) return; for (const mt of Array.isArray(m.material) ? m.material : [m.material]) if (mt && /^(livery_white|subway_orange)$/.test(mt.name || '')) panel(mt); });;
   }
   /** a few people on the forecourt (graphics review r5: "there is nothing alive in the scene"): pairs talking and people on their own,
