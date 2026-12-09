@@ -74,6 +74,30 @@ function pavingTex(THREE, rng) {
   }, { repeat: true, aniso: 8 });
 }
 
+/* the flags repeat every PAVE_M; over the square that read as one grey tile stamped out (graphics review r104:
+ * "paving repetition"), so each flag gets its own tone from its world cell, with broad worn and damp patches over them */
+export function pavingWear(mt) {
+  if (!mt || mt.userData.wear) return; mt.userData.wear = true;
+  mt.onBeforeCompile = (sh) => {
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vPW;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvPW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
+varying vec3 vPW;
+float pH(vec2 p) { p = fract(p * vec2(0.3183, 0.3679) + 0.1); p *= 17.0; return fract(p.x * p.y * (p.x + p.y)); }
+float pN(vec2 x) { vec2 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(pH(i), pH(i + vec2(1, 0)), f.x), mix(pH(i + vec2(0, 1)), pH(i + vec2(1, 1)), f.x), f.y); }
+float pDamp;`)
+      .replace('#include <map_fragment>', `#include <map_fragment>
+{ vec2 q = vPW.xz / ${(PAVE_M / 4).toFixed(3)}; q.x += 0.5 * mod(floor(q.y), 2.0); vec2 cell = floor(q);
+  float ft = pH(cell + 7.3), n = pN(vPW.xz * 0.18) * 0.6 + pN(vPW.xz * 0.9) * 0.4;
+  pDamp = smoothstep(0.5, 0.7, pN(vPW.xz * 0.16 + 3.7)) * (0.6 + 0.4 * pN(vPW.xz * 1.7));
+  float g = (0.8 + 0.34 * ft) * mix(0.72, 1.15, n) * (1.0 - 0.45 * pDamp);
+  diffuseColor.rgb *= g * mix(vec3(1.0), vec3(1.03, 1.0, 0.94), ft); }`)
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor *= mix(1.0, 0.4, pDamp);');
+  };
+  mt.customProgramCacheKey = () => 'pavingWear2'; mt.needsUpdate = true;
+}
+
 function tarmacTex(THREE, rng) {
   // 1024 px over 4 m (4 mm a texel): fine aggregate, not 5 cm grains coarser than the flags beside it (graphics review r23),
   // with a few hairline cracks (patches tiled into a visible grid of dark squares)
@@ -337,7 +361,7 @@ export function dressCity(THREE, group, centre, seed) {
         // the vertex tint is landuse colour (olive in the built-up core); near the entrance it is tarmac, back lanes and yards
         // (paved like the forecourt: tarmac here met the forecourt's flags in a hard seam across the view)
         groundUVs(THREE, m, PAVE_M);
-        m.material = new THREE.MeshStandardMaterial({ name: 'mat_terrain_dressed', map: paving(THREE, rng), color: 0xd4d0c8, roughness: 0.92 });
+        m.material = new THREE.MeshStandardMaterial({ name: 'mat_terrain_dressed', map: paving(THREE, rng), color: 0xd4d0c8, roughness: 0.92 }); pavingWear(m.material);
       } else if (/^green/.test(name)) {   // park grass: tufted, patchy, with worn edges (graphics review r16: "the grass is a flat green pad")
         groundUVs(THREE, m, 3);
         m.material = new THREE.MeshStandardMaterial({ name: 'mat_grass_dressed', map: grassTex(THREE, rng), color: 0xdfe6d4, roughness: 0.95 });
@@ -345,7 +369,7 @@ export function dressCity(THREE, group, centre, seed) {
         groundUVs(THREE, m, 4);
         mats.forEach((mt, gi) => {
           if (!mt || !/road|pavement/.test(mt.name || '')) return;
-          const nm = mt.clone(); if (/pavement/.test(mt.name)) { nm.map = paving(THREE, rng).clone(); nm.map.repeat.set(4 / PAVE_M, 4 / PAVE_M); } else nm.map = tarmac;   /* (the same flags as the forecourt, at the same size) */ nm.needsUpdate = true;
+          const nm = mt.clone(); if (/pavement/.test(mt.name)) { nm.map = paving(THREE, rng).clone(); nm.map.repeat.set(4 / PAVE_M, 4 / PAVE_M); pavingWear(nm); } else nm.map = tarmac;   /* (the same flags as the forecourt, at the same size) */ nm.needsUpdate = true;
           nm.vertexColors = false; nm.color.set(/pavement/.test(mt.name) ? 0xd8d4cc : 0xc8cacf);   /* (asphalt ~0.1 albedo: map x tint was 0.04, a black slab - graphics review r15) */ nm.roughness = /pavement/.test(mt.name) ? nm.roughness : 0.86;   // (the vertex tint is a dark brown; under a map it went near-black and muddy)
           // near the entrance the road layer (built 0.30 / 0.42 m above the terrain) is brought down to the ground the walker stands on, so the forecourt shows
           const drop = /pavement/.test(mt.name) ? 0.40 : 0.255,   /* (road 0.255: it now lies 1.5 cm over the forecourt disc, so the carriageway runs through the square instead of stopping at its edge - graphics review r7) */ P = m.geometry.attributes.position, inv = m.matrixWorld.clone().invert(), v = new THREE.Vector3();
@@ -655,7 +679,7 @@ export function cutForRoad(THREE, mesh, mask, centre, h) {
 /* a paved forecourt round the entrance and the furniture on it; returns the group */
 export function streetFurniture(THREE, centre, y0, blockers, seed, onRoad = null) {
   const rng = mulberry32(seed + 7), G = new THREE.Group(); G.name = 'street_furniture';
-  const pmat = new THREE.MeshStandardMaterial({ name: 'mat_paving', map: paving(THREE, rng), color: 0xd4d0c8, roughness: 0.9, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
+  const pmat = new THREE.MeshStandardMaterial({ name: 'mat_paving', map: paving(THREE, rng), color: 0xd4d0c8, roughness: 0.9, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }); pavingWear(pmat);
   const plaza = new THREE.Mesh(new THREE.RingGeometry(0, 18, 56, 36).rotateX(-Math.PI / 2), pmat)   /* (rings, not a fan of 18 m slivers; 0.5 m rings, as a 1.5 m first ring that crossed the near plane at your feet drew one flat untextured triangle - graphics review r9) */;
   plaza.position.set(centre.x, y0 + 0.035, centre.z); plaza.receiveShadow = true; plaza.name = 'street_plaza'; plaza.updateMatrixWorld(true); groundUVs(THREE, plaza, PAVE_M); G.add(plaza);
   if (onRoad && onRoad.mask) {   // the flags stop at the carriageway, which runs a kerb's height below them (graphics review r22: "asphalt runs into the paving in a raw diagonal")
