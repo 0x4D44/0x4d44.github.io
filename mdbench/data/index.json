@@ -1,6 +1,6 @@
 {
  "schema": "mdbench-site/1",
- "generated": "2026-12-09T16:06:56Z",
+ "generated": "2026-12-09T23:15:57Z",
  "families": [
   {
    "id": "claude",
@@ -580,6 +580,36 @@
    "vendor": "Google",
    "model": "gemini-4-carbon-high",
    "effort": "high",
+   "harness": "Antigravity CLI",
+   "billing": "subscription",
+   "cost_basis": "estimate",
+   "cost_note": "estimated from token counts at list price",
+   "released": null,
+   "baseline": false
+  },
+  {
+   "id": "gemini-4-hydrogen-high",
+   "name": "Gemini 4 Hydrogen",
+   "label": "Gemini 4 Hydrogen · high",
+   "family": "gemini",
+   "vendor": "Google",
+   "model": "gemini-4-hydrogen-high",
+   "effort": "high",
+   "harness": "Antigravity CLI",
+   "billing": "subscription",
+   "cost_basis": "estimate",
+   "cost_note": "estimated from token counts at list price",
+   "released": null,
+   "baseline": false
+  },
+  {
+   "id": "gemini-orchestrator-neon",
+   "name": "Gemini Orchestrator (Neon + Hydrogen)",
+   "label": "Gemini Orchestrator (Neon + Hydrogen)",
+   "family": "gemini",
+   "vendor": "Google",
+   "model": "gemini-pro-orchestrator-neon",
+   "effort": null,
    "harness": "Antigravity CLI",
    "billing": "subscription",
    "cost_basis": "estimate",

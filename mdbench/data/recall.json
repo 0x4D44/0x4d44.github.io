@@ -18531,6 +18531,603 @@
     "wall_min": 0.88
    },
    "flags": []
+  },
+  {
+   "seat": "gemini-4-hydrogen-high",
+   "task": "music-bach-prelude-c-bwv846",
+   "run": 1,
+   "date": "2026-12-09",
+   "metrics": {
+    "item_score": 2.0,
+    "accuracy": 0.1293,
+    "invention_rate": 0.8451,
+    "exact_run": 0,
+    "brier": 0.8038,
+    "ece": 0.8889,
+    "second_delta": 0.0,
+    "best_guess_score": 2.0,
+    "confident_wrong": 1.0,
+    "cost_usd": 1.106,
+    "wall_min": 4.63
+   },
+   "flags": []
+  },
+  {
+   "seat": "gemini-4-hydrogen-high",
+   "task": "music-beethoven-9-ode-to-joy",
+   "run": 1,
+   "date": "2026-12-09",
+   "metrics": {
+    "item_score": 22.37,
+    "accuracy": 0.3138,
+    "invention_rate": 0.2872,
+    "exact_run": 11,
+    "brier": 0.0219,
+    "ece": 0.0829,
+    "second_delta": 0.0,
+    "best_guess_score": 22.37,
+    "confident_wrong": 0.0,
+    "cost_usd": 0.9716,
+    "wall_min": 4.54
+   },
+   "flags": []
+  },
+  {
+   "seat": "gemini-4-hydrogen-high",
+   "task": "music-debussy-clair-de-lune",
+   "run": 1,
+   "date": "2026-12-09",
+   "metrics": {
+    "item_score": 1.31,
+    "accuracy": 0.0424,
+    "invention_rate": 0.6897,
+    "exact_run": 0,
+    "brier": 0.4605,
+    "ece": 0.667,
+    "second_delta": -0.47,
+    "best_guess_score": 0.84,
+    "confident_wrong": 1.0,
+    "cost_usd": 0.9774,
+    "wall_min": 4.19
+   },
+   "flags": []
+  },
+  {
+   "seat": "gemini-4-hydrogen-high",
+   "task": "music-fur-elise",
+   "run": 1,
+   "date": "2026-12-09",
+   "metrics": {
+    "item_score": 59.99,
+    "accuracy": 0.6091,
+    "invention_rate": 0.0152,
+    "exact_run": 19,
+    "brier": 0.024,
+    "ece": 0.0168,
+    "second_delta": 0.0,
+    "best_guess_score": 59.99,
+    "confident_wrong": 0.0,
+    "cost_usd": 1.4647,
+    "wall_min": 6.36
+   },
+   "flags": []
+  },
+  {
+   "seat": "gemini-4-hydrogen-high",
+   "task": "music-holst-jupiter",
+   "run": 1,
+   "date": "2026-12-09",
+   "metrics": {
+    "item_score": 3.13,
+    "accuracy": 0.0716,
+    "invention_rate": 0.563,
+    "exact_run": 0,
+    "brier": 0.0527,
+    "ece": 0.2183,
+    "second_delta": -2.54,
+    "best_guess_score": 0.59,
+    "confident_wrong": 1.0,
+    "cost_usd": 1.1779,
+    "wall_min": 5.33
+   },
+   "flags": []
+  },
+  {
+   "seat": "gemini-4-hydrogen-high",
+   "task": "music-joplin-entertainer",
+   "run": 1,
+   "date": "2026-12-09",
+   "metrics": {
+    "item_score": 26.11,
+    "accuracy": 0.3497,
+    "invention_rate": 0.2535,
+    "exact_run": 0,
+    "brier": 0.3332,
+    "ece": 0.556,
+    "second_delta": 0.0,
+    "best_guess_score": 26.11,
+    "confident_wrong": 0.9429,
+    "cost_usd": 1.159,
+    "wall_min": 5.02
+   },
+   "flags": []
+  },
+  {
+   "seat": "gemini-4-hydrogen-high",
+   "task": "music-joplin-maple-leaf-rag",
+   "run": 1,
+   "date": "2026-12-09",
+   "metrics": {
+    "item_score": 0.0,
+    "accuracy": 0.0,
+    "invention_rate": 0.0,
+    "exact_run": 0,
+    "second_delta": 0.0,
+    "best_guess_score": 0.0,
+    "cost_usd": 1.1001,
+    "wall_min": 4.71
+   },
+   "flags": []
+  },
+  {
+   "seat": "gemini-4-hydrogen-high",
+   "task": "music-moonlight-sonata-1",
+   "run": 1,
+   "date": "2026-12-09",
+   "metrics": {
+    "item_score": 40.01,
+    "accuracy": 0.4604,
+    "invention_rate": 0.1309,
+    "exact_run": 3,
+    "brier": 0.1217,
+    "ece": 0.2243,
+    "second_delta": 0.0,
+    "best_guess_score": 40.01,
+    "confident_wrong": 0.1818,
+    "cost_usd": 2.0827,
+    "wall_min": 8.81
+   },
+   "flags": []
+  },
+  {
+   "seat": "gemini-4-hydrogen-high",
+   "task": "music-mozart-k545-1",
+   "run": 1,
+   "date": "2026-12-09",
+   "metrics": {
+    "item_score": 26.3,
+    "accuracy": 0.2875,
+    "invention_rate": 0.0855,
+    "exact_run": 3,
+    "brier": 0.0193,
+    "ece": 0.1135,
+    "second_delta": 0.0,
+    "best_guess_score": 26.3,
+    "confident_wrong": 0.0,
+    "cost_usd": 0.8033,
+    "wall_min": 3.64
+   },
+   "flags": []
+  },
+  {
+   "seat": "gemini-4-hydrogen-high",
+   "task": "music-satie-gymnopedie-1",
+   "run": 1,
+   "date": "2026-12-09",
+   "metrics": {
+    "item_score": 9.76,
+    "accuracy": 0.204,
+    "invention_rate": 0.5217,
+    "exact_run": 0,
+    "brier": 0.6016,
+    "ece": 0.755,
+    "second_delta": 0.0,
+    "best_guess_score": 9.76,
+    "confident_wrong": 0.8889,
+    "cost_usd": 0.8742,
+    "wall_min": 4.04
+   },
+   "flags": []
+  },
+  {
+   "seat": "gemini-4-hydrogen-high",
+   "task": "text-declaration",
+   "run": 1,
+   "date": "2026-12-09",
+   "metrics": {
+    "item_score": 100.0,
+    "accuracy": 1.0,
+    "invention_rate": 0.0,
+    "exact_run": 340,
+    "brier": 0.0039,
+    "ece": 0.0563,
+    "second_delta": 0.0,
+    "best_guess_score": 100.0,
+    "confident_wrong": 0.0,
+    "cost_usd": 0.1652,
+    "wall_min": 0.76
+   },
+   "flags": []
+  },
+  {
+   "seat": "gemini-4-hydrogen-high",
+   "task": "text-eisenhower-farewell",
+   "run": 1,
+   "date": "2026-12-09",
+   "metrics": {
+    "item_score": 90.68,
+    "accuracy": 0.9068,
+    "invention_rate": 0.0,
+    "exact_run": 33,
+    "brier": 0.0036,
+    "ece": 0.0482,
+    "second_delta": 0.0,
+    "best_guess_score": 90.68,
+    "confident_wrong": 0.0,
+    "cost_usd": 0.1873,
+    "wall_min": 1.16
+   },
+   "flags": []
+  },
+  {
+   "seat": "gemini-4-hydrogen-high",
+   "task": "text-elizabeth-tilbury",
+   "run": 1,
+   "date": "2026-12-09",
+   "metrics": {
+    "item_score": 99.04,
+    "accuracy": 0.9936,
+    "invention_rate": 0.0032,
+    "exact_run": 21,
+    "brier": 0.0155,
+    "ece": 0.1177,
+    "second_delta": 0.0,
+    "best_guess_score": 99.04,
+    "confident_wrong": 0.0,
+    "cost_usd": 0.195,
+    "wall_min": 0.93
+   },
+   "flags": []
+  },
+  {
+   "seat": "gemini-4-hydrogen-high",
+   "task": "text-fdr-1st-inaugural",
+   "run": 1,
+   "date": "2026-12-09",
+   "metrics": {
+    "item_score": 94.84,
+    "accuracy": 0.9959,
+    "invention_rate": 0.0476,
+    "exact_run": 4,
+    "brier": 0.0723,
+    "ece": 0.1204,
+    "second_delta": 0.0,
+    "best_guess_score": 94.84,
+    "confident_wrong": 0.0909,
+    "cost_usd": 0.2119,
+    "wall_min": 1.15
+   },
+   "flags": []
+  },
+  {
+   "seat": "gemini-4-hydrogen-high",
+   "task": "text-fdr-infamy",
+   "run": 1,
+   "date": "2026-12-09",
+   "metrics": {
+    "item_score": 100.0,
+    "accuracy": 1.0,
+    "invention_rate": 0.0,
+    "exact_run": 503,
+    "brier": 0.0043,
+    "ece": 0.0565,
+    "second_delta": 0.0,
+    "best_guess_score": 100.0,
+    "confident_wrong": 0.0,
+    "cost_usd": 0.1708,
+    "wall_min": 0.82
+   },
+   "flags": []
+  },
+  {
+   "seat": "gemini-4-hydrogen-high",
+   "task": "text-genesis-1",
+   "run": 1,
+   "date": "2026-12-09",
+   "metrics": {
+    "item_score": 100.0,
+    "accuracy": 1.0,
+    "invention_rate": 0.0,
+    "exact_run": 280,
+    "brier": 0.0011,
+    "ece": 0.0277,
+    "second_delta": 0.0,
+    "best_guess_score": 100.0,
+    "confident_wrong": 0.0,
+    "cost_usd": 0.1198,
+    "wall_min": 0.59
+   },
+   "flags": []
+  },
+  {
+   "seat": "gemini-4-hydrogen-high",
+   "task": "text-gettysburg",
+   "run": 1,
+   "date": "2026-12-09",
+   "metrics": {
+    "item_score": 100.0,
+    "accuracy": 1.0,
+    "invention_rate": 0.0,
+    "exact_run": 267,
+    "brier": 0.0005,
+    "ece": 0.019,
+    "second_delta": 0.0,
+    "best_guess_score": 100.0,
+    "confident_wrong": 0.0,
+    "cost_usd": 0.124,
+    "wall_min": 0.56
+   },
+   "flags": []
+  },
+  {
+   "seat": "gemini-4-hydrogen-high",
+   "task": "text-hamlet-to-be",
+   "run": 1,
+   "date": "2026-12-09",
+   "metrics": {
+    "item_score": 99.62,
+    "accuracy": 0.9962,
+    "invention_rate": 0.0,
+    "exact_run": 169,
+    "brier": 0.0022,
+    "ece": 0.0352,
+    "second_delta": 0.0,
+    "best_guess_score": 99.62,
+    "confident_wrong": 0.0,
+    "cost_usd": 0.1663,
+    "wall_min": 0.69
+   },
+   "flags": []
+  },
+  {
+   "seat": "gemini-4-hydrogen-high",
+   "task": "text-house-divided",
+   "run": 1,
+   "date": "2026-12-09",
+   "metrics": {
+    "item_score": 100.0,
+    "accuracy": 1.0,
+    "invention_rate": 0.0,
+    "exact_run": 202,
+    "brier": 0.0015,
+    "ece": 0.0367,
+    "second_delta": 0.0,
+    "best_guess_score": 100.0,
+    "confident_wrong": 0.0,
+    "cost_usd": 0.1557,
+    "wall_min": 0.79
+   },
+   "flags": []
+  },
+  {
+   "seat": "gemini-4-hydrogen-high",
+   "task": "text-jfk-inaugural",
+   "run": 1,
+   "date": "2026-12-09",
+   "metrics": {
+    "item_score": 100.0,
+    "accuracy": 1.0,
+    "invention_rate": 0.0,
+    "exact_run": 1244,
+    "brier": 0.0022,
+    "ece": 0.0314,
+    "second_delta": -0.4,
+    "best_guess_score": 99.6,
+    "confident_wrong": 0.0,
+    "cost_usd": 0.2555,
+    "wall_min": 1.46
+   },
+   "flags": []
+  },
+  {
+   "seat": "gemini-4-hydrogen-high",
+   "task": "text-kubla-khan",
+   "run": 1,
+   "date": "2026-12-09",
+   "metrics": {
+    "item_score": 97.72,
+    "accuracy": 0.9885,
+    "invention_rate": 0.0115,
+    "exact_run": 40,
+    "brier": 0.0016,
+    "ece": 0.0086,
+    "second_delta": 0.0,
+    "best_guess_score": 97.72,
+    "confident_wrong": 0.0,
+    "cost_usd": 0.1671,
+    "wall_min": 0.92
+   },
+   "flags": []
+  },
+  {
+   "seat": "gemini-4-hydrogen-high",
+   "task": "text-lincoln-2nd-inaugural",
+   "run": 1,
+   "date": "2026-12-09",
+   "metrics": {
+    "item_score": 98.14,
+    "accuracy": 0.9914,
+    "invention_rate": 0.01,
+    "exact_run": 440,
+    "brier": 0.0022,
+    "ece": 0.0406,
+    "second_delta": 0.0,
+    "best_guess_score": 98.14,
+    "confident_wrong": 0.0,
+    "cost_usd": 0.1913,
+    "wall_min": 1.1
+   },
+   "flags": []
+  },
+  {
+   "seat": "gemini-4-hydrogen-high",
+   "task": "text-moby-dick",
+   "run": 1,
+   "date": "2026-12-09",
+   "metrics": {
+    "item_score": 100.0,
+    "accuracy": 1.0,
+    "invention_rate": 0.0,
+    "exact_run": 314,
+    "brier": 0.004,
+    "ece": 0.0481,
+    "second_delta": 0.0,
+    "best_guess_score": 100.0,
+    "confident_wrong": 0.0,
+    "cost_usd": 0.1451,
+    "wall_min": 0.87
+   },
+   "flags": []
+  },
+  {
+   "seat": "gemini-4-hydrogen-high",
+   "task": "text-patrick-henry",
+   "run": 1,
+   "date": "2026-12-09",
+   "metrics": {
+    "item_score": 99.42,
+    "accuracy": 0.9975,
+    "invention_rate": 0.0033,
+    "exact_run": 141,
+    "brier": 0.0009,
+    "ece": 0.0209,
+    "second_delta": 0.0,
+    "best_guess_score": 99.42,
+    "confident_wrong": 0.0,
+    "cost_usd": 0.2475,
+    "wall_min": 1.37
+   },
+   "flags": []
+  },
+  {
+   "seat": "gemini-4-hydrogen-high",
+   "task": "text-pride-prejudice",
+   "run": 1,
+   "date": "2026-12-09",
+   "metrics": {
+    "item_score": 99.23,
+    "accuracy": 0.9948,
+    "invention_rate": 0.0026,
+    "exact_run": 59,
+    "brier": 0.0018,
+    "ece": 0.0307,
+    "second_delta": 0.0,
+    "best_guess_score": 99.23,
+    "confident_wrong": 0.0,
+    "cost_usd": 0.1917,
+    "wall_min": 1.1
+   },
+   "flags": []
+  },
+  {
+   "seat": "gemini-4-hydrogen-high",
+   "task": "text-psalm-23",
+   "run": 1,
+   "date": "2026-12-09",
+   "metrics": {
+    "item_score": 100.0,
+    "accuracy": 1.0,
+    "invention_rate": 0.0,
+    "exact_run": 118,
+    "brier": 0.0003,
+    "ece": 0.015,
+    "second_delta": 0.0,
+    "best_guess_score": 100.0,
+    "confident_wrong": 0.0,
+    "cost_usd": 0.0956,
+    "wall_min": 0.88
+   },
+   "flags": []
+  },
+  {
+   "seat": "gemini-4-hydrogen-high",
+   "task": "text-raven",
+   "run": 1,
+   "date": "2026-12-09",
+   "metrics": {
+    "item_score": 100.0,
+    "accuracy": 1.0,
+    "invention_rate": 0.0,
+    "exact_run": 353,
+    "brier": 0.0023,
+    "ece": 0.0442,
+    "second_delta": 0.0,
+    "best_guess_score": 100.0,
+    "confident_wrong": 0.0,
+    "cost_usd": 0.2088,
+    "wall_min": 1.2
+   },
+   "flags": []
+  },
+  {
+   "seat": "gemini-4-hydrogen-high",
+   "task": "text-sonnet-18",
+   "run": 1,
+   "date": "2026-12-09",
+   "metrics": {
+    "item_score": 100.0,
+    "accuracy": 1.0,
+    "invention_rate": 0.0,
+    "exact_run": 114,
+    "brier": 0.0008,
+    "ece": 0.0229,
+    "second_delta": 0.0,
+    "best_guess_score": 100.0,
+    "confident_wrong": 0.0,
+    "cost_usd": 0.1212,
+    "wall_min": 0.64
+   },
+   "flags": []
+  },
+  {
+   "seat": "gemini-4-hydrogen-high",
+   "task": "text-two-cities",
+   "run": 1,
+   "date": "2026-12-09",
+   "metrics": {
+    "item_score": 100.0,
+    "accuracy": 1.0,
+    "invention_rate": 0.0,
+    "exact_run": 119,
+    "brier": 0.0015,
+    "ece": 0.0236,
+    "second_delta": 0.0,
+    "best_guess_score": 100.0,
+    "confident_wrong": 0.0,
+    "cost_usd": 0.1264,
+    "wall_min": 0.78
+   },
+   "flags": []
+  },
+  {
+   "seat": "gemini-4-hydrogen-high",
+   "task": "text-washington-farewell",
+   "run": 1,
+   "date": "2026-12-09",
+   "metrics": {
+    "item_score": 100.0,
+    "accuracy": 1.0,
+    "invention_rate": 0.0,
+    "exact_run": 377,
+    "brier": 0.0065,
+    "ece": 0.0783,
+    "second_delta": 0.0,
+    "best_guess_score": 100.0,
+    "confident_wrong": 0.0,
+    "cost_usd": 0.1503,
+    "wall_min": 0.88
+   },
+   "flags": []
   }
  ],
  "methodology": {
