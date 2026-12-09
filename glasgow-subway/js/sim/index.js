@@ -137,6 +137,9 @@ class Sim {
       dispose: () => this.dispose(), pause: (b) => { this.paused = !!b; }, getState: () => this.getState(),
     };
     this._exposeHooks();
+    /* ambient occlusion (GTAO) on the high tier: nine blind review rounds in a row (r33 - r41) put "no contact darkening where wall meets floor, under benches and people" first.
+       Skipped on 'low', and with ?ao=0; a failure to load leaves the plain render path */
+    if (this.quality === 'high' && !/[?&]ao=0\b/.test(location.search)) this._initAO().catch((e) => { console.warn('[sim] ambient occlusion off', e && e.message); this._ao = null; });   /* not awaited: the sim starts on the plain path and switches when the passes have loaded */
     this._resize(); addEventListener('resize', this._onResize = () => this._resize());
     this.lastNow = performance.now();
     this.renderer.setAnimationLoop((t) => this.frame(t));
@@ -1508,11 +1511,30 @@ class Sim {
   fastForward(sec, step = 0.1) { for (let t = 0; t < sec; t += step) this.tick(step); }
 
   // ------------------------------------------------------------------ rendering
+  async _initAO() {
+    const THREE = this.THREE, r = this.renderer;
+    const [{ EffectComposer }, { RenderPass }, { GTAOPass }, { OutputPass }] = await Promise.all(['EffectComposer', 'RenderPass', 'GTAOPass', 'OutputPass'].map((n) => import(`three/addons/postprocessing/${n}.js`)));
+    const sz = r.getSize(new THREE.Vector2()), rt = new THREE.WebGLRenderTarget(sz.x * r.getPixelRatio(), sz.y * r.getPixelRatio(), { type: THREE.FloatType, samples: 4 });
+    const composer = new EffectComposer(r, rt), rp = new RenderPass(this.scene, this.camera), ao = new GTAOPass(this.scene, this.camera, sz.x, sz.y);
+    ao.updateGtaoMaterial({ radius: 0.45, distanceExponent: 1.6, thickness: 1.2, scale: 1.15, samples: 16, distanceFallOff: 1 }); ao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 6, rings: 2, samples: 16 }); ao.blendIntensity = 0.85;
+    /* the depth/normal pass draws every visible mesh with one override material: the floor's light pools, halos and contact shades (no normals, no depth write) came out as
+       black tile-shaped blocks, and alpha-cut leaf cards as solid squares. Only opaque, depth-writing surfaces cast or take occlusion */
+    ao.overrideVisibility = function () { const cache = this._visibilityCache; this.scene.traverse((o) => { cache.set(o, o.visible);
+      if (o.isPoints || o.isLine || o.isSprite) { o.visible = false; return; }
+      if (o.isMesh) { const ms = Array.isArray(o.material) ? o.material : [o.material]; if (ms.some((m) => !m || m.transparent || m.depthWrite === false || m.alphaTest > 0 || m.blending !== THREE.NormalBlending || !o.geometry.attributes.normal)) o.visible = false; } }); };
+    composer.addPass(rp); composer.addPass(ao); composer.addPass(new OutputPass());
+    this._ao = { composer, rp, ao };
+  }
+  /** One frame: through the AO chain when it is on (it tone-maps at the end, in OutputPass), else straight to the canvas. */
+  _draw(scene) {
+    const A = this._ao; if (!A) { this.renderer.render(scene, this.camera); return; }
+    if (A.rp.scene !== scene) { A.rp.scene = scene; A.ao.scene = scene; } A.rp.camera = A.ao.camera = this.camera; A.composer.render();
+  }
   _resize() {
     const r = this.renderer, c = this.canvas;
     const w = c.clientWidth || innerWidth, h = c.clientHeight || innerHeight;
     if (this.camera) { this.camera.aspect = w / h; this._applyFov(); }
-    r.setSize(w, h, false);
+    r.setSize(w, h, false); if (this._ao) this._ao.composer.setSize(w, h);
   }
   frame(now) {
     if (this.disposed) return;
@@ -1521,7 +1543,7 @@ class Sim {
       if (!this.paused && !this._modalOpen && this.mode) { this.tick(dt * this.timeScale); }
       if (this.mode) this.sync(dt);
       const scene = this.mode === 'street' && this.street ? this.street.scene : this.scene;
-      this.renderer.render(scene, this.camera);
+      this._draw(scene);
       if (this._onStationFrame && this.mode) this._onStationFrame();
     } catch (e) { console.error('[sim] frame error', e); this.errors.push(String(e && e.stack || e)); if (this.errors.length > 5) this.renderer.setAnimationLoop(null); }
   }
@@ -1871,7 +1893,7 @@ class Sim {
       doorLeaves: () => { const tv = this.trainView, sv = this.svc, side = sv.doors.L > sv.doors.R ? 'L' : 'R', list = side === 'L' ? tv.doorsL : tv.doorsR; return { double: tv.doubleDoors, side, n: list.length, leaves: list.map((d) => d.leaves.map((l) => l.n.position.z)) }; }, mouse: () => ({ locked: !!this._locked, sens: this.mouse.sens, invertY: this.mouse.invertY, denied: !!this._lockDenied, handlers: !!(this._pd && this._pm && this._plc), yaw: this.look.yaw, pitch: this.look.pitch, hint: this._hintEl ? this._hintEl.style.opacity : null }), mouseMove: (dx, dy, locked) => { this._forceLock = !!locked; try { this._pm({ movementX: dx, movementY: dy, clientX: 0, clientY: 0, pointerId: -9 }); } finally { this._forceLock = false; } }, mouseSet: (o) => { Object.assign(this.mouse, o); }, audioState: () => this.audio.state(), audioStart: () => this.audio.start(), audioSetHidden: (h) => this.audio.setHidden(h), audioMute: (m) => this.audio.setMuted(m), audioSpeak: (t) => this.audio.speak(t), audioChime: () => this.audio.chime('door'), audioDoors: (open, o) => this.audio.doors(open, o), audioBong: () => this.audio.bong(), doorSound: (tv, own, open, side) => this._doorSound(tv, own, open, side), trainEar: (tv, side) => this._trainEar(tv, side),
       railExt: async (i) => { const v = await this._prepare(i); if (!v) return null; v.group.updateMatrixWorld(true); const T = this.THREE, b = new T.Box3(), a = new T.Box3(), p = new T.Vector3(); let z0 = 1e9, z1 = -1e9;
         v.group.traverse((m) => { if (m.isMesh && m.material && /^rail_steel/.test(m.material.name || '')) { m.geometry.computeBoundingBox(); a.copy(m.geometry.boundingBox).applyMatrix4(m.matrixWorld); for (const zz of [a.min.z, a.max.z]) for (const xx of [a.min.x, a.max.x]) for (const yy of [a.min.y, a.max.y]) { p.set(xx, yy, zz); v.group.worldToLocal(p); z0 = Math.min(z0, p.z); z1 = Math.max(z1, p.z); } } });
-        return { z0, z1, skipHalf: HALL_FULL }; }, render: () => { this._mgrT = 0; this.sync(0.016); this.renderer.render(this.mode === 'street' && this.street ? this.street.scene : this.scene, this.camera); },
+        return { z0, z1, skipHalf: HALL_FULL }; }, render: () => { this._mgrT = 0; this.sync(0.016); this._draw(this.mode === 'street' && this.street ? this.street.scene : this.scene); },
       setLook: (y, p) => { this.look.yaw = y; this.look.pitch = p; },
       enterStreet: () => this.enterStreet(), leaveStreet: () => this.leaveStreet(), alight: () => this._alight(), board: () => this._boardTrain(), takeCab: () => this._takeCab(),
       setLine: (l) => this.go({ mode: this.mode, line: l, station: this.sel.station }),
