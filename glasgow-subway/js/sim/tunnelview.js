@@ -34,10 +34,12 @@ float gN(vec3 x) { vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
              mix(mix(gH(i + vec3(0,0,1)), gH(i + vec3(1,0,1)), f.x), mix(gH(i + vec3(0,1,1)), gH(i + vec3(1,1,1)), f.x), f.y), f.z); }`)
       .replace('#include <map_fragment>', `#include <map_fragment>
 { float n = gN(vGW * 0.4) * 0.65 + gN(vGW * 2.2) * 0.35, st = smoothstep(0.55, 0.8, gN(vec3(vGW.x * 1.7, vGW.y * 0.25, vGW.z * 1.7)));
-  float g = mix(0.58, 1.3, n) * (1.0 - 0.3 * smoothstep(2.0, 2.85, vLY)) * (1.0 - 0.22 * smoothstep(0.7, -0.1, vLY)) * (1.0 - 0.25 * st * smoothstep(0.2, 1.4, vLY));
-  diffuseColor.rgb *= g * vec3(1.02, 1.0, 0.95); }`);
+  float g = mix(0.45, 1.38, n) * (1.0 - 0.3 * smoothstep(2.0, 2.85, vLY)) * (1.0 - 0.22 * smoothstep(0.7, -0.1, vLY)) * (1.0 - 0.4 * st * smoothstep(0.2, 1.4, vLY));
+  /* seepage runs down from the joints as rust-brown streaks, narrow across the bore and long down it (blind reviews r114, r115: "clean, identical rings, no staining or water ingress") */
+  float rs = smoothstep(0.62, 0.86, gN(vec3(vGW.x * 5.0 + vGW.z * 0.2, vGW.y * 0.35, vGW.z * 5.0))) * smoothstep(0.4, 1.6, vLY) * smoothstep(0.55, 0.75, gN(vGW * 0.3));
+  diffuseColor.rgb *= g * mix(vec3(1.02, 1.0, 0.95), vec3(1.18, 0.86, 0.6), rs); }`);
   };
-  mt.customProgramCacheKey = () => 'tunnelGrime1'; mt.needsUpdate = true;
+  mt.customProgramCacheKey = () => 'tunnelGrime2'; mt.needsUpdate = true;
 }
 
 export async function loadTunnelTemplate(THREE, GLTFLoader, url) {
