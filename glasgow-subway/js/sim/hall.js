@@ -371,11 +371,24 @@ export const trainLevel = (lm) => TRAIN_BAKE.gain * Math.pow(lm.scale, TRAIN_BAK
 function bakedShader(sh) {
   sh.uniforms.uBakeDirect = { value: HALL_BAKE.direct }; sh.uniforms.uBakeAmb = { value: HALL_BAKE.ambient }; sh.uniforms.uBakeSpec = { value: HALL_BAKE.spec }; sh.uniforms.uBakeSpot = { value: HALL_BAKE.spot };
   sh.uniforms.uSpill = this.userData.spill || { value: ZERO3 };
+  sh.uniforms.uGrime = { value: this.userData.grime || 0 };
   sh.uniforms.uKnee = { value: this.userData.knee || 0 };   /* (ceilings: a soft knee on the bake, so the downlights' hot spots on the panels beside them fade out instead of ending in a hard-edged disc that read as a pasted-on halo sprite - graphics review r10) */
   // (the pool lamps hang 0.35 m below their fittings, so their gloss on the enamel ceiling was a hot white blot: toned down by uBakeSpec; the headlight
   // on top of the baked light blew the white end wall out to flat white 10 m ahead of the cab at St Enoch: its diffuse is scaled by uBakeSpot)
   // the bake's bounce off the orange bands and friezes tinted the pale vaults pink-brown (graphics review r2, Kelvinbridge): keep 55% of the lightmap's chroma
   sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_maps>', THREE_CHUNK.lib.ShaderChunk.lights_fragment_maps.replace('vec3 lightMapIrradiance = lightMapTexel.rgb * lightMapIntensity;', 'vec3 lmT = lightMapTexel.rgb; if ( uKnee > 0.0 ) { float lmL = dot( lmT, vec3( 0.2126, 0.7152, 0.0722 ) ), lmE = max( lmL - uKnee, 0.0 ); lmT *= ( min( lmL, uKnee ) + lmE / ( 1.0 + 3.0 * lmE / uKnee ) ) / max( lmL, 1e-4 ); }\nvec3 lightMapIrradiance = mix( vec3( dot( lmT, vec3( 0.2126, 0.7152, 0.0722 ) ) ), lmT, 0.55 ) * lightMapIntensity;'));
+  /* wear: the halls' floors and tiles were "clean, even, repeated at one scale - no grime, wear or variation" (blind reviews r106, r108):
+   * broad scuffed and damp tones in world space, worn paler along the walking line, darker where the walls meet the floor */
+  sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vHW;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvHW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+  sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
+uniform float uGrime; varying vec3 vHW;
+float hH(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+float hN(vec3 x) { vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(mix(hH(i), hH(i + vec3(1,0,0)), f.x), mix(hH(i + vec3(0,1,0)), hH(i + vec3(1,1,0)), f.x), f.y),
+             mix(mix(hH(i + vec3(0,0,1)), hH(i + vec3(1,0,1)), f.x), mix(hH(i + vec3(0,1,1)), hH(i + vec3(1,1,1)), f.x), f.y), f.z); }`)
+    .replace('#include <map_fragment>', `#include <map_fragment>
+if (uGrime > 0.0) { float n = hN(vHW * 0.35) * 0.55 + hN(vHW * 1.6) * 0.3 + hN(vHW * 7.0) * 0.15, sp = smoothstep(0.66, 0.8, hN(vHW * 0.9 + 5.1));
+  diffuseColor.rgb *= 1.0 - uGrime * (0.42 * (n - 0.45) * 2.0 + 0.28 * sp); diffuseColor.rgb *= mix(vec3(1.0), vec3(1.02, 1.0, 0.95), uGrime * n); }`);
   sh.fragmentShader = 'uniform float uKnee;\nuniform float uBakeDirect;\nuniform float uBakeAmb;\nuniform float uBakeSpec;\nuniform float uBakeSpot;\nuniform vec3 uSpill;\n' + sh.fragmentShader
     .replace('#include <lights_fragment_begin>', THREE_CHUNK.begin().replace('#if ( NUM_SPOT_LIGHTS > 0 ) && defined( RE_Direct )', 'reflectedLight.directDiffuse *= uBakeDirect;\nreflectedLight.directSpecular *= uBakeSpec;\n#if ( NUM_SPOT_LIGHTS > 0 ) && defined( RE_Direct )').replace('#if ( NUM_DIR_LIGHTS > 0 ) && defined( RE_Direct )', 'reflectedLight.directDiffuse *= uBakeSpot;\n#if ( NUM_DIR_LIGHTS > 0 ) && defined( RE_Direct )') + '\nirradiance = irradiance * uBakeAmb + uSpill;\n');
 }
@@ -405,7 +418,8 @@ export async function applyHallLightmap(THREE, tpl, info, url, opt = {}) {
       if (cache.has(m)) return cache.get(m);
       const c = m.clone(); c.lightMap = tex; c.lightMapIntensity = level(lm) * Math.PI * (PIT_LIFT.test(m.name || '') ? 1.9 : 1);
       if (opt.spill) c.userData.spill = opt.spill; if (CEIL_KNEE.re.test(m.name || '')) { c.userData.knee = CEIL_KNEE.k; c.roughness = Math.max(c.roughness ?? 1, 0.55); }   /* (the enamel at 0.35 focused a lamp's gloss into a broad near-white patch on the vault, read as clipping - graphics review r101) */
-      c.onBeforeCompile = bakedShader; c.customProgramCacheKey = () => 'hallbake6';
+      { const nm = m.name || ''; c.userData.grime = /^(floor|platform)/.test(nm) ? 1.0 : /^(wall|tile)/.test(nm) ? 0.55 : 0; }
+      c.onBeforeCompile = bakedShader; c.customProgramCacheKey = () => 'hallbake8';
       c.userData.baked = true; cache.set(m, c); return c;
     };
     o.material = Array.isArray(o.material) ? o.material.map(one) : one(o.material); n++;
