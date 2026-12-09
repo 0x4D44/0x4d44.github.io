@@ -194,7 +194,8 @@ if (vMapUv.x > ${f(u0)} && vMapUv.x < ${f(u1)} && vMapUv.y > ${f(v0)} && vMapUv.
 #endif`); };
   mat.customProgramCacheKey = () => key; mat.needsUpdate = true;
 }
-const GARMENT_TINT = { teen_tee: [[/^alpha_hair_/i, 0.13, 0.065, 0.03]], woman_student: [[/^alpha_hair_/i, 0.147, 0.088, 0.058]],   // (dyed caramel and ash brown: with adult_baggy_knit they share one face, one skin and the same near-black bob - plainly the same woman at a glance, review 73)
+const GARMENT_TINT = { woman_dress: [[/^(alpha_|scalp_alpha_)hair/, 0.66, 0.56, 0.46]],   /* (golden blond under the saloon strips saturated to one gold shell - "a solid gold helmet", blind reviews r112, r113: an ashier, darker blond lets the strands read) */
+  teen_tee: [[/^alpha_hair_/i, 0.13, 0.065, 0.03]], woman_student: [[/^alpha_hair_/i, 0.147, 0.088, 0.058]],   // (dyed caramel and ash brown: with adult_baggy_knit they share one face, one skin and the same near-black bob - plainly the same woman at a glance, review 73)
   woman_mini: [[/skirt/i, 0.09, 0.12, 0.1], [/camisole/i, 0.22, 0.3, 0.55]], elder_woman_coat: [[/^cloth_coat\./i, 0.33, 0.2, 0.09, 'flat']],
   ya_winter: [[/^cloth_coat\./i, 0.035, 0.045, 0.09, 'flat']], teen_tube: [[/skirt/i, 0.07, 0.12, 0.3, 'flat']], ya_ginger_lad: [[/casualsuit/i, 0.32, 0.32, 0.32]],
   man_kilt_casual: [[/sweater/i, 0.3, 0.26, 0.3]], teen_skater: [[/tennisshoes/i, 0.06, 0.06, 0.07]],
