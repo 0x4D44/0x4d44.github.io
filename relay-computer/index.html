@@ -6,7 +6,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>A computer made of relays</title>
-<meta name="description" content="A 6-bit computer built from 516 relays: the design, the boards, and an emulator that runs the real netlist relay by relay.">
+<meta name="description" content="A 6-bit computer made of 516 relays, on two boards to hang on a wall: the design, the boards, and an emulator that runs the real netlist relay by relay.">
 <style>
   html { background: #0b0d10; color: #d8dde3; font: 17px/1.6 -apple-system, "Helvetica Neue", Arial, sans-serif; }
   body { margin: 0 auto; max-width: 860px; padding: 64px 20px 80px; }
@@ -16,6 +16,7 @@
   a { color: #ffb45a; }
   .lead { font-size: 1.15rem; color: #b7c0cb; }
   .note { border-left: 3px solid #ff9a3c; padding: .5em 1em; background: #14171c; color: #c9d1da; }
+  .cap { font-size: .88rem; color: #8893a1; }
   .hero { display: block; margin: 1.6em 0 .6em; border: 1px solid #262b33; border-radius: 8px; overflow: hidden; }
   img { display: block; max-width: 100%; height: auto; }
   .run { display: inline-block; margin: .4em 0 1.2em; padding: .6em 1.3em; border-radius: 6px; background: #ff9a3c; color: #14171c; font-weight: 600; text-decoration: none; }
@@ -37,27 +38,32 @@
 </head>
 <body>
 <h1>A computer made of relays</h1>
-<p class="lead">516 relays, about 2,000 steering diodes and 64 rows of switches, on a tower of circuit boards. No chips in the computer itself. Its job is to work out the digits of pi, slowly, where you can watch and hear every bit.</p>
-<p class="note">Where this stands: the machine is designed, simulated relay by relay, and its boards are laid out and ready to order. Nothing has been built yet. Everything below is the design, and what the simulation says it will do.</p>
+<p class="lead">516 relays, about 1,400 steering diodes and a program on a card of diodes, on two circuit boards made to hang on a wall. No chips in the computer itself. Its job is to work out the digits of pi, slowly, where you can watch and hear every bit.</p>
+<p class="note">Where this stands: the machine is designed, simulated relay by relay, and its boards are laid out and routed. Nothing has been ordered or built. In December 2026 the design changed shape, from a tower of twelve small boards to two large ones; the circuit is the same. The emulator still draws the tower.</p>
 
-<a class="hero" href="emulator/"><img src="tower.jpg" width="1500" height="950" alt="The emulator: an eleven-floor tower of boards with relays lit, running the pi program"></a>
-<a class="run" href="emulator/">Run the emulator</a>
-<p>The emulator is not a cartoon of the machine. It takes the real netlist (every relay, contact, diode and switch) and works out which coils have current, with each relay taking a few milliseconds to move. The boards are drawn from the routed layouts, so each relay lights where it will sit. After every instruction it compares the relays with a plain instruction-level model, and says so if they differ. Pick pi, e or Fibonacci, press START, and turn on Sound to hear the armatures land. Drag to turn the tower; click a floor's name to lift off the floors above it.</p>
+<a class="hero" href="wall.jpg"><img src="wall.jpg" width="1920" height="1812" alt="Top view of the two boards: the processor board, fourteen rows of relays, lying over the memory board, whose rows of lights and display relays show below it"></a>
+<p class="cap">The two boards as they will hang, 400 mm wide: the processor board lies over the memory board, top edges level. The strip that shows below it has a light for every bit of memory, and the display. This is KiCad's top view of the routed layouts, so each part is where it will sit.</p>
 
 <ul class="facts">
   <li><b>516</b>relays, each with its own LED</li>
   <li><b>6 bits</b>of data, plus a carry</li>
-  <li><b>40 words</b>of relay memory</li>
-  <li><b>128</b>instructions at most, 10 bits each</li>
+  <li><b>32 words</b>of relay memory, and 8 of display</li>
+  <li><b>64</b>instructions on a card, 10 bits each</li>
   <li><b>1.1 s</b>for one instruction</li>
   <li><b>10 hours</b>for eight digits of pi</li>
 </ul>
 
+<h2>The emulator</h2>
+<a class="hero" href="emulator/"><img src="tower.jpg" width="1500" height="950" loading="lazy" alt="The emulator: an eleven-floor tower of boards with relays lit, running the pi program"></a>
+<a class="run" href="emulator/">Run the emulator</a>
+<p>The emulator is not a cartoon of the machine. It takes the real netlist (every relay, contact, diode and switch) and works out which coils have current, with each relay taking a few milliseconds to move. After every instruction it compares the relays with a plain instruction-level model, and says so if they differ. Pick pi, e or Fibonacci, press START, and turn on Sound to hear the armatures land. Drag to turn the tower; click a floor's name to lift off the floors above it.</p>
+<p>It draws the first design, the tower, from that design's routed layouts. The processor is the one on the board above, relay for relay. The tower's memory and program differ: 40 words with no display block, and the program on switches.</p>
+
 <h2>The machine</h2>
-<p>One accumulator, A, six bits wide. One carry bit. A seven-bit program counter. Memory is 6-bit words in boards of eight; this build has five boards, and the bus allows eight. The program is not in that memory: it sits on DIP switches, one row of ten per instruction, a 4-bit opcode and a 6-bit operand. All switches off is "do nothing".</p>
+<p>One accumulator, A, six bits wide. One carry bit. A seven-bit program counter. Memory is 6-bit words in blocks of eight: four blocks make 32 words, and a fifth, at addresses 56 to 63, is the display. The program is not in that memory: it is a card of diodes, a column of ten places per instruction, a 4-bit opcode and a 6-bit operand, with a diode fitted where a bit is 1. An empty column is "do nothing".</p>
 <div class="scroll"><table>
 <tr><th></th><th>Instruction</th><th>What it does</th></tr>
-<tr><td class="m">0</td><td class="m">OPR</td><td>any of INV (A = not A), CLC, SEC (carry), OUT (show A), HLT (stop), FAR (next jump crosses the page)</td></tr>
+<tr><td class="m">0</td><td class="m">OPR</td><td>any of INV (A = not A), CLC, SEC (carry), OUT (put A out, for the debug board), HLT (stop), FAR (next jump crosses the page)</td></tr>
 <tr><td class="m">1</td><td class="m">LDA m</td><td>A = RAM[m]</td></tr>
 <tr><td class="m">2</td><td class="m">STA m</td><td>RAM[m] = A</td></tr>
 <tr><td class="m">3</td><td class="m">LDX m</td><td>A = RAM[RAM[m]]</td></tr>
@@ -83,9 +89,30 @@
 
 <h2>Memory, one relay a bit</h2>
 <p>A memory bit is a relay that holds itself in through one of its own contacts. Its second contact is the read path. To write a 1, the word's write line and that bit's data line both reach the coil through diodes. To write a 0 the relay must first drop, so the word's hold current is cut for a moment around the write. Power off and every relay drops: reset is the mains switch, and memory starts as zeros. The pi program is written to rely on that.</p>
+<p>Every memory relay has a light, and the memory board brings them all down to the strip that shows below the processor board: 32 words in two rows, six lights a word. Under them is the display, eight more words that a program writes like any others. A number is shown by storing it there, in binary.</p>
 
 <h2>The boards</h2>
-<p>Every board is 200 by 100 mm with four copper layers. Two 64-pin connectors, one at each end, carry the bus up through every floor, so any board can sit on any floor. The four corner standoffs are the power cables: two carry +5 V and two carry ground, up to 15 A if every memory bit is set. These pictures are KiCad's 3D view of the routed boards.</p>
+<p>Two boards, both 400 mm wide with four copper layers. The memory board, 376 mm tall, is underneath. The processor board, 276 mm tall, stands 16 mm above it on standoffs, and two 64-pin connectors in a channel down the middle carry about 62 signals between them. The pair is about 37 mm deep. Every part is on the front, so the board house can fit them all, relays included. These pictures are KiCad's 3D view of the routed boards.</p>
+<div class="boards">
+<figure><a href="boards/CPU-3d.jpg"><img src="boards/CPU-3d.jpg" width="1768" height="984" loading="lazy" alt="3D view of the processor board"></a><figcaption><b>Processor board</b> <i>· 204 relays, 400 by 276 mm</i><br>The clock, the sequencer, control, arithmetic and the registers. A panel of lights in the top right corner repeats the program counter, the instruction, the memory address, A, the carry and the step. The debug board plugs into the socket on the top edge.</figcaption></figure>
+<figure><a href="boards/MEM-3d.jpg"><img src="boards/MEM-3d.jpg" width="1768" height="984" loading="lazy" alt="3D view of the memory board"></a><figcaption><b>Memory board</b> <i>· 312 relays, 400 by 376 mm</i><br>Four blocks of eight words and the display block, one latching relay per bit, with 1,155 steering diodes; and the 32 relays that pick one instruction of 64. The program card plugs into the socket on the top edge.</figcaption></figure>
+<figure><a href="boards/CARD-3d.jpg"><img src="boards/CARD-3d.jpg" width="1768" height="984" loading="lazy" alt="3D view of the program card"></a><figcaption><b>Program card</b> <i>· no relays, 108 by 104 mm</i><br>640 places for a diode, ten to an instruction: the program is which of them are fitted. Pi takes 267. It reads left to right, each column an instruction.</figcaption></figure>
+<figure><a href="boards/DEBUG-3d.jpg"><img src="boards/DEBUG-3d.jpg" width="1768" height="984" loading="lazy" alt="3D view of the debug board"></a><figcaption><b>Debug board</b> <i>· no relays, 200 by 114 mm</i><br>An Arduino Nano watching 47 bus lines, with 24 seven-segment digits. It can stand in for the memory, the clock and the program card while the machine is brought up, and checks every instruction.</figcaption></figure>
+</div>
+<p>Why two boards: the first design was a tower of small boards, because small boards are cheap. The quotes said otherwise. The board house charges mostly by the design, and the tower was seven designs; quotes for stand-in boards put two large designs about a third cheaper. A machine on a wall also shows every light at once.</p>
+<p>A second memory board can go underneath, for 64 words and a second card of 64 instructions. Jumpers on each memory board choose which half it answers to.</p>
+
+<h2>The debug board</h2>
+<p>The debug board is the one place with chips, and the computer runs without it. It plugs into the top edge of the processor board and stands above it, beside the program card. Its microcontroller shows the output, the instruction count and the program counter on 24 digits. For bring-up it can pretend to be the memory, the clock or the program card, each turned on by a jumper. With all three on, the processor board and this one are a whole computer on 204 relays, which is where the build will start.</p>
+<p>It also runs the instruction set alongside the relays and compares after every instruction: where it was fetched from, what was read, what was written, the output and the flags. The first difference is shown as a fault code with the instruction's number. A dead relay among 516 would otherwise be a long evening with a meter.</p>
+
+<h2>Pi in 58 instructions</h2>
+<p>The pi program is a spigot (Rabinowitz and Wagon's): it keeps 24 small numbers and, for each digit, multiplies them all by ten and carries from one to the next, dividing by repeated subtraction. It fits one card and exactly 32 words of memory: 24 for the numbers and 8 for everything else. It stores 3, 1, 4, 1, 5, 9, 2, 6 in the display, a digit at a time, and halts after 31,309 instructions.</p>
+<p>The emulator's tower runs an earlier version, with 27 numbers in 37 words. Its other programs give eight digits of e, and the Fibonacci numbers up to 63,245,986. Both fit the card and the 32 words, but neither writes the display yet: their output goes to the debug board.</p>
+
+<h2>The first design: a tower</h2>
+<p>The emulator draws these. Every board is 200 by 100 mm with four copper layers. Two 64-pin connectors, one at each end, carry the bus up through every floor, and the four corner standoffs are the power cables. The tower for pi is eleven relay floors: five memory, the four processor boards and two program boards, with the diagnostics board on top.</p>
+<p>The two-board machine is the same parts moved. The four processor boards share the processor board, the five memory boards are the memory board's five blocks, and the ROM board is the program card, with its relays left behind on the memory board. The switch boards are gone.</p>
 <div class="boards">
 <figure><a href="boards/SEQ-3d.jpg"><img src="boards/SEQ-3d.jpg" width="1768" height="984" loading="lazy" alt="3D view of the SEQ board"></a><figcaption><b>SEQ: sequencer</b> <i>· 50 relays</i><br>The two-relay clock (beside the blue capacitors), the chain of step relays, the step windows and the RAM address decode. The front panel plugs in here.</figcaption></figure>
 <figure><a href="boards/CTL-3d.jpg"><img src="boards/CTL-3d.jpg" width="1768" height="984" loading="lazy" alt="3D view of the CTL board"></a><figcaption><b>CTL: control</b> <i>· 55 relays</i><br>Ten follower relays copy the instruction; a contact tree turns the opcode into one line of sixteen; class and control relays fire the right rail at the right step.</figcaption></figure>
@@ -96,20 +123,13 @@
 <figure><a href="boards/ROM-3d.jpg"><img src="boards/ROM-3d.jpg" width="1768" height="984" loading="lazy" alt="3D view of the ROM board"></a><figcaption><b>ROM: 64 instructions</b> <i>· 32 relays, optional</i><br>The same trees with no switches: the program is which of the 640 diode places are fitted. One of these replaces two switch boards.</figcaption></figure>
 <figure><a href="boards/DIAG-3d.jpg"><img src="boards/DIAG-3d.jpg" width="1768" height="984" loading="lazy" alt="3D view of the DIAG board"></a><figcaption><b>DIAG: diagnostics</b> <i>· no relays</i><br>An Arduino Nano watching 47 bus lines, with 24 seven-segment digits. It can stand in for the memory, the clock and the program store while the machine is brought up, and checks every instruction.</figcaption></figure>
 </div>
-<p>The tower for pi is eleven relay floors: five memory, the four processor boards and two program boards, with the diagnostics board on top.</p>
-
-<h2>The diagnostics board</h2>
-<p>The top floor is the one place with chips, and the computer runs without it. Its microcontroller shows the output, the instruction count and the program counter on 24 digits. For bring-up it can pretend to be the memory, the clock or the program switches, each turned on by a jumper. With all three on, the four processor boards and this one are a whole computer on 204 relays, which is where the build will start.</p>
-<p>It also runs the instruction set alongside the relays and compares after every instruction: where it was fetched from, what was read, what was written, the output and the flags. The first difference is shown as a fault code with the instruction's number. A dead relay among 516 would otherwise be a long evening with a meter.</p>
-
-<h2>Pi in 58 instructions</h2>
-<p>The pi program is a spigot (Rabinowitz and Wagon's): it keeps 27 small numbers and, for each digit, multiplies them all by ten and carries from one to the next, dividing by repeated subtraction. It fits in one 64-instruction page and under 40 words of memory, shows 3, 1, 4, 1, 5, 9, 2, 6 and halts after 33,233 instructions. The other two programs give eight digits of e, and the Fibonacci numbers up to 63,245,986.</p>
 
 <h2>What has been checked</h2>
-<p>The relay-level simulation runs all three programs to the end, with every relay's timing randomised, and agrees with the instruction model after every instruction. It also runs random programs, single-stepping and restarts, and a search for sneak paths through the diodes. An independent review found timing races in the first netlist; they are fixed and its failing cases now pass. Every board passes KiCad's design rule check and two netlist checkers.</p>
-<p>What has not been checked is anything real: contact bounce, coil voltages under load, hot diodes leaking, and the firmware on an actual microcontroller. That is what the first boards are for.</p>
+<p>The relay-level simulation runs all three programs to the end, with every relay's timing randomised, and agrees with the instruction model after every instruction. It also runs random programs, single-stepping and restarts, and a search for sneak paths through the diodes. An independent review found timing races in the first netlist; they are fixed and its failing cases now pass. Those runs were made on the tower.</p>
+<p>The two-board machine is simulated the same way from its own board files, joined by nothing but their connector pins. Relay by relay it has run a short program that fills the display, reads it back and overwrites it. The full pi run for this machine has only been checked on the instruction model. Every board of both designs passes KiCad's design rule check, and a check of every pad against the netlist. The two large boards have had no independent review yet.</p>
+<p>What has not been checked is anything real: contact bounce, coil voltages under load, hot diodes leaking, the firmware on an actual microcontroller, and whether the bought connectors sit as the layouts assume. That is what the first boards are for.</p>
 
-<footer>The netlist is generated by a Python description of the machine; the boards were placed by script, routed with Freerouting and checked in KiCad 10. The emulator is plain JavaScript and WebGL 2, with no libraries.</footer>
+<footer>The netlist is generated by a Python description of the machine; the boards were placed by script, routed with Freerouting and checked in KiCad 10. The memory board is too large for one router run: its memory cells are wired by rule, and the rest was routed as five tiles and joined. The emulator is plain JavaScript and WebGL 2, with no libraries.</footer>
 <script defer src="/almanac-back.js"></script>
 </body>
 </html>
