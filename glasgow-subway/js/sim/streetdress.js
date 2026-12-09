@@ -442,8 +442,16 @@ function shopInteriorMat(THREE) {
           float sx = q.x / (0.16 + 0.1 * s3) + row * 3.3, fx = fract(sx), it = h1(floor(sx) * 1.7 + row * 9.1 + vSeed);
           vec3 goods = mix(vec3(0.5, 0.46, 0.4), vec3(0.35 + 0.6 * h1(it * 11.0), 0.3 + 0.55 * h1(it * 23.0), 0.25 + 0.5 * h1(it * 37.0)), 0.55);   /* (muted: packaging in a shop's own light, not swatches) */
           c = wall;
-          if (q.y > -0.2 && q.y < H - 0.1) { c = fy < 0.08 ? vec3(0.25, 0.2, 0.16) : (fy < 0.75 && fx > 0.1 && fx < 0.9 && it > 0.25 ? goods : wall * 0.55); }
-        } else if (t == ts) { c = wall * 0.8; if (fract((q.y + 0.5) / 0.42) < 0.08 && q.y > -0.2 && q.y < H - 0.1) c *= 0.5; }
+          /* three kinds of shop, not one (blind reviews r115, r116: "every shopfront shows the same bookshelf"): shelving, a cafe's menu board over a lit
+             counter, or a clothes shop's rails of hanging garments */
+          float kind = floor(h1(vSeed + 13.0) * 3.0);
+          if (kind < 0.5) { if (q.y > -0.2 && q.y < H - 0.1) { c = fy < 0.08 ? vec3(0.25, 0.2, 0.16) : (fy < 0.75 && fx > 0.1 && fx < 0.9 && it > 0.25 ? goods : wall * 0.55); } }
+          else if (kind < 1.5) { c = mix(vec3(0.55, 0.3, 0.2), vec3(0.24, 0.3, 0.28), s3) * (0.9 + 0.1 * step(0.5, fract(q.x / 0.15)));
+            vec2 mb = abs(q.xy - vec2(W * 0.5, H * 0.62)); if (mb.x < W * 0.32 && mb.y < 0.34) { c = vec3(0.1, 0.11, 0.1); if (mb.x < W * 0.3 && mb.y < 0.3 && fract(q.y / 0.1) < 0.35 && fract(q.x / 0.5) < 0.7) c = vec3(0.85, 0.82, 0.72); } }
+          else { c = wall * 0.95; if (q.y > 0.35 && q.y < 1.55) { float gx = q.x / 0.07, gi = h1(floor(gx) + vSeed * 3.0), drop = 1.55 - (0.7 + 0.45 * gi);
+              if (q.y > drop && fract(gx) > 0.12) c = mix(vec3(0.15, 0.17, 0.22), vec3(0.3 + 0.5 * h1(gi * 7.0), 0.25 + 0.4 * h1(gi * 13.0), 0.25 + 0.45 * h1(gi * 29.0)), 0.7) * (0.75 + 0.25 * fract(gx));
+              if (abs(q.y - 1.58) < 0.015) c = vec3(0.7, 0.7, 0.72); } }
+        } else if (t == ts) { c = wall * (0.72 + 0.12 * smoothstep(-0.5, H, q.y)); }   /* (shelf lines on the side walls aliased into streaks at a glance down the street) */
         else if (d.y < 0.0) { float tile = step(0.5, fract(q.x / 0.6 + 0.5 * step(0.5, fract(q.z / 0.6)))) ; c = mix(vec3(0.32, 0.27, 0.22), vec3(0.4, 0.36, 0.3), tile * 0.6); }
         else { c = vec3(0.86, 0.85, 0.8); if (abs(q.x - W * 0.5) < 0.12) c = vec3(1.6, 1.55, 1.4); }
         /* a counter across the room, part way back */
