@@ -476,6 +476,18 @@ export class AnimCrowd {
       // brows and lashes: the texture's hairs are mostly half-transparent, and the export's cut-off at 0.5 kept only their cores - brows of a few black dashes (reviews 31 - 36,
       // 'dotted brows' on most faces). Blended instead, over the skin they lie on, with only the faintest wisps cut.
       for (const c of this.chars) for (const r of [c.node, c.lodNode]) if (r) r.traverse((m) => { const mt = m.isMesh && m.material; if (!mt || !/^alpha_(brows|lashes)/.test(mt.name || '') || mt.userData.soft) return; mt.userData.soft = true; mt.transparent = true; mt.alphaTest = 0.04; if (/^alpha_lashes/.test(mt.name)) mt.opacity = Math.min(mt.opacity, 0.36);   /* (lashes at full strength were false-lash fans: face review 1; still heavy at 0.5 - review 2) */ mt.depthWrite = false; mt.needsUpdate = true; });
+      /* hair maps: the colour under a transparent texel is whatever the source painted there - white under the near-black afro, pale grey under short01, Auburn,
+         Ginger - and the mip chain averages it in, so at a distance a dark head read as "a corrupted, scribbled white face texture" (blind reviews r114, both).
+         Every transparent texel takes the mean colour of the strands instead, once per picture */
+      { const done = new Map(), bleed = (tx) => { if (!tx || !tx.image || done.has(tx.image)) return done.get(tx && tx.image); const im = tx.image, w = im.width, h = im.height; let cv = null;
+          try { cv = document.createElement('canvas'); cv.width = w; cv.height = h; const g = cv.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0); const d = g.getImageData(0, 0, w, h), a = d.data;
+            let r = 0, gg = 0, b = 0, n = 0; for (let i = 0; i < a.length; i += 4) if (a[i + 3] > 128) { r += a[i]; gg += a[i + 1]; b += a[i + 2]; n++; }
+            if (!n) { done.set(im, null); return null; } r /= n; gg /= n; b /= n;
+            for (let i = 0; i < a.length; i += 4) { const t = a[i + 3] / 255, k = t < 0.5 ? 1 - t * 2 : 0; if (k > 0) { a[i] += (r - a[i]) * k; a[i + 1] += (gg - a[i + 1]) * k; a[i + 2] += (b - a[i + 2]) * k; } }
+            g.putImageData(d, 0, 0); } catch (e) { cv = null; }
+          done.set(im, cv); return cv; };
+        for (const c of this.chars) for (const r of [c.node, c.lodNode]) if (r) r.traverse((m) => { const mt = m.isMesh && m.material; if (!mt || !/^alpha_(hair|hairfur|beard)/.test(mt.name || '') || !mt.map || mt.map.userData.bled) return;
+          const cv = bleed(mt.map); mt.map.userData.bled = true; if (cv) { mt.map.image = cv; mt.map.needsUpdate = true; } }); }
       // hair shells (assets_people_mpfb.py hair_shells): every layer shares one picture whose alpha is the strand's height; layer k keeps only what stands above its cut
       for (const c of this.chars) for (const r of [c.node, c.lodNode]) if (r) r.traverse((m) => { const mt = m.isMesh && m.material; const k = mt && /^alpha_hairfur_(\d)/.exec(mt.name || ''); if (!k || mt.userData.shellCut) return; mt.userData.shellCut = true; mt.alphaTest = HAIR_SHELL_CUT[0] + HAIR_SHELL_CUT[1] * +k[1]; mt.needsUpdate = true; });
       // hair cards: cut off hard at the export's 0.5, their tips are jagged shards and slabs across the face (reviews 67, 68); with multisampling on, alpha to coverage feathers the cut

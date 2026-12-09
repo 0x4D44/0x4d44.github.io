@@ -110,3 +110,4 @@ resting smile are deliberate.
 | r51 (2026-12-09): round r111 - a modelled hatchback built in Blender (tools/make_car.py) replaces the built-up street cars; scored blind at the high tier | 6 | 6 | 6 | 5 | 6 | 6 | 5 | 6 | 5 |
 | r52 (2026-12-09): round r112 - interior-mapped flats behind upper windows, brick bore mouths; scored blind at the high tier | 6 | 6 | 7 | 5 | 6 | 6 | 5 | 6 | 5 |
 | r53 (2026-12-09): round r113 - trackside equipment in the tunnel, saloon ceiling grilles and light falloff; scored blind at the high tier | 6 | 6 | 7 | 5 | 6 | 6 | 5 | 6 | 5 |
+| r54 (2026-12-09): round r114 - turned cab grips and bellows boots, woman_dress hair ashed; scored blind at the high tier | 6 | 6 | 7 | 5 | 6 | 6 | 6 | 6 | 5 |
