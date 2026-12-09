@@ -863,8 +863,18 @@ class Sim {
     const par = root.parent; sc.add(root); root.updateMatrixWorld(true);
     const rt = new THREE.WebGLCubeRenderTarget(128), cam = new THREE.CubeCamera(0.05, 60, rt); cam.position.copy(c); sc.add(cam); cam.update(r, sc);
     if (par) par.add(root); else sc.remove(root);
-    const pm = new THREE.PMREMGenerator(r), env = pm.fromCubemap(rt.texture).texture; pm.dispose(); rt.dispose();
-    root.traverse((m) => { if (!m.isMesh) return; for (const mt of Array.isArray(m.material) ? m.material : [m.material]) if (mt && /^glass_tint/.test(mt.name || '')) { mt.envMap = env; mt.envMapIntensity = 1.5; mt.roughness = 0.22; mt.opacity = Math.min(mt.opacity, 0.5);   /* (0.68: in a tunnel the windows were black, the lit lining a foot away hidden - graphics review r5) */   /* (a mirror-sharp one capture from mid-car smeared into streaks on the curved glass - graphics review r2: softened, like worn acrylic) */ mt.needsUpdate = true; } });
+    const pm = new THREE.PMREMGenerator(r); let env = pm.fromCubemap(rt.texture).texture; rt.dispose();
+    /* the capture comes back near black (the saloon's baked shading is not lit in that pass), so even at 8x the windows stayed "a flat dark
+       void with no reflections" (blind reviews r106, r108): a painted saloon instead - pale vault, two strip lights, white panels, blue seats,
+       orange poles, dark floor - laid out round the window's view of the car */
+    if (typeof document !== 'undefined') { const cv = document.createElement('canvas'); cv.width = 512; cv.height = 256; const g = cv.getContext('2d');
+      g.fillStyle = '#cfcfca'; g.fillRect(0, 0, 512, 80); g.fillStyle = '#fffef6'; g.fillRect(0, 30, 512, 6); g.fillRect(0, 52, 512, 6);
+      g.fillStyle = '#e6e6e0'; g.fillRect(0, 80, 512, 48); g.fillStyle = '#1a1e24'; for (let x = 0; x < 512; x += 128) g.fillRect(x + 14, 88, 100, 34);
+      g.fillStyle = '#2b3654'; g.fillRect(0, 128, 512, 40); g.fillStyle = 'rgba(200,190,150,0.25)'; for (let i = 0; i < 300; i++) g.fillRect((i * 97) % 512, 128 + (i * 37) % 40, 3, 2);
+      g.fillStyle = '#3a3a3c'; g.fillRect(0, 168, 512, 88); g.fillStyle = '#e07a1a'; for (let x = 40; x < 512; x += 128) g.fillRect(x, 60, 5, 120);
+      const et = new THREE.CanvasTexture(cv); et.mapping = THREE.EquirectangularReflectionMapping; et.colorSpace = THREE.SRGBColorSpace; env = pm.fromEquirectangular(et).texture; et.dispose(); }
+    pm.dispose();
+    root.traverse((m) => { if (!m.isMesh) return; for (const mt of Array.isArray(m.material) ? m.material : [m.material]) if (mt && /^glass_tint/.test(mt.name || '')) { mt.envMap = env; mt.envMapIntensity = 1.6; mt.roughness = 0.15;   /* (1.5 at 0.22: "flat dark void with no reflections" - blind reviews r106, r108) */ mt.opacity = Math.min(mt.opacity, 0.5);   /* (0.68: in a tunnel the windows were black, the lit lining a foot away hidden - graphics review r5) */   /* (a mirror-sharp one capture from mid-car smeared into streaks on the curved glass - graphics review r2: softened, like worn acrylic) */ mt.needsUpdate = true; } });
   }
   /** The bodyside paint takes a soft gloss (graphics review r2: a flat matte white, read as a vector illustration): a small procedural
    *  station-like room - tiled walls, a pale vault with strip lights, a dark floor - prefiltered once and set on the livery. */
