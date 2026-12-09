@@ -870,13 +870,19 @@ class Sim {
    *  station-like room - tiled walls, a pale vault with strip lights, a dark floor - prefiltered once and set on the livery. */
   _liveryGloss(root) {
     const THREE = this.THREE, r = this.renderer; if (!r || typeof r.compile !== 'function') return;
-    const sc = new THREE.Scene(), room = new THREE.BoxGeometry(40, 8, 10), cols = [], P = room.attributes.position;
-    for (let i = 0; i < P.count; i++) { const y = P.getY(i); const v = y > 0 ? 0.85 : 0.12; cols.push(v, v * 0.97, v * 0.92); }
+    /* (a room of two flat tones gave the side nothing to reflect: "untextured flat white, no reflection" - blind reviews r45, r46. Now the
+       platform's dark floor, an orange frieze band, a tiled wall broken by posters and the pale vault, so a reflection reads as one) */
+    const sc = new THREE.Scene(), room = new THREE.BoxGeometry(40, 8, 10, 80, 32, 20), cols = [], P = room.attributes.position;
+    for (let i = 0; i < P.count; i++) { const x = P.getX(i), y = P.getY(i), z = P.getZ(i); let c;
+      if (y < -2.6) c = [0.1, 0.1, 0.11]; else if (y < -1.9) c = [0.85, 0.33, 0.07]; else if (y < 1.6) { const px = ((x + 100) / 5) % 1, pz = ((z + 100) / 5) % 1;
+        c = (y > -1.2 && y < 0.9 && ((px > 0.3 && px < 0.6) || (pz > 0.3 && pz < 0.6))) ? [0.25 + 0.4 * (px % 0.3), 0.2, 0.35 - 0.3 * (pz % 0.3)] : [0.62, 0.62, 0.6]; }
+      else c = [0.8, 0.79, 0.76];
+      cols.push(c[0], c[1], c[2]); }
     room.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3));
     sc.add(new THREE.Mesh(room, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide })));
     for (let k = -3; k <= 3; k++) { const s = new THREE.Mesh(new THREE.BoxGeometry(3, 0.1, 0.3), new THREE.MeshBasicMaterial({ color: 0xffffff })); s.material.color.setScalar(3); s.position.set(k * 6, 3.9, 0); sc.add(s); }
     const pm = new THREE.PMREMGenerator(r), env = pm.fromScene(sc, 0.02).texture; pm.dispose();
-    root.traverse((m) => { if (!m.isMesh) return; for (const mt of Array.isArray(m.material) ? m.material : [m.material]) if (mt && /^livery_/.test(mt.name || '') && !mt.envMap) { mt.envMap = env; mt.envMapIntensity = 0.45; mt.roughness = Math.min(mt.roughness ?? 1, 0.3); mt.needsUpdate = true; } })
+    root.traverse((m) => { if (!m.isMesh) return; for (const mt of Array.isArray(m.material) ? m.material : [m.material]) if (mt && /^livery_/.test(mt.name || '') && !mt.envMap) { mt.envMap = env; mt.envMapIntensity = 0.7; mt.roughness = Math.min(mt.roughness ?? 1, 0.3); mt.needsUpdate = true; } })
     // panel joints and service grime (graphics review r4: "the bodyside is a flat white slab with no panel lines"): in the shader, on the
     // mesh's own coordinates (z along the car), a fine dark joint every 1.85 m and a soft brake-dust darkening up from the solebar
     const panel = (mt) => { if (!mt || mt.userData.panelled) return; mt.userData.panelled = true; const prev = mt.onBeforeCompile;
@@ -887,8 +893,11 @@ class Sim {
             float seam = 1.0 - smoothstep(0.0, 0.006 + w, 0.925 - d);
             float grime = (1.0 - smoothstep(0.25, 1.15, vPanelP.y)) * 0.22;
             float streak = (1.0 - smoothstep(0.0, 0.9, vPanelP.y)) * 0.06 * (0.5 + 0.5 * sin(vPanelP.z * 7.3 + sin(vPanelP.z * 1.7) * 3.0));
-            diffuseColor.rgb *= (1.0 - 0.45 * seam) * (1.0 - grime - streak); }`); };
-      mt.customProgramCacheKey = () => 'panelled1'; mt.needsUpdate = true; };
+            float hz = floor(vPanelP.z * 4.0), col = fract(sin(hz * 91.7 + 3.1) * 43758.5), cz = fract(vPanelP.z * 4.0);
+            float drip = step(0.72, col) * smoothstep(0.0, 0.25, cz) * smoothstep(1.0, 0.75, cz) * smoothstep(1.3, 0.95, vPanelP.y) * smoothstep(0.3, 0.6, vPanelP.y) * 0.07;
+            float wash = 0.035 * sin(vPanelP.z * 0.9 + 1.3 * sin(vPanelP.y * 2.1 + vPanelP.z * 0.4));
+            diffuseColor.rgb *= 0.93 * (1.0 - 0.45 * seam) * (1.0 - grime - streak - drip - wash); }`); };   /* (0.93, rain-streak drips from the sills and wash marks: the side clipped to "stark flat white, too clean" - blind reviews r45, r46) */
+      mt.customProgramCacheKey = () => 'panelled2'; mt.needsUpdate = true; };
     root.traverse((m) => { if (!m.isMesh) return; for (const mt of Array.isArray(m.material) ? m.material : [m.material]) if (mt && /^(livery_white|subway_orange)$/.test(mt.name || '')) panel(mt); });;
   }
   /** a few people on the forecourt (graphics review r5: "there is nothing alive in the scene"): pairs talking and people on their own,
@@ -1527,17 +1536,40 @@ class Sim {
     ao.output = GTAOPass.OUTPUT.Off; ao.blendMaterial.fragmentShader = ao.blendMaterial.fragmentShader.replace('gl_FragColor = vec4(mix(vec3(1.), texel.rgb, intensity), texel.a);',
       'gl_FragColor = vec4(pow(mix(vec3(1.), texel.rgb, intensity), vec3(0.4545)), 1.);'); ao.blendMaterial.uniforms.intensity.value = ao.blendIntensity; ao.blendMaterial.uniforms.tDiffuse.value = ao.pdRenderTarget.texture;
     this._ao = { ao };
+    /* bloom (blind reviews r45, r46, both: "fluorescent tubes clip to flat white strips with no bloom falloff"): the finished frame is copied off the canvas, all
+       but what is near clipping dropped, blurred at a quarter of the size and added back faintly. Off the canvas, not through a float target, for the reason above */
+    try { const { FullScreenQuad } = await import('three/addons/postprocessing/Pass.js'), V = 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
+      const mk = (frag, u, extra) => new THREE.ShaderMaterial(Object.assign({ uniforms: u, vertexShader: V, fragmentShader: frag, depthTest: false, depthWrite: false }, extra || {}));
+      const B = { quad: new FullScreenQuad(null), tex: null, a: new THREE.WebGLRenderTarget(4, 4), b: new THREE.WebGLRenderTarget(4, 4) };
+      B.bright = mk('uniform sampler2D t; varying vec2 vUv; void main() { vec3 c = texture2D(t, vUv).rgb; float l = max(c.r, max(c.g, c.b)); gl_FragColor = vec4(c * smoothstep(0.9, 1.0, l), 1.0); }', { t: { value: null } });
+      B.blur = mk(`uniform sampler2D t; uniform vec2 d; varying vec2 vUv; void main() { vec3 s = texture2D(t, vUv).rgb * 0.2270;
+        s += (texture2D(t, vUv + d * 1.3846).rgb + texture2D(t, vUv - d * 1.3846).rgb) * 0.3162; s += (texture2D(t, vUv + d * 3.2308).rgb + texture2D(t, vUv - d * 3.2308).rgb) * 0.0703; gl_FragColor = vec4(s, 1.0); }`, { t: { value: null }, d: { value: new THREE.Vector2() } });
+      B.add = mk('uniform sampler2D t; uniform float k; varying vec2 vUv; void main() { gl_FragColor = vec4(texture2D(t, vUv).rgb * k, 1.0); }', { t: { value: null }, k: { value: 0.5 } }, { blending: THREE.AdditiveBlending, transparent: true });
+      this._ao.bloom = B; this._bloomSize(); } catch (e) { console.warn('[sim] bloom off', e && e.message); }
+  }
+  _bloomSize() {
+    const B = this._ao && this._ao.bloom; if (!B) return; const THREE = this.THREE, v = this.renderer.getDrawingBufferSize(new THREE.Vector2()), w = Math.max(1, v.x >> 2), h = Math.max(1, v.y >> 2);
+    if (!B.tex || B.tex.image.width !== v.x || B.tex.image.height !== v.y) { if (B.tex) B.tex.dispose(); B.tex = new THREE.FramebufferTexture(v.x, v.y); }
+    B.a.setSize(w, h); B.b.setSize(w, h); B.w = w; B.h = h;
+  }
+  _bloom() {
+    const B = this._ao.bloom, r = this.renderer, q = B.quad; if (!B.tex) return; r.setRenderTarget(null); r.copyFramebufferToTexture(B.tex);
+    const at = r.autoClear; r.autoClear = false;
+    B.bright.uniforms.t.value = B.tex; q.material = B.bright; r.setRenderTarget(B.a); q.render(r);
+    for (let i = 0; i < 2; i++) { B.blur.uniforms.t.value = B.a.texture; B.blur.uniforms.d.value.set((1 + i) / B.w, 0); q.material = B.blur; r.setRenderTarget(B.b); q.render(r);
+      B.blur.uniforms.t.value = B.b.texture; B.blur.uniforms.d.value.set(0, (1 + i) / B.h); r.setRenderTarget(B.a); q.render(r); }
+    B.add.uniforms.t.value = B.a.texture; q.material = B.add; r.setRenderTarget(null); q.render(r); r.autoClear = at;
   }
   /** One frame, straight to the canvas; with AO on, the occlusion term is then multiplied over it. */
   _draw(scene) {
     const A = this._ao; if (!A) { this.renderer.render(scene, this.camera); return; }
-    const r = this.renderer; r.render(scene, this.camera); A.ao.scene = scene; A.ao.camera = this.camera; A.ao.render(r, null, null); A.ao.renderPass(r, A.ao.blendMaterial, null);
+    const r = this.renderer; r.render(scene, this.camera); A.ao.scene = scene; A.ao.camera = this.camera; A.ao.render(r, null, null); A.ao.renderPass(r, A.ao.blendMaterial, null); if (A.bloom) this._bloom();
   }
   _resize() {
     const r = this.renderer, c = this.canvas;
     const w = c.clientWidth || innerWidth, h = c.clientHeight || innerHeight;
     if (this.camera) { this.camera.aspect = w / h; this._applyFov(); }
-    r.setSize(w, h, false); if (this._ao) this._ao.ao.setSize(w * r.getPixelRatio(), h * r.getPixelRatio());
+    r.setSize(w, h, false); if (this._ao) { this._ao.ao.setSize(w * r.getPixelRatio(), h * r.getPixelRatio()); this._bloomSize(); }
   }
   frame(now) {
     if (this.disposed) return;
