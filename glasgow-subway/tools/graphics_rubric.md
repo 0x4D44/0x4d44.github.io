@@ -108,3 +108,4 @@ resting smile are deliberate.
 | r49 (2026-12-09): round r108 - clear entrance canopy glass, weathered slate roofs, a sky/skyline/ground environment on the street so paint and glass reflect; scored blind at the high tier | 6 | 6 | 7 | 5 | 6 | 6 | 6 | 6 | 5 |
 | r50 (2026-12-09): round r110 - train glazing reflects a painted saloon, world-space wear on hall floors and wall tiles; scored blind at the high tier | 6 | 6 | 7 | 5 | 6 | 6 | 5 | 6 | 5 |
 | r51 (2026-12-09): round r111 - a modelled hatchback built in Blender (tools/make_car.py) replaces the built-up street cars; scored blind at the high tier | 6 | 6 | 6 | 5 | 6 | 6 | 5 | 6 | 5 |
+| r52 (2026-12-09): round r112 - interior-mapped flats behind upper windows, brick bore mouths; scored blind at the high tier | 6 | 6 | 7 | 5 | 6 | 6 | 5 | 6 | 5 |
