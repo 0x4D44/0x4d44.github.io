@@ -330,7 +330,7 @@ export function dressCity(THREE, group, centre, seed) {
         if (mt && /roof/.test(mt.name || '')) {   // Welsh slate in courses running along each pitch (graphics review r15: "flat untextured roofs")
           const geo = m.geometry, grp = Array.isArray(m.material) ? geo.groups.find((g) => (g.materialIndex ?? 0) === gi) : { start: 0, count: geo.index ? geo.index.count : geo.attributes.position.count }; if (!grp) return;
           roofUVs(THREE, m, grp);
-          let rm = plainMats.get(mt); if (!rm) { rm = new THREE.MeshStandardMaterial({ name: 'mat_roof_slate', map: slateTex(THREE, rng), color: 0xb4bac2, roughness: 0.62, metalness: 0.05 }); plainMats.set(mt, rm); }
+          let rm = plainMats.get(mt); if (!rm) { rm = new THREE.MeshStandardMaterial({ name: 'mat_roof_slate', map: slateTex(THREE, rng), color: 0xe4e8ee, roughness: 0.5, metalness: 0.05 }); plainMats.set(mt, rm); }
           if (Array.isArray(m.material)) m.material[gi] = rm; else m.material = rm;
           return;
         }
@@ -344,7 +344,7 @@ export function dressCity(THREE, group, centre, seed) {
         if (sl) {
           if (!Array.isArray(m.material)) { m.material = [mt]; geo.clearGroups(); grp = { start: 0, count: sl.start, materialIndex: 0 }; geo.groups.push(grp); }
           else grp.count = sl.start - grp.start;
-          let rm = plainMats.get('slate'); if (!rm) { rm = new THREE.MeshStandardMaterial({ name: 'mat_roof_slate', map: slateTex(THREE, rng), color: 0xb4bac2, roughness: 0.62, metalness: 0.05 }); plainMats.set('slate', rm); }
+          let rm = plainMats.get('slate'); if (!rm) { rm = new THREE.MeshStandardMaterial({ name: 'mat_roof_slate', map: slateTex(THREE, rng), color: 0xe4e8ee, roughness: 0.5, metalness: 0.05 }); plainMats.set('slate', rm); }
           let ri = m.material.indexOf(rm); if (ri < 0) { ri = m.material.length; m.material.push(rm); }
           const sg = { start: sl.start, count: sl.count, materialIndex: ri }; geo.groups.push(sg); roofUVs(THREE, m, sg);
         }
@@ -1082,8 +1082,13 @@ function slateTex(THREE, rng) {
     for (let r = 0; r < rows; r++) { const off = (r % 2) * sw / 2;
       for (let x = -sw; x < w + sw; x += sw) { const v = rng() * 22 - 11, d = rng() < 0.06 ? -18 : 0;
         g.fillStyle = `rgb(${74 + v + d | 0},${80 + v + d | 0},${90 + v * 0.8 + d | 0})`; g.fillRect(x + off + 1, r * rh, sw - 2, rh);
-        if (rng() < 0.3) { g.fillStyle = 'rgba(120,124,110,0.18)'; g.fillRect(x + off + 2, r * rh + rh * 0.4, sw * rng() * 0.6, rh * 0.5); } }   // lichen and weathering
+        if (rng() < 0.3) { g.fillStyle = 'rgba(132,136,112,0.3)'; g.fillRect(x + off + 2, r * rh + rh * 0.4, sw * rng() * 0.6, rh * 0.5); } }   // lichen and weathering
       const gr = g.createLinearGradient(0, r * rh, 0, r * rh + rh * 0.35); gr.addColorStop(0, 'rgba(10,12,16,0.55)'); gr.addColorStop(1, 'rgba(10,12,16,0)'); g.fillStyle = gr; g.fillRect(0, r * rh, w, rh * 0.35); }
+    for (let i = 0; i < 18; i++) {   // weathering at a scale that survives the mip chain: pale salt-bleached runs, lichen, darker damp (graphics review r106: "roofs untextured")
+      const x = rng() * w, y = rng() * h, rr = 40 + rng() * 110, k = rng(), gr = g.createRadialGradient(x, y, 0, x, y, rr);
+      const c = k < 0.4 ? 'rgba(170,176,180,' : k < 0.7 ? 'rgba(128,132,96,' : 'rgba(20,22,28,'; gr.addColorStop(0, c + (k < 0.7 ? '0.28)' : '0.3)')); gr.addColorStop(1, c + '0)');
+      g.fillStyle = gr; g.fillRect(x - rr, y - rr, 2 * rr, 2 * rr); }
+    for (let i = 0; i < 10; i++) { const x = rng() * w, ww = 10 + rng() * 40, gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, 'rgba(180,184,188,0)'); gr.addColorStop(0.5, 'rgba(180,184,188,0.14)'); gr.addColorStop(1, 'rgba(180,184,188,0)'); g.fillStyle = gr; g.fillRect(x, 0, ww, h); }   // runs down the pitch
   }, { repeat: true, aniso: 8 });
   return _slate;
 }
