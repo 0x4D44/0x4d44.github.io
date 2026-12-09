@@ -13,6 +13,14 @@ export async function buildStreet(THREE, o) {
   const ex = entrance.x, ez = entrance.z;
   const gh = (x, z) => { const h = terrain && terrain.groundHeight ? terrain.groundHeight(x, z) : 0; return h > 0.5 ? h : (station.surfaceY || 20); };
   const y0 = gh(ex, ez);
+  if (typeof document !== 'undefined') {   // the street had no environment, so car paint, glass and chrome reflected nothing and read as flat dark plastic (blind review r106: "cars low-poly boxes with flat colour")
+    const c = document.createElement('canvas'); c.width = 512; c.height = 256; const g = c.getContext('2d');
+    const sk = g.createLinearGradient(0, 0, 0, 128); sk.addColorStop(0, '#6f97c4'); sk.addColorStop(0.75, '#b4cbe0'); sk.addColorStop(1, '#d8e2e8'); g.fillStyle = sk; g.fillRect(0, 0, 512, 128);
+    for (let x = 0; x < 512; x += 6) { const hh = 14 + 10 * Math.abs(Math.sin(x * 0.037)) + 6 * Math.abs(Math.sin(x * 0.11)); g.fillStyle = x % 36 < 18 ? '#8c7458' : '#7d5a44'; g.fillRect(x, 128 - hh, 6, hh); }   // a skyline of sandstone and red tenements
+    const gd = g.createLinearGradient(0, 128, 0, 256); gd.addColorStop(0, '#77736c'); gd.addColorStop(1, '#4a4844'); g.fillStyle = gd; g.fillRect(0, 128, 512, 128);
+    const et = new THREE.CanvasTexture(c); et.mapping = THREE.EquirectangularReflectionMapping; et.colorSpace = THREE.SRGBColorSpace;
+    scene.environment = et; scene.environmentIntensity = 0.45;
+  }
   { const sd = skyDome(THREE, hashStr(station.id)); sd.position.set(ex, y0, ez); scene.add(sd); }   // (inside the camera's 600 m far plane)
   const group = new THREE.Group(); scene.add(group);
   const dispose = [];
