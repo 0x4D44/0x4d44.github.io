@@ -41,7 +41,7 @@ Zoo.chapter("reader", ["reader"], function (el, data) {
     var PTx = R.para_test;
     el.appendChild(h("h4", { class: "sub", text: "Switching at a paragraph break" }));
     el.appendChild(h("p", { class: "note", text: "People who mix in model writing most likely do it a paragraph at a time, so the third run judges each paragraph with the end of the one before and the start of the one after. " +
-      "It trained on 6,000 web pages with model paragraphs put in by four OpenAI and Anthropic models, and is tested here on " + num(PTx[0].n) + " other web pages, and on the same kind of mix from four makers it never saw. " +
+      "It trained on about 15,000 web pages with model paragraphs put in by two OpenAI and six Claude models, and is tested here on " + num(PTx[0].n) + " other web pages, and on the same kind of mix from four makers it never saw. " +
       "When a model writes the rest of a page, the three runs together catch " + pc(PTx[1]["1 in 1,000"]) + " at one in a thousand, against 65% for the two whole-text runs alone. " +
       "A single model paragraph among a person's own is a different matter: at " + pc(PTx[2]["1 in 1,000"]) + " it is all but invisible. " +
       "The paragraph reader does usually pick it out as the most machine-like paragraph on its page, but thirty to sixty words carry too little evidence to clear a line this strict." }));
@@ -95,6 +95,6 @@ Zoo.chapter("reader", ["reader"], function (el, data) {
     h("dt", { text: "Model texts" }), h("dd", { text: "For each human text, one of fifteen models wrote one on the same title at the same length. Three models were never trained on. " +
       "Some texts were rewritten to sound human, in several informal styles, by rewriters kept apart from the test's." }),
     h("dt", { text: "Training" }), h("dd", { text: "Fine-tuned on one desktop graphics card per run, about an hour and a half for the base model and two for the large. Each round added the human texts the last one found most machine-like; " +
-      "the last also added 1,500 half-human texts and 8,026 Hacker News comments from before ChatGPT. The paragraph reader trained on the same texts cut into paragraphs, plus 6,000 web pages from the C4 crawl with model paragraphs put in." }),
+      "the last also added 1,500 half-human texts and 8,026 Hacker News comments from before ChatGPT. The paragraph reader, a large model trained for about four and a half hours, learned from the same texts cut into paragraphs, plus about 15,000 web pages from the C4 crawl with model paragraphs put in." }),
     h("dt", { text: "The lines" }), h("dd", { text: "Set on held-out humans only. With " + num(R.n_humans) + " humans, the line at one in ten thousand rests on the " + Math.round(R.n_humans / 10000) + " most machine-like of them, so read that column as rougher than the others." })])]));
 });
