@@ -287,7 +287,7 @@
    "title": "Missing score digits",
    "description": "A DOS game shows no score digits. From the symptom report, find the root cause and fix it with a regression test.",
    "tags": [],
-   "note": "Most seats fail the hidden display-register test, so All gates shows fail for them; the judge score reflects how much of the fix each seat got right. The top ten seats score within 3 points of each other; their order is within judge noise. The four seats added on 19 Nov (GPT-6.2 Astra xhigh, GPT-6.2 Sol ultra, Opus 4.8 high and GPT-5 high) were judged in a separate panel with four of the published seats as anchors; their scores sit on the same scale (anchors moved by at most 1.2 points) but they have no panel rank. In the separate panel these seats score within 3 points of the next, so their order is within judge noise: GPT-6 Astra xhigh, GPT-6.1 Sol ultra, GPT-6.2 Astra xhigh, GPT-6.2 Sol ultra and Opus 4.8 high. The three seats added on 25 Nov (GPT-5.6 Sol high, GPT-5.3-Codex high and GPT-4.1) were judged in a separate panel with four of the published seats as anchors; their scores sit on the same scale (anchors moved by at most 2.1 points) but they have no panel rank. In the separate panel these seats score within 3 points of the next, so their order is within judge noise: GPT-6.1 Sol ultra, GPT-6 Astra xhigh, GPT-5.6 Sol high and GPT-5.3-Codex high; GPT-4.1 and o3 high. The three seats added on 6 Dec (Opus 5 high, Opus 4.7 high and Opus 4.6 high) were judged in a separate panel with four of the published seats as anchors; their scores sit on the same scale (anchors moved by at most 0.7 points) but they have no panel rank. In the separate panel these seats score within 3 points of the next, so their order is within judge noise: GPT-6.1 Sol ultra, GPT-6 Astra xhigh and Opus 5 high; Opus 4.6 high and o3 high."
+   "note": "Most seats fail the hidden display-register test, so All gates shows fail for them; the judge score reflects how much of the fix each seat got right. The top ten seats score within 3 points of each other; their order is within judge noise. The four seats added on 19 Nov (GPT-6.2 Astra xhigh, GPT-6.2 Sol ultra, Opus 4.8 high and GPT-5 high) were judged in a separate panel with four of the published seats as anchors; their scores sit on the same scale (anchors moved by at most 1.2 points) but they have no panel rank. In the separate panel these seats score within 3 points of the next, so their order is within judge noise: GPT-6 Astra xhigh, GPT-6.1 Sol ultra, GPT-6.2 Astra xhigh, GPT-6.2 Sol ultra and Opus 4.8 high. The three seats added on 25 Nov (GPT-5.6 Sol high, GPT-5.3-Codex high and GPT-4.1) were judged in a separate panel with four of the published seats as anchors; their scores sit on the same scale (anchors moved by at most 2.1 points) but they have no panel rank. In the separate panel these seats score within 3 points of the next, so their order is within judge noise: GPT-6.1 Sol ultra, GPT-6 Astra xhigh, GPT-5.6 Sol high and GPT-5.3-Codex high; GPT-4.1 and o3 high. The two seats added on 6 Dec (Gemini 4 Carbon high and Gemini 4 Neon high) were judged in a separate panel with four of the published seats as anchors; their scores sit on the same scale (anchors moved by at most 2.2 points) but they have no panel rank. In the separate panel these seats score within 3 points of the next, so their order is within judge noise: Gemini 4 Carbon high, GPT-6.1 Sol ultra, GPT-6 Astra xhigh and Gemini 4 Neon high. The three seats added on 6 Dec (Opus 5 high, Opus 4.7 high and Opus 4.6 high) were judged in a separate panel with four of the published seats as anchors; their scores sit on the same scale (anchors moved by at most 0.7 points) but they have no panel rank. In the separate panel these seats score within 3 points of the next, so their order is within judge noise: GPT-6.1 Sol ultra, GPT-6 Astra xhigh and Opus 5 high; Opus 4.6 high and o3 high."
   },
   {
    "id": "FIX-02",
@@ -5700,6 +5700,50 @@
     "bonus": 0.0,
     "cost_usd": 17.737,
     "wall_min": 101.0,
+    "gates_ok": false,
+    "builds": true,
+    "hidden_pass": 0.5
+   },
+   "flags": [
+    "separate_panel"
+   ]
+  },
+  {
+   "seat": "gemini-4-neon-high",
+   "task": "FIX-01",
+   "run": 1,
+   "date": "2026-12-06",
+   "metrics": {
+    "score": 98.7,
+    "rubric": 100.0,
+    "score_claude": 97.7,
+    "score_gpt": 99.7,
+    "judge_sd": 1.6,
+    "bonus": 0.0,
+    "cost_usd": 2.434,
+    "wall_min": 14.5,
+    "gates_ok": false,
+    "builds": true,
+    "hidden_pass": 0.5
+   },
+   "flags": [
+    "separate_panel"
+   ]
+  },
+  {
+   "seat": "gemini-4-carbon-high",
+   "task": "FIX-01",
+   "run": 1,
+   "date": "2026-12-06",
+   "metrics": {
+    "score": 100.0,
+    "rubric": 100.0,
+    "score_claude": 100.0,
+    "score_gpt": 100.0,
+    "judge_sd": 0.0,
+    "bonus": 0.0,
+    "cost_usd": 6.068,
+    "wall_min": 21.0,
     "gates_ok": false,
     "builds": true,
     "hidden_pass": 0.5
