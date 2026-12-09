@@ -892,7 +892,7 @@ class Sim {
     sc.add(new THREE.Mesh(room, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide })));
     for (let k = -3; k <= 3; k++) { const s = new THREE.Mesh(new THREE.BoxGeometry(3, 0.1, 0.3), new THREE.MeshBasicMaterial({ color: 0xffffff })); s.material.color.setScalar(3); s.position.set(k * 6, 3.9, 0); sc.add(s); }
     const pm = new THREE.PMREMGenerator(r), env = pm.fromScene(sc, 0.02).texture; pm.dispose();
-    root.traverse((m) => { if (!m.isMesh) return; for (const mt of Array.isArray(m.material) ? m.material : [m.material]) if (mt && /^livery_/.test(mt.name || '') && !mt.envMap) { mt.envMap = env; mt.envMapIntensity = 0.7; mt.roughness = Math.min(mt.roughness ?? 1, 0.3); mt.needsUpdate = true; } })
+    root.traverse((m) => { if (!m.isMesh) return; for (const mt of Array.isArray(m.material) ? m.material : [m.material]) if (mt && /^livery_/.test(mt.name || '') && !mt.envMap) { mt.envMap = env; mt.envMapIntensity = 0.55; mt.roughness = Math.min(mt.roughness ?? 1, 0.3); mt.needsUpdate = true; } })
     // panel joints and service grime (graphics review r4: "the bodyside is a flat white slab with no panel lines"): in the shader, on the
     // mesh's own coordinates (z along the car), a fine dark joint every 1.85 m and a soft brake-dust darkening up from the solebar
     const panel = (mt) => { if (!mt || mt.userData.panelled) return; mt.userData.panelled = true; const prev = mt.onBeforeCompile;
@@ -906,8 +906,8 @@ class Sim {
             float hz = floor(vPanelP.z * 4.0), col = fract(sin(hz * 91.7 + 3.1) * 43758.5), cz = fract(vPanelP.z * 4.0);
             float drip = step(0.72, col) * smoothstep(0.0, 0.25, cz) * smoothstep(1.0, 0.75, cz) * smoothstep(1.3, 0.95, vPanelP.y) * smoothstep(0.3, 0.6, vPanelP.y) * 0.07;
             float wash = 0.035 * sin(vPanelP.z * 0.9 + 1.3 * sin(vPanelP.y * 2.1 + vPanelP.z * 0.4));
-            diffuseColor.rgb *= 0.85 * vec3(1.0, 0.985, 0.955) * (1.0 - 0.45 * seam) * (1.0 - grime - streak - drip - wash); }`); };   /* (0.93, rain-streak drips from the sills and wash marks: the side clipped to "stark flat white, too clean" - blind reviews r45, r46) */
-      mt.customProgramCacheKey = () => 'panelled3';   /* (0.85 and a warm cast: under the platform tubes the side still clipped to "a flat white extrusion" - blind reviews r115) */ mt.needsUpdate = true; };
+            diffuseColor.rgb *= 0.74 * vec3(1.0, 0.985, 0.955) * (1.0 - 0.45 * seam) * (1.0 - grime - streak - drip - wash); }`); };   /* (0.93, rain-streak drips from the sills and wash marks: the side clipped to "stark flat white, too clean" - blind reviews r45, r46) */
+      mt.customProgramCacheKey = () => 'panelled4';   /* (0.74: at Partick the side still clipped to flat matte white with no visible reflection - blind review r117) (0.85 and a warm cast: under the platform tubes the side still clipped to "a flat white extrusion" - blind reviews r115) */ mt.needsUpdate = true; };
     root.traverse((m) => { if (!m.isMesh) return; for (const mt of Array.isArray(m.material) ? m.material : [m.material]) if (mt && /^(livery_white|subway_orange)$/.test(mt.name || '')) panel(mt); });;
   }
   /** a few people on the forecourt (graphics review r5: "there is nothing alive in the scene"): pairs talking and people on their own,
