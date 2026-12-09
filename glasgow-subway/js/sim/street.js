@@ -8,8 +8,8 @@ export async function buildStreet(THREE, o) {
   const { entrance, station, terrain, GLTFLoader, kioskTpl, base, newEntrance } = o;
   const scene = new THREE.Scene();
   const sky = new THREE.Color(0xa9c4dc); scene.background = sky; scene.fog = new THREE.Fog(0xd0d9df, 60, 380);   /* (the sky dome's horizon haze) */
-  scene.add(new THREE.HemisphereLight(0xdbe9ff, 0x6a6258, 1.25));
-  const sun = new THREE.DirectionalLight(0xfff0d8, 2.2); sun.position.set(-80, 120, 60); scene.add(sun);
+  scene.add(new THREE.HemisphereLight(0xdbe9ff, 0x6a6258, 0.85));   /* (sky 1.25 to sun 2.2 lit every face of a block alike: "flat lighting, no modelling" - blind reviews r45 - r47) */
+  const sun = new THREE.DirectionalLight(0xfff0d8, 3.0); sun.position.set(-80, 120, 60); scene.add(sun);
   const ex = entrance.x, ez = entrance.z;
   const gh = (x, z) => { const h = terrain && terrain.groundHeight ? terrain.groundHeight(x, z) : 0; return h > 0.5 ? h : (station.surfaceY || 20); };
   const y0 = gh(ex, ez);
@@ -29,7 +29,7 @@ export async function buildStreet(THREE, o) {
   const rng = mulberry32(hashStr(station.id));
   if (cityLoaded) { clearEntranceBuilding(THREE, group, { x: ex, z: ez }, y0); dressCity(THREE, group, { x: ex, z: ez, y: y0 }, hashStr(station.id)); }
   // the sun casts shadows over the ground round the entrance (graphics review r0: nothing in the street was grounded)
-  sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.04;
+  sun.castShadow = true; sun.shadow.mapSize.set(4096, 4096);   /* (2048 over 140 m: "stair-stepped shadow edges" - blind review r47) */ sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.04;
   { const c = sun.shadow.camera; c.left = c.bottom = -70; c.right = c.top = 70; c.near = 1; c.far = 400; c.updateProjectionMatrix(); }
   sun.position.set(ex - 90, y0 + 75, ez + 70);   /* (a lower afternoon sun: long shadows across the square) */ sun.target.position.set(ex, y0, ez); scene.add(sun.target);
   const ground = (x, z) => (cityLoaded ? gh(x, z) : gh(x, z));
