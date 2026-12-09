@@ -416,6 +416,27 @@ function shopInteriorMat(THREE) {
         float s1 = h1(vSeed), s2 = h1(vSeed + 3.1), s3 = h1(vSeed + 7.7);
         vec3 wall = mix(vec3(0.78, 0.72, 0.6), vec3(0.62, 0.7, 0.72), s1) * (0.85 + 0.2 * s2);
         vec3 c;
+        if (vSeed < 0.0) {   /* a tenement flat: papered walls, a framed picture, carpet, a sofa, curtains and nets on the glass; lamp-lit or dim */
+          float lit = step(0.62, h1(vSeed + 11.0)), sx = q.x / 0.09 + q.z / 0.09;
+          vec3 paper = mix(vec3(0.72, 0.64, 0.5), vec3(0.55, 0.62, 0.6), s1) * (0.92 + 0.08 * step(0.5, fract(sx)));
+          if (t == tb) { c = paper; vec2 pc = vec2(W * (0.3 + 0.3 * s3), 1.25); vec2 dd = abs(q.xy - pc);
+            if (dd.x < 0.32 && dd.y < 0.24) c = (dd.x < 0.27 && dd.y < 0.19) ? mix(vec3(0.3, 0.38, 0.3), vec3(0.6, 0.5, 0.36), fract(q.y * 3.0 + s2)) : vec3(0.32, 0.22, 0.1); }
+          else if (t == ts) c = paper * 0.82;
+          else if (d.y < 0.0) c = mix(vec3(0.36, 0.16, 0.14), vec3(0.22, 0.24, 0.32), s2) * (0.9 + 0.1 * h1(floor(q.x * 8.0) + floor(q.z * 8.0) * 7.0));
+          else { c = vec3(0.86, 0.84, 0.78); vec2 lp = vec2(q.x - W * 0.5, q.z + 1.5); if (lit > 0.5 && dot(lp, lp) < 0.04) c = vec3(2.0, 1.7, 1.2); }
+          float tc = (-(1.2 + 0.8 * s2)) / d.z; vec3 qc = vec3(p, 0.0) + d * tc;
+          if (tc < t && qc.y < 0.15 && qc.x > W * 0.1 && qc.x < W * 0.9) { c = mix(vec3(0.42, 0.2, 0.16), vec3(0.3, 0.34, 0.26), s3) * (qc.y > 0.05 ? 1.1 : 0.75); dep = (1.2 + 0.8 * s2) / D; }
+          c *= mix(1.0, 0.5, dep) * (lit > 0.5 ? vec3(1.25, 1.0, 0.72) : vec3(0.42, 0.44, 0.48));
+          float cw = W * (0.12 + 0.12 * s2);
+          if (p.x < cw || p.x > W - cw) { float e = p.x < cw ? p.x / cw : (W - p.x) / cw; c = mix(vec3(0.42, 0.2, 0.18), vec3(0.5, 0.46, 0.34), h1(vSeed + 5.0)) * (0.68 + 0.1 * sin(p.x * 38.0) + 0.12 * e) * (lit > 0.5 ? 0.95 : 0.6); }
+          else if (h1(vSeed + 9.0) > 0.45 && p.y < H * 0.55) c = mix(c, vec3(0.86, 0.86, 0.82) * (0.9 + 0.1 * sin(p.x * 140.0)), 0.62);
+          float fr = 0.12 + 0.55 * pow(1.0 - clamp(-d.z, 0.0, 1.0), 3.0);
+          vec3 refl = mix(vec3(0.3, 0.28, 0.26), vec3(0.62, 0.68, 0.74), clamp(V.y * 2.5 + 0.5, 0.0, 1.0));
+          gl_FragColor = vec4(pow(mix(c * 0.8, refl, fr), vec3(2.2)), 1.0);
+          #include <tonemapping_fragment>
+          #include <colorspace_fragment>
+          return;
+        }
         if (t == tb) {   /* the back wall: shelving */
           float sy = (q.y + 0.5) / 0.42, row = floor(sy), fy = fract(sy);
           float sx = q.x / (0.16 + 0.1 * s3) + row * 3.3, fx = fract(sx), it = h1(floor(sx) * 1.7 + row * 9.1 + vSeed);
@@ -555,6 +576,9 @@ export function facadeTrim(THREE, group, centre, R = 75, plazaY = null) {   // (
           box(pl.n, pl.d, s + 0.93, s + 2.47, sb + 0.744, sb + 0.81, 0.03, paint); box(pl.n, pl.d, s + 0.93, s + 2.47, sb + 2.72, sb + 2.79, 0.03, paint);
           box(pl.n, pl.d, s + 0.93, s + 1.0, sb + 0.81, sb + 2.72, 0.03, paint); box(pl.n, pl.d, s + 2.4, s + 2.47, sb + 0.81, sb + 2.72, 0.03, paint);
           box(pl.n, pl.d, s + 1.0, s + 2.4, sb + 1.72, sb + 1.82, 0.035, paint); box(pl.n, pl.d, s + 1.675, s + 1.725, sb + 0.81, sb + 2.72, 0.025, paint);
+          { const tx = -pl.n.z, tz = pl.n.x, o = pl.d + 0.012, P = (s_, y) => [pl.n.x * o + tx * s_, y, pl.n.z * o + tz * s_], a0 = s + 1.0, a1 = s + 2.4, y0_ = sb + 0.81, y1_ = sb + 2.72, W = a1 - a0, H = y1_ - y0_, sd = -(1 + ((Math.abs(Math.round(s * 7.3 + sb * 13.1 + pl.d * 3.7)) % 997)));   // the glass, with a room behind it (negative seed: a flat, not a shop)
+            const q = [[a0, y0_, 0, 0], [a1, y0_, W, 0], [a1, y1_, W, H], [a0, y0_, 0, 0], [a1, y1_, W, H], [a0, y1_, 0, H]];
+            for (const [s_, y, u, v] of q) { gpos.push(...P(s_, y)); groom.push(u, v, W, H); gfr.push(tx, tz, pl.n.x, pl.n.z); gsd.push(sd); } }
         }
       }
       band(eave - 0.42, eave - 0.18, 0.12, dark); band(eave - 0.2, eave - 0.02, 0.3, stone, 0.1);   // cornice: a frieze and a projecting cap
