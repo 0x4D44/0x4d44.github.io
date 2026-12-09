@@ -816,30 +816,32 @@ export function streetFurniture(THREE, centre, y0, blockers, seed, onRoad = null
     const leafM = [0x3f5a2a, 0x4b6630, 0x36502a].map((c) => new THREE.MeshStandardMaterial({ name: 'mat_leaves', color: c, roughness: 0.85, map: leafTex(THREE) }));
     const cardM = new THREE.MeshStandardMaterial({ name: 'mat_leaf_cards', map: leafCardTex(THREE), alphaTest: 0.45, side: THREE.DoubleSide, roughness: 0.85, color: 0xb4c49a, vertexColors: true });
     const tree = () => {
-      const o = new THREE.Group(), h = 2.6 + rng() * 0.8, blobs = [];
-      o.add(new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.16, h, 8).translate(0, h / 2, 0), bark));
+      const o = new THREE.Group(), h = 3.0 + rng() * 0.9, blobs = [];   /* (a 2.6 m trunk under a 2 m crown stood half the height of a first-floor sill: blind reviews r112 - r114 'toy trees') */
+      o.add(new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.22, h, 10).translate(0, h / 2, 0), bark));
       /* a branching crown (graphics reviews r86 - r91: "lumpy blobs", "faceted blob trees"): limbs forking from the trunk head, a cluster of
          leaf cards at each twig end, and only small dark cores inside so the crown has holes and a ragged edge rather than a solid ball */
-      const Y = new THREE.Vector3(0, 1, 0), qq = new THREE.Quaternion();
+      const Y = new THREE.Vector3(0, 1, 0), qq = new THREE.Quaternion(), limbs = [];   /* (one bark mesh per tree: ~165 limb meshes each slowed the station hand-over past the stairs test's 900 ms) */
       const limb = (p0, dir, len, r0, depth) => {
         const p1 = p0.clone().addScaledVector(dir, len), g = new THREE.CylinderGeometry(r0 * 0.62, r0, len, 6).translate(0, len / 2, 0);
-        qq.setFromUnitVectors(Y, dir); g.applyQuaternion(qq); g.translate(p0.x, p0.y, p0.z); o.add(new THREE.Mesh(g, bark));
-        if (depth === 0) { blobs.push([p1.x, p1.y + 0.1, p1.z, 0.55 + rng() * 0.25]); return; }
-        const n = depth === 2 ? 3 + (rng() < 0.5 ? 1 : 0) : 2;
-        for (let k = 0; k < n; k++) { const a = rng() * 6.28, tilt = 0.25 + rng() * 0.5;
+        qq.setFromUnitVectors(Y, dir); g.applyQuaternion(qq); g.translate(p0.x, p0.y, p0.z); limbs.push(g.toNonIndexed());
+        if (depth === 0) { blobs.push([p1.x, p1.y + 0.1, p1.z, 0.6 + rng() * 0.25]); return; }
+        const n = depth >= 2 ? 3 + (rng() < 0.5 ? 1 : 0) : 2;
+        for (let k = 0; k < n; k++) { const a = rng() * 6.28, tilt = 0.4 + rng() * 0.6;
           const d = new THREE.Vector3(Math.cos(a) * Math.sin(tilt), Math.cos(tilt), Math.sin(a) * Math.sin(tilt)).lerp(dir, 0.35).normalize();
           limb(p1, d, len * (0.62 + rng() * 0.18), r0 * 0.62, depth - 1); }
       };
-      for (let b = 0; b < 4; b++) { const a = (b / 4) * 6.28 + rng() * 0.8, tilt = 0.45 + rng() * 0.35;
-        limb(new THREE.Vector3(0, h - 0.15, 0), new THREE.Vector3(Math.cos(a) * Math.sin(tilt), Math.cos(tilt), Math.sin(a) * Math.sin(tilt)), 1.5 + rng() * 0.4, 0.09, 2); }
+      for (let b = 0; b < 4; b++) { const a = (b / 4) * 6.28 + rng() * 0.8, tilt = 0.6 + rng() * 0.35;
+        limb(new THREE.Vector3(0, h - 0.15, 0), new THREE.Vector3(Math.cos(a) * Math.sin(tilt), Math.cos(tilt), Math.sin(a) * Math.sin(tilt)), 1.35 + rng() * 0.35, 0.12, 3); }
+      { const P = [], N = []; for (const g of limbs) { P.push(...g.attributes.position.array); N.push(...g.attributes.normal.array); g.dispose(); }
+        const bg = new THREE.BufferGeometry(); bg.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); bg.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); const bm = new THREE.Mesh(bg, bark); bm.castShadow = true; o.add(bm); }
       { let cx = 0, cy = 0, cz = 0; for (const q of blobs) { cx += q[0]; cy += q[1]; cz += q[2]; } cx /= blobs.length; cy /= blobs.length; cz /= blobs.length;
-        for (let c = 0; c < 4; c++) { const r = 0.45 + rng() * 0.15,   /* (0.7 - 1.0: the dark cores were the lumps every review saw; the sprigs now carry the crown's volume) */ g = new THREE.IcosahedronGeometry(r, 2), P = g.attributes.position, ph = rng() * 9;
+        for (let c = 0; c < 6; c++) { const r = 0.75 + rng() * 0.25,   /* (0.7 - 1.0: the dark cores were the lumps every review saw; the sprigs now carry the crown's volume) */ g = new THREE.IcosahedronGeometry(r, 2), P = g.attributes.position, ph = rng() * 9;
           for (let i = 0; i < P.count; i++) { const X = P.getX(i), Yv = P.getY(i), Z = P.getZ(i), j = 0.8 + 0.2 * Math.sin(X * 4.1 + ph) * Math.sin(Yv * 3.7 - ph) * Math.sin(Z * 4.4 + 1.3); P.setXYZ(i, X * j, Yv * j * 0.8, Z * j); }
-          const mg = mergeVerts(THREE, g); mg.computeVertexNormals(); const a = (c / 4) * 6.28 + ph;
-          o.add(new THREE.Mesh(mg.translate(cx + Math.cos(a) * 0.5, cy - 0.35 + rng() * 0.3, cz + Math.sin(a) * 0.6), leafM[2])); } }
+          const mg = mergeVerts(THREE, g); mg.computeVertexNormals(); const a = (c / 6) * 6.28 + ph;
+          o.add(new THREE.Mesh(mg.translate(cx + Math.cos(a) * 1.1, cy - 0.5 + rng() * 0.6, cz + Math.sin(a) * 1.2), leafM[2])); } }
       // leaf cards over each blob (graphics review r56: "lumpy sphere clusters"): sprigs that break the outline, lit as the canopy's volume (each card's normal points out from its blob)
       { const P = [], N = [], U = [], C = [], v = new THREE.Vector3(), t1 = new THREE.Vector3(), t2 = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
-        for (const [bx, by, bz, br] of blobs) for (let k = 0; k < 30; k++) {   /* (14 cards of 0.42 - 0.74 m: a few big flat sprigs read as "lumpy" - blind review r44) */
+        for (const [bx, by, bz, br] of blobs) for (let k = 0; k < 22; k++) {   /* (14 cards of 0.42 - 0.74 m: a few big flat sprigs read as "lumpy" - blind review r44) */
           v.set(rng() * 2 - 1, rng() * 1.6 - 0.6, rng() * 2 - 1).normalize(); const sz = 0.28 + rng() * 0.24, cx = bx + v.x * br * 0.86, cy2 = by + v.y * br * 0.86 * 0.85, cz = bz + v.z * br * 0.86;
           const lit = 0.78 + 0.5 * Math.max(0, Math.min(1, (cy2 - by) / br * 0.6 + 0.5 + v.x * 0.15)), hj = rng() * 0.16 - 0.08, tint = [lit * (1 + hj * 1.5), lit * (1 + hj * 0.4), lit * (1 - hj)];   /* the crown shades itself: sprigs underneath darker, those on top lighter, each with its own yellow-to-blue drift */
           t1.set(rng() - 0.5, rng() - 0.5, rng() - 0.5).cross(v).normalize(); t2.crossVectors(v, t1).normalize(); t1.multiplyScalar(sz); t2.multiplyScalar(sz);
