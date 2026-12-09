@@ -1513,28 +1513,31 @@ class Sim {
   // ------------------------------------------------------------------ rendering
   async _initAO() {
     const THREE = this.THREE, r = this.renderer;
-    const [{ EffectComposer }, { RenderPass }, { GTAOPass }, { OutputPass }] = await Promise.all(['EffectComposer', 'RenderPass', 'GTAOPass', 'OutputPass'].map((n) => import(`three/addons/postprocessing/${n}.js`)));
-    const sz = r.getSize(new THREE.Vector2()), rt = new THREE.WebGLRenderTarget(sz.x * r.getPixelRatio(), sz.y * r.getPixelRatio(), { type: THREE.FloatType, samples: 4 });
-    const composer = new EffectComposer(r, rt), rp = new RenderPass(this.scene, this.camera), ao = new GTAOPass(this.scene, this.camera, sz.x, sz.y);
-    ao.updateGtaoMaterial({ radius: 0.45, distanceExponent: 1.6, thickness: 1.2, scale: 1.15, samples: 16, distanceFallOff: 1 }); ao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 6, rings: 2, samples: 16 }); ao.blendIntensity = 0.85;
+    const { GTAOPass } = await import('three/addons/postprocessing/GTAOPass.js');
+    const sz = r.getSize(new THREE.Vector2()), pr = r.getPixelRatio(), ao = new GTAOPass(this.scene, this.camera, sz.x * pr, sz.y * pr);
+    ao.updateGtaoMaterial({ radius: 0.45, distanceExponent: 1.6, thickness: 1.2, scale: 1.15, samples: 16, distanceFallOff: 1 }); ao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 6, rings: 2, samples: 16 }); ao.blendIntensity = 0.85; ao.normalMaterial.side = THREE.DoubleSide;
     /* the depth/normal pass draws every visible mesh with one override material: the floor's light pools, halos and contact shades (no normals, no depth write) came out as
        black tile-shaped blocks, and alpha-cut leaf cards as solid squares. Only opaque, depth-writing surfaces cast or take occlusion */
     ao.overrideVisibility = function () { const cache = this._visibilityCache; this.scene.traverse((o) => { cache.set(o, o.visible);
       if (o.isPoints || o.isLine || o.isSprite) { o.visible = false; return; }
-      if (o.isMesh) { const ms = Array.isArray(o.material) ? o.material : [o.material]; if (ms.some((m) => !m || m.transparent || m.depthWrite === false || m.alphaTest > 0 || m.blending !== THREE.NormalBlending || !o.geometry.attributes.normal)) o.visible = false; } }); };
-    composer.addPass(rp); composer.addPass(ao); composer.addPass(new OutputPass());
-    this._ao = { composer, rp, ao };
+      if (o.isMesh) { const ms = Array.isArray(o.material) ? o.material : [o.material]; if (ms.some((m) => !m || m.visible === false || m.colorWrite === false || m.opacity === 0 || m.transparent || m.depthWrite === false || m.alphaTest > 0 || m.side === THREE.BackSide || m.blending !== THREE.NormalBlending || !o.geometry.attributes.normal)) o.visible = false; } }); };
+    /* No EffectComposer: through a linear float target every transparent layer blended in linear light, and the pale veils of the saloon and screen-door
+       glass lifted whatever stood behind them to a grey ghost (graphics review r99). The scene draws straight to the canvas, as without AO, and the occlusion
+       term is multiplied over it; the canvas holds sRGB values, so the term takes the 1/2.2 power to darken as it would in linear light */
+    ao.output = GTAOPass.OUTPUT.Off; ao.blendMaterial.fragmentShader = ao.blendMaterial.fragmentShader.replace('gl_FragColor = vec4(mix(vec3(1.), texel.rgb, intensity), texel.a);',
+      'gl_FragColor = vec4(pow(mix(vec3(1.), texel.rgb, intensity), vec3(0.4545)), 1.);'); ao.blendMaterial.uniforms.intensity.value = ao.blendIntensity; ao.blendMaterial.uniforms.tDiffuse.value = ao.pdRenderTarget.texture;
+    this._ao = { ao };
   }
-  /** One frame: through the AO chain when it is on (it tone-maps at the end, in OutputPass), else straight to the canvas. */
+  /** One frame, straight to the canvas; with AO on, the occlusion term is then multiplied over it. */
   _draw(scene) {
     const A = this._ao; if (!A) { this.renderer.render(scene, this.camera); return; }
-    if (A.rp.scene !== scene) { A.rp.scene = scene; A.ao.scene = scene; } A.rp.camera = A.ao.camera = this.camera; A.composer.render();
+    const r = this.renderer; r.render(scene, this.camera); A.ao.scene = scene; A.ao.camera = this.camera; A.ao.render(r, null, null); A.ao.renderPass(r, A.ao.blendMaterial, null);
   }
   _resize() {
     const r = this.renderer, c = this.canvas;
     const w = c.clientWidth || innerWidth, h = c.clientHeight || innerHeight;
     if (this.camera) { this.camera.aspect = w / h; this._applyFov(); }
-    r.setSize(w, h, false); if (this._ao) this._ao.composer.setSize(w, h);
+    r.setSize(w, h, false); if (this._ao) this._ao.ao.setSize(w * r.getPixelRatio(), h * r.getPixelRatio());
   }
   frame(now) {
     if (this.disposed) return;
