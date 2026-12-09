@@ -158,7 +158,11 @@ export class TunnelView {
     /* cable runs: three sheathed cables on hangers along each wall, inside the near rings' bore (graphics review r39: "no cables, walkways or signals", every round since r3) */
     for (const sd of [-1, 1]) {
       [[1.36, 0.05, [0.16, 0.16, 0.17]], [1.48, 0.045, [0.2, 0.12, 0.06]], [1.6, 0.06, [0.13, 0.13, 0.14]]].forEach(([y, r, c]) => {
-        const x = sd * Math.sqrt(1.52 * 1.52 - (y - 1.225) * (y - 1.225)); box(x - r, y - r, -L / 2, x + r, y + r, L / 2, c); });
+        /* each cable sags between its hangers (at -L/4 and L/4, period L/2), a little more on the heavier ones: drawn dead straight, the three read as one
+           clean painted stripe down the bore (blind reviews r120: "the cable stripe is too clean and continuous") */
+        const x = sd * Math.sqrt(1.52 * 1.52 - (y - 1.225) * (y - 1.225)), sag = 0.012 + r * 0.35 * (sd > 0 ? 1.1 : 0.9), N = 24;
+        const dy = (z) => { const u = ((z + L / 4) / (L / 2)) % 1, v = (u < 0 ? u + 1 : u) * 2 - 1; return -sag * (1 - v * v); };
+        for (let k = 0; k < N; k++) { const za = -L / 2 + k * L / N, zb = za + L / N, ya = y + Math.min(dy(za), dy(zb)), yb = y + Math.max(dy(za), dy(zb)); box(x - r, ya - r, za, x + r, yb + r, zb, c); } });
       for (const zz of [-L / 4, L / 4]) { const x0 = sd * Math.sqrt(1.52 * 1.52 - 0.0225), x1 = sd * 1.62;
         box(Math.min(x0, x1) - 0.03, 1.33, zz - 0.015, Math.max(x0, x1), 1.35, zz + 0.015, [0.2, 0.19, 0.17]);
         box(Math.min(x0, x1) - 0.03, 1.5, zz - 0.015, Math.max(x0, x1), 1.515, zz + 0.015, [0.2, 0.19, 0.17]); }
