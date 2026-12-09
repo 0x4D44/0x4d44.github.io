@@ -97,3 +97,4 @@ resting smile are deliberate.
 | r38 (2026-12-08): round 41 - stronger floor pools under the strip lights; scored blind | 7 | 6 | 7 | 6 | 6 | 7 | 6 | 6 | 5 |
 | r39 (2026-12-08): round 42 - cab side-wall fittings and a notice plate by the windscreen; scored blind | 6 | 6 | 7 | 6 | 6 | 7 | 5 | 6 | 5 |
 | r40 (2026-12-08): round 43 - cable runs on hangers along both tunnel walls; scored blind | 7 | 6 | 7 | 6 | 6 | 7 | 5 | 6 | 5 |
+| r41 (2026-12-09): round 44 - thicker, lighter tunnel cables; dashed centre lines on the carriageways; scored blind | 6 | 6 | 7 | 6 | 6 | 7 | 6 | 6 | 5 |
