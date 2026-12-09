@@ -116,3 +116,4 @@ resting smile are deliberate.
 | r57 (2026-12-09): round r117 - legible cab door legends, three kinds of shop interior; scored blind at the high tier | 6 | 6 | 7 | 5 | 6 | 6 | 5 | 6 | 5 |
 | r58 (2026-12-09): round r118 - cab legend on the desk top face only, darker livery base white; scored blind at the high tier | 6 | 6 | 7 | 5 | 6 | 6 | 5 | 6 | 5 |
 | r59 (2026-12-09): round r119 - hex bolt heads on every tunnel ring flange, centre drain with grating on the far track slab; scored blind at the high tier | 6 | 6 | 7 | 5 | 6 | 6 | 6 | 6 | 5 |
+| r60 (2026-12-09): round r120 - far skyline of hazed tenement rows, towers and spires set on the terrain; scored blind at the high tier | 6 | 6 | 6 | 5 | 6 | 6 | 5 | 6 | 5 |
