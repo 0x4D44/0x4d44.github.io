@@ -17,6 +17,29 @@ function ringTones(THREE, im, n, seed) {
   if (im.instanceColor) im.instanceColor.needsUpdate = true;
 }
 
+/* grime laid over the lining in world space (blind reviews r45, both: "identical rings repeating, no grime or variation"). Every near ring is one
+   instance of the same model and texture, so whatever it carries repeats every 0.61 m; this does not. Patchy soot and seepage from 3D value noise at
+   2.5 m and 0.45 m, so a stain runs across several rings; a soot band over the crown, where the trains' roofs pass; and damp darkening up from the track
+   bed. Height is the ring model's own y (track bed -0.18, crown 2.90). */
+function tunnelGrime(mt) {
+  if (!mt || mt.userData.grime || !/^(ring_|cast_iron|steel_dark|concrete_dark)/.test(mt.name || '')) return; mt.userData.grime = true;
+  mt.onBeforeCompile = (sh) => {
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vGW; varying float vLY;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvLY = transformed.y; { vec4 gw = vec4(transformed, 1.0);\n#ifdef USE_INSTANCING\ngw = instanceMatrix * gw;\n#endif\nvGW = (modelMatrix * gw).xyz; }');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
+varying vec3 vGW; varying float vLY;
+float gH(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+float gN(vec3 x) { vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(mix(gH(i), gH(i + vec3(1,0,0)), f.x), mix(gH(i + vec3(0,1,0)), gH(i + vec3(1,1,0)), f.x), f.y),
+             mix(mix(gH(i + vec3(0,0,1)), gH(i + vec3(1,0,1)), f.x), mix(gH(i + vec3(0,1,1)), gH(i + vec3(1,1,1)), f.x), f.y), f.z); }`)
+      .replace('#include <map_fragment>', `#include <map_fragment>
+{ float n = gN(vGW * 0.4) * 0.65 + gN(vGW * 2.2) * 0.35, st = smoothstep(0.55, 0.8, gN(vec3(vGW.x * 1.7, vGW.y * 0.25, vGW.z * 1.7)));
+  float g = mix(0.58, 1.3, n) * (1.0 - 0.3 * smoothstep(2.0, 2.85, vLY)) * (1.0 - 0.22 * smoothstep(0.7, -0.1, vLY)) * (1.0 - 0.25 * st * smoothstep(0.2, 1.4, vLY));
+  diffuseColor.rgb *= g * vec3(1.02, 1.0, 0.95); }`);
+  };
+  mt.customProgramCacheKey = () => 'tunnelGrime1'; mt.needsUpdate = true;
+}
+
 export async function loadTunnelTemplate(THREE, GLTFLoader, url) {
   try {
     const gltf = await new Promise((res, rej) => new GLTFLoader().load(url, res, undefined, rej));
@@ -154,6 +177,7 @@ export class TunnelView {
       const zero = new THREE.Matrix4().makeScale(0, 0, 0);
       for (let i = 0; i < n; i++) im.setMatrixAt(i, zero);
       if (/^ring_/.test((m.material && m.material.name) || '')) ringTones(THREE, im, n, 7);
+      tunnelGrime(m.material);
       // apply the node's own transform baked into instance matrices
       m.updateMatrixWorld(true); im.userData.local = m.matrixWorld.clone();
       this.group.add(im); out.push(im);

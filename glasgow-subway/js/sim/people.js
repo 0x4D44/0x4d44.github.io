@@ -506,6 +506,29 @@ export class AnimCrowd {
       /* fabric and skin maps filtered anisotropically: seen at a slant (a torso turned away, a skirt from above) the trilinear mip dropped a level too soon in one direction
          and a fine weave or print went to a smear, or crawled as the figure moved (graphics review r100: "noisy smear", "shirt shimmers"). three clamps 8 to what the GPU has */
       for (const c of this.chars) for (const r of [c.node, c.lodNode]) if (r) r.traverse((m) => { const mt = m.isMesh && m.material; if (!mt || !/^(cloth_|skin_|legs_skin_)/.test(mt.name || '')) return; for (const k of ['map', 'normalMap', 'roughnessMap']) if (mt[k] && mt[k].anisotropy < 8) { mt[k].anisotropy = 8; mt[k].needsUpdate = true; } });
+      /* the sporran: two squashed spheres (the pouch and its silver cantle) under one flat brown material and with no UVs, so it rendered as a flat brown disc
+         pasted on the kilt (blind reviews r45, both). UVs projected from the front over its bounds, and a painted face: an engraved cantle on top, sealskin below
+         with three tassels on their cords */
+      { let sporM = null;
+        for (const c of this.chars) for (const r of [c.node, c.lodNode]) if (r) r.traverse((m) => { if (!m.isMesh || !/^sporran/.test((m.material && m.material.name) || '')) return;
+          if (!sporM) { const cv = document.createElement('canvas'); cv.width = 128; cv.height = 192; const g = cv.getContext('2d'); if (!g) return; const rr = mulberry32(17);
+            g.fillStyle = '#3a2c22'; g.fillRect(0, 0, 128, 192);
+            for (let k = 0; k < 900; k++) { const x = rr() * 128, y = 60 + rr() * 132, v = 40 + rr() * 50 | 0; g.strokeStyle = `rgba(${v + 18},${v + 6},${v - 6},0.55)`; g.lineWidth = 1; g.beginPath(); g.moveTo(x, y); g.lineTo(x + (rr() - 0.5) * 3, y + 5 + rr() * 8); g.stroke(); }
+            const sh = g.createRadialGradient(64, 125, 10, 64, 125, 80); sh.addColorStop(0, 'rgba(0,0,0,0)'); sh.addColorStop(1, 'rgba(0,0,0,0.55)'); g.fillStyle = sh; g.fillRect(0, 56, 128, 136);
+            const cg = g.createLinearGradient(0, 0, 0, 72); cg.addColorStop(0, '#e4e7ec'); cg.addColorStop(0.55, '#a9adb5'); cg.addColorStop(1, '#6d7179'); g.fillStyle = cg;
+            g.beginPath(); g.moveTo(0, 0); g.lineTo(128, 0); g.lineTo(128, 50); g.quadraticCurveTo(64, 82, 0, 50); g.closePath(); g.fill();
+            g.strokeStyle = 'rgba(60,62,68,0.8)'; g.lineWidth = 1.5; for (let k = 0; k < 3; k++) { g.beginPath(); g.moveTo(20 + k * 8, 18 + k * 6); g.quadraticCurveTo(64, 52 + k * 4, 108 - k * 8, 18 + k * 6); g.stroke(); }
+            g.fillStyle = '#d8b04a'; g.beginPath(); g.arc(64, 34, 6, 0, 6.28); g.fill();
+            for (const tx of [40, 64, 88]) { g.strokeStyle = '#1c1612'; g.lineWidth = 2; g.beginPath(); g.moveTo(tx, 74); g.lineTo(tx, 128); g.stroke();
+              g.fillStyle = '#c9c2b2'; g.beginPath(); g.moveTo(tx - 3, 126); g.lineTo(tx + 3, 126); g.lineTo(tx + 7, 172); g.lineTo(tx - 7, 172); g.closePath(); g.fill();
+              g.strokeStyle = 'rgba(90,84,72,0.8)'; g.lineWidth = 1; for (let s = -5; s <= 5; s += 2.5) { g.beginPath(); g.moveTo(tx + s * 0.4, 130); g.lineTo(tx + s, 171); g.stroke(); }
+              g.fillStyle = '#9da1a8'; g.fillRect(tx - 4, 122, 8, 6); }
+            const t = new this.THREE.CanvasTexture(cv); t.colorSpace = this.THREE.SRGBColorSpace; t.anisotropy = 8;
+            sporM = new this.THREE.MeshStandardMaterial({ name: 'sporran_painted', map: t, roughness: 0.75, metalness: 0.15 }); }
+          const ge = m.geometry; if (!ge.userData.sporUV) { ge.userData.sporUV = true; ge.computeBoundingBox();   /* (the export carries a placeholder uv set, every vertex at 0,1) */ const b = ge.boundingBox, P = ge.attributes.position, uv = new Float32Array(P.count * 2);
+            for (let k = 0; k < P.count; k++) { uv[k * 2] = (P.getX(k) - b.min.x) / Math.max(1e-6, b.max.x - b.min.x); uv[k * 2 + 1] = (P.getY(k) - b.min.y) / Math.max(1e-6, b.max.y - b.min.y); }
+            ge.setAttribute('uv', new this.THREE.BufferAttribute(uv, 2)); }
+          m.material = sporM; }); }
       // skin: light goes into it and comes out again a little way off, reddened (subsurface scattering) - a face lit as a hard surface reads as clay or plastic, and
       // on these low-poly heads every facet of the jaw and the nose shows (user report: "faces don't look very natural"). The standard cheap approximation (GPU Gems 1,
       // ch. 16): the direct light wrapped round past the terminator, the wrapped part tinted the colour of blood under skin; and a faint sheen (the down on skin).
