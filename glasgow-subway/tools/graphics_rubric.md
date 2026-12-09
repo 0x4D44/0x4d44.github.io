@@ -112,3 +112,4 @@ resting smile are deliberate.
 | r53 (2026-12-09): round r113 - trackside equipment in the tunnel, saloon ceiling grilles and light falloff; scored blind at the high tier | 6 | 6 | 7 | 5 | 6 | 6 | 5 | 6 | 5 |
 | r54 (2026-12-09): round r114 - turned cab grips and bellows boots, woman_dress hair ashed; scored blind at the high tier | 6 | 6 | 7 | 5 | 6 | 6 | 6 | 6 | 5 |
 | r55 (2026-12-09): round r115 - taller street trees with a third branching level, one bark mesh per tree; scored blind at the high tier | 7 | 7 | 7 | 6 | 6 | 7 | 6 | 6 | 5 |
+| r56 (2026-12-09): round r116 - ash-brown woman_dress hair, dimmer warm livery with heavier grime, CCTV platform camera views, tunnel rust seepage; scored blind at the high tier | 6 | 6 | 6 | 5 | 6 | 6 | 5 | 6 | 5 |
