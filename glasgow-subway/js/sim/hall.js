@@ -387,7 +387,13 @@ float hN(vec3 x) { vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
   return mix(mix(mix(hH(i), hH(i + vec3(1,0,0)), f.x), mix(hH(i + vec3(0,1,0)), hH(i + vec3(1,1,0)), f.x), f.y),
              mix(mix(hH(i + vec3(0,0,1)), hH(i + vec3(1,0,1)), f.x), mix(hH(i + vec3(0,1,1)), hH(i + vec3(1,1,1)), f.x), f.y), f.z); }`)
     .replace('#include <map_fragment>', `#include <map_fragment>
-if (uGrime > 0.0) { float n = hN(vHW * 0.35) * 0.55 + hN(vHW * 1.6) * 0.3 + hN(vHW * 7.0) * 0.15, sp = smoothstep(0.66, 0.8, hN(vHW * 0.9 + 5.1));
+if (uGrime > 1.5) {   /* the bore mouth's brick ring was "a smooth rust-coloured torus with no texture" (blind reviews r108 - r111): stretcher-bond brick in world space,
+                         laid on whichever plane the face is nearest, with dark joints, a tone per brick and soot from the trains */
+  vec3 fn = abs(normalize(cross(dFdx(vHW), dFdy(vHW)))); vec2 q = fn.x > fn.z ? vHW.zy : vHW.xy; if (fn.y > max(fn.x, fn.z)) q = vHW.xz;
+  q /= vec2(0.225, 0.075); q.x += 0.5 * mod(floor(q.y), 2.0); vec2 cb = floor(q), fb = fract(q);
+  float jt = step(0.06, fb.x) * step(fb.x, 0.97) * step(0.1, fb.y) * step(fb.y, 0.92), bt = hH(vec3(cb, 3.7));
+  diffuseColor.rgb *= mix(0.45, 0.85 + 0.3 * bt, jt) * (1.0 - 0.35 * smoothstep(0.4, 0.8, hN(vHW * 0.8)));
+} else if (uGrime > 0.0) { float n = hN(vHW * 0.35) * 0.55 + hN(vHW * 1.6) * 0.3 + hN(vHW * 7.0) * 0.15, sp = smoothstep(0.66, 0.8, hN(vHW * 0.9 + 5.1));
   diffuseColor.rgb *= 1.0 - uGrime * (0.42 * (n - 0.45) * 2.0 + 0.28 * sp); diffuseColor.rgb *= mix(vec3(1.0), vec3(1.02, 1.0, 0.95), uGrime * n); }`);
   sh.fragmentShader = 'uniform float uKnee;\nuniform float uBakeDirect;\nuniform float uBakeAmb;\nuniform float uBakeSpec;\nuniform float uBakeSpot;\nuniform vec3 uSpill;\n' + sh.fragmentShader
     .replace('#include <lights_fragment_begin>', THREE_CHUNK.begin().replace('#if ( NUM_SPOT_LIGHTS > 0 ) && defined( RE_Direct )', 'reflectedLight.directDiffuse *= uBakeDirect;\nreflectedLight.directSpecular *= uBakeSpec;\n#if ( NUM_SPOT_LIGHTS > 0 ) && defined( RE_Direct )').replace('#if ( NUM_DIR_LIGHTS > 0 ) && defined( RE_Direct )', 'reflectedLight.directDiffuse *= uBakeSpot;\n#if ( NUM_DIR_LIGHTS > 0 ) && defined( RE_Direct )') + '\nirradiance = irradiance * uBakeAmb + uSpill;\n');
@@ -418,8 +424,8 @@ export async function applyHallLightmap(THREE, tpl, info, url, opt = {}) {
       if (cache.has(m)) return cache.get(m);
       const c = m.clone(); c.lightMap = tex; c.lightMapIntensity = level(lm) * Math.PI * (PIT_LIFT.test(m.name || '') ? 1.9 : 1);
       if (opt.spill) c.userData.spill = opt.spill; if (CEIL_KNEE.re.test(m.name || '')) { c.userData.knee = CEIL_KNEE.k; c.roughness = Math.max(c.roughness ?? 1, 0.55); }   /* (the enamel at 0.35 focused a lamp's gloss into a broad near-white patch on the vault, read as clipping - graphics review r101) */
-      { const nm = m.name || ''; c.userData.grime = /^(floor|platform)/.test(nm) ? 1.0 : /^(wall|tile)/.test(nm) ? 0.55 : 0; }
-      c.onBeforeCompile = bakedShader; c.customProgramCacheKey = () => 'hallbake8';
+      { const nm = m.name || ''; c.userData.grime = /^mouthbrick/.test(nm) ? 2.0 : /^(floor|platform)/.test(nm) ? 1.0 : /^(wall|tile)/.test(nm) ? 0.55 : 0; }
+      c.onBeforeCompile = bakedShader; c.customProgramCacheKey = () => 'hallbake9';
       c.userData.baked = true; cache.set(m, c); return c;
     };
     o.material = Array.isArray(o.material) ? o.material.map(one) : one(o.material); n++;
