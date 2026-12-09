@@ -88,6 +88,11 @@ export class TunnelView {
       tnor.push(nx0, ny0, 0, nx1, ny1, 0, nx1, ny1, 0, nx0, ny0, 0);
       tuv.push(i / n, 0, (i + 1) / n, 0, (i + 1) / n, vr, i / n, vr);
       tidx.push(b, b + 1, b + 2, b, b + 2, b + 3);
+      /* a flange lip at every ring joint, facing along the bore: the smooth far tube took the headlight edge-on and went black, so the lit near rings ended in a
+         hard black disc ~30 m out (graphics review r100). The near rings' flanges are what catch the beam; these carry that on into the fog */
+      for (let k = 0; k < Math.round(L / RING); k++) { const z = -L / 2 + k * RING, r0 = R - 0.11, c = tpos.length / 3;
+        tpos.push(Math.cos(a0) * R, 1.225 + Math.sin(a0) * R, z, Math.cos(a1) * R, 1.225 + Math.sin(a1) * R, z, Math.cos(a1) * r0, 1.225 + Math.sin(a1) * r0, z, Math.cos(a0) * r0, 1.225 + Math.sin(a0) * r0, z);
+        tnor.push(0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1); tuv.push(i / n, 0, (i + 1) / n, 0, (i + 1) / n, 0.05, i / n, 0.05); tidx.push(c, c + 1, c + 2, c, c + 2, c + 3); }
     }
     const tg = new THREE.BufferGeometry();
     tg.setAttribute('position', new THREE.Float32BufferAttribute(tpos, 3)); tg.setAttribute('normal', new THREE.Float32BufferAttribute(tnor, 3)); tg.setAttribute('uv', new THREE.Float32BufferAttribute(tuv, 2)); tg.setIndex(tidx);
