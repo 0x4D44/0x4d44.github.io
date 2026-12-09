@@ -375,21 +375,21 @@ export class TrainView {
   /** Desk-top panel (canvas): the BoxGeometry top face maps u along +x and v = 1 at the windscreen edge, so the canvas top is the glass side.
    *  Laid out under the controls buildCab places: controller wells at x -0.56 / -0.20, the button row at x -0.40..-0.10, the mushroom at 0.05, toggles 0.36..0.72. */
   _deskPanel() {
-    const THREE = this.THREE, W = 1024, H = 154, c = document.createElement('canvas'); c.width = 2 * W; c.height = 2 * H; const g = c.getContext('2d'); g.scale(2, 2);   /* (drawn at 2x: at 1x the labels were a blur from the driver's seat) */
+    const THREE = this.THREE, W = 1024, H = 154, c = document.createElement('canvas'); c.width = 3 * W; c.height = 3 * H; const g = c.getContext('2d'); g.scale(3, 3);   /* (drawn at 3x: at 1x the labels were a blur from the driver's seat, and at 2x the door legend still "tiny, blurry" - blind reviews r115, r116) */
     const X = (x) => (x + 1.065) / 2.13 * W, V = (u) => (u - 0.28) / 0.32 * H;
     g.fillStyle = '#303033'; g.fillRect(0, 0, W, H);
     let h = 5; const rnd = () => ((h = Math.imul(h ^ (h >>> 13), 1274126177) + 1) >>> 0) / 4294967296;
     for (let i = 0; i < 900; i++) { const v = rnd() < 0.5 ? 0 : 255; g.fillStyle = `rgba(${v},${v},${v},0.03)`; g.fillRect(rnd() * W, rnd() * H, 2 + rnd() * 5, 2 + rnd() * 4); }
     const sub = (x0, x1, u0, u1, fill) => { g.fillStyle = fill || '#28282b'; g.fillRect(X(x0), V(u0), X(x1) - X(x0), V(u1) - V(u0)); g.strokeStyle = '#5f5f62'; g.lineWidth = 2; g.strokeRect(X(x0), V(u0), X(x1) - X(x0), V(u1) - V(u0));
       g.fillStyle = '#8c9198'; for (const [x, u] of [[x0, u0], [x1, u0], [x0, u1], [x1, u1]]) { g.beginPath(); g.arc(X(x) + (x === x0 ? 6 : -6), V(u) + (u === u0 ? 6 : -6), 2.6, 0, 7); g.fill(); } };
-    const lab = (x, u, t, px, col) => { g.font = `600 ${px || 11}px Arial, sans-serif`; g.fillStyle = col || '#c4c8ce'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t, X(x), V(u)); };
+    const lab = (x, u, t, px, col, mw) => { g.font = `600 ${px || 11}px Arial, sans-serif`; g.fillStyle = col || '#c4c8ce'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t, X(x), V(u), mw); };
     sub(-1.04, -0.68, 0.30, 0.58, '#202022');                                     // TMS plinth
     sub(-0.66, -0.10, 0.31, 0.43);                                                 // controller wells
     for (const [x, a, b] of [[-0.56, 'REL', 'EMER'], [-0.20, 'OFF', 'MAX']]) { lab(x - 0.075, 0.33, a, 10); lab(x + 0.075, 0.33, b, 10, b === 'EMER' ? '#e0685a' : null);
       for (let k = 0; k < 7; k++) { g.fillStyle = '#9aa0a7'; g.fillRect(X(x - 0.06 + k * 0.02), V(0.355), 2, 6); } }
     lab(-0.56, 0.415, 'BRAKE', 11); lab(-0.20, 0.415, 'POWER', 11);
     sub(-0.45, -0.05, 0.44, 0.585);                                                // door / mode buttons
-    lab(-0.3625, 0.475, 'DOORS', 9, '#8c9198'); ['LEFT', 'RIGHT', 'CLOSE', 'OPEN', 'HORN'].forEach((t, i) => lab(-0.40 + i * 0.075, 0.55, t, 9));   /* (one word each, under 36 px: 'DOOR L'/'DOOR R' ran into each other even staggered - graphics review r9) */   /* (10 px on two staggered rows, 7.5 px could not be read - graphics review r7) */   /* (buttons 36 px apart: 'DOORS L' at 9 px ran into its neighbours - graphics review r1) */
+    lab(-0.3625, 0.475, 'DOORS', 9, '#8c9198'); ['LEFT', 'RIGHT', 'CLOSE', 'OPEN', 'HORN'].forEach((t, i) => lab(-0.40 + i * 0.075, 0.55, t, 11, '#eef0f2', 29));   /* (one word each, under 36 px: 'DOOR L'/'DOOR R' ran into each other even staggered - graphics review r9) */   /* (10 px on two staggered rows, 7.5 px could not be read - graphics review r7) */   /* (buttons 36 px apart: 'DOORS L' at 9 px ran into its neighbours - graphics review r1) */
     g.fillStyle = '#d6a818'; g.beginPath(); g.arc(X(0.05), V(0.34), 26, 0, 7); g.fill(); g.strokeStyle = '#3a300a'; g.lineWidth = 2; g.stroke();
     lab(0.05, 0.42, 'EMERGENCY', 9, '#e8c850');
     sub(0.28, 0.80, 0.30, 0.58);                                                   // switch panel
@@ -398,7 +398,7 @@ export class TrainView {
     for (let k = 0; k < 6; k++) { g.fillStyle = '#15181c'; g.fillRect(X(0.87), V(0.33 + k * 0.025), X(1.0) - X(0.87), 3); }
     lab(0.94, 0.53, 'TRAIN RADIO', 9);
     g.fillStyle = 'rgba(0,0,0,0.35)'; g.fillRect(0, H - 6, W, 6);                // nosing shadow on the driver's edge
-    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 16; return t;   /* (seen at a grazing angle from the seat: 4x smeared the legends) */
   }
   /** Paints the amber LED destination display above the cab glazing (cab_dest / cab_dest_rear, UV 0..1, flipY=false). */
   setDest(text) {
