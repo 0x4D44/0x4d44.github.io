@@ -107,7 +107,7 @@ export async function buildStreet(THREE, o) {
       run(x0, z1, x0, z0); run(x0, z0, x1, z0); run(x1, z0, x1, z1);
       // canopy: a steel frame and smoked glass over the well, from its far end to the building face
       const zb = eb && isFinite(bz.min.z) && bz.min.z > z1 && bz.min.z < z1 + 3 ? bz.min.z : z1 + 0.6, cy = 2.75, cw = (x1 - x0) + 0.5, cl = zb - z0 + 0.3, cz = (zb + z0 - 0.3) / 2, cx = (x0 + x1) / 2;
-      const glass = new THREE.Mesh(new THREE.BoxGeometry(cw, 0.03, cl), new THREE.MeshStandardMaterial({ name: 'stair_canopy_glass', color: 0x8fa3a8, roughness: 0.1, metalness: 0.2, transparent: true, opacity: 0.45 }));
+      const glass = new THREE.Mesh(new THREE.BoxGeometry(cw, 0.03, cl), new THREE.MeshStandardMaterial({ name: 'stair_canopy_glass', color: 0xcfe0e4, roughness: 0.04, metalness: 0.0, transparent: true, opacity: 0.22, depthWrite: false }));
       glass.position.set(cx, cy + 0.12, cz); rg.add(glass);
       for (const sx of [-1, 1]) { bar(cx + sx * cw / 2, z0 - 0.3, cx + sx * cw / 2, zb, cy, 0.12); post(cx + sx * (cw / 2 - 0.05), z0 - 0.2, cy + 0.06, 0.1); }
       bar(cx - cw / 2, z0 - 0.3, cx + cw / 2, z0 - 0.3, cy, 0.12); for (let z = z0; z < zb; z += 1.2) bar(cx - cw / 2, z, cx + cw / 2, z, cy + 0.08, 0.05);
