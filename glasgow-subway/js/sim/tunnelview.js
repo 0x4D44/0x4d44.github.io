@@ -42,6 +42,22 @@ float gN(vec3 x) { vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
   mt.customProgramCacheKey = () => 'tunnelGrime2'; mt.needsUpdate = true;
 }
 
+/* bolt heads on the rings' joint flanges (blind reviews r117, r118: "identical repeated rings with no segment bolts"): the GLB's cast-iron
+   flange stands 6 cm in from the lining (r 1.62 - 1.68) at each end of the ring, faces at z = +-0.275, centred on y 1.2. A hex head every
+   ~0.17 m round each face, none under the track bed; one merged mesh per ring, pooled with the ring so it follows it and hides with it */
+function ringBolts(THREE, tpl) {
+  const iron = (tpl.parts.seg_plain || []).map((x) => x.material).find((m) => m && m.name === 'cast_iron'); if (!iron) return [];
+  const hex = new THREE.CylinderGeometry(0.016, 0.016, 0.022, 6).rotateX(Math.PI / 2).toNonIndexed(), HP = hex.attributes.position, HN = hex.attributes.normal;
+  const pos = [], nor = [], v = new THREE.Vector3(), q = new THREE.Vector3(), M = new THREE.Matrix4(), R = 1.649, n = Math.round(2 * Math.PI * R / 0.17);
+  for (const zs of [-1, 1]) for (let i = 0; i < n; i++) {
+    const a = (i + 0.5) / n * Math.PI * 2, y = 1.2 + Math.sin(a) * R; if (y < 0.05) continue;
+    M.makeRotationZ(a + (zs > 0 ? 0.3 : 0.9)).setPosition(Math.cos(a) * R, y, zs * (0.275 - 0.011));   /* (a turned hex: not every flat lined up) */
+    for (let k = 0; k < HP.count; k++) { v.fromBufferAttribute(HP, k).applyMatrix4(M); q.fromBufferAttribute(HN, k).transformDirection(M); pos.push(v.x, v.y, v.z); nor.push(q.x, q.y, q.z); }
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+  const m = new THREE.Mesh(g, iron); m.name = 'ring_bolts'; return [m];
+}
+
 export async function loadTunnelTemplate(THREE, GLTFLoader, url) {
   try {
     const gltf = await new Promise((res, rej) => new GLTFLoader().load(url, res, undefined, rej));
@@ -83,8 +99,9 @@ export class TunnelView {
     this.cap = 90; this.capL = Math.ceil(this.cap / LAMP_EVERY) + 4;
     this.N = Math.ceil((this.nearA + this.nearB) / RING) + 4; this.NL = Math.ceil(this.N / LAMP_EVERY) + 3;
     this.group = new THREE.Group(); this.group.name = 'tunnel'; scene.add(this.group);
-    this.plain = this._pool(tpl.parts.seg_plain, this.cap);
-    this.lamp = this._pool(tpl.parts.seg_lamp || tpl.parts.seg_iron_lamp || tpl.parts.seg_plain, this.capL);
+    const bolts = this.quality === 'low' ? [] : ringBolts(THREE, tpl);
+    this.plain = this._pool([...tpl.parts.seg_plain, ...bolts], this.cap);
+    this.lamp = this._pool([...(tpl.parts.seg_lamp || tpl.parts.seg_iron_lamp || tpl.parts.seg_plain), ...bolts.map((b) => b.clone())], this.capL);
     this.head = -1e9; this.skip = [];
     this.lights = [];
     this.lights = [];   // no lamp lights: the train's headlights light the bore
