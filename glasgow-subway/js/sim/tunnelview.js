@@ -151,7 +151,28 @@ export class TunnelView {
     // far lamps: emissive boxes on the wall every 4 segments
     const lg = new THREE.BoxGeometry(0.12, 0.3, 0.5);
     this.farLamp = new THREE.InstancedMesh(lg, new THREE.MeshBasicMaterial({ color: 0xffd9a0 }), this.farCap); this.farLamp.frustumCulled = false; this.group.add(this.farLamp);
+    /* trackside equipment at irregular intervals, hashed per far segment (blind reviews r50-r52: "the lining repeats identically down the bore, no
+       brackets, signals or boxes to give it scale"): grey junction boxes, white distance plates with a black band, and signal heads whose lit aspect
+       is the only colour in the dark. One unit cube (with instance colours) and one unit sphere carry them all */
+    this.prop = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({ name: 'tunnel_props', roughness: 0.6, metalness: 0.2 }), this.farCap * 4); this.prop.frustumCulled = false; this.group.add(this.prop);
+    this.lens = new THREE.InstancedMesh(new THREE.SphereGeometry(0.5, 12, 8), new THREE.MeshBasicMaterial({ name: 'tunnel_signal_lens', toneMapped: false }), this.farCap); this.lens.frustumCulled = false; this.group.add(this.lens);
+    { const c = new THREE.Color(0, 0, 0); for (let i = 0; i < this.farCap * 4; i++) { this.prop.setMatrixAt(i, this.zero); this.prop.setColorAt(i, c); } for (let i = 0; i < this.farCap; i++) { this.lens.setMatrixAt(i, this.zero); this.lens.setColorAt(i, c); } }
     this.farHead = -1e9;
+  }
+  _props(slot, j, m, hidden) {
+    const T = this.THREE, P = this.prop, Ln = this.lens, M = new T.Matrix4(), S = new T.Matrix4(), c = new T.Color();
+    let h = Math.imul(j + 7919, 2654435761); h = Math.imul(h ^ (h >>> 15), 2246822519); h ^= h >>> 13; h >>>= 0;
+    const r = (h % 1000) / 1000, sd = ((h >>> 10) & 1) ? 1 : -1, z = (((h >>> 12) % 100) / 100 - 0.5) * 1.6;
+    const put = (i, x, y, zz, sx, sy, sz, col) => { S.makeScale(sx, sy, sz).setPosition(x, y, zz); M.multiplyMatrices(m, S); P.setMatrixAt(slot * 4 + i, M); c.setRGB(...col); P.setColorAt(slot * 4 + i, c); };
+    for (let i = 0; i < 4; i++) P.setMatrixAt(slot * 4 + i, this.zero); Ln.setMatrixAt(slot, this.zero);
+    if (!hidden) {
+      if (r < 0.22) { put(0, sd * 1.4, 0.95, z, 0.16, 0.42, 0.34, [0.34, 0.35, 0.33]); put(1, sd * 1.31, 0.95, z, 0.02, 0.06, 0.2, [0.12, 0.12, 0.12]); }   // a junction box and its handle
+      else if (r < 0.4) { put(0, sd * 1.45, 1.75, z, 0.03, 0.3, 0.22, [0.9, 0.9, 0.86]); put(1, sd * 1.435, 1.75, z, 0.012, 0.07, 0.23, [0.05, 0.05, 0.05]); }   // a distance plate
+      else if (r < 0.5) { const sx = sd * 1.3; put(0, sx, 1.55, z, 0.2, 0.46, 0.18, [0.05, 0.05, 0.05]); put(1, sx, 1.84, z + 0.1, 0.24, 0.03, 0.08, [0.05, 0.05, 0.05]); put(2, sd * 1.45, 1.55, z, 0.06, 0.06, 0.06, [0.2, 0.2, 0.2]);   // a signal head on its bracket
+        S.makeScale(0.11, 0.11, 0.05).setPosition(sx, 1.66, z - 0.09); M.multiplyMatrices(m, S); Ln.setMatrixAt(slot, M); c.setRGB(...(((h >>> 20) % 3) ? [0.15, 2.2, 0.6] : [2.4, 0.2, 0.1])); Ln.setColorAt(slot, c); }
+      else if (r < 0.62) { put(0, sd * 1.36, 0.62, z, 0.22, 0.12, 0.6, [0.24, 0.24, 0.24]); put(1, sd * 1.36, 0.62, z + 0.4, 0.1, 0.5, 0.06, [0.2, 0.2, 0.2]); }   // a cable trough joint with its riser
+    }
+    P.instanceMatrix.needsUpdate = true; if (P.instanceColor) P.instanceColor.needsUpdate = true; Ln.instanceMatrix.needsUpdate = true; if (Ln.instanceColor) Ln.instanceColor.needsUpdate = true;
   }
   _placeFar(track, j) {
     const s = j * FAR_LEN, L = track.length;
@@ -168,6 +189,7 @@ export class TunnelView {
     this.farTube.setMatrixAt(slot, hidden ? this.zero : m); this.farTube.instanceMatrix.needsUpdate = true;
     this.farLamp.setMatrixAt(slot, this.zero);
     this.farLamp.instanceMatrix.needsUpdate = true;
+    this._props(slot, j, m, hidden);
   }
   _pool(meshes, n) {
     const THREE = this.THREE, out = [];
@@ -187,7 +209,7 @@ export class TunnelView {
   setWindow(ahead, behind) {
     this.ahead = ahead; this.behind = behind;
     this.N = Math.min(this.cap, Math.ceil((this.nearA + this.nearB) / RING) + 4); this.NL = Math.min(this.capL, Math.ceil(this.N / LAMP_EVERY) + 3);
-    this.farN = Math.min(this.farCap, Math.ceil((ahead + behind) / FAR_LEN) + 3); this.far.count = this.farLamp.count = this.farTube.count = this.farN; this.farHead = -1e9;
+    this.farN = Math.min(this.farCap, Math.ceil((ahead + behind) / FAR_LEN) + 3); this.far.count = this.farLamp.count = this.farTube.count = this.lens.count = this.farN; this.prop.count = this.farN * 4; this.farHead = -1e9;
     for (const im of this.plain) im.count = this.N; for (const im of this.lamp) im.count = this.NL;
     this.reset();
   }
@@ -245,7 +267,7 @@ export class TunnelView {
     const jEnd = Math.floor((s + this.ahead) / FAR_LEN), jStart = Math.floor((s - this.behind) / FAR_LEN);
     if (this.farHead < jStart - 4 || this.farHead > jEnd + 4 || this.track !== track || this._farTrack !== track) {
       this._farTrack = track; this.farHead = jStart - 1;
-      for (let i = 0; i < this.farCap; i++) { this.far.setMatrixAt(i, this.zero); this.farTube.setMatrixAt(i, this.zero); this.farLamp.setMatrixAt(i, this.zero); }
+      for (let i = 0; i < this.farCap * 4; i++) this.prop.setMatrixAt(i, this.zero); for (let i = 0; i < this.farCap; i++) { this.lens.setMatrixAt(i, this.zero); this.far.setMatrixAt(i, this.zero); this.farTube.setMatrixAt(i, this.zero); this.farLamp.setMatrixAt(i, this.zero); }
     }
     let nf = 0; while (this.farHead < jEnd && nf++ < 200) { this.farHead++; this._placeFar(track, this.farHead); }
     let n = 0;
