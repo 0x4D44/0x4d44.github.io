@@ -467,5 +467,9 @@ Armfit, legradii and the skin budgets re-derived from the rebuilt files.
 - `man_longcoat`'s eyes are brown (the pale blue-green read as washed out at every distance).
 - Rebuilt both files. The post-build chain ran as usual and the skin budgets were re-derived.
 
+## car.glb (street hatchback)
+- Built in Blender by `tools/make_car.py` (run with the `bpy` module: `python -I tools/make_car.py models/car.glb`).
+- 4.1 m long along +x (the front), 1.78 m wide, standing on y = 0. `streetdress.js` stretches it to each car's length and swaps `mat_carpaint` and `mat_carglass` for its own materials.
+
 ## Known gaps / TODO
 Nose shape is faceted; no door hinge animations on saloon end doors; vertex AO not baked; station tile texture density 0.125 m; escalator/stairs simplified.

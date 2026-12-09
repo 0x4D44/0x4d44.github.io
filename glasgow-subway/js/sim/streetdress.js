@@ -677,7 +677,7 @@ export function cutForRoad(THREE, mesh, mask, centre, h) {
 }
 
 /* a paved forecourt round the entrance and the furniture on it; returns the group */
-export function streetFurniture(THREE, centre, y0, blockers, seed, onRoad = null) {
+export function streetFurniture(THREE, centre, y0, blockers, seed, onRoad = null, carTpl = null) {
   const rng = mulberry32(seed + 7), G = new THREE.Group(); G.name = 'street_furniture';
   const pmat = new THREE.MeshStandardMaterial({ name: 'mat_paving', map: paving(THREE, rng), color: 0xd4d0c8, roughness: 0.9, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }); pavingWear(pmat);
   const plaza = new THREE.Mesh(new THREE.RingGeometry(0, 18, 56, 36).rotateX(-Math.PI / 2), pmat)   /* (rings, not a fan of 18 m slivers; 0.5 m rings, as a 1.5 m first ring that crossed the near plane at your feet drew one flat untextured triangle - graphics review r9) */;
@@ -844,6 +844,13 @@ export function streetFurniture(THREE, centre, y0, blockers, seed, onRoad = null
       alphaMap: canvasTex(THREE, 128, 64, (g, w, h) => { g.fillStyle = '#000'; g.fillRect(0, 0, w, h); g.filter = 'blur(9px)'; g.fillStyle = '#d8d8d8'; g.fillRect(w * 0.16, h * 0.2, w * 0.68, h * 0.6); g.filter = 'none'; }) });
     const car = (paint) => {
       const o = new THREE.Group(), L = 3.8 + rng() * 0.5, W = 1.78, body = new THREE.MeshStandardMaterial({ name: 'mat_carpaint', color: paint, roughness: 0.28, metalness: 0.55 });
+      if (carTpl) {   /* the modelled hatchback (tools/make_car.py, built in Blender): every blind review from r104 to r110 called the built-up cars "low-poly boxes" */
+        const m = carTpl.clone(true); m.scale.x = L / 4.1; o.add(m);
+        m.traverse((q) => { if (!q.isMesh) return; const sw = (mt) => (mt && mt.name === 'mat_carpaint' ? body : mt && mt.name === 'mat_carglass' ? glass : mt);
+          q.material = Array.isArray(q.material) ? q.material.map(sw) : sw(q.material); });
+        { const ao = new THREE.Mesh(new THREE.PlaneGeometry(L + 0.7, W + 0.6).rotateX(-Math.PI / 2).translate(0, 0.012, 0), aoMat); ao.renderOrder = 1; o.add(ao); }
+        return o;
+      }
       // a side profile extruded across the car and rounded at its edges - bonnet, raked screen, roof, boot - with the glasshouse
       // set in from the flanks and dark wheel arches (graphics review r27: "the parked car is a low-poly brick")
       const ext = (pts, depth, bev, mat) => { const sh = new THREE.Shape(pts.map(([x, y]) => new THREE.Vector2(x * L, y)));
