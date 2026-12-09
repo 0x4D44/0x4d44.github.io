@@ -106,7 +106,7 @@ export class TunnelView {
     box(0.575, 0, -L / 2, 0.645, 0.12, L / 2, [0.55, 0.55, 0.58]);
     /* cable runs: three sheathed cables on hangers along each wall, inside the near rings' bore (graphics review r39: "no cables, walkways or signals", every round since r3) */
     for (const sd of [-1, 1]) {
-      [[1.38, 0.035, [0.06, 0.06, 0.065]], [1.47, 0.03, [0.07, 0.05, 0.035]], [1.555, 0.045, [0.05, 0.05, 0.055]]].forEach(([y, r, c]) => {
+      [[1.36, 0.05, [0.16, 0.16, 0.17]], [1.48, 0.045, [0.2, 0.12, 0.06]], [1.6, 0.06, [0.13, 0.13, 0.14]]].forEach(([y, r, c]) => {
         const x = sd * Math.sqrt(1.52 * 1.52 - (y - 1.225) * (y - 1.225)); box(x - r, y - r, -L / 2, x + r, y + r, L / 2, c); });
       for (const zz of [-L / 4, L / 4]) { const x0 = sd * Math.sqrt(1.52 * 1.52 - 0.0225), x1 = sd * 1.62;
         box(Math.min(x0, x1) - 0.03, 1.33, zz - 0.015, Math.max(x0, x1), 1.35, zz + 0.015, [0.2, 0.19, 0.17]);

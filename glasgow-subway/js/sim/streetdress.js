@@ -588,7 +588,7 @@ function kerbs(THREE, group, centre, R = 45) {
   const isRoad = (m, fi) => { const mt = Array.isArray(m.material) ? (m.geometry.groups.find((g) => fi * 3 >= g.start && fi * 3 < g.start + g.count) || {}).materialIndex : null; const x = mt == null ? m.material : m.material[mt]; return !!x && /road/.test(x.name || '') && !/pavement/.test(x.name || ''); };
   const rc = new THREE.Raycaster(), o = new THREE.Vector3(), dn = new THREE.Vector3(0, -1, 0);
   const roadAt = (x, z, y) => { o.set(x, y + 3, z); rc.set(o, dn); rc.far = 6; for (const h of rc.intersectObjects(roads, false)) if (isRoad(h.object, h.faceIndex)) return true; return false; };
-  const lpos = [], grates = []; let run = 0;
+  const lpos = [], cpos = [], cdash = [], grates = []; let run = 0, cl = 0;
   const pos = [], idx = [], H = 0.13, W = 0.24, a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3();
   const nrm = [], quad = (p0, p1, p2, p3, nv) => { const n = pos.length / 3; pos.push(...p0, ...p1, ...p2, ...p3); for (let q = 0; q < 4; q++) nrm.push(...nv);
     const ux = p1[0] - p0[0], uy = p1[1] - p0[1], uz = p1[2] - p0[2], vx = p2[0] - p0[0], vy = p2[1] - p0[1], vz = p2[2] - p0[2];   /* wind each quad to face its normal (DoubleSide flips a back face's) */
@@ -617,11 +617,18 @@ function kerbs(THREE, group, centre, R = 45) {
       // double yellow lines in the gutter, and a drain grate every 9 m or so (graphics review r13: "a muddy slab with no markings or gutters")
       for (const off of [0.16, 0.34]) { const ix = -nx * off, iz = -nz * off, jx = -nx * (off + 0.1), jz = -nz * (off + 0.1);
         lpos.push(a.x + ix, ya + 0.008, a.z + iz, b.x + ix, yb + 0.008, b.z + iz, b.x + jx, yb + 0.008, b.z + jz, a.x + jx, ya + 0.008, a.z + jz); }
+      /* a dashed white centre line: the carriageway in front of every street shot was a bare grey plane (blind reviews r38 - r40: "a vast empty road") */
+      cl += L; if (cl > 4.5) { cl = 0; let w = 0.5; const yy = (a.y + b.y) / 2; while (w < 18 && roadAt(mx - nx * w, mz - nz * w, yy)) w += 0.5;
+        const cx = mx - nx * w / 2, cz = mz - nz * w / 2; if (w > 5.5 && w < 18 && !cdash.some(([qx, qz]) => Math.hypot(qx - cx, qz - cz) < 3)) { cdash.push([cx, cz]); const dx = (b.x - a.x) / L * 1.4, dz = (b.z - a.z) / L * 1.4, px = nx * 0.06, pz = nz * 0.06, Y = yy + 0.009;
+          cpos.push(cx - dx - px, Y, cz - dz - pz, cx + dx - px, Y, cz + dz - pz, cx + dx + px, Y, cz + dz + pz, cx - dx + px, Y, cz - dz + pz); } }
       run += L; if (run > 9) { run = 0; grates.push([mx - nx * 0.25, (a.y + b.y) / 2 + 0.01, mz - nz * 0.25, Math.atan2(b.x - a.x, b.z - a.z)]); }
     }
   }
   const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setIndex(idx); geo.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3));
   const k = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ name: 'mat_kerb', color: 0x8f8d88, roughness: 0.8, side: THREE.DoubleSide })); k.name = 'street_kerbs'; k.receiveShadow = true; k.castShadow = true;
+  if (cpos.length) { const cg = new THREE.BufferGeometry(), ci = []; for (let n = 0; n < cpos.length / 3; n += 4) ci.push(n, n + 1, n + 2, n, n + 2, n + 3);
+    cg.setAttribute('position', new THREE.Float32BufferAttribute(cpos, 3)); cg.setIndex(ci); cg.computeVertexNormals();
+    const cm = new THREE.Mesh(cg, new THREE.MeshStandardMaterial({ name: 'mat_road_centre', color: 0xdcdcd4, roughness: 0.7, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })); cm.name = 'street_centre_lines'; cm.receiveShadow = true; k.add(cm); }
   if (lpos.length) { const lg = new THREE.BufferGeometry(), li = []; for (let n = 0; n < lpos.length / 3; n += 4) li.push(n, n + 1, n + 2, n, n + 2, n + 3);
     lg.setAttribute('position', new THREE.Float32BufferAttribute(lpos, 3)); lg.setIndex(li); lg.computeVertexNormals();
     const lm = new THREE.Mesh(lg, new THREE.MeshStandardMaterial({ name: 'mat_road_lines', color: 0xd9a514, roughness: 0.7, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })); lm.name = 'street_lines'; lm.receiveShadow = true; k.add(lm); }
