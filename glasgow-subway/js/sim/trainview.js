@@ -315,14 +315,33 @@ export class TrainView {
         const face = new THREE.Mesh(new THREE.CircleGeometry(0.046, 24), new THREE.MeshStandardMaterial({ map: dial(lab, red), roughness: 0.3, emissive: 0xffffff, emissiveIntensity: 0.08, emissiveMap: null })); face.position.z = 0.016; gr.add(face);
         add(gr); gr.lookAt(eyeV.x, eyeV.y, eyeV.z - zc); }); }
     // on the cowl, right of the gauges: the platform CCTV monitor (four camera tiles) and a strip of lit rocker switches
-    { const cv = document.createElement('canvas'); cv.width = 256; cv.height = 160; const x = cv.getContext('2d'); x.fillStyle = '#050607'; x.fillRect(0, 0, 256, 160);
+    { const cv = document.createElement('canvas'); cv.width = 512; cv.height = 320; const x = cv.getContext('2d'); x.fillStyle = '#050607'; x.fillRect(0, 0, 512, 320);
       let h = 77; const rnd = () => ((h = Math.imul(h ^ (h >>> 13), 1274126177) + 1) >>> 0) / 4294967296;
-      for (let k = 0; k < 4; k++) { const ox = 6 + (k % 2) * 124, oy = 6 + Math.floor(k / 2) * 76, w = 118, hh = 70;
-        const gr = x.createLinearGradient(0, oy, 0, oy + hh); gr.addColorStop(0, '#6f7780'); gr.addColorStop(0.55, '#9aa1a6'); gr.addColorStop(1, '#4a4f55'); x.fillStyle = gr; x.fillRect(ox, oy, w, hh);
-        x.fillStyle = '#d9d6cc'; x.beginPath(); x.moveTo(ox, oy + hh); x.lineTo(ox + w * 0.55, oy + hh * 0.45); x.lineTo(ox + w * 0.62, oy + hh * 0.45); x.lineTo(ox + w * 0.35, oy + hh); x.fill();   /* platform edge running away */
-        x.fillStyle = '#e8e2a0'; x.fillRect(ox + w * 0.3, oy + hh * 0.5, w * 0.4, 2);
-        for (let q = 0; q < 3; q++) { const px = ox + 10 + rnd() * (w - 30), py = oy + hh * (0.45 + rnd() * 0.3), sc = 0.5 + (py - oy) / hh; x.fillStyle = '#2a2d33'; x.fillRect(px, py - 16 * sc, 6 * sc, 16 * sc); x.beginPath(); x.arc(px + 3 * sc, py - 18 * sc, 3 * sc, 0, 7); x.fill(); }
-        x.fillStyle = '#e6e6e6'; x.font = '600 9px monospace'; x.fillText('CAM ' + (k + 1), ox + 4, oy + 11); }
+      /* each tile a camera looking down the platform (blind reviews r114, r115: "the CCTV monitor shows placeholder grey wedges"): the vault and its
+         light strips, the tiled wall with its orange frieze, the train's side with its doors, the yellow edge line, riders - in a cool CCTV grade */
+      for (let k = 0; k < 4; k++) { const ox = 8 + (k % 2) * 250, oy = 8 + Math.floor(k / 2) * 152, w = 244, hh = 146, vx = ox + w * (0.42 + 0.16 * rnd()), vy = oy + hh * 0.42, flip = k % 2 ? -1 : 1;
+        x.save(); x.beginPath(); x.rect(ox, oy, w, hh); x.clip();
+        x.fillStyle = '#8e969c'; x.fillRect(ox, oy, w, hh);
+        const poly = (pts, c) => { x.fillStyle = c; x.beginPath(); x.moveTo(pts[0][0], pts[0][1]); for (const q of pts.slice(1)) x.lineTo(q[0], q[1]); x.closePath(); x.fill(); };
+        const L = flip > 0 ? ox : ox + w, R = flip > 0 ? ox + w : ox;
+        poly([[L, oy], [R, oy], [vx, vy]], '#b9bfc2');                                    /* vault */
+        for (let j = 0; j < 7; j++) { const t = 1 - j / 7, t2 = 1 - (j + 0.45) / 7; x.strokeStyle = '#f4f6f2'; x.lineWidth = 3 * t; x.beginPath(); x.moveTo(vx + (ox + w * 0.5 - vx) * t, vy + (oy - vy) * t); x.lineTo(vx + (ox + w * 0.5 - vx) * t2, vy + (oy - vy) * t2); x.stroke(); }
+        poly([[R, oy], [R, oy + hh * 0.86], [vx, vy]], '#d2d4d0');                        /* tiled wall */
+        x.strokeStyle = 'rgba(90,96,100,0.35)'; x.lineWidth = 1; for (let j = 1; j < 12; j++) { const t = j / 12; x.beginPath(); x.moveTo(vx, vy); x.lineTo(R, oy + hh * 0.86 * t); x.stroke(); }
+        poly([[R, oy + hh * 0.28], [R, oy + hh * 0.36], [vx, vy + 1], [vx, vy - 1]], '#c2783a');   /* orange frieze */
+        poly([[L, oy + hh * 0.08], [L, oy + hh * 0.78], [vx, vy + 3], [vx, vy - 4]], '#e4e4df');   /* train side */
+        poly([[L, oy + hh * 0.2], [L, oy + hh * 0.42], [vx, vy - 1], [vx, vy - 3]], '#3a3f45');    /* its window band */
+        for (let d = 0; d < 4; d++) { const t0 = 1 - d * 0.24, t1 = t0 - 0.1; const ex = (t) => vx + (L - vx) * t, ey = (t, f) => vy + (oy + hh * f - vy) * t;
+          poly([[ex(t0), ey(t0, 0.14)], [ex(t1), ey(t1, 0.14)], [ex(t1), ey(t1, 0.78)], [ex(t0), ey(t0, 0.78)]], '#c77a36'); }   /* door leaves */
+        poly([[L, oy + hh * 0.78], [R, oy + hh * 0.86], [R, oy + hh], [L, oy + hh], [vx, vy + 3]], '#9a9c98');   /* platform floor */
+        poly([[L, oy + hh * 0.82], [L + flip * w * 0.12, oy + hh], [L + flip * w * 0.16, oy + hh], [vx, vy + 3]], '#e0d060');   /* yellow line */
+        for (let q = 0; q < 4; q++) { const t = 0.25 + rnd() * 0.7, px = vx + (ox + w * (flip > 0 ? 0.68 : 0.32) - vx) * t + (rnd() - 0.5) * 30 * t, py = vy + (oy + hh - vy) * t * 0.95, sc = t * 1.6;
+          x.fillStyle = ['#2a2d33', '#4a3a36', '#33404e', '#5a5a52'][q]; x.fillRect(px - 4 * sc, py - 26 * sc, 8 * sc, 26 * sc); x.fillStyle = '#7a6f68'; x.beginPath(); x.arc(px, py - 29 * sc, 3.2 * sc, 0, 7); x.fill(); }
+        const img = x.getImageData(ox, oy, w, hh), d = img.data; for (let i = 0; i < d.length; i += 4) { const lum = 0.3 * d[i] + 0.59 * d[i + 1] + 0.11 * d[i + 2], n = (rnd() - 0.5) * 18, row = ((i / 4 / w) | 0) % 3 === 0 ? 0.88 : 1;
+          d[i] = (lum * 0.55 + d[i] * 0.45) * row + n; d[i + 1] = (lum * 0.6 + d[i + 1] * 0.4) * row + n; d[i + 2] = (lum * 0.55 + d[i + 2] * 0.45 + 10) * row + n; } x.putImageData(img, ox, oy);
+        x.restore();
+        x.fillStyle = 'rgba(0,0,0,0.45)'; x.fillRect(ox, oy, 62, 16); x.fillStyle = '#e6e6e6'; x.font = '600 12px monospace'; x.fillText('CAM ' + (k + 1), ox + 5, oy + 12);
+        x.fillStyle = 'rgba(0,0,0,0.45)'; x.fillRect(ox + w - 70, oy + hh - 16, 70, 16); x.fillStyle = '#e6e6e6'; x.font = '11px monospace'; x.fillText('08:4' + k + ':1' + (k * 3), ox + w - 66, oy + hh - 4); }
       const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace;
       const gr = new THREE.Group(); gr.position.set(0.52, 1.575, zf + 0.12 - zc);
       const bz = new THREE.Mesh(new THREE.BoxGeometry(0.27, 0.18, 0.035), blackM); bz.position.z = -0.018; gr.add(bz);
