@@ -404,7 +404,7 @@ export async function applyHallLightmap(THREE, tpl, info, url, opt = {}) {
       if (!m || !m.isMeshStandardMaterial || (skip && skip.test(m.name || ''))) return m;
       if (cache.has(m)) return cache.get(m);
       const c = m.clone(); c.lightMap = tex; c.lightMapIntensity = level(lm) * Math.PI * (PIT_LIFT.test(m.name || '') ? 1.9 : 1);
-      if (opt.spill) c.userData.spill = opt.spill; if (CEIL_KNEE.re.test(m.name || '')) c.userData.knee = CEIL_KNEE.k;
+      if (opt.spill) c.userData.spill = opt.spill; if (CEIL_KNEE.re.test(m.name || '')) { c.userData.knee = CEIL_KNEE.k; c.roughness = Math.max(c.roughness ?? 1, 0.55); }   /* (the enamel at 0.35 focused a lamp's gloss into a broad near-white patch on the vault, read as clipping - graphics review r101) */
       c.onBeforeCompile = bakedShader; c.customProgramCacheKey = () => 'hallbake6';
       c.userData.baked = true; cache.set(m, c); return c;
     };

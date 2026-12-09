@@ -766,7 +766,7 @@ export function streetFurniture(THREE, centre, y0, blockers, seed, onRoad = null
   // street trees in iron grilles round the square (graphics review r12: "an empty plaza, nothing but flags")
   { const bark = new THREE.MeshStandardMaterial({ name: 'mat_bark', color: 0x4a3f35, roughness: 0.95 }), grille = new THREE.MeshStandardMaterial({ color: 0x232426, roughness: 0.6, metalness: 0.5 });
     const leafM = [0x3f5a2a, 0x4b6630, 0x36502a].map((c) => new THREE.MeshStandardMaterial({ name: 'mat_leaves', color: c, roughness: 0.85, map: leafTex(THREE) }));
-    const cardM = new THREE.MeshStandardMaterial({ name: 'mat_leaf_cards', map: leafCardTex(THREE), alphaTest: 0.45, side: THREE.DoubleSide, roughness: 0.85, color: 0xa4b48c });
+    const cardM = new THREE.MeshStandardMaterial({ name: 'mat_leaf_cards', map: leafCardTex(THREE), alphaTest: 0.45, side: THREE.DoubleSide, roughness: 0.85, color: 0xb4c49a, vertexColors: true });
     const tree = () => {
       const o = new THREE.Group(), h = 2.6 + rng() * 0.8, blobs = [];
       o.add(new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.16, h, 8).translate(0, h / 2, 0), bark));
@@ -785,18 +785,19 @@ export function streetFurniture(THREE, centre, y0, blockers, seed, onRoad = null
       for (let b = 0; b < 4; b++) { const a = (b / 4) * 6.28 + rng() * 0.8, tilt = 0.45 + rng() * 0.35;
         limb(new THREE.Vector3(0, h - 0.15, 0), new THREE.Vector3(Math.cos(a) * Math.sin(tilt), Math.cos(tilt), Math.sin(a) * Math.sin(tilt)), 1.5 + rng() * 0.4, 0.09, 2); }
       { let cx = 0, cy = 0, cz = 0; for (const q of blobs) { cx += q[0]; cy += q[1]; cz += q[2]; } cx /= blobs.length; cy /= blobs.length; cz /= blobs.length;
-        for (let c = 0; c < 4; c++) { const r = 0.7 + rng() * 0.3, g = new THREE.IcosahedronGeometry(r, 2), P = g.attributes.position, ph = rng() * 9;
+        for (let c = 0; c < 4; c++) { const r = 0.45 + rng() * 0.15,   /* (0.7 - 1.0: the dark cores were the lumps every review saw; the sprigs now carry the crown's volume) */ g = new THREE.IcosahedronGeometry(r, 2), P = g.attributes.position, ph = rng() * 9;
           for (let i = 0; i < P.count; i++) { const X = P.getX(i), Yv = P.getY(i), Z = P.getZ(i), j = 0.8 + 0.2 * Math.sin(X * 4.1 + ph) * Math.sin(Yv * 3.7 - ph) * Math.sin(Z * 4.4 + 1.3); P.setXYZ(i, X * j, Yv * j * 0.8, Z * j); }
           const mg = mergeVerts(THREE, g); mg.computeVertexNormals(); const a = (c / 4) * 6.28 + ph;
-          o.add(new THREE.Mesh(mg.translate(cx + Math.cos(a) * 0.6, cy - 0.35 + rng() * 0.3, cz + Math.sin(a) * 0.6), leafM[2])); } }
+          o.add(new THREE.Mesh(mg.translate(cx + Math.cos(a) * 0.5, cy - 0.35 + rng() * 0.3, cz + Math.sin(a) * 0.6), leafM[2])); } }
       // leaf cards over each blob (graphics review r56: "lumpy sphere clusters"): sprigs that break the outline, lit as the canopy's volume (each card's normal points out from its blob)
-      { const P = [], N = [], U = [], v = new THREE.Vector3(), t1 = new THREE.Vector3(), t2 = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
-        for (const [bx, by, bz, br] of blobs) for (let k = 0; k < 14; k++) {
-          v.set(rng() * 2 - 1, rng() * 1.6 - 0.6, rng() * 2 - 1).normalize(); const sz = 0.42 + rng() * 0.32, cx = bx + v.x * br * 0.86, cy2 = by + v.y * br * 0.86 * 0.85, cz = bz + v.z * br * 0.86;
+      { const P = [], N = [], U = [], C = [], v = new THREE.Vector3(), t1 = new THREE.Vector3(), t2 = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
+        for (const [bx, by, bz, br] of blobs) for (let k = 0; k < 30; k++) {   /* (14 cards of 0.42 - 0.74 m: a few big flat sprigs read as "lumpy" - blind review r44) */
+          v.set(rng() * 2 - 1, rng() * 1.6 - 0.6, rng() * 2 - 1).normalize(); const sz = 0.28 + rng() * 0.24, cx = bx + v.x * br * 0.86, cy2 = by + v.y * br * 0.86 * 0.85, cz = bz + v.z * br * 0.86;
+          const lit = 0.78 + 0.5 * Math.max(0, Math.min(1, (cy2 - by) / br * 0.6 + 0.5 + v.x * 0.15)), hj = rng() * 0.16 - 0.08, tint = [lit * (1 + hj * 1.5), lit * (1 + hj * 0.4), lit * (1 - hj)];   /* the crown shades itself: sprigs underneath darker, those on top lighter, each with its own yellow-to-blue drift */
           t1.set(rng() - 0.5, rng() - 0.5, rng() - 0.5).cross(v).normalize(); t2.crossVectors(v, t1).normalize(); t1.multiplyScalar(sz); t2.multiplyScalar(sz);
           const q = [[-1, -1, 0, 0], [1, -1, 1, 0], [1, 1, 1, 1], [-1, 1, 0, 1]].map(([a_, b_, u_, w_]) => [cx + t1.x * a_ + t2.x * b_ + v.x * 0.1 * (1 - Math.abs(a_ * b_)), cy2 + t1.y * a_ + t2.y * b_, cz + t1.z * a_ + t2.z * b_, u_, w_]);
-          for (const i of [0, 1, 2, 0, 2, 3]) { P.push(q[i][0], q[i][1], q[i][2]); N.push(v.x * 0.8 + up.x * 0.2, v.y * 0.8 + 0.2, v.z * 0.8); U.push(q[i][3], q[i][4]); } }
-        const cg = new THREE.BufferGeometry(); cg.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); cg.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); cg.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2));
+          for (const i of [0, 1, 2, 0, 2, 3]) { P.push(q[i][0], q[i][1], q[i][2]); N.push(v.x * 0.8 + up.x * 0.2, v.y * 0.8 + 0.2, v.z * 0.8); U.push(q[i][3], q[i][4]); C.push(...tint); } }
+        const cg = new THREE.BufferGeometry(); cg.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); cg.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); cg.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); cg.setAttribute('color', new THREE.Float32BufferAttribute(C, 3));
         const cm = new THREE.Mesh(cg, cardM); cm.castShadow = true; o.add(cm); }
       o.add(new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.03, 1.2).translate(0, 0.015, 0), grille));
       return o;
@@ -985,10 +986,15 @@ let _leaf = null;
 let _leafCard = null;
 function leafCardTex(THREE) {   /* a sprig of leaves on a clear ground, for the canopy's leaf cards */
   if (_leafCard || typeof document === 'undefined') return _leafCard;
-  _leafCard = canvasTex(THREE, 256, 256, (ctx) => { ctx.clearRect(0, 0, 256, 256); const r = mulberry32(11);
-    for (let i = 0; i < 150; i++) { const a = r() * 6.28, d = Math.sqrt(r()) * 100, x = 128 + Math.cos(a) * d, y = 128 + Math.sin(a) * d, L = 10 + r() * 9, rot = r() * 6.28, g = 70 + r() * 70 | 0;
-      ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.fillStyle = `rgb(${g * 0.55 | 0},${g + 20 | 0},${g * 0.35 | 0})`; ctx.beginPath(); ctx.ellipse(0, 0, L, L * 0.45, 0, 0, 6.28); ctx.fill();
-      ctx.strokeStyle = 'rgba(20,40,10,0.5)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(-L, 0); ctx.lineTo(L, 0); ctx.stroke(); ctx.restore(); } }, { aniso: 4 });
+  _leafCard = canvasTex(THREE, 512, 512, (ctx) => { ctx.clearRect(0, 0, 512, 512); const r = mulberry32(11);
+    /* (256 px, 150 leaves of one green: the sprigs read as flat green confetti - blind review r44) twigs first, then 380 leaves with a lit
+       tip, a darker base and a drift from yellow-green to blue-green, the outer ones smaller so each sprig's edge breaks up */
+    ctx.strokeStyle = 'rgba(60,48,36,0.9)'; ctx.lineWidth = 3; for (let t = 0; t < 7; t++) { const a = r() * 6.28; ctx.beginPath(); ctx.moveTo(256, 256); ctx.lineTo(256 + Math.cos(a) * 190, 256 + Math.sin(a) * 190); ctx.stroke(); }
+    for (let i = 0; i < 380; i++) { const a = r() * 6.28, d = Math.sqrt(r()) * 205, x = 256 + Math.cos(a) * d, y = 256 + Math.sin(a) * d, L = (16 + r() * 14) * (1 - d / 520), rot = a + (r() - 0.5) * 1.6, g = 60 + r() * 80, hy = r() * 2 - 1;
+      ctx.save(); ctx.translate(x, y); ctx.rotate(rot);
+      const gr = ctx.createLinearGradient(-L, 0, L, 0), c = (k) => `rgb(${g * (0.5 + 0.18 * hy) * k | 0},${(g + 24) * k | 0},${g * (0.32 - 0.12 * hy) * k | 0})`;
+      gr.addColorStop(0, c(0.7)); gr.addColorStop(1, c(1.3)); ctx.fillStyle = gr; ctx.beginPath(); ctx.moveTo(-L, 0); ctx.quadraticCurveTo(0, -L * 0.55, L, 0); ctx.quadraticCurveTo(0, L * 0.55, -L, 0); ctx.fill();
+      ctx.strokeStyle = 'rgba(25,40,12,0.45)'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(-L, 0); ctx.lineTo(L * 0.9, 0); ctx.stroke(); ctx.restore(); } }, { aniso: 4 });
   return _leafCard;
 }
 function leafTex(THREE) {
