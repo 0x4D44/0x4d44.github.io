@@ -125,3 +125,4 @@ resting smile are deliberate.
 | r66 (2026-12-10): round r126 - lamp columns and litter bins along the kerbs beyond the forecourt; scored blind at the high tier | 6 | 5 | 6 | 5 | 6 | 6 | 5 | 5 | 5 |
 | r67 (2026-12-10): round r127 - softer strip-light halos; radio handset and duty card on the cab desk; scored blind at the high tier (harsh reviewer 7 7 7 6 7 7 6 7 6) | 5 | 5 | 6 | 4 | 5 | 5 | 5 | 5 | 4 |
 | r68 (2026-12-10): round r128 - deeper copper on the braided girl's hair; sharper, stronger saloon window reflections; scored blind at the high tier (sceptical reviewer 6 6 6 5 6 6 6 6 5) | 6 | 6 | 6 | 5 | 6 | 6 | 5 | 6 | 5 |
+| r69 (2026-12-10): round r129 - soft saloon environment fill for riders between stations; highlight roll-off on the white wall tiles; info posters set in sans; scored blind at the high tier (sceptical reviewer 6 6 6 5 6 6 5 6 5) | 6 | 5 | 6 | 5 | 6 | 6 | 5 | 6 | 4 |
