@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>mdopenbench — round one</title>
+<style>
+  :root{color-scheme:light dark;--fg:#1c1c1c;--bg:#f7f5f0;--mute:#666;--line:#c9c4b8;--acc:#b4462b}
+  @media (prefers-color-scheme:dark){:root{--fg:#e8e6e1;--bg:#16171a;--mute:#9a9a9a;--line:#3a3c42;--acc:#ff8a65}}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif}
+  main{max-width:820px;margin:0 auto;padding:64px 20px 48px}
+  h1{font-size:2rem;margin:0 0 .3em;line-height:1.2}
+  h2{margin:1.8em 0 .5em;font-size:1.3rem}
+  p{margin:.6em 0}
+  .mute{color:var(--mute);font-size:.92rem}
+  .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+  @media (max-width:600px){.grid{grid-template-columns:minmax(0,1fr)}}
+  .card{display:flex;flex-direction:column;gap:6px;padding:18px;border:1px solid var(--line);border-radius:10px;color:inherit;text-decoration:none}
+  .card:hover{border-color:var(--acc)}
+  .lbl{font-weight:600;font-size:1.15rem}
+  .who{font-size:.95rem}
+  .who small{color:var(--mute)}
+  .go{color:var(--acc);margin-top:auto}
+  button{font:inherit;padding:8px 18px;border:1px solid var(--line);border-radius:8px;background:none;color:inherit;cursor:pointer;margin-top:1.6em}
+  button:hover{border-color:var(--acc)}
+</style>
+</head>
+<body>
+<main>
+  <h1>mdopenbench, round one</h1>
+  <p>An open benchmark of what AI models make from a brief. Three models each got the same brief, one attempt and 60 minutes of agent time. Each built a static page with Three.js r180 and nothing else: no assets, no network, no libraries. What you play is what they handed in, untouched.</p>
+  <p>The entries are blind. Play each set, rank it best first, then reveal who made what.</p>
+  <h2>Kart racer</h2>
+  <p class="mute">One track with a jump, three laps against three computer karts, drifting, pickups and sound. Arrows or WASD, and space.</p>
+  <div class="grid">
+      <a class="card" href="kart-A/"><span class="lbl">Kart A</span><span class="who" hidden>Claude Haiku 5.5<br><small>14 min build · 29 steps · $0.46</small></span><span class="go">Play →</span></a>
+      <a class="card" href="kart-B/"><span class="lbl">Kart B</span><span class="who" hidden>Meta Muse Ember 1.1 (free)<br><small>14 min build · 63 steps · $0</small></span><span class="go">Play →</span></a>
+      <a class="card" href="kart-C/"><span class="lbl">Kart C</span><span class="who" hidden>Gemini 4 Hydrogen<br><small>13 min build · 35 steps · $0.95</small></span><span class="go">Play →</span></a>
+  </div>
+  <h2>Rollercoaster</h2>
+  <p class="mute">A full circuit with a lift, a loop and a corkscrew, speed from physics, front-seat and outside views, live g-force, and one design choice you can change and then ride.</p>
+  <div class="grid">
+      <a class="card" href="coaster-A/"><span class="lbl">Coaster A</span><span class="who" hidden>Claude Haiku 5.5<br><small>16 min build · 54 steps · $0.75</small></span><span class="go">Play →</span></a>
+      <a class="card" href="coaster-B/"><span class="lbl">Coaster B</span><span class="who" hidden>Gemini 4 Hydrogen<br><small>18 min build · 47 steps · $1.61</small></span><span class="go">Play →</span></a>
+      <a class="card" href="coaster-C/"><span class="lbl">Coaster C</span><span class="who" hidden>Meta Muse Ember 1.1 (free)<br><small>13 min build · 49 steps · $0</small></span><span class="go">Play →</span></a>
+  </div>
+  <button id="reveal" type="button">Reveal the models</button>
+  <p class="mute">Round one ran on 10 December 2026 through OpenCode, at high reasoning effort, in a sandbox with no network. Muse Ember ran on OpenRouter's free route. All six entries finish on autopilot at 60 fps in headless Chrome with no script errors.</p>
+</main>
+<script>
+  document.getElementById('reveal').addEventListener('click', function () {
+    var hide = !document.querySelector('.who').hidden;
+    document.querySelectorAll('.who').forEach(function (e) { e.hidden = hide; });
+    this.textContent = hide ? 'Reveal the models' : 'Hide the models';
+  });
+</script>
+<script defer src="/almanac-back.js"></script>
+</body>
+</html>

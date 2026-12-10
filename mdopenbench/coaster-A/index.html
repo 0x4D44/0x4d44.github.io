@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Midnight Loop · a rollercoaster</title>
+<style>
+  :root { --ink: #f4f0ff; --dim: #a9a2c9; --neon: #ff3fc8; --cyan: #55d8ff; }
+  html, body { margin: 0; height: 100%; background: #070b1f; overflow: hidden; font-family: "Avenir Next", "Helvetica Neue", Arial, sans-serif; color: var(--ink); user-select: none; }
+  canvas { display: block; position: fixed; inset: 0; cursor: grab; }
+  canvas:active { cursor: grabbing; }
+  .panel { position: fixed; background: rgba(10, 8, 30, 0.55); backdrop-filter: blur(6px); border: 1px solid rgba(255,255,255,0.08); border-radius: 14px; }
+  #hud-speed { left: 24px; top: 20px; padding: 14px 20px 12px; min-width: 230px; }
+  .big { font-size: 64px; font-weight: 800; letter-spacing: -2px; line-height: 1; font-variant-numeric: tabular-nums; }
+  .unit { font-size: 15px; color: var(--dim); margin-left: 6px; letter-spacing: 1px; }
+  .label { font-size: 11px; letter-spacing: 2.5px; text-transform: uppercase; color: var(--dim); margin-bottom: 4px; }
+  .sub { font-size: 14px; color: var(--dim); margin-top: 6px; font-variant-numeric: tabular-nums; }
+  #hud-g { right: 24px; top: 20px; padding: 14px 20px 12px; width: 230px; text-align: right; }
+  #g-val { font-size: 52px; font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1; }
+  .bar { height: 8px; border-radius: 4px; background: rgba(255,255,255,0.12); overflow: hidden; margin-top: 10px; }
+  .bar > div { height: 100%; width: 0%; background: linear-gradient(90deg, var(--cyan), var(--neon)); border-radius: 4px; }
+  #hud-prog { left: 50%; bottom: 22px; transform: translateX(-50%); width: min(640px, 60vw); padding: 12px 18px 14px; }
+  #prog-track { height: 6px; border-radius: 3px; background: rgba(255,255,255,0.12); position: relative; margin-top: 8px; }
+  #prog-fill { position: absolute; left: 0; top: 0; bottom: 0; width: 0%; border-radius: 3px; background: linear-gradient(90deg, #55d8ff, #ff3fc8); }
+  #phase { position: fixed; left: 50%; top: 22px; transform: translateX(-50%); font-size: 13px; letter-spacing: 3px; text-transform: uppercase; color: var(--dim); }
+  #hint { position: fixed; right: 24px; bottom: 26px; font-size: 13px; color: var(--dim); text-align: right; line-height: 1.7; }
+  kbd { background: rgba(255,255,255,0.1); border-radius: 4px; padding: 1px 6px; color: var(--ink); font-family: inherit; }
+  .overlay { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: radial-gradient(ellipse at center, rgba(7,11,31,0.35), rgba(3,4,14,0.9)); }
+  .card { width: min(560px, 90vw); padding: 34px 38px; text-align: center; }
+  h1 { margin: 0; font-size: 50px; letter-spacing: -1px; background: linear-gradient(90deg, #ffd1f0, #ff3fc8 45%, #55d8ff); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .tag { color: var(--dim); font-size: 16px; margin: 10px 0 26px; line-height: 1.5; }
+  .opt { margin: 16px 0; }
+  .opt .label { margin-bottom: 8px; }
+  .seg { display: inline-flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+  button { font: inherit; color: var(--ink); background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.16); border-radius: 999px; padding: 10px 18px; cursor: pointer; font-size: 15px; transition: all .15s; }
+  button:hover { background: rgba(255,255,255,0.16); }
+  button.on { background: linear-gradient(90deg, rgba(85,216,255,0.35), rgba(255,63,200,0.35)); border-color: rgba(255,255,255,0.5); }
+  button.go { margin-top: 26px; padding: 14px 44px; font-size: 19px; font-weight: 700; letter-spacing: 1px; background: linear-gradient(90deg, #55d8ff, #ff3fc8); border: none; color: #120a24; }
+  #end-stats { font-size: 17px; line-height: 1.9; color: var(--ink); margin: 14px 0 22px; }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+<div id="phase"></div>
+
+<div id="hud-speed" class="panel">
+  <div class="label">Speed</div>
+  <div><span id="kmh" class="big">0</span><span class="unit">km/h</span></div>
+  <div class="sub"><span id="ms">0.0</span> m/s · top <span id="top">0</span> km/h</div>
+</div>
+
+<div id="hud-g" class="panel">
+  <div class="label">Vertical g</div>
+  <div id="g-val">1.0 g</div>
+  <div class="bar"><div id="g-fill"></div></div>
+  <div class="sub">side <span id="g-lat">0.00</span> g · peak <span id="g-peak">1.0</span> g</div>
+</div>
+
+<div id="hud-prog" class="panel">
+  <div class="label" style="display:flex;justify-content:space-between"><span>Station</span><span id="prog-pct">0%</span><span>Station</span></div>
+  <div id="prog-track"><div id="prog-fill"></div></div>
+</div>
+
+<div id="hint">
+  <kbd>C</kbd> change camera · <kbd>drag</kbd> look around (outside view)<br>
+  <kbd>M</kbd> sound on/off · <kbd>Esc</kbd> back to design
+</div>
+
+<div id="menu" class="overlay">
+  <div class="card panel">
+    <h1>Midnight Loop</h1>
+    <p class="tag">A night-time coaster above the lake. Design your ride, then climb the lift.</p>
+    <div class="opt">
+      <div class="label">Loop size</div>
+      <div class="seg" id="loop-opts"></div>
+    </div>
+    <div class="opt">
+      <div class="label">Track glow</div>
+      <div class="seg" id="colour-opts"></div>
+    </div>
+    <button class="go" id="ride-btn">Ride</button>
+  </div>
+</div>
+
+<div id="end" class="overlay hidden">
+  <div class="card panel">
+    <div class="label">Ride complete</div>
+    <h1 style="font-size:40px">Back at the station</h1>
+    <div id="end-stats"></div>
+    <div class="seg">
+      <button class="go" id="again-btn" style="margin-top:0">Ride again</button>
+      <button id="design-btn">Change design</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  // Test hook: defined before any module runs. Methods forward to the app once it has loaded.
+  window.bench = {
+    start() { if (window.__app) window.__app.start(); else window.__benchQueue = ['start']; },
+    autopilot(on) { if (window.__app) window.__app.autopilot(on); else window.__benchQueue = ['autopilot', on]; },
+    state() {
+      if (window.__app) return window.__app.state();
+      return { phase: 'menu', progress: 0, speed: 0, g: 1, finished: false };
+    },
+  };
+</script>
+<script type="importmap">
+{
+  "imports": {
+    "three": "./vendor/three/build/three.module.min.js",
+    "three/addons/": "./vendor/three/examples/jsm/"
+  }
+}
+</script>
+<script type="module" src="./js/main.js"></script>
+</body>
+</html>

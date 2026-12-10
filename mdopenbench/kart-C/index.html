@@ -1,0 +1,681 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Skyline Kart — 3D Arcade Racer</title>
+  <script type="importmap">
+    {"imports": {"three": "./vendor/three/build/three.module.min.js", "three/addons/": "./vendor/three/examples/jsm/"}}
+  </script>
+  <script>
+    // Guarantee window.bench exists before page load finishes
+    (function () {
+      const pending = { start: false, autopilot: null };
+      window.__benchPending = pending;
+      window.bench = {
+        start() {
+          pending.start = true;
+        },
+        autopilot(on) {
+          pending.autopilot = Boolean(on);
+        },
+        state() {
+          return {
+            phase: "menu",
+            lap: 1,
+            position: 1,
+            speed: 0,
+            finished: false
+          };
+        }
+      };
+    })();
+  </script>
+  <style>
+    :root {
+      --accent: #00e5ff;
+      --gold: #ffd43b;
+      --magenta: #ff4fd8;
+      --orange: #ff7a1a;
+      --emerald: #2ee59d;
+      --danger: #ff4d6d;
+      --glass: rgba(12, 18, 34, 0.72);
+      --glass-border: rgba(255, 255, 255, 0.16);
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #0b132b;
+      font-family: "Segoe UI", system-ui, -apple-system, Roboto, Helvetica, Arial, sans-serif;
+      color: #f8fafc;
+    }
+
+    #game-canvas {
+      display: block;
+      width: 100vw;
+      height: 100vh;
+    }
+
+    /* HUD Layer */
+    #hud {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      display: none;
+    }
+
+    #hud.visible {
+      display: block;
+    }
+
+    .hud-panel {
+      background: var(--glass);
+      backdrop-filter: blur(8px);
+      border: 1px solid var(--glass-border);
+      border-radius: 14px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+    }
+
+    /* Top-Left: Position & Lap */
+    #hud-top-left {
+      position: absolute;
+      top: 22px;
+      left: 24px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      padding: 12px 20px;
+    }
+
+    .pos-badge {
+      display: flex;
+      align-items: baseline;
+      gap: 2px;
+      min-width: 78px;
+    }
+
+    .pos-num {
+      font-size: 48px;
+      font-weight: 900;
+      line-height: 1;
+      color: var(--gold);
+      text-shadow: 0 3px 12px rgba(255, 212, 59, 0.45);
+      font-style: italic;
+    }
+
+    .pos-suf {
+      font-size: 18px;
+      font-weight: 800;
+      color: var(--gold);
+      text-transform: uppercase;
+    }
+
+    .pos-total {
+      font-size: 15px;
+      font-weight: 700;
+      color: #94a3b8;
+      margin-left: 4px;
+    }
+
+    .divider-v {
+      width: 1px;
+      height: 44px;
+      background: rgba(255, 255, 255, 0.16);
+    }
+
+    .lap-info {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .lap-label {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 1.5px;
+      color: #94a3b8;
+      text-transform: uppercase;
+    }
+
+    .lap-value {
+      font-size: 24px;
+      font-weight: 900;
+      letter-spacing: 0.5px;
+    }
+
+    .timer-row {
+      display: flex;
+      gap: 14px;
+      font-size: 13px;
+      font-weight: 600;
+      color: #cbd5e1;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Top-Right: Controls / Status */
+    #hud-top-right {
+      position: absolute;
+      top: 22px;
+      right: 24px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      pointer-events: auto;
+    }
+
+    .hud-btn {
+      background: var(--glass);
+      color: #f8fafc;
+      border: 1px solid var(--glass-border);
+      border-radius: 10px;
+      padding: 8px 14px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.12s, background 0.15s;
+    }
+
+    .hud-btn:hover {
+      background: rgba(30, 41, 59, 0.9);
+      transform: translateY(-1px);
+    }
+
+    #autopilot-badge {
+      display: none;
+      background: rgba(12, 18, 34, 0.82);
+      border: 1.5px solid var(--accent);
+      color: var(--accent);
+      padding: 7px 12px;
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 1px;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3);
+    }
+
+    #autopilot-badge.active {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* Top-Center Toast / Pickup Status */
+    #hud-toast {
+      position: absolute;
+      top: 90px;
+      left: 50%;
+      transform: translateX(-50%) scale(0.9);
+      padding: 10px 26px;
+      border-radius: 999px;
+      background: rgba(12, 18, 34, 0.84);
+      border: 2px solid var(--accent);
+      font-size: 22px;
+      font-weight: 900;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      color: #ffffff;
+      text-shadow: 0 2px 10px rgba(0, 229, 255, 0.6);
+      opacity: 0;
+      transition: opacity 0.18s ease, transform 0.18s ease;
+    }
+
+    #hud-toast.show {
+      opacity: 1;
+      transform: translateX(-50%) scale(1);
+    }
+
+    /* Active Pickup / Effect Pill */
+    #hud-effect {
+      position: absolute;
+      top: 24px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .effect-pill {
+      display: none;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 16px;
+      border-radius: 999px;
+      font-size: 14px;
+      font-weight: 800;
+      letter-spacing: 0.6px;
+      background: var(--glass);
+      border: 1.5px solid var(--accent);
+      box-shadow: 0 4px 18px rgba(0, 0, 0, 0.35);
+    }
+
+    .effect-pill.active {
+      display: flex;
+    }
+
+    /* Bottom-Left: Minimap */
+    #minimap-wrap {
+      position: absolute;
+      bottom: 24px;
+      left: 24px;
+      padding: 10px;
+    }
+
+    #minimap {
+      display: block;
+      width: 190px;
+      height: 190px;
+    }
+
+    /* Bottom-Right: Speedometer & Drift Meter */
+    #hud-bottom-right {
+      position: absolute;
+      bottom: 24px;
+      right: 24px;
+      padding: 16px 22px;
+      min-width: 245px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .speed-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+
+    #speed-val {
+      font-size: 52px;
+      font-weight: 900;
+      font-style: italic;
+      line-height: 1;
+      font-variant-numeric: tabular-nums;
+      color: #ffffff;
+    }
+
+    .speed-unit {
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--accent);
+      letter-spacing: 1px;
+    }
+
+    .meter-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 1px;
+      color: #94a3b8;
+      text-transform: uppercase;
+    }
+
+    .bar-track {
+      width: 100%;
+      height: 10px;
+      background: rgba(255, 255, 255, 0.12);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    #drift-bar {
+      width: 0%;
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #38bdf8, #fb923c, #e879f9);
+      transition: width 0.05s linear;
+    }
+
+    #boost-bar {
+      width: 0%;
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #00e5ff, #ffd43b);
+      transition: width 0.05s linear;
+    }
+
+    /* Countdown Overlay */
+    #countdown-overlay {
+      position: fixed;
+      inset: 0;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      z-index: 15;
+    }
+
+    #countdown-overlay.visible {
+      display: flex;
+    }
+
+    #countdown-text {
+      font-size: 136px;
+      font-weight: 900;
+      font-style: italic;
+      color: var(--gold);
+      text-shadow: 0 10px 40px rgba(0, 0, 0, 0.65), 0 0 36px rgba(255, 212, 59, 0.6);
+      transform: scale(1);
+      transition: transform 0.18s ease-out;
+    }
+
+    /* Menu & Finish Overlays */
+    .overlay-screen {
+      position: fixed;
+      inset: 0;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at center, rgba(10, 18, 36, 0.38), rgba(6, 10, 22, 0.82));
+      z-index: 20;
+    }
+
+    .overlay-screen.visible {
+      display: flex;
+    }
+
+    .menu-card {
+      width: min(640px, 92vw);
+      background: rgba(13, 20, 38, 0.86);
+      backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 24px;
+      padding: 36px 40px;
+      box-shadow: 0 28px 70px rgba(0, 0, 0, 0.55);
+      text-align: center;
+    }
+
+    .game-kicker {
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: 3px;
+      color: var(--accent);
+      text-transform: uppercase;
+      margin-bottom: 6px;
+    }
+
+    .game-title {
+      margin: 0 0 10px 0;
+      font-size: 56px;
+      font-weight: 900;
+      font-style: italic;
+      letter-spacing: -1px;
+      background: linear-gradient(135deg, #ffffff 20%, #00e5ff 60%, #ffd43b 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .game-subtitle {
+      margin: 0 0 24px 0;
+      font-size: 15px;
+      color: #cbd5e1;
+      line-height: 1.5;
+    }
+
+    .controls-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-bottom: 24px;
+      text-align: left;
+    }
+
+    .control-box {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 12px;
+      padding: 12px 14px;
+    }
+
+    .control-key {
+      display: inline-block;
+      font-size: 12px;
+      font-weight: 800;
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: rgba(0, 229, 255, 0.18);
+      border: 1px solid rgba(0, 229, 255, 0.45);
+      color: var(--accent);
+      margin-bottom: 6px;
+    }
+
+    .control-desc {
+      font-size: 13px;
+      color: #e2e8f0;
+      line-height: 1.35;
+    }
+
+    .pickups-legend {
+      display: flex;
+      justify-content: center;
+      gap: 14px;
+      flex-wrap: wrap;
+      margin-bottom: 26px;
+      font-size: 12px;
+      font-weight: 700;
+      color: #cbd5e1;
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.06);
+    }
+
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+    }
+
+    .primary-btn {
+      background: linear-gradient(135deg, #00e5ff, #2563eb);
+      color: #ffffff;
+      border: none;
+      border-radius: 14px;
+      padding: 16px 44px;
+      font-size: 20px;
+      font-weight: 900;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      cursor: pointer;
+      box-shadow: 0 10px 28px rgba(0, 229, 255, 0.35);
+      transition: transform 0.14s ease, box-shadow 0.14s ease;
+    }
+
+    .primary-btn:hover {
+      transform: translateY(-2px) scale(1.02);
+      box-shadow: 0 14px 36px rgba(0, 229, 255, 0.5);
+    }
+
+    /* Finish leaderboard */
+    #finish-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 18px 0 24px 0;
+      text-align: left;
+      font-variant-numeric: tabular-nums;
+    }
+
+    #finish-table th {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: #94a3b8;
+      padding: 8px 12px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    #finish-table td {
+      padding: 10px 12px;
+      font-size: 15px;
+      font-weight: 700;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    #finish-table tr.is-player td {
+      background: rgba(0, 229, 255, 0.14);
+      color: var(--accent);
+    }
+
+    .rank-pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 26px;
+      height: 26px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.1);
+      font-weight: 900;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="game-canvas"></canvas>
+
+  <!-- In-Race HUD -->
+  <div id="hud">
+    <div id="hud-top-left" class="hud-panel">
+      <div class="pos-badge">
+        <span id="pos-num" class="pos-num">1</span>
+        <span id="pos-suf" class="pos-suf">st</span>
+        <span id="pos-total" class="pos-total">/ 6</span>
+      </div>
+      <div class="divider-v"></div>
+      <div class="lap-info">
+        <span class="lap-label">Lap</span>
+        <span id="lap-val" class="lap-value">1 / 3</span>
+        <div class="timer-row">
+          <span>TIME <b id="race-time">0:00.0</b></span>
+          <span>BEST <b id="best-lap">--:--.-</b></span>
+        </div>
+      </div>
+    </div>
+
+    <div id="hud-effect">
+      <div id="pill-shield" class="effect-pill" style="border-color: #2ee59d; color: #2ee59d;">
+        <span>SHIELD ACTIVE</span>
+        <span id="shield-timer">5.0s</span>
+      </div>
+      <div id="pill-rocket" class="effect-pill" style="border-color: #ff4d6d; color: #ff4d6d;">
+        <span>HOMING ROCKET LOCKING</span>
+      </div>
+    </div>
+
+    <div id="hud-toast">MINI TURBO!</div>
+
+    <div id="hud-top-right">
+      <div id="autopilot-badge">AUTOPILOT ON</div>
+      <button id="btn-mute" class="hud-btn" title="Toggle Sound (M)">SOUND: ON</button>
+      <button id="btn-restart" class="hud-btn" title="Restart Race (R)">RESTART</button>
+    </div>
+
+    <div id="minimap-wrap" class="hud-panel">
+      <canvas id="minimap" width="190" height="190"></canvas>
+    </div>
+
+    <div id="hud-bottom-right" class="hud-panel">
+      <div class="speed-row">
+        <span id="speed-val">0</span>
+        <span class="speed-unit">KM/H</span>
+      </div>
+      <div>
+        <div class="meter-label">
+          <span>Drift Charge</span>
+          <span id="drift-tier-label">READY</span>
+        </div>
+        <div class="bar-track">
+          <div id="drift-bar"></div>
+        </div>
+      </div>
+      <div>
+        <div class="meter-label">
+          <span>Turbo Boost</span>
+          <span id="boost-label">0%</span>
+        </div>
+        <div class="bar-track">
+          <div id="boost-bar"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Countdown -->
+  <div id="countdown-overlay">
+    <div id="countdown-text">3</div>
+  </div>
+
+  <!-- Title Menu -->
+  <div id="menu-overlay" class="overlay-screen visible">
+    <div class="menu-card">
+      <div class="game-kicker">3D Arcade Grand Prix • 3 Laps • 6 Racers</div>
+      <h1 class="game-title">SKYLINE KART</h1>
+      <p class="game-subtitle">
+        Climb the coastal ridge, carve through hairpin drifts, launch off the canyon jump, and outrun 5 rival racers.
+      </p>
+
+      <div class="controls-grid">
+        <div class="control-box">
+          <div class="control-key">WASD / ARROWS</div>
+          <div class="control-desc">Accelerate, brake/reverse, and steer your kart.</div>
+        </div>
+        <div class="control-box">
+          <div class="control-key">SPACE (HOLD)</div>
+          <div class="control-desc">Hop &amp; Drift around corners! Charge Blue, Orange, or Ultra Pink sparks, then release to boost!</div>
+        </div>
+        <div class="control-box">
+          <div class="control-key">SPACE IN AIR</div>
+          <div class="control-desc">Hit the Canyon Jump and tap Space mid-air for an Air Trick landing boost!</div>
+        </div>
+      </div>
+
+      <div class="pickups-legend">
+        <div class="legend-item"><span class="dot" style="background:#00e5ff"></span>Nitro Turbo</div>
+        <div class="legend-item"><span class="dot" style="background:#2ee59d"></span>Plasma Shield</div>
+        <div class="legend-item"><span class="dot" style="background:#ff4d6d"></span>Homing Rocket</div>
+        <div class="legend-item"><span class="dot" style="background:#ffd43b"></span>Sonic Nova</div>
+      </div>
+
+      <button id="btn-start" class="primary-btn">Start Race</button>
+    </div>
+  </div>
+
+  <!-- Finish Screen -->
+  <div id="finish-overlay" class="overlay-screen">
+    <div class="menu-card">
+      <div class="game-kicker">Checkered Flag • 3 Laps Complete</div>
+      <h1 id="finish-headline" class="game-title">1ST PLACE!</h1>
+      <p id="finish-sub" class="game-subtitle">Race Time 0:00.00 • Best Lap 0:00.00</p>
+
+      <table id="finish-table">
+        <thead>
+          <tr>
+            <th>Pos</th>
+            <th>Racer</th>
+            <th>Time</th>
+          </tr>
+        </thead>
+        <tbody id="finish-tbody"></tbody>
+      </table>
+
+      <button id="btn-play-again" class="primary-btn">Race Again</button>
+    </div>
+  </div>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Aurelia Bay — Solaris Coaster</title>
+  <link rel="icon" href="data:," />
+  <script type="importmap">
+    {"imports": {"three": "./vendor/three/build/three.module.min.js", "three/addons/": "./vendor/three/examples/jsm/"}}
+  </script>
+  <script>
+    (function () {
+      var queuedStart = false;
+      var queuedAutopilot = null;
+      var impl = null;
+
+      window.bench = {
+        _attach: function (controller) {
+          impl = controller;
+          if (queuedAutopilot !== null) {
+            impl.autopilot(queuedAutopilot);
+            queuedAutopilot = null;
+          }
+          if (queuedStart) {
+            impl.start();
+            queuedStart = false;
+          }
+        },
+        start: function () {
+          if (impl) {
+            impl.start();
+          } else {
+            queuedStart = true;
+          }
+        },
+        autopilot: function (on) {
+          var flag = on === undefined ? true : Boolean(on);
+          if (impl) {
+            impl.autopilot(flag);
+          } else {
+            queuedAutopilot = flag;
+          }
+        },
+        state: function () {
+          if (impl) {
+            return impl.state();
+          }
+          return {
+            phase: "menu",
+            progress: 0,
+            speed: 0,
+            g: 1.0,
+            finished: false
+          };
+        }
+      };
+    })();
+  </script>
+  <link rel="stylesheet" href="./src/styles.css" />
+</head>
+<body>
+  <canvas id="scene"></canvas>
+
+  <!-- Subtle speed vignette / wind flash overlay -->
+  <div id="speed-vignette" aria-hidden="true"></div>
+
+  <!-- Main Menu & Coaster Designer Overlay -->
+  <div id="menu-overlay" class="overlay visible">
+    <div class="designer-panel">
+      <div class="brand-tag">AURELIA BAY RESORT &amp; CANYON</div>
+      <h1 class="title">SOLARIS COASTER</h1>
+      <p class="subtitle">
+        Sculpt your launch profile, drop scale, inversions, and train configuration — then ride the physics live.
+      </p>
+
+      <div class="controls-grid">
+        <div class="control-group">
+          <label class="control-label">Propulsion System</label>
+          <div class="segmented" id="propulsion-group">
+            <button type="button" class="seg-btn active" data-value="lift">Chain Lift</button>
+            <button type="button" class="seg-btn" data-value="launch">LSM Launch</button>
+          </div>
+        </div>
+
+        <div class="control-group">
+          <div class="label-row">
+            <label class="control-label" for="drop-height">First Drop Crest</label>
+            <span class="control-value" id="drop-height-val">60 m</span>
+          </div>
+          <input type="range" id="drop-height" min="44" max="68" step="2" value="60" />
+        </div>
+
+        <div class="control-group">
+          <label class="control-label">Corkscrew Section</label>
+          <div class="segmented" id="corkscrew-group">
+            <button type="button" class="seg-btn active" data-value="1">Single Corkscrew</button>
+            <button type="button" class="seg-btn" data-value="2">Double Corkscrew</button>
+          </div>
+        </div>
+
+        <div class="control-group">
+          <label class="control-label">Train Length</label>
+          <div class="segmented" id="cars-group">
+            <button type="button" class="seg-btn" data-value="3">3 Cars</button>
+            <button type="button" class="seg-btn active" data-value="5">5 Cars</button>
+            <button type="button" class="seg-btn" data-value="7">7 Cars</button>
+          </div>
+        </div>
+
+        <div class="control-group">
+          <label class="control-label">Track &amp; Train Livery</label>
+          <div class="segmented" id="livery-group">
+            <button type="button" class="seg-btn active" data-value="crimson">Solaris Red</button>
+            <button type="button" class="seg-btn" data-value="teal">Pacific Teal</button>
+            <button type="button" class="seg-btn" data-value="cobalt">Cobalt Gold</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="specs-strip">
+        <div class="spec-item">
+          <span class="spec-num" id="spec-length">940 m</span>
+          <span class="spec-lbl">Track Length</span>
+        </div>
+        <div class="spec-item">
+          <span class="spec-num" id="spec-speed">118 km/h</span>
+          <span class="spec-lbl">Est. Top Speed</span>
+        </div>
+        <div class="spec-item">
+          <span class="spec-num" id="spec-inversions">2</span>
+          <span class="spec-lbl">Inversions</span>
+        </div>
+        <div class="spec-item">
+          <span class="spec-num" id="spec-g">+4.4 G</span>
+          <span class="spec-lbl">Est. Peak G</span>
+        </div>
+      </div>
+
+      <button type="button" id="btn-board" class="primary-btn">
+        <span>BOARD &amp; RIDE</span>
+        <span class="btn-arrow">→</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Live Ride HUD -->
+  <div id="ride-hud" class="hud hidden">
+    <div class="hud-top">
+      <div class="hud-status-card">
+        <div class="status-row">
+          <span class="badge" id="hud-zone">STATION</span>
+          <span class="hud-title">SOLARIS COASTER</span>
+        </div>
+        <div class="progress-track">
+          <div class="progress-fill" id="hud-progress-fill"></div>
+        </div>
+        <div class="progress-meta">
+          <span id="hud-progress-pct">0%</span>
+          <span id="hud-altitude">ALT 12.0 m</span>
+        </div>
+      </div>
+
+      <div class="hud-actions">
+        <div class="view-switcher">
+          <button type="button" class="hud-btn active" id="btn-view-front" data-view="front">1 · Front Seat</button>
+          <button type="button" class="hud-btn" id="btn-view-outside" data-view="outside">2 · Outside View</button>
+          <button type="button" class="hud-btn" id="btn-view-trackside" data-view="trackside">3 · Trackside</button>
+        </div>
+        <button type="button" class="hud-btn" id="btn-audio" title="Toggle Sound [M]">Sound: On</button>
+        <button type="button" class="hud-btn" id="btn-customize" title="Customize Coaster [D]">Customize</button>
+      </div>
+    </div>
+
+    <!-- Station Dispatch Prompt -->
+    <div id="station-prompt" class="station-prompt hidden">
+      <div class="prompt-pill">
+        <span class="prompt-dot"></span>
+        <span>RESTRAINTS LOCKED · TRACK CLEAR</span>
+      </div>
+      <button type="button" id="btn-dispatch" class="dispatch-btn">
+        DISPATCH TRAIN <kbd>SPACE</kbd>
+      </button>
+    </div>
+
+    <!-- Finish Summary Card -->
+    <div id="finish-card" class="finish-card hidden">
+      <div class="finish-tag">CIRCUIT COMPLETE</div>
+      <h2 class="finish-heading">WELCOME BACK TO AURELIA STATION</h2>
+      <div class="finish-stats">
+        <div class="f-stat">
+          <span class="f-val" id="fin-speed">0 km/h</span>
+          <span class="f-lbl">Top Speed</span>
+        </div>
+        <div class="f-stat">
+          <span class="f-val" id="fin-maxg">+1.0 G</span>
+          <span class="f-lbl">Peak Vertical G</span>
+        </div>
+        <div class="f-stat">
+          <span class="f-val" id="fin-ming">+1.0 G</span>
+          <span class="f-lbl">Min Airtime G</span>
+        </div>
+        <div class="f-stat">
+          <span class="f-val" id="fin-time">0.0 s</span>
+          <span class="f-lbl">Ride Time</span>
+        </div>
+      </div>
+      <div class="finish-buttons">
+        <button type="button" id="btn-ride-again" class="primary-btn">RIDE AGAIN</button>
+        <button type="button" id="btn-edit-design" class="secondary-btn">CUSTOMIZE DESIGN</button>
+      </div>
+    </div>
+
+    <!-- Bottom Telemetry -->
+    <div class="hud-bottom">
+      <div class="telemetry-card speed-card">
+        <div class="tel-header">VELOCITY</div>
+        <div class="tel-main">
+          <span class="tel-num" id="hud-speed-kmh">0</span>
+          <span class="tel-unit">km/h</span>
+        </div>
+        <div class="tel-sub">
+          <span id="hud-speed-ms">0.0 m/s</span>
+          <span class="tel-bar"><i id="hud-speed-bar"></i></span>
+        </div>
+      </div>
+
+      <div class="camera-hint" id="camera-hint">
+        Drag to look around · <kbd>V</kbd> Switch View · <kbd>R</kbd> Recenter
+      </div>
+
+      <div class="telemetry-card g-card">
+        <div class="tel-header">
+          <span>G-FORCE</span>
+          <span class="lat-g" id="hud-lat-g">LAT 0.00 G</span>
+        </div>
+        <div class="g-body">
+          <div class="g-readout">
+            <span class="tel-num" id="hud-g">+1.0</span>
+            <span class="tel-unit">G</span>
+          </div>
+          <canvas id="g-sparkline" width="160" height="44"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
