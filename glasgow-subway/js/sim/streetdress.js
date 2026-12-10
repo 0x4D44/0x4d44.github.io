@@ -837,6 +837,33 @@ export function streetFurniture(THREE, centre, y0, blockers, seed, onRoad = null
       if (!clear(x, z, 1.8) || G.children.some((q) => q !== G.children[0] && q.name !== 'street_underlay' && Math.hypot(q.position.x - x, q.position.z - z) < 3)) continue;
       if (onRoad && [[0, 0], [1.8, 0], [-1.8, 0], [0, 1.8], [0, -1.8]].some(([dx, dz]) => onRoad(x + dx, z + dz, y0))) continue;
       const pl = planter(); put(pl, x, z, Math.atan2(centre.x - x, centre.z - z) + Math.PI / 2); pl.name = 'street_planter'; np++; } }
+  // the everyday clutter of a Glasgow pavement: a row of Sheffield cycle stands, a green roadside cabinet and a cafe's A-board (blind
+  // reviews r128, r129: "large empty paved areas", "almost no props or clutter")
+  { const taken = (x, z, d) => G.children.some((q) => q !== G.children[0] && q.name !== 'street_underlay' && Math.hypot(q.position.x - x, q.position.z - z) < d);
+    const nearRoad = (x, z, r) => onRoad && [[0, 0], [r, 0], [-r, 0], [0, r], [0, -r]].some(([dx, dz]) => onRoad(x + dx, z + dz, y0));
+    const stands = () => { const o = new THREE.Group();
+      for (let i = 0; i < 4; i++) { const c = new THREE.CatmullRomCurve3([new THREE.Vector3(-0.35, 0, 0), new THREE.Vector3(-0.35, 0.62, 0), new THREE.Vector3(-0.25, 0.8, 0), new THREE.Vector3(0.25, 0.8, 0), new THREE.Vector3(0.35, 0.62, 0), new THREE.Vector3(0.35, 0, 0)], false, 'catmullrom', 0.2);
+        o.add(new THREE.Mesh(new THREE.TubeGeometry(c, 24, 0.024, 8, false).translate(0, 0, -1.35 + i * 0.9), black)); }
+      return o; };
+    const cabinet = () => { const o = new THREE.Group();
+      o.add(new THREE.Mesh(new THREE.BoxGeometry(1.1, 1.25, 0.45).translate(0, 0.66, 0), green), new THREE.Mesh(new THREE.BoxGeometry(1.18, 0.05, 0.52).translate(0, 1.31, 0), green), new THREE.Mesh(new THREE.BoxGeometry(1.14, 0.06, 0.48).translate(0, 0.03, 0), black));
+      for (const x of [-0.27, 0.27]) o.add(new THREE.Mesh(new THREE.BoxGeometry(0.5, 1.1, 0.01).translate(x, 0.68, 0.23), green), new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.12, 0.02).translate(x + (x < 0 ? 0.2 : -0.2), 0.75, 0.24), black));
+      return o; };
+    let boardM = null;
+    if (typeof document !== 'undefined') { const cv = document.createElement('canvas'); cv.width = 128; cv.height = 192; const g = cv.getContext('2d');
+      g.fillStyle = '#1d2420'; g.fillRect(0, 0, 128, 192); g.strokeStyle = '#8a6a3a'; g.lineWidth = 6; g.strokeRect(3, 3, 122, 186);
+      g.fillStyle = '#f2ead8'; g.textAlign = 'center'; g.font = 'bold 22px Arial, sans-serif'; g.fillText('COFFEE', 64, 40); g.font = '15px Arial, sans-serif';
+      ['Flat white', 'Tablet', 'Tattie scone', 'Soup o’ the day'].forEach((t, i) => g.fillText(t, 64, 78 + i * 26)); g.fillStyle = '#e8b04a'; g.font = 'bold 16px Arial, sans-serif'; g.fillText('Open 7 - 6', 64, 180);
+      const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; boardM = new THREE.MeshStandardMaterial({ name: 'mat_aboard', map: t, roughness: 0.7 }); }
+    const aboard = () => { const o = new THREE.Group();
+      for (const s of [-1, 1]) { const f = new THREE.Group(), face = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.88, 0.025), [black, black, black, black, boardM || black, black]);
+        face.position.set(0, 0.44, 0); f.add(face); f.rotation.x = s * 0.17; f.position.z = s * 0.08; if (s < 0) f.rotation.y = Math.PI; o.add(f); }
+      return o; };
+    const spot = (r0, r1, clr, road, gap, tries = 40) => { for (let k = 0; k < tries; k++) { const a = rng() * 6.283, r = r0 + rng() * (r1 - r0), x = centre.x + Math.cos(a) * r, z = centre.z + Math.sin(a) * r;
+      if (clear(x, z, clr) && !taken(x, z, gap) && !nearRoad(x, z, road)) return [x, z]; } return null; };
+    let q = spot(8, 15, 1.6, 2.2, 3.2); if (q) { const o = stands(); put(o, q[0], q[1], Math.atan2(centre.x - q[0], centre.z - q[1]) + Math.PI / 2); o.name = 'street_cycle_stands'; }
+    q = spot(11, 17, 0.9, 1.2, 2.5); if (q) { const o = cabinet(); put(o, q[0], q[1], Math.atan2(centre.x - q[0], centre.z - q[1])); o.name = 'street_cabinet'; }
+    q = spot(6, 12, 0.6, 1.5, 2.0); if (q) { const o = aboard(); put(o, q[0], q[1], Math.atan2(centre.x - q[0], centre.z - q[1])); o.name = 'street_aboard'; } }
   // street trees in iron grilles round the square (graphics review r12: "an empty plaza, nothing but flags")
   { const bark = new THREE.MeshStandardMaterial({ name: 'mat_bark', color: 0x4a3f35, roughness: 0.95 }), grille = new THREE.MeshStandardMaterial({ color: 0x232426, roughness: 0.6, metalness: 0.5 });
     const leafM = [0x3f5a2a, 0x4b6630, 0x36502a].map((c) => new THREE.MeshStandardMaterial({ name: 'mat_leaves', color: c, roughness: 0.85, map: leafTex(THREE) }));
