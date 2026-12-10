@@ -89,7 +89,7 @@ window.bench={_impl:null,_auto:false,_startQueued:false,
  autopilot:function(on){this._auto=!!on;if(this._impl)this._impl.autopilot(on);},
  state:function(){if(this._impl)return this._impl.state();return {phase:"menu",lap:1,position:6,speed:0,finished:false};}};
 </script>
-<script type="importmap">{"imports":{"three":"./vendor/three/build/three.module.min.js","three/addons/":"./vendor/three/examples/jsm/"}}</script>
+<script type="importmap">{"imports":{"three":"../vendor/three/build/three.module.min.js","three/addons/":"../vendor/three/examples/jsm/"}}</script>
 <script type="module">
 import * as THREE from 'three';
 const qs=id=>document.getElementById(id);
