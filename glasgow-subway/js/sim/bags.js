@@ -112,11 +112,11 @@ class Shape {
     g.computeVertexNormals(); g.computeBoundingSphere(); g.computeBoundingBox(); return g;
   }
 }
-/** a rounded rectangle: 12 points round (cx, cz) at height y, half-sizes a (x) and b (z), corner radius r */
+/** a rounded rectangle: 24 points round (cx, cz) at height y, half-sizes a (x) and b (z), corner radius r (6 to a corner: at 3, a tote a metre from the camera was a faceted slab - graphics reviews r135) */
 function rrect(cx, y, cz, a, b, r) {
   r = Math.min(r, a, b); const o = [];
-  for (const [sx, sz, t0] of [[1, 1, 0], [-1, 1, 1], [-1, -1, 2], [1, -1, 3]]) for (let k = 0; k < 3; k++) {
-    const ang = (t0 + k / 2) * Math.PI / 2, c = Math.cos(ang), s = Math.sin(ang);
+  for (const [sx, sz, t0] of [[1, 1, 0], [-1, 1, 1], [-1, -1, 2], [1, -1, 3]]) for (let k = 0; k < 6; k++) {
+    const ang = (t0 + k / 5) * Math.PI / 2, c = Math.cos(ang), s = Math.sin(ang);
     o.push([cx + sx * (a - r) + r * (Math.abs(c) < 1e-9 ? 0 : c), y, cz + sz * (b - r) + r * (Math.abs(s) < 1e-9 ? 0 : s)]);
   }
   return o;
@@ -165,10 +165,13 @@ function handGeo(T, kind, hex, s) {
   const S = new Shape(), main = new T.Color(hex), dark = shade(T, hex, 0.6), trim = new T.Color('#1a1b1e');
   let w, h, d, drop;
   const body = (prof, col, flat) => { const rings = []; for (const [t, a, b] of prof) rings.push(rrect(0, -drop - h + t * h, 0, d / 2 * b, w / 2 * a, Math.min(d / 2 * b, w / 2 * a) * (flat ? 0.25 : 0.55))); S.loft(rings, col, flat); };
-  const handle = (z0, x, ht, col, wd) => S.ribbon([[x, -drop - 0.01, -z0], [x * 0.5, -ht * 0.35, -z0 * 0.5], [0, 0, 0], [x * 0.5, -ht * 0.35, z0 * 0.5], [x, -drop - 0.01, z0]], [[0, 0.3, -1], [0, 0.7, -0.7], [0, 1, 0], [0, 0.7, 0.7], [0, 0.3, 1]], wd, 0.004, col);
+  const handle = (z0, x, ht, col, wd) => {   // a smooth arch of 13 points (5 drew it as a bent bar)
+    const P = [], N = []; for (let i = 0; i <= 12; i++) { const t = i / 6 - 1, a = Math.abs(t), y = -drop - 0.01 + (drop + 0.01) * (1 - a * a), dy = -2 * t * (drop + 0.01), dz = z0;
+      P.push([x * a, y, z0 * t]); const l = Math.hypot(dy, dz) || 1; N.push([0, dz / l, -dy / l]); }
+    S.ribbon(P, N, wd, 0.004, col); };
   if (kind === 'tote') {   // a cloth shopping bag on two long handles
     w = 0.36 * s; h = 0.36 * s; d = 0.11 * s; drop = 0.2 * s;
-    body([[0, 0.84, 0.86], [0.08, 0.9, 1], [0.5, 0.96, 0.92], [0.92, 1, 0.5], [1, 1, 0.3]], main);
+    body([[0, 0.84, 0.8], [0.03, 0.88, 0.95], [0.08, 0.9, 1], [0.2, 0.93, 1], [0.35, 0.95, 0.97], [0.5, 0.96, 0.92], [0.65, 0.98, 0.84], [0.8, 0.99, 0.7], [0.92, 1, 0.52], [0.97, 1, 0.38], [1, 1, 0.3]], main);   /* (11 rings, was 5) */
     handle(w * 0.2, d * 0.14, drop, dark, 0.024); handle(w * 0.2, -d * 0.14, drop, dark, 0.024);
   } else if (kind === 'carrier') {   // a plastic carrier bag, full at the bottom, gathered at the top
     w = 0.3 * s; h = 0.36 * s; d = 0.14 * s; drop = 0.07 * s;
@@ -180,7 +183,9 @@ function handGeo(T, kind, hex, s) {
     const fl = []; for (const t of [0.5, 0.97]) fl.push(rrect(0, -drop - h + t * h, 0, d / 2 + 0.004, w / 2 * 0.99, 0.01)); S.loft(fl, dark, true);   // the flap
     handle(w * 0.14, 0, drop, trim, 0.02);
   }
-  o = { geo: S.build(T), w, h, d, drop }; K.geo.set(key, o); return o;
+  const geo = S.build(T), P = geo.attributes.position, C = geo.attributes.color;
+  for (let i = 0; i < P.count; i++) { const t = Math.min(1, Math.max(0, (P.getY(i) + drop + h) / h)), k = 0.62 + 0.38 * Math.sqrt(t); C.setXYZ(i, C.getX(i) * k, C.getY(i) * k, C.getZ(i) * k); }   // darker toward the floor it stands on: one flat colour read as a cut-out (graphics reviews r135)
+  o = { geo, w, h, d, drop }; K.geo.set(key, o); return o;
 }
 
 // ---------------------------------------------------------------------------------------------------------------- fitting
