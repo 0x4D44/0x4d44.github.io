@@ -161,9 +161,15 @@ export class TunnelView {
       [[1.36, 0.05, [0.16, 0.16, 0.17]], [1.48, 0.045, [0.2, 0.12, 0.06]], [1.6, 0.06, [0.13, 0.13, 0.14]]].forEach(([y, r, c]) => {
         /* each cable sags between its hangers (at -L/4 and L/4, period L/2), a little more on the heavier ones: drawn dead straight, the three read as one
            clean painted stripe down the bore (blind reviews r120: "the cable stripe is too clean and continuous") */
-        const x = sd * Math.sqrt(1.52 * 1.52 - (y - 1.225) * (y - 1.225)), sag = 0.012 + r * 0.35 * (sd > 0 ? 1.1 : 0.9), N = 24;
+        const x = sd * Math.sqrt(1.52 * 1.52 - (y - 1.225) * (y - 1.225)), sag = 0.012 + r * 0.35 * (sd > 0 ? 1.1 : 0.9), N = 48;
         const dy = (z) => { const u = ((z + L / 4) / (L / 2)) % 1, v = (u < 0 ? u + 1 : u) * 2 - 1; return -sag * (1 - v * v); };
-        for (let k = 0; k < N; k++) { const za = -L / 2 + k * L / N, zb = za + L / N, ya = y + Math.min(dy(za), dy(zb)), yb = y + Math.max(dy(za), dy(zb)); box(x - r, ya - r, za, x + r, yb + r, zb, c); } });
+        /* a round 8-sided sheath swept along the sag, with smooth normals: the sag had been drawn as 24 overlapping boxes, each as tall as its rise, and down
+           the bore they read as a jagged stair-stepped band (blind reviews r132: "stair-stepped and jagged", "broken geometry along the whole run") */
+        const S = 8, row = [];
+        for (let k = 0; k <= N; k++) { const z = -L / 2 + k * L / N, yc = y + dy(z), b = [];
+          for (let a = 0; a < S; a++) { const t = (a / S) * Math.PI * 2, cx = Math.cos(t), cy = Math.sin(t); b.push(push(x + cx * r, yc + cy * r, z, cx, cy, 0, c)); }
+          row.push(b); }
+        for (let k = 0; k < N; k++) for (let a = 0; a < S; a++) { const a1 = (a + 1) % S, p = row[k], q = row[k + 1]; idx.push(p[a], q[a], q[a1], p[a], q[a1], p[a1]); } });
       for (const zz of [-L / 4, L / 4]) { const x0 = sd * Math.sqrt(1.52 * 1.52 - 0.0225), x1 = sd * 1.62;
         box(Math.min(x0, x1) - 0.03, 1.33, zz - 0.015, Math.max(x0, x1), 1.35, zz + 0.015, [0.2, 0.19, 0.17]);
         box(Math.min(x0, x1) - 0.03, 1.5, zz - 0.015, Math.max(x0, x1), 1.515, zz + 0.015, [0.2, 0.19, 0.17]); }
