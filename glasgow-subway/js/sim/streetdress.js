@@ -165,7 +165,7 @@ function facadeParallax(THREE, mat, height, ground = null) {
         float occ = mix(0.55, 1.0, smoothstep(-0.25, 1.2, gh)); reflectedLight.indirectDiffuse *= mix(1.0, occ, gk); reflectedLight.directDiffuse *= mix(1.0, mix(0.8, 1.0, smoothstep(-0.25, 0.7, gh)), gk); }`);
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D pomHeight; uniform float pomDepth; uniform vec3 uGround; varying vec3 vFacW;')
       .replace('#include <map_fragment>', `
-      vec2 pomUv = vMapUv;
+      vec2 pomUv = vMapUv; vec3 pomV = vec3(0.0, 0.0, 1.0); vec3 roomE = vec3(0.0); float roomK = 0.0;
       {
         vec3 dp1 = dFdx(-vViewPosition), dp2 = dFdy(-vViewPosition); vec2 du1 = dFdx(vMapUv), du2 = dFdy(vMapUv);
         vec3 Ng = normalize(cross(dp1, dp2));
@@ -173,7 +173,7 @@ function facadeParallax(THREE, mat, height, ground = null) {
         vec3 T = d2p * du1.x + d1p * du2.x, B = d2p * du1.y + d1p * du2.y; float m2 = max(dot(T, T), dot(B, B));
         if (m2 > 1e-14) {
           float im = inversesqrt(m2); vec3 V = normalize(vViewPosition);
-          vec3 vt = vec3(dot(V, T * im), dot(V, B * im), dot(V, Ng));
+          vec3 vt = vec3(dot(V, T * im), dot(V, B * im), dot(V, Ng)); pomV = vt;
           if (vt.z > 0.05) {
             vec2 dir = -vt.xy / max(vt.z, 0.25) * pomDepth; const int L = 14; float stepD = 1.0 / float(L), d = 0.0;
             vec2 uv = vMapUv, duv = dir * stepD; float h = 1.0 - texture2D(pomHeight, uv).r, prevH = h; vec2 prevUv = uv;
@@ -184,11 +184,39 @@ function facadeParallax(THREE, mat, height, ground = null) {
       }
       #ifdef USE_MAP
         vec4 sampledDiffuseColor = texture2D(map, pomUv);
+        /* interior mapping (blind reviews r132, r133: "painted-on windows", "no depth in the window recesses"): the painted glass is the only
+           blue in the texture - stone, sashes, blinds and curtains are all warm - so where a texel is blue the view ray is traced on into a room
+           4 m deep behind the pane (sill 0.9 m above its floor), and the wall, floor or ceiling it meets shows through, dim by day, a third of
+           rooms with a lamp on. Emitted, not lit: the sun on the facade does not reach inside */
+        { vec3 sc = sampledDiffuseColor.rgb; float gl = smoothstep(0.08, 0.2, (sc.b - sc.r) / (sc.b + 0.02));
+          if (gl > 0.0 && pomV.z > 0.02) {
+            const float F = ${FLOOR.toFixed(2)}, D = 4.0; vec2 cell = floor(pomUv * 2.0), tl = fract(pomUv * 2.0);
+            float hs = fract(sin(dot(cell, vec2(127.1, 311.7))) * 43758.5453), hs2 = fract(hs * 91.7), hs3 = fract(hs * 53.3);
+            vec3 P = vec3(tl * F, 0.0), r = normalize(-pomV);
+            float x0 = -0.3 * F, x1 = 1.3 * F, y0 = 0.219 * F - 0.9, y1 = y0 + 2.9;
+            float tx = (r.x > 0.0 ? x1 - P.x : x0 - P.x) / (abs(r.x) < 1e-4 ? 1e-4 : r.x);
+            float ty = (r.y > 0.0 ? y1 - P.y : y0 - P.y) / (abs(r.y) < 1e-4 ? 1e-4 : r.y);
+            float tz = -D / min(r.z, -1e-4), t = min(tz, min(tx, ty)); vec3 Hh = P + r * t;
+            vec3 paper = mix(vec3(0.55, 0.47, 0.36), mix(vec3(0.36, 0.42, 0.40), vec3(0.52, 0.36, 0.30), hs2), step(0.45, hs));
+            vec3 c;
+            if (t == tz) { c = paper;
+              vec2 q = Hh.xy - vec2(0.5 * F + (hs3 - 0.5) * 1.6, y0 + 1.6);
+              if (abs(q.x) < 0.42 && abs(q.y) < 0.3) c = abs(q.x) < 0.36 && abs(q.y) < 0.24 ? mix(vec3(0.25, 0.32, 0.38), vec3(0.45, 0.38, 0.24), hs3) : vec3(0.2, 0.15, 0.1);   /* a framed picture */
+              float dx = Hh.x - (hs2 < 0.5 ? x0 + 0.5 : x1 - 1.4); if (dx > 0.0 && dx < 0.9 && Hh.y < y0 + 2.05) c = vec3(0.22, 0.16, 0.11);   /* a door */ }
+            else if (t == ty) { if (r.y < 0.0) { c = vec3(0.34, 0.22, 0.13) * (0.85 + 0.15 * step(0.5, fract(Hh.x / 0.14))); }   /* floorboards */
+                                else c = vec3(0.78, 0.76, 0.72); }
+            else c = paper * 0.62;
+            float depth = clamp(-Hh.z / D, 0.0, 1.0), lit = step(0.66, hs2);
+            float lamp = lit * (0.35 + 0.65 * exp(-dot(Hh.xz - vec2(0.5 * F, -0.45 * D), Hh.xz - vec2(0.5 * F, -0.45 * D)) / 3.0));
+            roomE = c * (mix(0.26, 0.09, depth) + lamp * vec3(0.30, 0.22, 0.12) / max(c, vec3(0.05)) * 0.35);
+            roomK = gl * mix(0.5, 0.88, clamp(pomV.z, 0.0, 1.0)); } }
+        sampledDiffuseColor.rgb *= 1.0 - roomK;
         diffuseColor *= sampledDiffuseColor;
       #endif`)
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n      totalEmissiveRadiance += roomE * roomK;')
       .replace('#include <normal_fragment_maps>', THREE.ShaderChunk.normal_fragment_maps.replace(/vNormalMapUv/g, 'pomUv'));
   };
-  mat.customProgramCacheKey = () => 'facadePOM2';
+  mat.customProgramCacheKey = () => 'facadePOM3';
 }
 
 function wallUVs(THREE, mesh, grp) {
