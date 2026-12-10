@@ -1311,7 +1311,12 @@ export class AnimCrowd {
     else { const x = r(); cat = ch.kid && ch.pools.fidget && x < 0.2 ? 'fidget' : 'idle'; }   // idle poses, or a phone (below): talk/wave/point read as flailing arms
     // (the looking-about and crossed-leg sits hold a hand out wide: with someone in the next seat it rested on their knee - review 28, in 2 of 3 rides)
     if (state === 'sit' && cat === 'sitalt' && this.people.some((o) => o !== p && o.parent === p.parent && o.state === 'sit' && Math.sign(o.x) === Math.sign(p.x) && Math.abs(o.z - p.z) < 0.75)) cat = 'sit';
-    if (state === 'sit' && cat === 'sitalt' && this._seatDraped(ch)) cat = 'sit';   // (a skirt draped on the seat was settled in the plain sit: crossed legs would go through it)
+    if (state === 'sit' && cat === 'sitalt' && this._seatDraped(ch)) cat = 'sit';
+    /* nor with anyone on the bench opposite: the benches face each other across a narrow aisle, and a crossed or stretched leg went into the knees of the rider facing
+       (blind review r122, shot 06). And someone sitting down opposite one already in such a sit has them draw their legs in to the plain sit */
+    if (state === 'sit') { const opp = this.people.filter((o) => o !== p && o.parent === p.parent && o.state === 'sit' && Math.sign(o.x) !== Math.sign(p.x) && Math.abs(o.z - p.z) < 1.1);
+      if (cat === 'sitalt' && opp.length) cat = 'sit';
+      for (const o of opp) { const alt = o.char && o.char.pools && o.char.pools.sitalt; if (alt && o.curClip && (alt.includes(o.curClip) || /cross/.test(o.curClip.name || ''))) this._enter(o, 'sit', fade); } }   // (a skirt draped on the seat was settled in the plain sit: crossed legs would go through it)
     let clip = (cat === 'walk' && this.gaitOn && this._plainWalk(ch)) || this._clip(ch, cat) || this._clip(ch, state === 'sit' ? 'sit' : 'idle') || ch.pools.idle[0];
     if (state === 'pole' && p.poleClip && (ch.pools.pole || []).includes(p.poleClip)) clip = p.poleClip;   // (the clip the rider was placed for: the other one puts the other hand up, in the air)
     if (clip && /cross/.test(clip.name) && (/pencil|midi/.test(ch.outfit) || (p.bag && p.bag.kind))) clip = this._clip(ch, 'sit') || clip;   // (nor does anyone with a bag standing at their feet: the crossed leg went through it - review 8)   // (a pencil skirt does not cross its legs: it split into flaps - review 5)
