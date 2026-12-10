@@ -303,6 +303,24 @@ export class TrainView {
     cyl(0.016, 0.04, 0.05, deskY(0.34) + 0.02, zf + 0.34, bez);                       // emergency mushroom: stem, domed red head
     { const mh = new THREE.Mesh(new THREE.SphereGeometry(0.04, 18, 8, 0, Math.PI * 2, 0, Math.PI / 2), redM); mh.scale.y = 0.55; mh.position.set(0.05, deskY(0.34) + 0.04, zf + 0.34 - zc); add(mh); }
     for (let i = 0; i < 4; i++) { const tg = new THREE.Mesh(new THREE.BoxGeometry(0.008, 0.03, 0.008), steel); tg.position.set(0.36 + i * 0.12, deskY(0.44) + 0.016, zf + 0.44 - zc); tg.rotation.x = -0.35; add(tg); }   // toggle switches
+    /* the driver's things on the bare right of the desk (blind reviews r125, r126: "a large empty flat slab"): a radio handset in its cradle with a coiled cord,
+       and the duty card in a clip, both lying on the desk's rake */
+    { const rake = Math.atan2(0.13, 0.30), plas = std(0x1c1d20, { roughness: 0.5 }), on = (o, x, u, lift) => { o.position.set(x, deskY(u) + lift, zf + u - zc); o.rotation.x = rake; return add(o); };
+      const cr = new THREE.Group(); { const b = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.026, 0.085), plas); cr.add(b);
+        const hs = new THREE.Mesh(new THREE.CapsuleGeometry(0.019, 0.15, 4, 10).rotateZ(Math.PI / 2), grip); hs.position.set(0, 0.03, -0.004); cr.add(hs);
+        for (const sx of [-1, 1]) { const ear = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.026, 0.03, 14), grip); ear.position.set(sx * 0.095, 0.032, 0.006); cr.add(ear); }
+        const kp = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.004, 0.035), std(0x2d6a3e, { emissive: 0x2d6a3e, emissiveIntensity: 0.25 })); kp.position.set(0, 0.0145, 0.03); cr.add(kp);
+        const pts = []; for (let i = 0; i <= 160; i++) { const t = i / 160, a = t * Math.PI * 2 * 14; pts.push(new THREE.Vector3(-0.12 - t * 0.09 + Math.cos(a) * 0.008, 0.0 + Math.sin(a) * 0.008, 0.0 - t * 0.02)); }
+        cr.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 320, 0.0028, 5), plas)); }
+      on(cr, 0.30, 0.31, 0.014).rotation.y = 0.1;
+      const cv = document.createElement('canvas'); cv.width = 256; cv.height = 340; const g = cv.getContext('2d'); g.fillStyle = '#efeadb'; g.fillRect(0, 0, 256, 340);
+      g.fillStyle = '#1f2a44'; g.fillRect(0, 0, 256, 34); g.fillStyle = '#fff'; g.font = '700 18px Arial'; g.fillText('DUTY 14   OUTER', 12, 24); g.fillStyle = '#222'; g.font = '13px monospace';
+      const st = ['Govan', 'Ibrox', 'Cessnock', 'Kinning Pk', 'Shields Rd', 'W Street', 'Bridge St', 'St Enoch', 'Buchanan St', 'Cowcaddens', "St George's X", 'Kelvinbridge', 'Hillhead', 'Kelvinhall', 'Partick'];
+      st.forEach((n, i) => { const y = 54 + i * 18.5; g.fillText(n, 12, y); g.fillText('07:' + String(12 + i * 2 + (i > 6 ? 1 : 0)).padStart(2, '0'), 190, y); g.fillStyle = 'rgba(0,0,0,0.12)'; g.fillRect(10, y + 4, 236, 1); g.fillStyle = '#222'; });
+      const ct = new THREE.CanvasTexture(cv); ct.colorSpace = THREE.SRGBColorSpace; ct.anisotropy = 8;
+      const card = new THREE.Group(); { const pm = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.003, 0.2), [plas, plas, std(0xffffff, { map: ct, roughness: 0.85 }), plas, plas, plas]); card.add(pm);
+        const clip = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.008, 0.022), steel); clip.position.set(0, 0.005, -0.09); card.add(clip); }
+      on(card, -0.38, 0.31, 0.003).rotation.y = 0.1; }
     // two analogue gauges in the cowl (brake cylinder / main reservoir), faces turned to the driver
     { const dial = (label, red) => { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'); x.fillStyle = '#0d0f11'; x.fillRect(0, 0, 128, 128); x.fillStyle = '#f1efe6'; x.beginPath(); x.arc(64, 64, 58, 0, 7); x.fill();
         x.strokeStyle = '#1a1a1a'; x.lineWidth = 2; for (let k = 0; k <= 10; k++) { const a = Math.PI * (0.75 + 1.5 * k / 10); x.beginPath(); x.moveTo(64 + Math.cos(a) * 44, 64 + Math.sin(a) * 44); x.lineTo(64 + Math.cos(a) * (k % 5 ? 52 : 56), 64 + Math.sin(a) * (k % 5 ? 52 : 56)); x.stroke(); }
