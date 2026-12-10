@@ -185,6 +185,15 @@ export function buildStation(THREE, o) {
         const tex = canvasTex(THREE, 640, 192, (g, cw, ch) => drawIndicator(g, cw, ch, lines.map((l) => ({ line: l, name: l === 'outer' ? 'OUTER' : 'INNER', sub: l === 'outer' ? 'clockwise' : 'anticlockwise', eta: '-' }))));
         const mat = new THREE.MeshBasicMaterial({ map: tex, toneMapped: false }); ownMats.push(mat);
         const ind = { tex, lines, draw: (rows) => { const g = tex.image.getContext('2d'); drawIndicator(g, 640, 192, rows); tex.needsUpdate = true; }, key: '' }; indicators.push(ind);
+        /* a ceiling strip light that runs through a board is taken out: at +-5.5 m one ran into the back of the board and out of the front (graphics reviews r137) */
+        { const hInv = new THREE.Matrix4().copy(hg.matrixWorld).invert(), Mw = new THREE.Matrix4(), va = new THREE.Vector3();
+          hg.traverse((m) => { if (!m.isMesh || !m.material || m.material.name !== 'strip_light') return; Mw.multiplyMatrices(hInv, m.matrixWorld); let g = m.geometry, P = g.attributes.position, I = g.index, own = false;
+            const n = I ? I.count : P.count; for (let t = 0; t < n; t += 3) { let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity, y = 0;
+              for (let k = 0; k < 3; k++) { va.fromBufferAttribute(P, I ? I.getX(t + k) : t + k).applyMatrix4(Mw); const [lx, lz] = toL(va.x, va.z); x0 = Math.min(x0, lx); x1 = Math.max(x1, lx); z0 = Math.min(z0, lz); z1 = Math.max(z1, lz); y += va.y / 3; }
+              if (!(x1 > xl - w / 2 - 0.1 && x0 < xl + w / 2 + 0.1 && y > top - 0.3 && [-5.5, 5.5].some((zz) => z0 < zz + 0.15 && z1 > zz - 0.15))) continue;
+              if (!own) { own = true; g = m.geometry = g.clone(); P = g.attributes.position; I = g.index; }   // (the template's geometry is shared: this hall's copy only)
+              if (I) { const a0 = I.getX(t); I.setX(t + 1, a0); I.setX(t + 2, a0); } else for (let k = 1; k < 3; k++) P.setXYZ(t + k, P.getX(t), P.getY(t), P.getZ(t)); }
+            if (own) { if (I) I.needsUpdate = true; else P.needsUpdate = true; } }); }
         for (const zz of [-5.5, 5.5]) {
           for (const fs of [1, -1]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat); m.position.set(xl, top - h / 2, zz + fs * 0.03); if (fs < 0) m.rotation.y = Math.PI; group.add(m); }
           for (const rx of [-0.45, 0.45]) { const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, ceil + 0.05 - top, 6), mBlack); rod.position.set(xl + rx * w, (top + ceil + 0.05) / 2, zz); group.add(rod); }
