@@ -1030,7 +1030,7 @@ export class AnimCrowd {
       if (gs === undefined) { const leg = this._legwear(m, g0);
         if (boot) gs = this._bootShaft(m, g0, body);   // (a boot's shaft goes with the calf; the foot keeps the stiff shoe's weights)
         else if (skirt) gs = this._sitWeights(m, g0);
-        else { gs = this._bodyWeights(m, g0, body, leg); if (!leg) gs = this._sitWeights(m, gs || g0, true) || gs; }   // (a top's hem then lies over the lap: below)
+        else { gs = this._bodyWeights(m, g0, body, leg); if (!leg && !this._legwear(m, g0, true)) gs = this._sitWeights(m, gs || g0, true) || gs; }   /* (not on a one-piece that reaches the shins: adult_tie_suit's jacket and trousers are one mesh, and its "hem" - the trouser cuffs - was dragged over the lap in a black sheet of shards, graphics reviews r137) */   // (a top's hem then lies over the lap: below)
         g0.userData.sitGeo = gs = gs || null; }
       if (gs) m.geometry = gs;
     });
@@ -1042,10 +1042,10 @@ export class AnimCrowd {
    *  thigh). A top takes them only below the waist (higher up, its sleeves and sides must keep their own arm weights), blended in over 8 cm; legwear everywhere, and stands
    *  1 cm further off the skin (its four nearest skin vertices can lie across the hip crease, which a thigh flexed to the seat brings through a thin cloth). */
   /** is this garment legwear - nothing of it more than 30 cm above the hips (bind pose)? (by its shape, not its name: a 'Lusekofta', a 'Giraffe', a suit) */
-  _legwear(m, g0) {
+  _legwear(m, g0, long = false) {   // long: does it reach 30 cm below the hip (trousers, or a one-piece suit)?
     const sk = m.skeleton, ti = sk ? sk.bones.findIndex((b) => this.canon(b.name) === 'thigh_l') : -1; if (ti < 0) return false;
     const hipY = new this.THREE.Vector3().setFromMatrixPosition(sk.boneInverses[ti].clone().invert()).y, P = g0.attributes.position, ys = new Float32Array(P.count);
-    for (let i = 0; i < P.count; i++) ys[i] = P.getY(i); ys.sort(); return ys[Math.floor((P.count - 1) * 0.98)] < hipY + 0.3;
+    for (let i = 0; i < P.count; i++) ys[i] = P.getY(i); ys.sort(); return long ? ys[Math.floor((P.count - 1) * 0.02)] < hipY - 0.3 : ys[Math.floor((P.count - 1) * 0.98)] < hipY + 0.3;
   }
   /** A garment's surface that lies in or on the skin it covers is drawn through by that skin in a ragged line wherever the two cross: a sock or boot top round the
    *  shin was a row of skin-coloured teeth, standing or sitting (tools/people_gaps.mjs). Each of the garment's outward-facing vertices within 4 cm of the body's skin
