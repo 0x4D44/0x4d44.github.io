@@ -253,26 +253,36 @@
     };
   }
 
-  // The machine with a program on its switches, checked against the model as it runs.
+  // The machine with a program on its card (or, the tower, on its switches), checked against the model as it runs.
   function Computer(m, program, seed) {
+    if (m.card) {  // a card of diodes: one from the instruction's line to each bit line that is 1
+      if (program.length > m.card) throw new Error("program is " + program.length + " instructions; a card holds " + m.card);
+      const fitted = [];
+      program.forEach((word, a) => { for (let j = 0; j < 10; j++) if (word >> j & 1) fitted.push(["wl" + a, "i" + j]); });
+      m = Object.assign({}, m, {diodes: m.diodes.concat(fitted)});
+    }
     const sim = this.sim = new RelaySim(m, seed);
     const rel = this.rel = {};
     for (const r of sim.relays) rel[r.name] = r;
-    program.forEach((word, a) => { for (let j = 0; j < 10; j++) sim.close("SW" + a + "." + j, word >> j & 1); });
+    if (!m.card) program.forEach((word, a) => { for (let j = 0; j < 10; j++) sim.close("SW" + a + "." + j, word >> j & 1); });
     const rom = program.concat(new Array(128 - program.length).fill(0));
     const model = this.model = new Machine(rom);
     const bits = names => names.reduce((sum, n, i) => sum + (rel[n].pos === 1 ? 1 << i : 0), 0);
     const range = (n, f) => Array.from({length: n}, (_, i) => f(i));
     const A = range(6, i => "A" + i), P = range(7, i => "P" + i), W = range(6, i => sim.net("w" + i));
-    const words = range(8 * m.relays.filter(r => /^BH/.test(r[0])).length, a => range(6, i => "C" + (a >> 3) + "." + (a & 7) + "." + i));
+    // RAM is in blocks of eight words, each in a slot of the address space: a block's lift relay BH<slot> says which
+    const words = [], addresses = [];
+    for (const r of m.relays) if (/^BH\d+$/.test(r[0])) for (let k = 0; k < 8; k++) addresses.push(8 * r[0].slice(2) + k);
+    for (const a of addresses) words[a] = range(6, i => "C" + (a >> 3) + "." + (a & 7) + "." + i);
     this.rom = rom;
+    this.addresses = addresses;  // the words of RAM this machine has
     this.out = [];
     this.checked = 0;  // instructions that matched the model
     this.fault = null;  // the first disagreement, if any
     this.a = () => bits(A);
     this.carry = () => rel.C.pos === 1 ? 1 : 0;
     this.pc = () => bits(P);
-    this.ram = a => bits(words[a]);
+    this.ram = a => bits(words[a]);  // one of this.addresses
     this.running = () => rel.RUN.want;
     Object.defineProperty(this, "time", {get: () => sim.now});
     const outNet = sim.net("OUT");
@@ -291,8 +301,8 @@
       if (this.fault) return;
       const word = model.rom[model.pc], at = model.pc;
       model.step();
-      const got = [this.a(), this.carry(), this.pc(), words.map((_, a) => this.ram(a)).join(), this.out.join(), stopSeen ? !model.halted : this.running()];
-      const want = [model.a, model.c, model.pc, model.ram.slice(0, words.length).join(), model.out.join(), !model.halted];
+      const got = [this.a(), this.carry(), this.pc(), addresses.map(this.ram).join(), this.out.join(), stopSeen ? !model.halted : this.running()];
+      const want = [model.a, model.c, model.pc, addresses.map(a => model.ram[a]).join(), model.out.join(), !model.halted];
       stopSeen = stopped;
       const bad = ["A", "C", "PC", "RAM", "display", "running"].filter((_, i) => got[i] !== want[i]);
       if (bad.length) {

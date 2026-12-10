@@ -18,7 +18,7 @@ window.ESSAYS = [
   {
     slug: "relay-computer",
     title: "A Computer Made of Relays",
-    tagline: "A 6-bit computer designed around 516 relays, to work out pi where you can watch every bit. Laid out as two boards to hang on a wall; not yet built. The emulator runs the first design's real netlist relay by relay: a tower in 3D, every LED, and the clicking if you turn the sound on. Vanilla JS and WebGL 2.",
+    tagline: "A 6-bit computer designed around 516 relays, to work out pi where you can watch every bit. Laid out as two boards to hang on a wall; not yet built. Two emulators run the real netlists relay by relay: V2, the two boards, and V1, the tower it began as. Both in 3D, every LED, and the clicking if you turn the sound on. Vanilla JS and WebGL 2.",
     url: "https://0x4d44.github.io/relay-computer/",
     illustration: "ill-relay-computer",
     date: "2026-12-08T07:00:00",

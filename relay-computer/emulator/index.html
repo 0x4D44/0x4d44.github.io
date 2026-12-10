@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- The tower in 3D, running. Open this file in a browser: it needs no server.
+<!-- The flat machine in 3D, running, as it hangs on a wall. Open this file in a browser: it needs no server.
      Board and part positions come from the routed boards (layout.js, from layout.py); the relays are
      switched by a relay-level simulator in the page (sim.js) working on the real netlist (machine.js,
      from export.py). Regenerate both after machine.py or a board changes. -->
@@ -34,7 +34,7 @@
   pre b { color: #ffd24a; }
   #reg { font: 13px/1.6 Menlo, monospace; }
   #ok { color: #6ddc8b; } #ok.bad { color: #ff6b5e; }
-  @media (max-width: 760px) {  /* a phone: the tower above, the panel below */
+  @media (max-width: 760px) {  /* a phone: the machine above, the panel below */
     #view { right: 0; bottom: 50%; }
     #panel { left: 0; top: 50%; width: auto; border-left: 0; border-top: 1px solid #262b33; }
     #help { display: none; }
@@ -43,28 +43,29 @@
   }
 </style>
 <div id="view"><canvas></canvas><div id="tip"></div>
-  <div id="help">drag: turn &nbsp; shift-drag: move &nbsp; wheel: zoom &nbsp; click a floor name: lift off the floors above it</div></div>
+  <div id="help">drag: turn &nbsp; shift-drag: move &nbsp; wheel: zoom &nbsp; click a board's name: take the processor board off</div></div>
 <div id="panel">
   <h1>mdrelay</h1>
-  <div><a href="../" style="color: #ffb45a">About this machine</a></div>
+  <div><a href="../" style="color: #ffb45a">About this machine</a> &middot; <a href="../v1/" style="color: #ffb45a">V1: the tower</a></div>
   <div class="dim" id="counts"></div>
   <h2>Front panel</h2>
-  <select id="program"><option value="pi">pi.asm</option><option value="e">e.asm</option><option value="fib">fib.asm</option><option value="hello">hello.asm</option></select>
-  <button id="power" title="Power off and on: every relay drops">Power cycle</button><br>
+  <select id="program"><option value="pi32">pi32.asm</option><option value="e">e.asm</option><option value="fib">fib.asm</option><option value="hello">hello.asm</option></select>
+  <button id="power" title="Power off and on: every relay drops, and the program's card goes in">Power cycle</button><br>
   <button id="start">START</button><button id="step" title="STOP on, then START: one instruction">Step</button>
   <label><input type="checkbox" id="stop"> STOP switch (finish the instruction, then wait)</label>
   <label>Speed <select id="speed"><option value="0">paused</option><option value="0.1">0.1 x</option><option value="0.25">0.25 x</option><option value="1">real time</option><option value="4">4 x</option><option value="16">16 x</option><option value="64">64 x</option><option value="Infinity">as fast as it goes</option></select></label>
-  <label>Floor gap <input type="range" id="gap" min="15" max="120" step="1"> <span id="gapmm"></span></label>
+  <label>Between the boards <input type="range" id="gap" min="16" max="160" step="1"> <span id="gapmm"></span></label>
+  <label><input type="checkbox" id="debug"> Debug board plugged in</label>
   <label><input type="checkbox" id="cases" checked> Light the relay cases too (the real LEDs sit beside them)</label>
   <label><input type="checkbox" id="sound"> Sound: a click as each relay lands</label>
-  <h2>Display</h2>
+  <h2>OUT, as the debug board shows it</h2>
   <div id="nixie"></div>
   <h2>Machine</h2>
   <div id="reg"></div>
   <div id="ok"></div>
   <h2>Program</h2>
   <pre id="listing"></pre>
-  <h2>RAM (relay latches)</h2>
+  <h2>RAM (relay latches), and the display</h2>
   <table id="ram"></table>
 </div>
 <script src="machine.js"></script>
@@ -75,54 +76,57 @@
 const {assemble, disassemble, Computer} = MDRelay;
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
-const BOARD = 1.6;  // mm of board; the gap above it is 15.24 mm with PC/104 connectors
-// The stack, bottom floor first. Any board can sit on any floor; this order keeps the switches on top.
-const FLOORS = [["RAM", 4], ["RAM", 3], ["RAM", 2], ["RAM", 1], ["RAM", 0], ["REG"], ["ALU"], ["CTL"], ["SEQ"], ["PRG", 1], ["PRG", 0]];
-const ABOUT = {REG: "address register, program counter", ALU: "adder, accumulator, carry", CTL: "decode and control", SEQ: "clock, steps, RAM address"};
+const BOARD = 1.6;  // mm of board; the processor board stands 16 mm above the memory board
+// Back to front. The card lies in the plane of the memory board and the debug board in the processor board's.
+const LEVELS = [["MEM", "memory, display, program"], ["CPU", "processor"]];
+const HOME = {MEM: 0, CARD: 0, CPU: 1, DEBUG: 1};
+const CX = LAYOUT.MEM.size[0] / 2, CY = LAYOUT.MEM.size[1] / 2;
 const LED = {red: [1, .13, .08], yellow: [1, .78, .1], green: [.15, 1, .32], blue: [.22, .48, 1], white: [.92, .95, 1], orange: [1, .45, .05]};
 const STEPS = "M1 M2 M3 E1 E2 E3 E4 E5 E6 E7 E8 E9 N1 N2 P1 P2 P3".split(" ");
+// small parts: height in mm and colour. A height below 0 is a post that reaches the board in front.
+const PART = {D: [1, [.12, .12, .13]], R: [.5, [.3, .3, .32]], RP: [.6, [.3, .3, .32]], C: [.9, [.55, .45, .3]], CE: [11, [.1, .12, .3]],
+              P: [.05, [.8, .65, .25]], Screw: [10, [.1, .5, .2]], Socket: [8.6, [.07, .07, .08]], Header: [2.6, [.07, .07, .08]],
+              Stackthrough: [-1, [.07, .07, .08]], A: [14, [.05, .2, .35]], DS: [8, [.1, .1, .1]], U: [1.7, [.05, .05, .06]],
+              Q: [1, [.05, .05, .06]], SW: [4.5, [.25, .25, .27]], RV: [5, [.15, .3, .6]], JP: [6, [.08, .08, .09]]};
 
-// ---- the scene: boxes, 11 numbers each: centre, half size, colour, glow, floor
+// ---- the scene: boxes, 11 numbers each: centre, half size, colour, glow, level. x to the right, y up the wall, z towards you.
 const N = 11, byName = new Map(MACHINE.relays.map((r, i) => [r[0], i]));
-const placed = [];  // per relay: floor, box of the case, box of the LED, LED colour
-function put(list, floor, x0, y0, x1, y1, low, high, colour, glow) {
-  list.push((x0 + x1) / 2 - 100, (low + high) / 2, (y0 + y1) / 2 - 50, (x1 - x0) / 2, (high - low) / 2, (y1 - y0) / 2,
-            colour[0], colour[1], colour[2], glow || 0, floor);
+const placed = [];  // per relay: its board, level, box of the case, box of the LED, LED colour
+const lamps = LAYOUT.CPU.lamps.map(l => ({box: l, colour: LED[l[4]], relay: MACHINE.lamps[l[5]]}));  // the panel: each lit with a relay's coil
+function put(list, level, x0, y0, x1, y1, low, high, colour, glow) {
+  list.push((x0 + x1) / 2 - CX, CY - (y0 + y1) / 2, (low + high) / 2, (x1 - x0) / 2, (y1 - y0) / 2, (high - low) / 2,
+            colour[0], colour[1], colour[2], glow || 0, level);
 }
-function scene(words) {
+function scene(words, debug) {
   const list = [];
-  FLOORS.forEach(([kind, n], floor) => {
-    const b = LAYOUT[kind], local = name => n === undefined ? name : name.replace(/^([A-Z]+)0/, "$1" + n);
-    put(list, floor, 0, 0, b.size[0], b.size[1], -1.6, 0, [.04, .27, .15]);
-    for (const [part, back, x0, y0, x1, y1] of b.parts) {
-      if (part === "H") {  // standoff: a post up to the next floor
-        if (floor < FLOORS.length - 1) list.push((x0 + x1) / 2 - 100, 0, (y0 + y1) / 2 - 50, 2.75, -1, 2.75, .78, .62, .25, 0, floor);
-      } else if (part === "BUS") put(list, floor, x0, y0, x1, y1, 0, 11, [.07, .07, .08]);
-      else if (part === "C") put(list, floor, x0, y0, x1, y1, 0, 11, [.1, .12, .3]);
-      else {
-        const h = part === "D" ? 1.1 : 0.6, colour = part === "D" ? [.12, .12, .13] : [.3, .3, .32];
-        put(list, floor, x0, y0, x1, y1, back ? -1.6 - h : 0, back ? -1.6 : h, colour);
+  const both = new Set(LAYOUT.CPU.parts.filter(p => p[0] === "H").map(p => p.slice(1).join()));  // holes with a standoff between the boards
+  for (const name of debug ? ["MEM", "CARD", "CPU", "DEBUG"] : ["MEM", "CARD", "CPU"]) {
+    const b = LAYOUT[name], level = HOME[name];
+    put(list, level, b.at[0], b.at[1], b.at[0] + b.size[0], b.at[1] + b.size[1], -BOARD, 0, [.04, .27, .15]);
+    for (const [part, x0, y0, x1, y1] of b.parts) {
+      if (part === "H") {
+        if (name === "MEM" && both.has([x0, y0, x1, y1].join())) list.push((x0 + x1) / 2 - CX, CY - (y0 + y1) / 2, 0, 2.75, 2.75, -1, .78, .62, .25, 0, 0);
+        else put(list, level, x0, y0, x1, y1, -BOARD - .02, .02, [.02, .02, .02]);
+        continue;
       }
+      const big = part === "C" && Math.min(x1 - x0, y1 - y0) > 4;  // the clock's capacitors
+      const [height, colour] = big ? PART.CE : PART[part];
+      if (height > 0) put(list, level, x0, y0, x1, y1, 0, height, colour);
+      else if (name === "MEM") list.push((x0 + x1) / 2 - CX, CY - (y0 + y1) / 2, 0, (x1 - x0) / 2, (y1 - y0) / 2, -1, colour[0], colour[1], colour[2], 0, 0);
     }
-    for (const [x0, y0, x1, y1, name] of b.jumpers) {
-      put(list, floor, x0, y0, x1, y1, 0, 6, [.08, .08, .09]);
-      if (MACHINE.switches[local(name)][2]) put(list, floor, x0 - .2, y0 - .2, x1 + .2, y1 + .2, 2.5, 8, [.85, .1, .1]);
+    for (const [x0, y0, x1, y1, jumper] of b.jumpers) {
+      put(list, level, x0, y0, x1, y1, 0, 6, [.08, .08, .09]);
+      if (MACHINE.switches[jumper][2]) put(list, level, x0 - .2, y0 - .2, x1 + .2, y1 + .2, 2.5, 8, [.85, .1, .1]);
     }
-    b.dips.forEach(([x0, y0, x1, y1, , pads], d) => {
-      put(list, floor, x0, y0, x1, y1, 0, 5, [.55, .08, .08]);
-      const word = words[32 * n + d] || 0;
-      for (let j = 0; j < 10; j++) {  // position j sits between pins j+1 and 20-j
-        const p = pads[j], q = pads[19 - j], t = word >> j & 1 ? 0.3 : 0.7;
-        const x = p[0] + (q[0] - p[0]) * t, y = p[1] + (q[1] - p[1]) * t, along = Math.abs(q[0] - p[0]) > Math.abs(q[1] - p[1]);
-        put(list, floor, x - (along ? 1.1 : .6), y - (along ? .6 : 1.1), x + (along ? 1.1 : .6), y + (along ? .6 : 1.1), 5, 6, [.95, .95, .9]);
-      }
+    words.forEach((word, a) => {  // the card: a diode where a bit is 1
+      for (let j = 0; j < 10; j++) if (b.places[a + "." + j] && word >> j & 1) put(list, level, ...b.places[a + "." + j], 0, 1, PART.D[1]);
     });
-    b.relays.forEach((r, i) => {
-      const index = byName.get(local(r[4])), led = b.leds[i];
-      if (index === undefined || placed[index] && placed[index].floor !== floor) throw new Error("no relay for " + kind + " " + r[4]);
-      placed[index] = {floor, box: r, led, colour: LED[led[4]]};
-    });
-  });
+    for (const r of b.relays) {
+      const index = byName.get(r[4]);
+      if (index === undefined || placed[index] && placed[index].board !== name) throw new Error("no relay for " + name + " " + r[4]);
+      placed[index] = {board: name, level, box: r, led: b.leds[r[4]], colour: LED[b.leds[r[4]][4]]};
+    }
+  }
   if (placed.filter(Boolean).length !== MACHINE.relays.length) throw new Error("some relays are not on any board");
   return new Float32Array(list);
 }
@@ -159,11 +163,11 @@ const boxes = program(
   "in vec3 corner, normal, centre, extent; in vec4 colour; in float level;\n" +
   "uniform mat4 view; uniform float pitch, top; out vec3 shade;\n" +
   "void main() {\n" +
-  "  vec3 h = extent, c = centre; bool post = h.y < 0.0;\n" +
-  "  if (post) { h.y = pitch * 0.5 - 0.8; c.y = h.y; }\n" +
-  "  vec3 p = c + corner * h; p.y += level * pitch;\n" +
+  "  vec3 h = extent, c = centre; bool post = h.z < 0.0;\n" +
+  "  if (post) { h.z = pitch * 0.5 - 0.8; c.z = h.z; }\n" +
+  "  vec3 p = c + corner * h; p.z += level * pitch;\n" +
   "  gl_Position = level + (post ? 1.0 : 0.0) > top + 0.5 ? vec4(2.0, 2.0, 2.0, 1.0) : view * vec4(p, 1.0);\n" +
-  "  float light = 0.42 + 0.58 * max(dot(normal, normalize(vec3(0.35, 0.85, 0.4))), 0.0);\n" +
+  "  float light = 0.42 + 0.58 * max(dot(normal, normalize(vec3(0.35, 0.45, 0.82))), 0.0);\n" +
   "  shade = colour.rgb * mix(light, 1.0, colour.a);\n" +
   "}",
   "in vec3 shade; out vec4 o; void main() { o = vec4(shade, 1.0); }");
@@ -171,7 +175,7 @@ const glows = program(
   "in vec2 corner; in vec3 centre; in float level; in vec4 colour;\n" +
   "uniform mat4 view; uniform vec3 right, up; uniform float pitch, top; out vec2 uv; out vec4 tint;\n" +
   "void main() {\n" +
-  "  vec3 p = centre + (right * corner.x + up * corner.y) * 8.0; p.y += level * pitch;\n" +
+  "  vec3 p = centre + (right * corner.x + up * corner.y) * 4.0; p.z += level * pitch;\n" +
   "  uv = corner; tint = colour;\n" +
   "  gl_Position = level > top + 0.5 || colour.a < 0.02 ? vec4(2.0, 2.0, 2.0, 1.0) : view * vec4(p, 1.0);\n" +
   "}",
@@ -196,8 +200,10 @@ function boxArray(instances) {
 }
 const fixedBuffer = gl.createBuffer(), fixedArray = boxArray(fixedBuffer);
 let fixedCount = 0;
-const R = MACHINE.relays.length, moving = new Float32Array(R * 2 * N), movingBuffer = buffer(moving), movingArray = boxArray(movingBuffer);
-const glow = new Float32Array(R * 8), glowBuffer = buffer(glow), glowArray = gl.createVertexArray();
+// what changes colour: each relay's case and its LED, then the panel's lamps
+const R = MACHINE.relays.length, L = lamps.length;
+const moving = new Float32Array((R * 2 + L) * N), movingBuffer = buffer(moving), movingArray = boxArray(movingBuffer);
+const glow = new Float32Array((R + L) * 8), glowBuffer = buffer(glow), glowArray = gl.createVertexArray();
 gl.bindVertexArray(glowArray);
 attributes(glows, quadBuffer, [["corner", 2]], false);
 attributes(glows, glowBuffer, [["centre", 3], ["level", 1], ["colour", 4]], true);
@@ -205,7 +211,7 @@ attributes(glows, glowBuffer, [["centre", 3], ["level", 1], ["colour", 4]], true
 // ---- the machine
 let k, words, frameStart = 0;
 const since = new Float64Array(R), lit = new Float64Array(R), shown = new Float32Array(R);
-function power(name) {  // power off and on, with this program on the switches
+function power(name) {  // power off and on, with this program's card in the socket
   words = assemble(PROGRAMS[name]);
   k = new Computer(MACHINE, words, +params.get("seed") || 1);
   k.setTiming(MACHINE.half_period, [0.007, 0.013]);  // 220 uF clock capacitors; relays slowed by their flyback diodes
@@ -217,16 +223,22 @@ function power(name) {  // power off and on, with this program on the switches
   };
   const landed = k.sim.onMove;
   k.sim.onMove = (relay, pos) => { landed(relay, pos); if (pos < 2) click(relay, pos); };
-  const data = scene(words);
+  const data = scene(words, $("debug").checked);
   gl.bindBuffer(gl.ARRAY_BUFFER, fixedBuffer);
   gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
   fixedCount = data.length / N;
   placed.forEach((p, i) => {  // the relay case and its LED: only their colours change
     const list = [];
-    put(list, p.floor, p.box[0], p.box[1], p.box[2], p.box[3], 0, p.box[6] === 2 ? 12 : 10, [0, 0, 0]);
-    put(list, p.floor, p.led[0], p.led[1], p.led[2], p.led[3], 0, 0.9, [0, 0, 0]);
+    put(list, p.level, p.box[0], p.box[1], p.box[2], p.box[3], 0, 12, [0, 0, 0]);
+    put(list, p.level, p.led[0], p.led[1], p.led[2], p.led[3], 0, 0.9, [0, 0, 0]);
     moving.set(list, i * 2 * N);
-    glow.set([list[N], 1.6, list[N + 2], p.floor], i * 8);
+    glow.set([list[N], list[N + 1], 1.6, p.level], i * 8);
+  });
+  lamps.forEach((lamp, i) => {
+    const list = [];
+    put(list, 1, lamp.box[0], lamp.box[1], lamp.box[2], lamp.box[3], 0, 0.9, [0, 0, 0]);
+    moving.set(list, (R * 2 + i) * N);
+    glow.set([list[0], list[1], 1.6, 1], (R + i) * 8);
   });
   cache.clear();
 }
@@ -256,29 +268,29 @@ function click(relay, pos) {
   frameClicks++;
   const box = placed[relay.index].box, source = audio.createBufferSource(), gain = audio.createGain(), pan = audio.createStereoPanner();
   source.buffer = CLICK[pos];
-  source.playbackRate.value = (box[6] === 2 ? 1 : 1.3) * (0.88 + 0.016 * (relay.index * 37 % 16));  // each relay has its own voice
+  source.playbackRate.value = 0.88 + 0.016 * (relay.index * 37 % 16);  // each relay has its own voice
   gain.gain.value = pos ? 0.3 : 0.2;
-  pan.pan.value = ((box[0] + box[2]) / 2 - 100) / 125;  // where it sits on its board, left to right
+  pan.pan.value = ((box[0] + box[2]) / 2 - CX) / (CX * 1.25);  // where it sits on the wall, left to right
   source.connect(gain).connect(pan).connect(mixer);
   source.start(audio.currentTime + 0.03 + (speed > 0 && isFinite(speed) ? (k.time - frameStart) / speed : Math.random() * 0.016));
 }
 
 // ---- camera
-const view = {yaw: +params.get("yaw") || 0.6, tilt: +params.get("tilt") || 0.42, distance: +params.get("distance") || 0, pan: [0, 0, 0],
-              gap: +params.get("gap") || 45, top: params.has("top") ? +params.get("top") : FLOORS.length - 1};
+const view = {yaw: params.has("yaw") ? +params.get("yaw") : 0.4, tilt: params.has("tilt") ? +params.get("tilt") : 0.16,
+              distance: +params.get("distance") || 900, pan: (params.get("pan") || "0,0,0").split(",").map(Number),
+              gap: +params.get("gap") || 16, top: params.has("top") ? +params.get("top") : LEVELS.length - 1};
 let matrix, eye, right, up, forward, tangent, aspect;
 const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const unit = a => { const l = Math.hypot(...a); return a.map(v => v / l); };
 function camera() {
-  const gap = (BOARD + view.gap), height = gap * (FLOORS.length - 1);
-  const target = [view.pan[0], height / 2 + view.pan[1], view.pan[2]], distance = view.distance || 420 + height * 0.85;
+  const target = [view.pan[0], 40 + view.pan[1], view.pan[2]], distance = view.distance;  // the card stands above the boards: look a little high
   eye = [target[0] + distance * Math.cos(view.tilt) * Math.sin(view.yaw), target[1] + distance * Math.sin(view.tilt),
          target[2] + distance * Math.cos(view.tilt) * Math.cos(view.yaw)];
   const z = unit([eye[0] - target[0], eye[1] - target[1], eye[2] - target[2]]);
   right = unit(cross([0, 1, 0], z)); up = cross(z, right); forward = z.map(v => -v);
   tangent = Math.tan(0.35); aspect = canvas.width / canvas.height;
-  const f = 1 / tangent, near = 20, far = 6000;
+  const f = 1 / tangent, near = 20, far = 8000;
   const look = [right[0], up[0], z[0], 0, right[1], up[1], z[1], 0, right[2], up[2], z[2], 0, -dot(right, eye), -dot(up, eye), -dot(z, eye), 1];
   const lens = [f / aspect, 0, 0, 0, 0, f, 0, 0, 0, 0, (far + near) / (near - far), -1, 0, 0, 2 * far * near / (near - far), 0];
   matrix = new Float32Array(16);
@@ -296,11 +308,11 @@ function pick(px, py) {  // the relay under the pointer
   const d = [0, 1, 2].map(i => forward[i] + right[i] * nx * tangent * aspect + up[i] * ny * tangent);
   let best = -1, nearest = Infinity;
   placed.forEach((p, i) => {
-    if (p.floor > view.top) return;
-    const o = i * 2 * N, base = p.floor * (BOARD + view.gap);
+    if (p.level > view.top) return;
+    const o = i * 2 * N, base = p.level * (BOARD + view.gap);
     let t0 = 0, t1 = Infinity;
     for (let a = 0; a < 3; a++) {
-      const c = moving[o + a] + (a === 1 ? base : 0), h = moving[o + 3 + a];
+      const c = moving[o + a] + (a === 2 ? base : 0), h = moving[o + 3 + a];
       const u = (c - h - eye[a]) / d[a], v = (c + h - eye[a]) / d[a];
       t0 = Math.max(t0, Math.min(u, v)); t1 = Math.min(t1, Math.max(u, v));
     }
@@ -312,13 +324,12 @@ function pick(px, py) {  // the relay under the pointer
 // ---- the panel
 const cache = new Map();
 function show(id, html) { if (cache.get(id) !== html) { cache.set(id, html); $(id).innerHTML = html; } }
-const labels = FLOORS.map(([kind, n], floor) => {
+const labels = LEVELS.map(([name, about], level) => {
   const el = document.createElement("div");
   el.className = "floor";
-  el.textContent = kind + (n ?? "");
-  el.appendChild(document.createElement("span")).textContent = " · " + (kind === "RAM" ? "words " + 8 * n + "-" + (8 * n + 7)
-    : kind === "PRG" ? "instructions " + 32 * n + "-" + (32 * n + 31) : ABOUT[kind]);  // the span: left out on a phone
-  el.onclick = () => { view.top = view.top === floor ? FLOORS.length - 1 : floor; };
+  el.textContent = name;
+  el.appendChild(document.createElement("span")).textContent = " · " + about;  // the span: left out on a phone
+  el.onclick = () => { view.top = view.top === 0 ? 1 : 0; };
   $("view").appendChild(el);
   return el;
 });
@@ -342,11 +353,11 @@ function panel() {
   for (let a = Math.max(0, Math.min(at - 3, 119)); lines.length < 9; a++)
     lines.push((a === at ? "<b>▶ " : "  ") + String(a).padStart(3) + "  " + disassemble(k.rom[a]) + (a === at ? "</b>" : ""));
   show("listing", lines.join("\n"));
-  const count = 8 * FLOORS.filter(f => f[0] === "RAM").length, ram = Array.from({length: count}, (_, a) => k.ram(a));
+  const ram = k.addresses.map(k.ram);
   let rows = "";
-  for (let a = 0; a < count; a += 8)
-    rows += "<tr><td class='h'>" + a + "</td>" + ram.slice(a, a + 8).map((v, i) =>
-      "<td class='" + (v !== ramWas[a + i] && ramWas.length ? "hot" : v ? "" : "zero") + "'>" + v + "</td>").join("") + "</tr>";
+  for (let n = 0; n < ram.length; n += 8)  // the last block, at 56, is the display
+    rows += "<tr><td class='h'>" + k.addresses[n] + "</td>" + ram.slice(n, n + 8).map((v, i) =>
+      "<td class='" + (v !== ramWas[n + i] && ramWas.length ? "hot" : v ? "" : "zero") + "'>" + v + "</td>").join("") + "</tr>";
   show("ram", rows);
   ramWas = ram;
 }
@@ -369,6 +380,11 @@ function frame(now) {
     moving[o + N] = c[0] * (.22 + .78 * level); moving[o + N + 1] = c[1] * (.22 + .78 * level); moving[o + N + 2] = c[2] * (.22 + .78 * level); moving[o + N + 3] = level;
     glow.set([c[0], c[1], c[2], level], i * 8 + 4);
   });
+  lamps.forEach((lamp, i) => {
+    const c = lamp.colour, level = shown[lamp.relay], o = (R * 2 + i) * N + 6;
+    moving[o] = c[0] * (.22 + .78 * level); moving[o + 1] = c[1] * (.22 + .78 * level); moving[o + 2] = c[2] * (.22 + .78 * level); moving[o + 3] = level;
+    glow.set([c[0], c[1], c[2], level], (R + i) * 8 + 4);
+  });
 
   const w = Math.round(canvas.clientWidth * devicePixelRatio), h = Math.round(canvas.clientHeight * devicePixelRatio);
   if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
@@ -386,7 +402,7 @@ function frame(now) {
   gl.bindBuffer(gl.ARRAY_BUFFER, movingBuffer);
   gl.bufferSubData(gl.ARRAY_BUFFER, 0, moving);
   gl.bindVertexArray(movingArray);
-  gl.drawArraysInstanced(gl.TRIANGLES, 0, 36, R * 2);
+  gl.drawArraysInstanced(gl.TRIANGLES, 0, 36, R * 2 + L);
   gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); gl.depthMask(false);
   gl.useProgram(glows);
   gl.uniformMatrix4fv(gl.getUniformLocation(glows, "view"), false, matrix);
@@ -397,27 +413,34 @@ function frame(now) {
   gl.bindBuffer(gl.ARRAY_BUFFER, glowBuffer);
   gl.bufferSubData(gl.ARRAY_BUFFER, 0, glow);
   gl.bindVertexArray(glowArray);
-  gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, R);
+  gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, R + L);
 
-  labels.forEach((el, floor) => {
-    const p = onScreen([-104, floor * (BOARD + view.gap), 50]);
+  labels.forEach((el, level) => {  // beside the left edge: the memory board's where its strip shows
+    const p = onScreen([-CX - 4, CY - (level ? 138 : 326), level * (BOARD + view.gap)]);
     el.style.display = p ? "" : "none";
     if (p) { el.style.left = p[0] + "px"; el.style.top = p[1] + "px"; }
-    el.classList.toggle("top", view.top === floor && floor < FLOORS.length - 1);
-    el.style.opacity = floor > view.top ? 0.35 : 1;
+    el.classList.toggle("top", view.top === 0 && level === 0);
+    el.style.opacity = level > view.top ? 0.35 : 1;
   });
   panel();
   requestAnimationFrame(frame);
 }
 
 // ---- controls
-$("counts").textContent = R + " relays, " + MACHINE.diodes.length + " diodes, " + FLOORS.length + " floors of 200 x 100 mm";
-$("program").value = PROGRAMS[params.get("program")] ? params.get("program") : "pi";
+$("counts").textContent = R + " relays, " + MACHINE.diodes.length + " diodes and a card of them, two boards 400 mm wide";
+$("program").value = PROGRAMS[params.get("program")] ? params.get("program") : "pi32";
+$("debug").checked = params.has("debug");
 $("speed").value = params.get("speed") || "1";
 $("gap").value = view.gap;
 $("gapmm").textContent = view.gap + " mm";
 speed = +$("speed").value;
 $("program").onchange = $("power").onclick = () => power($("program").value);
+$("debug").onchange = () => {  // the picture only: the machine runs the same without it
+  const data = scene(words, $("debug").checked);
+  gl.bindBuffer(gl.ARRAY_BUFFER, fixedBuffer);
+  gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
+  fixedCount = data.length / N;
+};
 $("start").onclick = () => { if (!k.running()) k.pressStart(); };
 $("stop").onchange = () => k.setStop($("stop").checked);
 $("step").onclick = () => { $("stop").checked = true; k.setStop(true); if (!k.running()) k.pressStart(); };
@@ -438,15 +461,14 @@ canvas.onpointermove = e => {
   const box = canvas.getBoundingClientRect(), i = pick(e.clientX - box.left, e.clientY - box.top), tip = $("tip");
   tip.style.display = i < 0 ? "none" : "block";
   if (i >= 0) {
-    const r = k.sim.relays[i], f = FLOORS[placed[i].floor];
-    tip.textContent = f[0] + (f[1] ?? "") + " · " + r.name + " · " + r.group + " · " + (r.want ? "coil on" : "coil off");
+    const r = k.sim.relays[i];
+    tip.textContent = placed[i].board + " · " + r.name + " · " + r.group + " · " + (r.want ? "coil on" : "coil off");
     tip.style.left = e.clientX - box.left + 14 + "px"; tip.style.top = e.clientY - box.top + 14 + "px";
   }
 };
 canvas.onwheel = e => {
   e.preventDefault();
-  const gap = (BOARD + view.gap) * (FLOORS.length - 1);
-  view.distance = Math.max(90, Math.min(4000, (view.distance || 420 + gap * 0.85) * Math.exp(e.deltaY * 0.0012)));
+  view.distance = Math.max(90, Math.min(5000, view.distance * Math.exp(e.deltaY * 0.0012)));
 };
 
 power($("program").value);
