@@ -27,6 +27,7 @@ import { peopleVariants } from './kit.js';
 const ARRIVE_S = 31;    // seconds from a train appearing 220 m out to standing in the platform (measured: 30.7-31.3 s at every station)
 const SIM_EXPOSURE = 1.0;
 const TUNNEL_AMB = 0.3;   // the flat fill light away from the halls. It was 2.6, which lit the running tunnels, the cab and the saloon all to the same flat grey; a tunnel is dark but for the train's own light
+const RIDER_FILL = 0.4;   // the saloon environment's share of a rider's light between stations (_hallProbe)
 const SALOON_POWER = 9, SALOON_REACH = 7;   // (9, was 5: the lining outside the windows - graphics review r5)
 const HEAD_POWER = 38;   // headlights (60 blew the first rings out to near white), inverse-square (decay 2): bright on the rails and rings a few metres ahead, falling away into the dark. (Was 160 at decay 1.1: an evenly lit tube out to 40 m)
 const CLEAR_TAIL = 130;  // a departed train keeps running until its tail is this far (m) past the station centre and only then is recycled. The fog (FogExp2 0.026) decides the figure: at 70 m the tail was ~50 m from someone at the platform end, where 18 % of it still shows, and it was seen to vanish; at 130 m it is over 100 m away (under 0.1 %)
@@ -876,7 +877,7 @@ class Sim {
       g.fillStyle = '#2b3654'; g.fillRect(0, 128, 512, 40); g.fillStyle = 'rgba(200,190,150,0.25)'; for (let i = 0; i < 300; i++) g.fillRect((i * 97) % 512, 128 + (i * 37) % 40, 3, 2);
       g.fillStyle = '#3a3a3c'; g.fillRect(0, 168, 512, 88); g.fillStyle = '#e07a1a'; for (let x = 40; x < 512; x += 128) g.fillRect(x, 60, 5, 120);
       const et = new THREE.CanvasTexture(cv); et.mapping = THREE.EquirectangularReflectionMapping; et.colorSpace = THREE.SRGBColorSpace; env = pm.fromEquirectangular(et).texture; et.dispose(); }
-    pm.dispose();
+    pm.dispose(); this._riderEnv = env;
     root.traverse((m) => { if (!m.isMesh) return; for (const mt of Array.isArray(m.material) ? m.material : [m.material]) if (mt && /^glass_tint/.test(mt.name || '')) { mt.envMap = env; mt.envMapIntensity = 2.6; mt.roughness = 0.1;   /* (1.6 at 0.15: in the tunnel the windows still read as "opaque grey slabs, no reflection" - blind reviews r125 - r127) */   /* (1.5 at 0.22: "flat dark void with no reflections" - blind reviews r106, r108) */ mt.opacity = Math.min(mt.opacity, 0.5);   /* (0.68: in a tunnel the windows were black, the lit lining a foot away hidden - graphics review r5) */   /* (a mirror-sharp one capture from mid-car smeared into streaks on the curved glass - graphics review r2: softened, like worn acrylic) */ mt.needsUpdate = true; } });
   }
   /** The bodyside paint takes a soft gloss (graphics review r2: a flat matte white, read as a vector illustration): a small procedural
@@ -1722,6 +1723,12 @@ class Sim {
       H.setRGB(best.up[0] * k * f, best.up[1] * k * f, best.up[2] * k * f); G.setRGB(best.down[0] * k * f, best.down[1] * k * f, best.down[2] * k * f);
       if (sp) { const s2 = k * TRAIN_BAKE.spill; sp.set((best.up[0] + best.side[0]) / 2 * s2, (best.up[1] + best.side[1]) / 2 * s2, (best.up[2] + best.side[2]) / 2 * s2); } }
     this.hemi.intensity = 1; this.ambient.intensity = TUNNEL_AMB * (1 - w * HALL_BAKE.ambientCut);
+    /* riding between stations, a soft fill from the painted saloon (the glass's environment): lit only by the strip lights overhead, a
+       passenger standing in the aisle with his back to you read as "an almost pure black silhouette" (blind reviews r128, both). Faded
+       out towards a station, where the hall's probe takes over and the halls themselves stay as baked */
+    const want = inTrain && this.mode === 'ride' && this._riderEnv ? this._riderEnv : null;   /* (kept set at a platform, at nil strength: switching it recompiles every material) */
+    if (this.scene.environment !== want) this.scene.environment = want;
+    this.scene.environmentIntensity = RIDER_FILL * (1 - w);
   }
 
   _lightPool() {
