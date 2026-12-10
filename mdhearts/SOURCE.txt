@@ -1,0 +1,5 @@
+Source: github.com/0x4D44/mdhearts
+Branch: wasm-web
+Commit: 36d8ba6
+Built:  2026-12-10T21:31:17Z
+Note:   Built output from crates/hearts-wasm + web/. Edit in mdhearts and run tools/build-web.sh.

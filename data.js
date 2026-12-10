@@ -16,6 +16,17 @@
 
 window.ESSAYS = [
   {
+    slug: "mdhearts",
+    title: "MDHearts",
+    tagline: "Classic four-player Hearts powered by our Rust engine and 4-tier AI — from legacy heuristics up to lookahead search with belief tracking and endgame DP. Inspect live candidate scores, voids, moon states, seeds, and CLI-compatible snapshots right beside the table. Rust compiled to WebAssembly in a Web Worker.",
+    url: "https://0x4d44.github.io/mdhearts/",
+    illustration: "ill-mdhearts",
+    date: "2026-12-10T21:30:00",
+    year: 2026,
+    tags: ["games", "software"],
+    real: true,
+  },
+  {
     slug: "relay-computer",
     title: "A Computer Made of Relays",
     tagline: "A 6-bit computer designed around 516 relays, to work out pi where you can watch every bit. Laid out as two boards to hang on a wall; not yet built. Two emulators run the real netlists relay by relay: V2, the two boards, and V1, the tower it began as. Both in 3D, every LED, and the clicking if you turn the sound on. Vanilla JS and WebGL 2.",
@@ -2221,7 +2232,7 @@ window.COLLECTIONS = [
       "token-predictor", "midi-observatory", "cowork"] },
   { id: "games", name: "The Games Room", icon: "ill-cards",
     blurb: "Games you play to win — cards, boards, racers, a flight sim and a rollercoaster.",
-    slugs: ["aotearoa-rally", "southern-cross-rally", "OxAlphaRally", "cairn-run-rally", "opus-rally", "stratego", "game-of-dracula", "lost-valley-dinosaurs", "iron-vertex", "african-star", "vector-gp", "kart-racing", "mdopenbench", "skyblitz", "bogle-castle", "brilliancy", "onu", "quixo", "quarto", "pylos", "focus",
+    slugs: ["mdhearts", "aotearoa-rally", "southern-cross-rally", "OxAlphaRally", "cairn-run-rally", "opus-rally", "stratego", "game-of-dracula", "lost-valley-dinosaurs", "iron-vertex", "african-star", "vector-gp", "kart-racing", "mdopenbench", "skyblitz", "bogle-castle", "brilliancy", "onu", "quixo", "quarto", "pylos", "focus",
       "salient", "estimation-whist-game", "humanity-retention", "span-of-control",
       "pigeon-protocol", "bunched",
       "coil", "japanese-wordle", "tidecall", "flight", "northern-line-1987",
