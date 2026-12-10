@@ -3,6 +3,7 @@
 export const RING = 0.61;
 export const LAMP_EVERY = 8;
 export const FAR_LEN = 2.44;
+const WALL_R = 1.63;   // the face trackside fixings mount on: the near rings' cast-iron flanges (r 1.62 - 1.68 about y 1.2), which line the bore wherever they are drawn
 const LINING_TINT = [0.36, 0.385, 0.42];   /* sooty grey, not warm: the ring_concrete map is beige, and under the headlight a neutral tint still read as mustard/olive (graphics review r3) */
 const LINING_TINT_C = (THREE) => new THREE.Color().setRGB(...LINING_TINT);
 /** Per-slot tone of the lining rings (instance colours): each ring a slightly different grime, some markedly darker (water staining, soot). */
@@ -192,12 +193,15 @@ export class TunnelView {
     const r = (h % 1000) / 1000, sd = ((h >>> 10) & 1) ? 1 : -1, z = (((h >>> 12) % 100) / 100 - 0.5) * 1.6;
     const put = (i, x, y, zz, sx, sy, sz, col) => { S.makeScale(sx, sy, sz).setPosition(x, y, zz); M.multiplyMatrices(m, S); P.setMatrixAt(slot * 4 + i, M); c.setRGB(...col); P.setColorAt(slot * 4 + i, c); };
     for (let i = 0; i < 4; i++) P.setMatrixAt(slot * 4 + i, this.zero); Ln.setMatrixAt(slot, this.zero);
+    /* each item stands against the wall at its own height: the rings' flanges are at r 1.62 about the bore's centre, and at fixed x of 1.3 - 1.45 the plates and boxes
+       hung 0.1 - 0.3 m out in the bore, "white blocks floating in space like placeholder geometry" (blind reviews r123) */
+    const wall = (y, d) => sd * (Math.sqrt(WALL_R * WALL_R - (y - 1.225) * (y - 1.225)) - d / 2);
     if (!hidden) {
-      if (r < 0.22) { put(0, sd * 1.4, 0.95, z, 0.16, 0.42, 0.34, [0.34, 0.35, 0.33]); put(1, sd * 1.31, 0.95, z, 0.02, 0.06, 0.2, [0.12, 0.12, 0.12]); }   // a junction box and its handle
-      else if (r < 0.4) { put(0, sd * 1.45, 1.75, z, 0.03, 0.3, 0.22, [0.9, 0.9, 0.86]); put(1, sd * 1.435, 1.75, z, 0.012, 0.07, 0.23, [0.05, 0.05, 0.05]); }   // a distance plate
-      else if (r < 0.5) { const sx = sd * 1.3; put(0, sx, 1.55, z, 0.2, 0.46, 0.18, [0.05, 0.05, 0.05]); put(1, sx, 1.84, z + 0.1, 0.24, 0.03, 0.08, [0.05, 0.05, 0.05]); put(2, sd * 1.45, 1.55, z, 0.06, 0.06, 0.06, [0.2, 0.2, 0.2]);   // a signal head on its bracket
+      if (r < 0.22) { const bx = wall(0.95, 0.16); put(0, bx, 0.95, z, 0.16, 0.42, 0.34, [0.34, 0.35, 0.33]); put(1, bx - sd * 0.09, 0.95, z, 0.02, 0.06, 0.2, [0.12, 0.12, 0.12]); }   // a junction box and its handle
+      else if (r < 0.4) { const px = wall(1.75, 0.03); put(0, px, 1.75, z, 0.03, 0.3, 0.22, [0.9, 0.9, 0.86]); put(1, px - sd * 0.015, 1.75, z, 0.012, 0.07, 0.23, [0.05, 0.05, 0.05]); }   // a distance plate
+      else if (r < 0.5) { const sx = sd * 1.3, wx = wall(1.55, 0), ax = (Math.abs(sx) + 0.1 + Math.abs(wx)) / 2 * sd, aw = Math.abs(wx) - Math.abs(sx) - 0.1; put(0, sx, 1.55, z, 0.2, 0.46, 0.18, [0.05, 0.05, 0.05]); put(1, sx, 1.84, z + 0.1, 0.24, 0.03, 0.08, [0.05, 0.05, 0.05]); put(2, ax, 1.55, z, aw, 0.06, 0.06, [0.2, 0.2, 0.2]);   // a signal head on its bracket, the arm running back to the wall
         S.makeScale(0.11, 0.11, 0.05).setPosition(sx, 1.66, z - 0.09); M.multiplyMatrices(m, S); Ln.setMatrixAt(slot, M); c.setRGB(...(((h >>> 20) % 3) ? [0.15, 2.2, 0.6] : [2.4, 0.2, 0.1])); Ln.setColorAt(slot, c); }
-      else if (r < 0.62) { put(0, sd * 1.36, 0.62, z, 0.22, 0.12, 0.6, [0.24, 0.24, 0.24]); put(1, sd * 1.36, 0.62, z + 0.4, 0.1, 0.5, 0.06, [0.2, 0.2, 0.2]); }   // a cable trough joint with its riser
+      else if (r < 0.62) { const tx = wall(0.62, 0.22); put(0, tx, 0.62, z, 0.22, 0.12, 0.6, [0.24, 0.24, 0.24]); put(1, tx, 0.62, z + 0.4, 0.1, 0.5, 0.06, [0.2, 0.2, 0.2]); }   // a cable trough joint with its riser
     }
     P.instanceMatrix.needsUpdate = true; if (P.instanceColor) P.instanceColor.needsUpdate = true; Ln.instanceMatrix.needsUpdate = true; if (Ln.instanceColor) Ln.instanceColor.needsUpdate = true;
   }
