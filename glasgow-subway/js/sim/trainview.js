@@ -312,6 +312,11 @@ export class TrainView {
         const kp = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.004, 0.035), std(0x2d6a3e, { emissive: 0x2d6a3e, emissiveIntensity: 0.25 })); kp.position.set(0, 0.0145, 0.03); cr.add(kp);
         const pts = []; for (let i = 0; i <= 160; i++) { const t = i / 160, a = t * Math.PI * 2 * 14; pts.push(new THREE.Vector3(-0.12 - t * 0.09 + Math.cos(a) * 0.008, 0.0 + Math.sin(a) * 0.008, 0.0 - t * 0.02)); }
         cr.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 320, 0.0028, 5), plas)); }
+      /* a soft contact shadow under each, on the desk (blind review r129, r130: "the duty card floats on the desk without a shadow") */
+      const shc = document.createElement('canvas'); shc.width = 64; shc.height = 64; { const q = shc.getContext('2d'); q.filter = 'blur(6px)'; q.fillStyle = 'rgba(0,0,0,0.75)'; q.fillRect(12, 12, 40, 40); }
+      const shT = new THREE.CanvasTexture(shc), shM = new THREE.MeshBasicMaterial({ map: shT, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });
+      const shadow = (w, d, dy) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d).rotateX(-Math.PI / 2), shM); m.position.y = dy; m.renderOrder = 1; return m; };
+      cr.add(shadow(0.4, 0.15, -0.0125));
       on(cr, 0.30, 0.31, 0.014).rotation.y = 0.1;
       const cv = document.createElement('canvas'); cv.width = 256; cv.height = 340; const g = cv.getContext('2d'); g.fillStyle = '#efeadb'; g.fillRect(0, 0, 256, 340);
       g.fillStyle = '#1f2a44'; g.fillRect(0, 0, 256, 34); g.fillStyle = '#fff'; g.font = '700 18px Arial'; g.fillText('DUTY 14   OUTER', 12, 24); g.fillStyle = '#222'; g.font = '13px monospace';
@@ -319,7 +324,7 @@ export class TrainView {
       st.forEach((n, i) => { const y = 54 + i * 18.5; g.fillText(n, 12, y); g.fillText('07:' + String(12 + i * 2 + (i > 6 ? 1 : 0)).padStart(2, '0'), 190, y); g.fillStyle = 'rgba(0,0,0,0.12)'; g.fillRect(10, y + 4, 236, 1); g.fillStyle = '#222'; });
       const ct = new THREE.CanvasTexture(cv); ct.colorSpace = THREE.SRGBColorSpace; ct.anisotropy = 8;
       const card = new THREE.Group(); { const pm = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.003, 0.2), [plas, plas, std(0xffffff, { map: ct, roughness: 0.85 }), plas, plas, plas]); card.add(pm);
-        const clip = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.008, 0.022), steel); clip.position.set(0, 0.005, -0.09); card.add(clip); }
+        const clip = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.008, 0.022), steel); clip.position.set(0, 0.005, -0.09); card.add(clip); card.add(shadow(0.22, 0.28, -0.0022)); }
       on(card, -0.38, 0.31, 0.003).rotation.y = 0.1; }
     // two analogue gauges in the cowl (brake cylinder / main reservoir), faces turned to the driver
     { const dial = (label, red) => { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'); x.fillStyle = '#0d0f11'; x.fillRect(0, 0, 128, 128); x.fillStyle = '#f1efe6'; x.beginPath(); x.arc(64, 64, 58, 0, 7); x.fill();
