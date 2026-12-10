@@ -119,3 +119,4 @@ resting smile are deliberate.
 | r60 (2026-12-09): round r120 - far skyline of hazed tenement rows, towers and spires set on the terrain; scored blind at the high tier | 6 | 6 | 6 | 5 | 6 | 6 | 5 | 6 | 5 |
 | r61 (2026-12-10): round r121 - far tunnel cables sag between their hangers; scored blind at the high tier | 6 | 6 | 6 | 5 | 6 | 6 | 5 | 6 | 5 |
 | r62 (2026-12-10): round r122 - drain grating toned down (no barcode aliasing), anisotropic filtering on model textures; scored blind at the high tier (sceptical reviewer a point lower across the board on near-identical frames) | 5 | 5 | 6 | 4 | 5 | 5 | 4 | 5 | 4 |
+| r63 (2026-12-10): round r123 - no crossed or stretched sits facing a rider on the opposite bench; scored blind at the high tier | 6 | 6 | 5 | 5 | 6 | 6 | 5 | 6 | 5 |
