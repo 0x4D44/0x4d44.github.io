@@ -119,6 +119,32 @@ box('grille', (0.04, 0.14, 0.7), (X + 0.01, 0.52, 0), M['trim'], 0.01)
 box('plateF', (0.02, 0.11, 0.52), (X + 0.035, 0.4, 0), M['plateF'], 0)
 box('plateR', (0.02, 0.11, 0.52), (-X - 0.025, 0.55, 0), M['plateR'], 0)
 for sx in (-1, 1): box('bumper', (0.16, 0.14, W * 0.9), (sx * (X - 0.03), 0.36, 0), M['trim'], 0.04)
+# the detail a parked car is read by (blind reviews r132 - r134: "simple low-detail shells", "flat wheels"): door shut lines down
+# each side, the bonnet's shut line, wipers at the foot of the screen, an exhaust tail pipe, side repeaters
+for sz in (-1, 1):
+    zs = sz * (W / 2 - 0.004)
+    for fx in (0.205, -0.045, -0.31):
+        box('shut', (0.008, 0.56, 0.012), (fx * L, 0.62, zs), M['trim'], 0)
+    box('shutsill', (L * 0.52, 0.008, 0.012), (-0.05 * L, 0.335, zs), M['trim'], 0)
+    box('repeater', (0.07, 0.025, 0.012), (0.3 * L, 0.7, sz * (W / 2 + 0.002)), M['lampA'], 0.005)
+for sz in (-1, 1):
+    box('bonnetshut', (0.012, 0.008, W * 0.78), (0.33 * L, 0.875, 0), M['trim'], 0) if sz > 0 else None
+for k, zz in enumerate((-0.32, 0.18)):
+    bpy.ops.mesh.primitive_cube_add(size=1, location=(0.205 * L, 0.935, zz)); wp = bpy.context.active_object
+    wp.scale = (0.025, 0.018, 0.5); wp.rotation_euler = (0, 0.32, 0); bpy.ops.object.transform_apply(scale=True, rotation=True); wp.data.materials.append(M['trim'])
+# the tail (blind review r134: the car seen from behind was flat lamp boxes on a blank tailgate): reversing lamps beside the
+# tail lamps, a high-level brake lamp and wiper on the back light, the tailgate's shut lines, its handle and a badge
+for sz in (-1, 1):
+    box('lampRev', (0.05, 0.07, 0.1), (-X + 0.005, 0.76, sz * 0.4), M['lampF'], 0.01)
+    box('tgshut', (0.012, 0.5, 0.008), (-X + 0.004, 0.68, sz * 0.72), M['trim'], 0)
+box('tgshutlow', (0.012, 0.008, W * 0.8), (-X + 0.004, 0.45, 0), M['trim'], 0)
+box('tghandle', (0.03, 0.03, 0.2), (-X - 0.005, 0.66, 0), M['trim'], 0.008)
+box('badge', (0.015, 0.05, 0.09), (-X - 0.005, 0.76, 0), M['rim'], 0.01)
+box('brakeHi', (0.04, 0.035, 0.32), (-0.44 * L, 1.33, 0), M['lampR'], 0.008)
+bpy.ops.mesh.primitive_cube_add(size=1, location=(-0.415 * L, 1.0, 0.05)); wr = bpy.context.active_object
+wr.scale = (0.02, 0.016, 0.42); wr.rotation_euler = (0.5, 0, 0); bpy.ops.object.transform_apply(scale=True, rotation=True); wr.data.materials.append(M['trim'])
+bpy.ops.mesh.primitive_cylinder_add(vertices=16, radius=0.032, depth=0.14, location=(-X - 0.02, 0.27, -0.55), rotation=(0, math.pi / 2, 0))
+ex = bpy.context.active_object; ex.data.materials.append(M['rim'])
 
 # wheels: a profiled tyre and a five-spoke alloy
 for sx in (-1, 1):
@@ -136,6 +162,14 @@ for sx in (-1, 1):
         for p in rim.data.polygons: p.use_smooth = True
         bpy.ops.mesh.primitive_cylinder_add(vertices=24, radius=0.14, depth=0.04, location=(cx, 0.31, cz - sz * 0.0))
         bpy.context.active_object.data.materials.append(M['trim'])   # the dark drum seen through the spokes
+        bpy.ops.mesh.primitive_cylinder_add(vertices=20, radius=0.045, depth=0.03, location=(cx, 0.31, cz + sz * 0.095))
+        bpy.context.active_object.data.materials.append(M['rim'])   # the centre cap, proud of the spokes
+        for k in range(5):   # wheel nuts round the cap
+            a = k * 2 * math.pi / 5 + 0.3 + math.pi / 5
+            bpy.ops.mesh.primitive_cylinder_add(vertices=6, radius=0.012, depth=0.02, location=(cx + 0.065 * math.cos(a), 0.31 + 0.065 * math.sin(a), cz + sz * 0.09))
+            bpy.context.active_object.data.materials.append(M['trim'])
+        bpy.ops.mesh.primitive_torus_add(major_radius=0.2, minor_radius=0.012, major_segments=40, minor_segments=6, location=(cx, 0.31, cz + sz * 0.09))
+        bpy.context.active_object.data.materials.append(M['rim'])   # the rim's lip
 
 # Blender is Z-up: the model was built Y-up in Blender's axes, so rotate it into Blender's frame and let the exporter's +Y up undo it
 for ob in scn.objects:
