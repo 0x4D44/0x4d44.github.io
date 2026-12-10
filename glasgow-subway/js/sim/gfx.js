@@ -170,7 +170,9 @@ function layoutIndicator(g, w, h, rows) {
     g.font = F(rh * 0.44, 700); g.fillText(r.name, 3, cy - rh * 0.16);
     g.fillStyle = '#c8822a'; g.font = F(rh * 0.30, 400); g.fillText(r.sub, 3, cy + rh * 0.27);
     g.textAlign = 'right'; g.fillStyle = r.eta === 'Due' || r.eta === 'In station' ? '#fff1c8' : '#ffb02e';
-    g.font = F(rh * 0.50, 700); g.fillText(r.eta, w - 3, cy - (r.unit != null && r.eta !== '-' ? rh * 0.12 : 0));
+    g.font = F(rh * 0.44, 700); const room = w - 9 - g.measureText(r.name).width;   /* the time shrinks to the space the line name leaves: 'In station' at full size ran into 'OUTER' (blind reviews r134, both: "garbled, overlapping glyphs") */
+    let ep = rh * 0.50; g.font = F(ep, 700); const ew = g.measureText(r.eta).width; if (ew > room) { ep *= room / ew; g.font = F(ep, 700); }
+    g.fillText(r.eta, w - 3, cy - (r.unit != null && r.eta !== '-' ? rh * 0.12 : 0));
     if (r.unit != null && r.eta !== '-') { g.fillStyle = '#c8822a'; g.font = F(rh * 0.28, 400); g.fillText(`unit ${r.unit}`, w - 3, cy + rh * 0.30); }   // which train: small, under the time (never across the name: Hillhead)
   });
 }
