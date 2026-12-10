@@ -644,7 +644,7 @@ function kerbs(THREE, group, centre, R = 45) {
   const isRoad = (m, fi) => { const mt = Array.isArray(m.material) ? (m.geometry.groups.find((g) => fi * 3 >= g.start && fi * 3 < g.start + g.count) || {}).materialIndex : null; const x = mt == null ? m.material : m.material[mt]; return !!x && /road/.test(x.name || '') && !/pavement/.test(x.name || ''); };
   const rc = new THREE.Raycaster(), o = new THREE.Vector3(), dn = new THREE.Vector3(0, -1, 0);
   const roadAt = (x, z, y) => { o.set(x, y + 3, z); rc.set(o, dn); rc.far = 6; for (const h of rc.intersectObjects(roads, false)) if (isRoad(h.object, h.faceIndex)) return true; return false; };
-  const lpos = [], cpos = [], cdash = [], grates = []; let run = 0, cl = 0;
+  const lpos = [], cpos = [], cdash = [], grates = [], posts = []; let run = 0, cl = 0, prun = 7;
   const pos = [], idx = [], H = 0.13, W = 0.24, a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3();
   const nrm = [], quad = (p0, p1, p2, p3, nv) => { const n = pos.length / 3; pos.push(...p0, ...p1, ...p2, ...p3); for (let q = 0; q < 4; q++) nrm.push(...nv);
     const ux = p1[0] - p0[0], uy = p1[1] - p0[1], uz = p1[2] - p0[2], vx = p2[0] - p0[0], vy = p2[1] - p0[1], vz = p2[2] - p0[2];   /* wind each quad to face its normal (DoubleSide flips a back face's) */
@@ -677,6 +677,8 @@ function kerbs(THREE, group, centre, R = 45) {
       cl += L; if (cl > 4.5) { cl = 0; let w = 0.5; const yy = (a.y + b.y) / 2; while (w < 18 && roadAt(mx - nx * w, mz - nz * w, yy)) w += 0.5;
         const cx = mx - nx * w / 2, cz = mz - nz * w / 2; if (w > 5.5 && w < 18 && !cdash.some(([qx, qz]) => Math.hypot(qx - cx, qz - cz) < 3)) { cdash.push([cx, cz]); const dx = (b.x - a.x) / L * 1.4, dz = (b.z - a.z) / L * 1.4, px = nx * 0.06, pz = nz * 0.06, Y = yy + 0.009;
           cpos.push(cx - dx - px, Y, cz - dz - pz, cx + dx - px, Y, cz + dz - pz, cx + dx + px, Y, cz + dz + pz, cx - dx + px, Y, cz - dz + pz); } }
+      /* lamp columns and the odd litter bin along the pavement beyond the forecourt, set back from the kerb face: the streets away from the entrance stood bare (blind review r125: "no street furniture density") */
+      prun += L; if (prun > 10 && dc > 14) { const px = mx + nx * 0.62, pz = mz + nz * 0.62; if (!posts.some((q) => Math.hypot(q[0] - px, q[2] - pz) < 11) && !roadAt(px + nx * 0.5, pz + nz * 0.5, (a.y + b.y) / 2)) { prun = 0; posts.push([px, (a.y + b.y) / 2 + H, pz, Math.atan2(-nx, -nz), posts.length % 2 === 1]); } }
       run += L; if (run > 9) { run = 0; grates.push([mx - nx * 0.25, (a.y + b.y) / 2 + 0.01, mz - nz * 0.25, Math.atan2(b.x - a.x, b.z - a.z)]); }
     }
   }
@@ -693,6 +695,22 @@ function kerbs(THREE, group, centre, R = 45) {
       for (let i = -3; i <= 3; i++) g.add(new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.018, 0.56).translate(i * 0.055, 0.008, 0), gm));
       g.add(new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.016, 0.03).translate(0, 0.008, 0.3), gm), new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.016, 0.03).translate(0, 0.008, -0.3), gm));
       g.position.set(x, y, z); g.rotation.y = yaw + Math.PI / 2; g.name = 'street_grate'; k.add(g); } }
+  if (posts.length) {   /* instanced: one draw per part for every column, not a mesh each (the station hand-over budget) */
+    const green = new THREE.MeshStandardMaterial({ name: 'mat_lamp_column', color: 0x2b3530, roughness: 0.45, metalness: 0.55 }), lens = new THREE.MeshStandardMaterial({ color: 0xfff3dc, emissive: 0xffe6bf, emissiveIntensity: 0.5, roughness: 0.3 }),
+      binM = new THREE.MeshStandardMaterial({ name: 'mat_street_bin', color: 0x1c1d1f, roughness: 0.55, metalness: 0.35 }), bandM = new THREE.MeshStandardMaterial({ color: 0xa8842c, roughness: 0.45, metalness: 0.6 });
+    const parts = [[new THREE.CylinderGeometry(0.15, 0.19, 0.9, 10).translate(0, 0.45, 0), green, 0], [new THREE.CylinderGeometry(0.065, 0.11, 7.2, 10).translate(0, 4.5, 0), green, 0],
+      [new THREE.CylinderGeometry(0.11, 0.11, 0.08, 10).translate(0, 0.94, 0), green, 0],
+      [new THREE.CylinderGeometry(0.035, 0.045, 1.5, 8).rotateX(Math.PI / 2 - 0.12).translate(0, 8.15, 0.72), green, 0],
+      [new THREE.BoxGeometry(0.26, 0.11, 0.62).translate(0, 8.22, 1.6), green, 0], [new THREE.BoxGeometry(0.21, 0.025, 0.5).translate(0, 8.155, 1.6), lens, 0],
+      [new THREE.CylinderGeometry(0.24, 0.21, 0.82, 14).translate(0.55, 0.41, -0.15), binM, 1], [new THREE.CylinderGeometry(0.265, 0.265, 0.09, 14).translate(0.55, 0.86, -0.15), binM, 1],
+      [new THREE.CylinderGeometry(0.245, 0.245, 0.05, 14).translate(0.55, 0.62, -0.15), bandM, 1]];
+    const mtx = new THREE.Matrix4(), qy = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), one = new THREE.Vector3(1, 1, 1), at = new THREE.Vector3();
+    const byMat = new Map();   /* merged into one plain mesh per material: an InstancedMesh compiled fresh shader variants and slowed the stairs hand-over */
+    for (const [g, m, isBin] of parts) { const src = g.index ? g.toNonIndexed() : g; for (const [x, y, z, yaw, hasBin] of posts) { if (isBin && !hasBin) continue;
+        qy.setFromAxisAngle(up, yaw); at.set(x, y, z); mtx.compose(at, qy, one); const c = src.clone().applyMatrix4(mtx); const e = byMat.get(m) || { P: [], N: [], bin: isBin }; e.P.push(...c.attributes.position.array); e.N.push(...c.attributes.normal.array); byMat.set(m, e); c.dispose(); } }
+    for (const [m, e] of byMat) { const bg = new THREE.BufferGeometry(); bg.setAttribute('position', new THREE.Float32BufferAttribute(e.P, 3)); bg.setAttribute('normal', new THREE.Float32BufferAttribute(e.N, 3));
+      const mm = new THREE.Mesh(bg, m); mm.castShadow = true; mm.receiveShadow = true; mm.name = e.bin ? 'street_bin_row' : 'street_lamp_row'; k.add(mm); }
+  }
   return k;
 }
 
