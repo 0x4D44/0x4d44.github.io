@@ -625,7 +625,7 @@ function lightPools(THREE, hg, meshes, M, inv, FY, inFloor) {
   for (let i = halo.length - 1; i >= 0; i--) { const [c, u, w, hu, hw, fu, fw] = halo[i];   // a face over others (a long top face spanning two strips and the gap between): only the lowest faces glow
     if (halo.some((g, j) => j !== i && g[0].y < c.y - 0.004 && Math.abs((g[0].x - c.x) * u.x + (g[0].z - c.z) * u.z) < hu * fu && Math.abs((g[0].x - c.x) * w.x + (g[0].z - c.z) * w.z) < hw * fw)) halo.splice(i, 1); }
   if (halo.length) {   // each halo a ring: full at the strip's edge, nothing at its rim (one shared texture fitted only one size of strip)
-    const hp = [], hc = [], hi = [], K = 0.16;   /* (0.22 clipped the walls near strips to white - graphics review r86; 0.32 over a 0.28 m rim: "oversized square halos" - graphics review r56) */
+    const hp = [], hc = [], hi = [], K = 0.09;   /* (0.16 still clipped the tiles beside the strips to flat white - blind reviews r125, r126; 0.22 clipped the walls near strips to white - graphics review r86; 0.32 over a 0.28 m rim: "oversized square halos" - graphics review r56) */
     for (const [c, u, w, hu, hw, fu, fw] of halo) { const b = hp.length / 3, iu = hu * fu, iw = hw * fw;
       for (const [su, sw] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { const q = c.clone().addScaledVector(u, su * iu).addScaledVector(w, sw * iw); hp.push(q.x, q.y, q.z); hc.push(K, K, K * 1.08, 1); }
       for (const [su, sw] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { const q = c.clone().addScaledVector(u, su * hu).addScaledVector(w, sw * hw); hp.push(q.x, q.y, q.z); hc.push(0, 0, 0, 0); }
