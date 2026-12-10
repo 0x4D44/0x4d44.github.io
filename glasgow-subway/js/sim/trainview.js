@@ -323,7 +323,7 @@ export class TrainView {
       const st = ['Govan', 'Ibrox', 'Cessnock', 'Kinning Pk', 'Shields Rd', 'W Street', 'Bridge St', 'St Enoch', 'Buchanan St', 'Cowcaddens', "St George's X", 'Kelvinbridge', 'Hillhead', 'Kelvinhall', 'Partick'];
       st.forEach((n, i) => { const y = 54 + i * 18.5; g.fillText(n, 12, y); g.fillText('07:' + String(12 + i * 2 + (i > 6 ? 1 : 0)).padStart(2, '0'), 190, y); g.fillStyle = 'rgba(0,0,0,0.12)'; g.fillRect(10, y + 4, 236, 1); g.fillStyle = '#222'; });
       const ct = new THREE.CanvasTexture(cv); ct.colorSpace = THREE.SRGBColorSpace; ct.anisotropy = 8;
-      const card = new THREE.Group(); { const pm = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.003, 0.2), [plas, plas, std(0xffffff, { map: ct, roughness: 0.85 }), plas, plas, plas]); card.add(pm);
+      const card = new THREE.Group(); { const pm = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.003, 0.2), [plas, plas, std(0xc9c4b6, { map: ct, roughness: 0.85 }), plas, plas, plas]); card.add(pm);
         const clip = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.008, 0.022), steel); clip.position.set(0, 0.005, -0.09); card.add(clip); card.add(shadow(0.22, 0.28, -0.0022)); }
       on(card, -0.38, 0.31, 0.003).rotation.y = 0.1; }
     // two analogue gauges in the cowl (brake cylinder / main reservoir), faces turned to the driver

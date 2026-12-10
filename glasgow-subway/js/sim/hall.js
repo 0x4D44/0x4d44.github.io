@@ -411,7 +411,7 @@ const PIT_LIFT = /^(sleeper|concrete_dark|ballast|rail)/;
 const CEIL_KNEE = { re: /^(soffit|ceiling|vault)/, k: 0.25 };
 /* the white tiled walls: a gentler knee, higher up - the bright half of the bake rolls off instead of clipping (blind review r128, both: "the near wall
    clips almost to flat white" at Govan and St Enoch) */
-const WALL_KNEE = { re: /^(wall_|tile_white)/, k: 0.5 };
+const WALL_KNEE = { re: /^(wall_|tile_white|livery_white)/, k: 0.5 };   /* (and the screen doors' white sill: "the white edge slab clips to flat white" - blind review r131, both) */
 export async function applyHallLightmap(THREE, tpl, info, url, opt = {}) {
   const lm = info && info.lightmap; if (!lm || !tpl) return 0;
   THREE_CHUNK.lib = THREE; if (!ZERO3) ZERO3 = new THREE.Vector3();
