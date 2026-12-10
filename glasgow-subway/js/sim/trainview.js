@@ -171,7 +171,7 @@ export class TrainView {
     const ceilM = std(0x7c7f84, { emissive: 0x0c0d0f, roughness: 0.6, map: lining });   /* (darker, 0x7c7f84 from 0x9c9fa3: the lit dome clipped toward white over the driver - graphics review r7) */   /* (cool grey laminate: beige read as an untextured shell - graphics review r6) */   /* warm light grey GRP (the blue-navy palette read as flat unlit boxes - graphics review r4) */
     const wallM = std(0x6b6a67, { emissive: 0x0e0d0c, roughness: 0.66, map: lining });
     const surroundM = std(0x2b2c2e, { roughness: 0.5, emissive: 0x060606, map: lining });
-    const blackM = std(0x0b0c0e, { roughness: 0.6 }), deskM = std(0x34353a, { emissive: 0x0d0d0f, roughness: 0.48, metalness: 0.15 }), deskTop = std(0xffffff, { map: this._deskPanel(), emissive: 0x16181b, roughness: 0.9 });   /* (0.65: the cab light's gloss lay across the door legends as a bright smear - blind review r47) */
+    const blackM = std(0x0b0c0e, { roughness: 0.6 }), deskM = std(0x5a5c61, { emissive: 0x0d0d0f, roughness: 0.48, metalness: 0.15 }), deskTop = std(0xffffff, { map: this._deskPanel(), emissive: 0x16181b, roughness: 0.9 });   /* (0.65: the cab light's gloss lay across the door legends as a bright smear - blind review r47) */
     const R = 1.085, YC = 1.487, FL = 0.695, zf = -19.62, zr = -17.85;
     const add = (o) => { g.add(o); return o; };
     const prof = []; prof.push([-R, FL], [-R, YC]); for (let i = 1; i < 24; i++) { const a = Math.PI - Math.PI * i / 24; prof.push([R * Math.cos(a), YC + R * Math.sin(a)]); } prof.push([R, YC], [R, FL]);
