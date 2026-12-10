@@ -143,8 +143,8 @@ export function infoPanelTexture(THREE, title, body, style, opts = {}) {
     g.fillStyle = '#1a1a1a'; g.textBaseline = 'alphabetic';
     const top = 172, bottom = h - 46, maxW = w - 88;
     let size = 56, lines = [];
-    for (; size >= 26; size -= 2) { g.font = `${size}px Georgia, serif`; lines = wrapLines(g, body, maxW); if (lines.length * size * 1.28 <= bottom - top) break; }
-    const lh = size * 1.28; g.font = `${size}px Georgia, serif`;
+    for (; size >= 26; size -= 2) { g.font = `500 ${size}px Arial, Helvetica, sans-serif`; lines = wrapLines(g, body, maxW); if (lines.length * size * 1.28 <= bottom - top) break; }
+    const lh = size * 1.28; g.font = `500 ${size}px Arial, Helvetica, sans-serif`;   /* (Georgia, absent on many machines, fell back to a default Times: "a browser fallback font, not a designed transit poster" - blind review r128) */
     lines.forEach((l, i) => g.fillText(l, 44, top + size * 0.82 + i * lh));
     g.fillStyle = style.trim; g.fillRect(0, h - 22, w, 22);
   });
@@ -153,7 +153,7 @@ export function infoPanelTexture(THREE, title, body, style, opts = {}) {
     g.fillStyle = style.dado; g.fillRect(0, 0, w, 86);
     drawRoundel(g, 54, 43, 26, style.accent);
     g.fillStyle = '#fff'; g.font = '600 34px Arial'; g.textBaseline = 'middle'; g.fillText(title, 100, 46);
-    g.fillStyle = '#1a1a1a'; g.textBaseline = 'alphabetic'; g.font = '30px Georgia, serif';
+    g.fillStyle = '#1a1a1a'; g.textBaseline = 'alphabetic'; g.font = '500 30px Arial, Helvetica, sans-serif';
     wrapText(g, body, 34, 150, w - 68, 42);
     g.fillStyle = style.trim; g.fillRect(0, h - 14, w, 14);
   });

@@ -409,6 +409,9 @@ const THREE_CHUNK = { lib: null, begin() { return this.lib.ShaderChunk.lights_fr
  * (graphics review r7): lift them, as the eye would adapt to the lit sleepers seen past the bright platform */
 const PIT_LIFT = /^(sleeper|concrete_dark|ballast|rail)/;
 const CEIL_KNEE = { re: /^(soffit|ceiling|vault)/, k: 0.25 };
+/* the white tiled walls: a gentler knee, higher up - the bright half of the bake rolls off instead of clipping (blind review r128, both: "the near wall
+   clips almost to flat white" at Govan and St Enoch) */
+const WALL_KNEE = { re: /^(wall_|tile_white)/, k: 0.5 };
 export async function applyHallLightmap(THREE, tpl, info, url, opt = {}) {
   const lm = info && info.lightmap; if (!lm || !tpl) return 0;
   THREE_CHUNK.lib = THREE; if (!ZERO3) ZERO3 = new THREE.Vector3();
@@ -423,7 +426,7 @@ export async function applyHallLightmap(THREE, tpl, info, url, opt = {}) {
       if (!m || !m.isMeshStandardMaterial || (skip && skip.test(m.name || ''))) return m;
       if (cache.has(m)) return cache.get(m);
       const c = m.clone(); c.lightMap = tex; c.lightMapIntensity = level(lm) * Math.PI * (PIT_LIFT.test(m.name || '') ? 1.9 : 1);
-      if (opt.spill) c.userData.spill = opt.spill; if (CEIL_KNEE.re.test(m.name || '')) { c.userData.knee = CEIL_KNEE.k; c.roughness = Math.max(c.roughness ?? 1, 0.55); }   /* (the enamel at 0.35 focused a lamp's gloss into a broad near-white patch on the vault, read as clipping - graphics review r101) */
+      if (opt.spill) c.userData.spill = opt.spill; if (WALL_KNEE.re.test(m.name || '')) c.userData.knee = WALL_KNEE.k; if (CEIL_KNEE.re.test(m.name || '')) { c.userData.knee = CEIL_KNEE.k; c.roughness = Math.max(c.roughness ?? 1, 0.55); }   /* (the enamel at 0.35 focused a lamp's gloss into a broad near-white patch on the vault, read as clipping - graphics review r101) */
       { const nm = m.name || ''; c.userData.grime = /^mouthbrick/.test(nm) ? 2.0 : /^(floor|platform)/.test(nm) ? 1.0 : /^(wall|tile)/.test(nm) ? 0.55 : 0; }
       c.onBeforeCompile = bakedShader; c.customProgramCacheKey = () => 'hallbake9';
       c.userData.baked = true; cache.set(m, c); return c;
