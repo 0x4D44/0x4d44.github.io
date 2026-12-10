@@ -118,3 +118,4 @@ resting smile are deliberate.
 | r59 (2026-12-09): round r119 - hex bolt heads on every tunnel ring flange, centre drain with grating on the far track slab; scored blind at the high tier | 6 | 6 | 7 | 5 | 6 | 6 | 6 | 6 | 5 |
 | r60 (2026-12-09): round r120 - far skyline of hazed tenement rows, towers and spires set on the terrain; scored blind at the high tier | 6 | 6 | 6 | 5 | 6 | 6 | 5 | 6 | 5 |
 | r61 (2026-12-10): round r121 - far tunnel cables sag between their hangers; scored blind at the high tier | 6 | 6 | 6 | 5 | 6 | 6 | 5 | 6 | 5 |
+| r62 (2026-12-10): round r122 - drain grating toned down (no barcode aliasing), anisotropic filtering on model textures; scored blind at the high tier (sceptical reviewer a point lower across the board on near-identical frames) | 5 | 5 | 6 | 4 | 5 | 5 | 4 | 5 | 4 |
