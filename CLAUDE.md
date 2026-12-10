@@ -230,9 +230,9 @@ at a time and watch `scrollWidth`. That finds causes a rect scan cannot see, suc
 as a `<pre>` whose border box fits while its text hangs out, or a decorative
 pseudo-element with a negative inset.
 
-## Hosted here, built elsewhere
+## Hosted elsewhere, same address
 
-`la-ladera/`, `glasgow-subway/` and `glasgow-subway-trains/` are edited in the private `0x4D44/mdworld` repo (`models/<name>/`) since 24 Nov 2026. Do not edit them here; to publish, run mdworld's `utilities/publish-pages.sh <this task worktree> <name>...`, which copies `models/<name>/` from mdworld's `origin/main` over the folder here and stages it; commit with the mdworld sha it prints.
+`la-ladera/`, `news/` and `glasgow-subway-trains/` moved out on 10 Dec 2026 to keep this site under GitHub's 1 GB Pages limit. Each is its own public repo (`0x4D44/la-ladera`, `0x4D44/news`, `0x4D44/glasgow-subway-trains`) with Pages on, served at the same `https://0x4d44.github.io/<name>/` address; a project site takes that path over from this repo. Their catalog entries stay in `data.js`. Do not re-add those folders here. `la-ladera` and `glasgow-subway-trains` are edited in the private `0x4D44/mdworld` repo (`models/<name>/`). `glasgow-subway/` is still hosted here and edited in mdworld: to publish it, run mdworld's `utilities/publish-pages.sh <this task worktree> glasgow-subway`, which copies `models/glasgow-subway/` from mdworld's `origin/main` and stages it; commit with the mdworld sha it prints.
 
 ## Deployment
 
