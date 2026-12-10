@@ -122,3 +122,4 @@ resting smile are deliberate.
 | r63 (2026-12-10): round r123 - no crossed or stretched sits facing a rider on the opposite bench; scored blind at the high tier | 6 | 6 | 5 | 5 | 6 | 6 | 5 | 6 | 5 |
 | r64 (2026-12-10): round r124 - trackside plates, boxes, troughs and signal brackets mounted on the tunnel wall; scored blind at the high tier | 6 | 5 | 7 | 5 | 5 | 6 | 5 | 6 | 5 |
 | r65 (2026-12-10): round r125 - mid-grey cab desk so its moulding and seams read; scored blind at the high tier | 5 | 5 | 6 | 4 | 5 | 6 | 5 | 5 | 4 |
+| r66 (2026-12-10): round r126 - lamp columns and litter bins along the kerbs beyond the forecourt; scored blind at the high tier | 6 | 5 | 6 | 5 | 6 | 6 | 5 | 5 | 5 |
