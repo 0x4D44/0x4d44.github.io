@@ -71,6 +71,9 @@ class Sim {
     this.saved = { clear: r.getClearColor(new THREE.Color()), alpha: r.getClearAlpha(), tm: r.toneMapping, exp: r.toneMappingExposure, sh: r.shadowMap.enabled, shT: r.shadowMap.type };
     // own tone mapping (the host may run ACES at its time-of-day exposure): Khronos Neutral keeps base colours up to ~0.8, rolls off the highlights
     r.toneMapping = THREE.NeutralToneMapping; r.toneMappingExposure = SIM_EXPOSURE;
+    /* every texture the GLB loader makes (track, lining, train, street) took three's default of no anisotropy: the sleepers and rails seen down the bore
+       aliased into moire (blind review r121). Raised before any model loads, capped at what the GPU allows */
+    THREE.Texture.DEFAULT_ANISOTROPY = Math.min(8, (r.capabilities && r.capabilities.getMaxAnisotropy) ? r.capabilities.getMaxAnisotropy() : 1);
     // people: the simplified people_lod.glb (~13 MB) now, the full-detail people.glb (~26 MB) streamed in once the station is drawn (_streamFullPeople)
     const [trainTpl, tunTpl, kitTpl, kioskTpl, peopleLodTpl, vaultTpl, sigWallTpl, boardsTpl] = await Promise.all([
       loadTrainTemplate(THREE, GLTFLoader, this.url('models/train.glb')),

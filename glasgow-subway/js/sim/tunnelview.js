@@ -150,8 +150,8 @@ export class TunnelView {
     };
     box(-1.0, -0.19, -L / 2, 1.0, -0.17, L / 2, [0.14, 0.14, 0.15]);           // slab
     /* a centre drain between the rails, a dark channel under a grating with a bar every 0.12 m (blind reviews r118: "no ballast detail, drainage or cable clutter") */
-    box(-0.16, -0.17, -L / 2, 0.16, -0.165, L / 2, [0.035, 0.035, 0.04]);
-    for (let k = 0; k < Math.round(L / 0.12); k++) { const z = -L / 2 + 0.06 + k * 0.12; box(-0.17, -0.17, z - 0.012, 0.17, -0.155, z + 0.012, [0.26, 0.25, 0.23]); }
+    box(-0.16, -0.17, -L / 2, 0.16, -0.165, L / 2, [0.07, 0.07, 0.075]);   /* (bars and channel close in tone: at 0.035 against 0.26 the grating aliased into a barcode down the cab view - blind review r121) */
+    for (let k = 0; k < Math.round(L / 0.12); k++) { const z = -L / 2 + 0.06 + k * 0.12; box(-0.17, -0.17, z - 0.012, 0.17, -0.155, z + 0.012, [0.14, 0.135, 0.125]); }
     box(-0.19, -0.17, -L / 2, -0.16, -0.15, L / 2, [0.22, 0.22, 0.22]); box(0.16, -0.17, -L / 2, 0.19, -0.15, L / 2, [0.22, 0.22, 0.22]);   // its kerbs
     box(-0.645, 0, -L / 2, -0.575, 0.12, L / 2, [0.55, 0.55, 0.58]);          // rails (inside the near rails' volume)
     box(0.575, 0, -L / 2, 0.645, 0.12, L / 2, [0.55, 0.55, 0.58]);
