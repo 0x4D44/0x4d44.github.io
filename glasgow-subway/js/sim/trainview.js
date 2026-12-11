@@ -279,7 +279,7 @@ export class TrainView {
         for (const x of [-0.42, 0.42]) { const m = new THREE.Mesh(new THREE.BoxGeometry(0.006, 0.26, 0.006), seam); m.position.set(x, 1.05, zF); add(m); }
         { const m = new THREE.Mesh(new THREE.BoxGeometry(Wd, 0.05, 0.01), trim); m.position.set(0, FL + 0.06, zF); add(m); }
         for (let i = 0; i < 7; i++) { const m = new THREE.Mesh(new THREE.BoxGeometry(0.30, 0.008, 0.012), seam); m.position.set(0.62, 0.80 + i * 0.015, zF); add(m); } }
-      add(new THREE.Mesh(ge, deskM)); const top = new THREE.Mesh(new THREE.BoxGeometry(2 * R - 0.04, 0.012, 0.32), [deskM, deskM, deskTop, deskM, deskM, deskM]); top.position.set(0, 1.434, zf + 0.44 - zc); top.rotation.x = Math.atan2(0.13, 0.30) * -1; add(top); }   /* (texture on the top face only: the 12 mm front edge carried a squashed second copy of the legends - blind review r117) */
+      add(new THREE.Mesh(ge, deskM)); const top = new THREE.Mesh(new THREE.BoxGeometry(2 * R - 0.04, 0.012, 0.32), [deskM, deskM, deskTop, deskM, deskM, deskM]); { const rk = Math.atan2(0.13, 0.30); top.position.set(0, 1.50 - 0.16 * 0.13 / 0.30 + 0.001 - 0.006 / Math.cos(rk), zf + 0.44 - zc); top.rotation.x = rk; } add(top); }   /* (on the desk's rake, its face 1 mm proud: tilted the other way it rose 6 cm above the desk's nose, buried the door buttons and every legend behind them, and the buttons' undersides hung below its edge as dark half-ovals - blind reviews r140, r141) */   /* (texture on the top face only: the 12 mm front edge carried a squashed second copy of the legends - blind review r117) */
     const deskY = (u) => 1.50 - Math.max(0, u - 0.28) * (0.13 / 0.30);    // desk top height at u metres behind the glass
     // TMS screens: bezel + display, turned toward the driver's eye
     const eyeV = new THREE.Vector3(ey.x, ey.y, ey.z);
@@ -346,7 +346,7 @@ export class TrainView {
       const ct = new THREE.CanvasTexture(cv); ct.colorSpace = THREE.SRGBColorSpace; ct.anisotropy = 8;
       const card = new THREE.Group(); { const pm = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.003, 0.2), [plas, plas, std(0xc9c4b6, { map: ct, roughness: 0.85 }), plas, plas, plas]); card.add(pm);
         const clip = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.008, 0.022), steel); clip.position.set(0, 0.005, -0.09); card.add(clip); card.add(shadow(0.22, 0.28, -0.0022)); }
-      on(card, -0.38, 0.31, 0.003).rotation.y = 0.1; }
+      on(card, -0.38, 0.31, 0.0035).rotation.y = 0.1; }
     // two analogue gauges in the cowl (brake cylinder / main reservoir), faces turned to the driver
     { const dial = (label, red) => { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'); x.fillStyle = '#0d0f11'; x.fillRect(0, 0, 128, 128); x.fillStyle = '#f1efe6'; x.beginPath(); x.arc(64, 64, 58, 0, 7); x.fill();
         x.strokeStyle = '#1a1a1a'; x.lineWidth = 2; for (let k = 0; k <= 10; k++) { const a = Math.PI * (0.75 + 1.5 * k / 10); x.beginPath(); x.moveTo(64 + Math.cos(a) * 44, 64 + Math.sin(a) * 44); x.lineTo(64 + Math.cos(a) * (k % 5 ? 52 : 56), 64 + Math.sin(a) * (k % 5 ? 52 : 56)); x.stroke(); }
@@ -428,12 +428,12 @@ export class TrainView {
       g.fillStyle = '#8c9198'; for (const [x, u] of [[x0, u0], [x1, u0], [x0, u1], [x1, u1]]) { g.beginPath(); g.arc(X(x) + (x === x0 ? 6 : -6), V(u) + (u === u0 ? 6 : -6), 2.6, 0, 7); g.fill(); } };
     const lab = (x, u, t, px, col, mw, sy = 1) => { g.font = `${sy > 1 ? 700 : 600} ${px || 11}px Arial, sans-serif`; g.fillStyle = col || '#c4c8ce'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.save(); g.translate(X(x), V(u)); g.scale(1, sy); g.fillText(t, 0, 0, mw); g.restore(); };   /* (sy: drawn tall, for the desk's nosing, seen almost edge-on from the seat - blind reviews r139, r140: the door legend "smeared and hard to read") */
     sub(-1.04, -0.68, 0.30, 0.58, '#202022');                                     // TMS plinth
-    sub(-0.66, -0.10, 0.31, 0.43);                                                 // controller wells
+    sub(-0.675, -0.10, 0.31, 0.43);                                                 // controller wells
     for (const [x, a, b] of [[-0.56, 'REL', 'EMER'], [-0.20, 'OFF', 'MAX']]) { lab(x - 0.075, 0.33, a, 10); lab(x + 0.075, 0.33, b, 10, b === 'EMER' ? '#e0685a' : null);
       for (let k = 0; k < 7; k++) { g.fillStyle = '#9aa0a7'; g.fillRect(X(x - 0.06 + k * 0.02), V(0.355), 2, 6); } }
-    lab(-0.56, 0.415, 'BRAKE', 11); lab(-0.20, 0.415, 'POWER', 11);
+    lab(-0.56 + 0.088, 0.418, 'BRAKE', 8); lab(-0.20 - 0.1, 0.40, 'POWER', 9);   /* (beside the quadrant, on the side away from the driver's eye: at its foot, or on its left, the housing stood over the word) */
     sub(-0.45, -0.05, 0.44, 0.585);                                                // door / mode buttons
-    lab(-0.3625, 0.47, 'DOORS', 9, '#8c9198', undefined, 1.8); ['LEFT', 'RIGHT', 'CLOSE', 'OPEN', 'HORN'].forEach((t, i) => lab(-0.40 + i * 0.075, 0.548, t, 11, '#f4f6f8', 27, 2.1));   /* (one word each, under 36 px: 'DOOR L'/'DOOR R' ran into each other even staggered - graphics review r9) */   /* (10 px on two staggered rows, 7.5 px could not be read - graphics review r7) */   /* (buttons 36 px apart: 'DOORS L' at 9 px ran into its neighbours - graphics review r1) */
+    ['LEFT', 'RIGHT', 'CLOSE', 'OPEN', 'HORN'].forEach((t, i) => lab(-0.40 + i * 0.075, 0.548, t, 10, '#f4f6f8', 27, 1.25));   /* (no 'DOORS' heading: with the panel on the desk's rake the buttons stand over it) */   /* (one word each, under 36 px: 'DOOR L'/'DOOR R' ran into each other even staggered - graphics review r9) */   /* (10 px on two staggered rows, 7.5 px could not be read - graphics review r7) */   /* (buttons 36 px apart: 'DOORS L' at 9 px ran into its neighbours - graphics review r1) */
     g.fillStyle = '#d6a818'; g.beginPath(); g.arc(X(0.05), V(0.34), 26, 0, 7); g.fill(); g.strokeStyle = '#3a300a'; g.lineWidth = 2; g.stroke();
     lab(0.05, 0.42, 'EMERGENCY', 9, '#e8c850');
     sub(0.28, 0.80, 0.30, 0.58);                                                   // switch panel
