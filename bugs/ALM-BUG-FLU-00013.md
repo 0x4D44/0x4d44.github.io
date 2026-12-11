@@ -1,6 +1,6 @@
 # ALM-BUG-FLU-00013 — glasgow-subway test_sim: man_kilt_casual thigh 0.153 m over the 0.14 cap (buttock skin on thigh)
 
-- **State:** Open
+- **State:** Closed
 - **Priority:** Should
 - **Severity:** Low
 - **Area:** glasgow-subway/people
@@ -19,7 +19,8 @@
 - **Held branch:** -
 - **Legacy fixed run:** -
 - **Attempts:** fix=0, doubt=0, indeterminate=0
-- **State history:** Open (2026-11-07T19:47:03Z, raised via `deltic bugs new --land` model=claude-opus-5-5@medium)
+- **Resolution:** obsolete
+- **State history:** Open (2026-11-07T19:47:03Z, raised via `deltic bugs new --land` model=claude-opus-5-5@medium) -> Closed (2026-12-11T22:20:40Z, deltic:manual host=flux verdict=close resolution=obsolete)
 
 ## Observation
 
@@ -49,3 +50,7 @@ Evidence fingerprint: `manual:v1:glasgow-subway-test-sim-man-kilt-casual-thigh-0
 <unfixed — raised only>
 
 ## Notes
+
+### Close note (2026-12-11T22:20:40Z, deltic:manual host=flux verdict=close resolution=obsolete)
+
+Close reason: glasgow-subway/ was removed from 0x4d44.github.io and moved to 0x4D44/glasgow-subway in commit f7e7e67fb; defect migrated to https://github.com/0x4D44/glasgow-subway/issues/2 (Arthur approved 2026-12-11).

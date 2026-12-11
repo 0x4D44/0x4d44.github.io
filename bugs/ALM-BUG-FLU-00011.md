@@ -1,6 +1,6 @@
 # ALM-BUG-FLU-00011 — glasgow-subway: girl_school_kilt sweater sleeves hang off her forearms when standing
 
-- **State:** Open
+- **State:** Closed
 - **Priority:** Should
 - **Severity:** Low
 - **Area:** glasgow-subway/people
@@ -19,7 +19,8 @@
 - **Held branch:** -
 - **Legacy fixed run:** -
 - **Attempts:** fix=0, doubt=0, indeterminate=0
-- **State history:** Open (2026-11-07T15:37:39Z, raised via `deltic bugs new --land` model=claude-opus-5-5@medium)
+- **Resolution:** obsolete
+- **State history:** Open (2026-11-07T15:37:39Z, raised via `deltic bugs new --land` model=claude-opus-5-5@medium) -> Closed (2026-12-11T22:20:40Z, deltic:manual host=flux verdict=close resolution=obsolete)
 
 ## Observation
 
@@ -37,3 +38,7 @@ Evidence fingerprint: `manual:v1:glasgow-subway-girl-school-kilt-sweater-sleeves
 <unfixed — raised only>
 
 ## Notes
+
+### Close note (2026-12-11T22:20:40Z, deltic:manual host=flux verdict=close resolution=obsolete)
+
+Close reason: glasgow-subway/ was removed from 0x4d44.github.io and moved to 0x4D44/glasgow-subway in commit f7e7e67fb; defect migrated to https://github.com/0x4D44/glasgow-subway/issues/1 (Arthur approved 2026-12-11).

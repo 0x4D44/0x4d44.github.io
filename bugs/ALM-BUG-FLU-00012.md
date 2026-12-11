@@ -1,6 +1,6 @@
 # ALM-BUG-FLU-00012 — Glasgow Subway: girl_school_kilt's sweater sleeves hang off her forearms as loose panels
 
-- **State:** Open
+- **State:** Closed
 - **Priority:** Could
 - **Severity:** Low
 - **Area:** glasgow-subway/people
@@ -19,7 +19,8 @@
 - **Held branch:** -
 - **Legacy fixed run:** -
 - **Attempts:** fix=0, doubt=0, indeterminate=0
-- **State history:** Open (2026-11-07T15:52:20Z, raised via `deltic bugs new --land` model=claude-opus-5-5@medium)
+- **Resolution:** duplicate
+- **State history:** Open (2026-11-07T15:52:20Z, raised via `deltic bugs new --land` model=claude-opus-5-5@medium) -> Closed (2026-12-11T22:20:40Z, deltic:manual host=flux verdict=close resolution=duplicate)
 
 ## Observation
 
@@ -37,3 +38,7 @@ Evidence fingerprint: `manual:v1:glasgow-subway-girl-school-kilt-s-sweater-sleev
 <unfixed — raised only>
 
 ## Notes
+
+### Close note (2026-12-11T22:20:40Z, deltic:manual host=flux verdict=close resolution=duplicate)
+
+Close reason: Exact duplicate of ALM-BUG-FLU-00011 (identical observation text raised 15 minutes later); tracked at https://github.com/0x4D44/glasgow-subway/issues/1.
