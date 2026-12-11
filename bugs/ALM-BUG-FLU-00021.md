@@ -6,15 +6,16 @@
 - **Area:** kings-cross-src/perth
 - **Raised:** 2026-11-13T15:10:54Z
 - **Discovery source:** Human
-- **Owner:** -
-- **Owner role:** -
-- **Owner run:** -
-- **Owner host:** -
-- **Owner branch:** -
-- **Owner base:** -
+- **Owner:** deltic:manual
+- **Owner role:** fix
+- **Owner run:** fix-20261211T180929Z-0d4fcd1a
+- **Owner host:** flux
+- **Owner branch:** task/bug-ALM-BUG-FLU-00021-run-fix-20261211T180929Z-0d4fcd1a
+- **Owner base:** 2d9b842c2e84ae6b986a7949902f8ff7165102c6
 - **Owner fingerprint:** -
-- **Owner since:** -
-- **Owner until:** -
+- **Owner since:** 2026-12-11T18:09:29Z
+- **Owner until:** 2026-12-11T22:09:29Z
+- **Owner session:** flux/5adfe8fa-0d29-4e41-bf1f-501997ac8df8 (run fix-20261211T180929Z-0d4fcd1a)
 - **Verify retry after:** -
 - **Held branch:** -
 - **Legacy fixed run:** -
