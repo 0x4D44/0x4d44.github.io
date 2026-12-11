@@ -1,26 +1,25 @@
 # ALM-BUG-FLU-00019 — Waverley S-class file is 22 MB, relay serves 413 (16 MiB cap), so EB signal heads stay dark
 
-- **State:** Open
+- **State:** Fixed
 - **Priority:** Should
 - **Severity:** Medium
 - **Area:** kings-cross-src/tools/sclass
 - **Raised:** 2026-11-13T12:27:28Z
 - **Discovery source:** Agent
-- **Owner:** deltic:manual
-- **Owner role:** fix
-- **Owner run:** fix-20261211T180921Z-40c007ba
-- **Owner host:** flux
-- **Owner branch:** task/bug-ALM-BUG-FLU-00019-run-fix-20261211T180921Z-40c007ba
-- **Owner base:** 7b8db6af2fb2f514d9ed7e9f27e6690af7007ecb
+- **Owner:** -
+- **Owner role:** -
+- **Owner run:** -
+- **Owner host:** -
+- **Owner branch:** -
+- **Owner base:** -
 - **Owner fingerprint:** -
-- **Owner since:** 2026-12-11T18:09:21Z
-- **Owner until:** 2026-12-11T22:09:21Z
-- **Owner session:** flux/5adfe8fa-0d29-4e41-bf1f-501997ac8df8 (run fix-20261211T180921Z-40c007ba)
+- **Owner since:** -
+- **Owner until:** -
 - **Verify retry after:** -
 - **Held branch:** -
 - **Legacy fixed run:** -
 - **Attempts:** fix=0, doubt=0, indeterminate=0
-- **State history:** Open (2026-11-13T12:27:28Z, raised via `deltic bugs new --land` model=claude-opus-5-5@medium)
+- **State history:** Open (2026-11-13T12:27:28Z, raised via `deltic bugs new --land` model=claude-opus-5-5@medium) -> Fixed (2026-12-11T18:09:25Z, deltic:auto role=fix run=fix-20261211T180921Z-40c007ba branch=task/bug-ALM-BUG-FLU-00019-run-fix-20261211T180921Z-40c007ba code=513ff476859fefe8e926856c470cf1788e605548 gate=manual)
 
 ## Observation
 
@@ -39,6 +38,17 @@ Evidence fingerprint: `manual:v1:waverley-s-class-file-is-22-mb-relay-serves-413
 
 ## Fix
 
-<unfixed — raised only>
+
+The EB relearn published a 22.5 MB sclass.json, over the relay's 16 MiB local-JSON
+cap, so /sclass?area=EB returned 413 and every Waverley head stayed dark. The bulk
+was trace.transitions. The browser reads area, hypotheses and signalMappings; the
+next relearn's incumbent reads area and hypotheses; neither reads the trace.
+
+Publication now writes the full analysis to sclass-analysis.json and the served
+table without trace.transitions (trace.transitionCount instead). A one-off
+`sclass.ts --split-published --data-dir <area dir>` re-publishes a table written
+before the split, under the relearn lock, with a backup. MAX_LOCAL_JSON unchanged.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 
 ## Notes
