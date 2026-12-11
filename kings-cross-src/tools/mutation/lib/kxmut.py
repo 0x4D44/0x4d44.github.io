@@ -30,6 +30,7 @@ import contextlib
 import ctypes
 import os
 import re
+import secrets
 import shutil
 import signal
 import subprocess
@@ -286,21 +287,69 @@ def _read(file, cap):
     return head.decode('utf-8', 'replace') + f'\n[... {size - 2 * keep} bytes of output left out ...]\n' + file.read().decode('utf-8', 'replace')
 
 
-def _kill_tree(process, seen=None):
+def _tagged_pids(token):
+    """Pids whose environment still carries `KXMUT_RUN=<token>`. Catches a detached child whose leader exited
+    before any watchdog poll could observe it and before it was reparented to init."""
+    if not token:
+        return set()
+    marker = f'KXMUT_RUN={token}'
+    self_pid = os.getpid()
+    if sys.platform == 'darwin':
+        try:
+            text = subprocess.run(['ps', '-A', '-E', '-ww', '-o', 'pid=,command='],
+                                  capture_output=True, text=True, stdin=subprocess.DEVNULL, timeout=10).stdout
+        except (OSError, subprocess.SubprocessError):
+            return set()
+        needle = f' {marker} '
+        found = set()
+        for line in text.splitlines():
+            if needle not in f'{line} ':
+                continue
+            first = line.split(None, 1)[0]
+            if first.isdigit():
+                pid = int(first)
+                if pid != self_pid:
+                    found.add(pid)
+        return found
+    if sys.platform.startswith('linux'):
+        needle = marker.encode()
+        found = set()
+        for entry in Path('/proc').iterdir():
+            if not entry.name.isdigit():
+                continue
+            pid = int(entry.name)
+            if pid == self_pid:
+                continue
+            try:
+                if needle in (entry / 'environ').read_bytes().split(b'\x00'):
+                    found.add(pid)
+            except OSError:
+                pass
+        return found
+    return set()
+
+
+def _kill_tree(process, seen=None, token=None):
     """Take every process of the tree `process` leads down, whether the leader is still running or not, and wait until
     none is left. Returns the pids that would not die (none, in practice).
 
     The tree is read BEFORE anything is signalled: once the leader is dead its children are re-parented, and a child that
     had left the group (as a daemon does) could no longer be traced back to the run that started it. `seen` is what the
     watchdog saw of the tree while it ran, {pid: start time}: a process that was in it and is still alive (the same one,
-    by start time) goes too, wherever it has got to since. A daemon that came and went between two polls is out of reach."""
+    by start time) goes too, wherever it has got to since. `token` tags the run's environment (`KXMUT_RUN=<token>`) so
+    even a detached child whose leader exited before the first watchdog poll is still found and killed."""
     leader = process.pid
+    known = dict(seen or {})
     deadline = time.monotonic() + 10
     while True:
         table = _process_table()
         left = _tree(leader, table, alive=process.returncode is None)
-        left |= {pid for pid, started in (seen or {}).items() if pid in table and table[pid][3] == started}
+        left |= {pid for pid, started in known.items() if pid in table and table[pid][3] == started}
+        left |= _tagged_pids(token)
         left -= {leader}
+        for pid in left:
+            if pid in table:
+                known[pid] = table[pid][3]
         with contextlib.suppress(ProcessLookupError, PermissionError):
             os.killpg(leader, signal.SIGKILL)
         for pid in left:
@@ -309,7 +358,7 @@ def _kill_tree(process, seen=None):
         if process.returncode is None:
             with contextlib.suppress(subprocess.TimeoutExpired):
                 process.wait(timeout=1)
-        if (not left or not table) and process.returncode is not None:
+        if not left and process.returncode is not None:
             return []
         if time.monotonic() > deadline:
             return sorted(left)
@@ -320,13 +369,14 @@ def _exit_on_signal(signum, _frame):
     raise SystemExit(128 + signum)
 
 
-def _end_on_termination():
-    """While a run is in flight, a SIGTERM or SIGHUP to the driver (whatever launched it timing out, a closed terminal)
-    ends the driver through the `finally` of `run_command`, so the run's tree dies with it. Each run is a session of its
-    own, so a signal sent to the driver's group would not reach it. Returns {signal: previous handler} to restore."""
+def _defer_termination(late):
+    """Hold SIGTERM and SIGHUP in `late` while spawning or tearing down a child so a signal arriving inside
+    subprocess.Popen cannot skip the `finally: _kill_tree(...)` that reaps the spawned tree. Returns
+    {signal: previous handler} to restore."""
     if threading.current_thread() is not threading.main_thread():
         return {}
-    return {signum: signal.signal(signum, _exit_on_signal) for signum in (signal.SIGTERM, signal.SIGHUP)}
+    return {signum: signal.signal(signum, lambda number, _frame: late.append(number))
+            for signum in (signal.SIGTERM, signal.SIGHUP)}
 
 
 _STATS = {'runs': 0, 'peak': 0, 'cap': MEMORY_CAP, 'command': ''}
@@ -356,13 +406,21 @@ def run_command(work, argv, *, timeout=60, env=None, memory_cap=None, output_cap
     # and `node --test` refuses to run files when it believes it is nested ("ran no tests").
     env.pop('NODE_TEST_CONTEXT', None)
     env['NODE_OPTIONS'] = _node_options(env.get('NODE_OPTIONS'), HEAP_MB if heap_mb is None else heap_mb)
+    token = secrets.token_hex(12)
+    env['KXMUT_RUN'] = token
     started = time.monotonic()
     reason, peak, survivors, seen, late = None, 0, [], {}, []
-    handlers = _end_on_termination()
+    handlers = _defer_termination(late)
     try:
+        if late:
+            raise SystemExit(128 + late[0])
         with tempfile.TemporaryFile() as out, tempfile.TemporaryFile() as err:
             process = subprocess.Popen(argv, cwd=work, stdin=subprocess.DEVNULL, stdout=out, stderr=err, start_new_session=True, env=env)
             try:
+                for signum in handlers:
+                    signal.signal(signum, _exit_on_signal)
+                if late:
+                    raise SystemExit(128 + late[0])
                 interval = POLL_SECONDS
                 while True:
                     remaining = timeout - (time.monotonic() - started)
@@ -391,7 +449,7 @@ def run_command(work, argv, *, timeout=60, env=None, memory_cap=None, output_cap
                 # the tree is being taken down waits until it is gone.
                 for signum in handlers:
                     signal.signal(signum, lambda number, _frame: late.append(number))
-                survivors = _kill_tree(process, seen)
+                survivors = _kill_tree(process, seen, token)
             stdout, stderr = _read(out, output_cap), _read(err, output_cap)
     finally:
         for signum, previous in handlers.items():

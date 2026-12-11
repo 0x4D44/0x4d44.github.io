@@ -265,6 +265,9 @@ elif mode == 'time':
     report = describe(kxmut.run_command(work, [*tree, 'hang'], timeout=3))
 elif mode == 'leftovers':
     report = describe(kxmut.run_command(work, [*tree, 'exit'], timeout=30))
+elif mode == 'leftovers-unpolled':
+    kxmut.POLL_SECONDS = 5.0  # leader spawns a detached helper and exits before the first watchdog poll
+    report = describe(kxmut.run_command(work, [*tree, 'exit'], timeout=30))
 elif mode == 'output':
     report = describe(kxmut.run_command(work, ['node', 'chatter.mjs'], timeout=30, output_cap=4 * MB))
 elif mode == 'heap':
@@ -279,6 +282,21 @@ elif mode == 'options':
               'underscored': options('--max_old_space_size=77777')}
 elif mode == 'sigterm':
     kxmut.run_command(work, [*tree, 'hang'], timeout=60)  # does not return: the test ends this driver with SIGTERM while the run is in flight
+elif mode == 'sigterm-on-spawn':
+    import signal as _sig
+    _real_popen = subprocess.Popen
+    def _popen_with_sigterm(*args, **kwargs):
+        proc = _real_popen(*args, **kwargs)
+        # wait until tree.mjs has written all 3 pids, then deliver SIGTERM before Popen returns to run_command's try:
+        deadline = time.monotonic() + 10
+        while time.monotonic() < deadline:
+            if pidfile.exists() and len(pidfile.read_text().split()) == 3:
+                break
+            time.sleep(0.02)
+        os.kill(os.getpid(), _sig.SIGTERM)
+        return proc
+    subprocess.Popen = _popen_with_sigterm
+    kxmut.run_command(work, [*tree, 'hang'], timeout=60)
 elif mode == 'process':
     caught = {}
     for name, argv, kwargs in (('hang', [*tree, 'hang'], {'timeout': 3}), ('memory', [*tree, 'allocate'], {'timeout': 30, 'memory_cap': 300 * MB})):
@@ -290,7 +308,7 @@ elif mode == 'process':
         caught[name + 'Left'] = left_alive()
     done = kxmut.run_process(['node', '-e', 'console.log(6 * 7); console.error("e")'], cwd=work, timeout=20)
     report = {**caught, 'ok': [done.returncode, done.stdout.strip(), done.stderr.strip()]}
-if mode in ('memory', 'time', 'leftovers'):
+if mode in ('memory', 'time', 'leftovers', 'leftovers-unpolled'):
     report['tree'] = left_alive()
 print(json.dumps(report))
 `;
@@ -340,6 +358,14 @@ test('mutation harness limits: a tree whose leader finishes by itself does not l
   assert.equal(r.reason, null);
   assert.equal(r.tree.started, 3);
   assert.deepEqual(r.tree.alive, [], 'the helpers outlived the leader, and the run took them with it');
+});
+
+test('mutation harness limits: a detached helper whose leader exits before the first watchdog poll is still reaped', async (t) => {
+  const r = await limited(t, 'leftovers-unpolled');
+  assert.equal(r.expired, false);
+  assert.equal(r.returncode, 0);
+  assert.equal(r.tree.started, 3);
+  assert.deepEqual(r.tree.alive, [], 'even when the leader finishes before any poll sees the detached helper, teardown takes it down');
 });
 
 test('mutation harness limits: output that never ends is cut at the output cap and never held whole', async (t) => {
@@ -396,6 +422,28 @@ test('mutation harness limits: a driver that is terminated while a run is in fli
     left = left.filter(alive);
   }
   assert.deepEqual(left, [], 'the leader and both helpers died with the driver; each run is a session of its own, so the signal never reached them');
+});
+
+test('mutation harness limits: SIGTERM arriving during Popen before the run loop still tears down the spawned tree', async (t) => {
+  const root = await scratch(t), work = join(root, 'work'), pidfile = join(work, 'pids.txt');
+  await mkdir(work);
+  for (const [name, source] of Object.entries(scripts)) await writeFile(join(work, name), source);
+  await writeFile(join(root, 'limits.py'), limits);
+  const driverProcess = spawn('python3', ['-I', '-u', join(root, 'limits.py'), lib, work, 'sigterm-on-spawn'], { stdio: 'ignore' });
+  t.after(() => driverProcess.kill('SIGKILL'));
+  const { code } = await new Promise((resolve) => driverProcess.once('exit', (c, s) => resolve({ code: c, signal: s })));
+  const pids = (await readFile(pidfile, 'utf8').catch(() => '')).split(/\s+/).filter(Boolean).map(Number);
+  t.after(() => pids.forEach((pid) => { try { process.kill(pid, 'SIGKILL'); } catch { /* already gone */ } }));
+  assert.equal(code, 143, 'the driver still exits with the SIGTERM status');
+  assert.equal(pids.length, 3, 'the leader and both helpers started before SIGTERM');
+  const alive = (pid) => { try { process.kill(pid, 0); return true; } catch { return false; } };
+  const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+  let left = pids;
+  for (let attempt = 0; attempt < 50 && left.length; attempt++) {
+    await pause(100);
+    left = left.filter(alive);
+  }
+  assert.deepEqual(left, [], 'a SIGTERM delivered inside Popen must not skip _kill_tree');
 });
 
 test('mutation harness limits: run_process is a drop-in for subprocess.run that raises TimeoutExpired and leaves nothing running', async (t) => {
