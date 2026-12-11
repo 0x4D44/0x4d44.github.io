@@ -2,6 +2,61 @@
 // the suite's declared metrics, tasks and groups (see lib.js for the data contract).
 import { aggregate, fmt, goodness, validateIndex, validateSuite } from "./lib.js";
 
+// Sortable tables: click a column heading (or press Enter or Space on it) to sort the rows by that
+// column; again to reverse. A column of numbers sorts by each cell's first number, largest first;
+// text sorts A to Z. Empty cells ("–") always go last, and a pinned row (the Listen reference) stays
+// on top. Delegated on the document, so tables drawn later (heat, seat detail) sort too.
+const sortKey = (td) => {
+  const t = (td?.dataset.sort ?? td?.textContent ?? "").trim();
+  if (!t || t === "–" || t === "-") return null;
+  const m = /^[^\p{L}\d]*?([-−]?\d[\d,]*(?:\.\d+)?)/u.exec(t);
+  return m ? parseFloat(m[1].replace(/,/g, "").replace("−", "-")) : t.toLowerCase();
+};
+function headCol(th) {
+  const grid = [];
+  for (const [r, row] of [...th.closest("thead").rows].entries()) {
+    let c = 0;
+    for (const cell of row.cells) {
+      while (grid[r]?.[c]) c++;
+      if (cell === th) return c;
+      for (let i = 0; i < cell.rowSpan; i++) for (let j = 0; j < cell.colSpan; j++) (grid[r + i] ??= [])[c + j] = true;
+      c += cell.colSpan;
+    }
+  }
+  return -1;
+}
+function cellAt(tr, col) {
+  let c = 0;
+  for (const td of tr.cells) { if (col < c + td.colSpan) return td; c += td.colSpan; }
+  return null;
+}
+export function sortTable(th) {
+  const table = th.closest("table"), tb = table?.tBodies[0], col = headCol(th);
+  if (!tb || th.colSpan > 1 || col < 0) return;
+  const rows = [...tb.rows], pinned = rows.filter((r) => r.classList.contains("ref")), body = rows.filter((r) => !r.classList.contains("ref"));
+  const key = new Map(body.map((r) => [r, sortKey(cellAt(r, col))]));
+  const numeric = [...key.values()].some((k) => typeof k === "number");
+  const was = th.getAttribute("aria-sort");
+  const dir = was ? (was === "descending" ? "ascending" : "descending") : numeric ? "descending" : "ascending";
+  const s = dir === "ascending" ? 1 : -1;
+  body.sort((a, b) => {
+    const x = key.get(a), y = key.get(b);
+    if (x == null || y == null) return (x == null) - (y == null);
+    if (typeof x !== typeof y) return typeof x === "number" ? -1 : 1;
+    return (x < y ? -1 : x > y ? 1 : 0) * s;
+  });
+  for (const h of table.querySelectorAll("thead th[aria-sort]")) h.removeAttribute("aria-sort");
+  th.setAttribute("aria-sort", dir);
+  tb.append(...pinned, ...body);
+}
+if (typeof document !== "undefined") {
+  const sortable = (el) => el?.closest?.(".tw thead th");
+  document.addEventListener("click", (ev) => { const th = sortable(ev.target); if (th && !ev.target.closest("a, button, select, input, audio")) sortTable(th); });
+  document.addEventListener("keydown", (ev) => { if ((ev.key === "Enter" || ev.key === " ") && sortable(ev.target) === ev.target) { ev.preventDefault(); sortTable(ev.target); } });
+  const mark = () => { for (const th of document.querySelectorAll(".tw thead th:not([tabindex])")) if (th.colSpan === 1) th.tabIndex = 0; };
+  new MutationObserver(mark).observe(document.documentElement, { childList: true, subtree: true });
+}
+
 export const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
 export async function loadJSON(url) {

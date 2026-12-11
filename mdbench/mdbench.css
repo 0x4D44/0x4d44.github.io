@@ -59,6 +59,11 @@ table.listen audio { width: 100%; min-width: 220px; height: 34px; display: block
 table.listen td:nth-child(3) { width: 100%; }
 table.listen tr.ref td { background: var(--surface); border-bottom: 2px solid var(--axis); }
 .tw { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.tw thead th[tabindex] { cursor: pointer; }
+.tw thead th[tabindex]:hover { text-decoration: underline dotted; }
+.tw thead th[tabindex]:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
+.tw thead th[aria-sort="ascending"]::after { content: " ▲"; font-size: 0.75em; }
+.tw thead th[aria-sort="descending"]::after { content: " ▼"; font-size: 0.75em; }
 /* When a table scrolls sideways its first column (the seat, or rank and seat) stays in view. */
 .tw thead tr:first-child > :first-child, .tw tbody tr > :first-child { position: sticky; left: 0; z-index: 1; background: var(--surface); box-shadow: inset -1px 0 0 var(--rule); }
 .tw table.leaderboard tr > :first-child { width: 2.6em; min-width: 2.6em; max-width: 2.6em; box-sizing: border-box; box-shadow: none; }
