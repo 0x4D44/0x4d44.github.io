@@ -189,6 +189,33 @@
    "effort_reply": "37",
    "knob": "effort"
   },
+  "gemini-4-carbon": {
+   "endpoint": "agy",
+   "cost": 0.0,
+   "temperature": false,
+   "temperature_error": "400 agy takes no temperature, seed or logprobs",
+   "effort": true,
+   "effort_reply": "42\n",
+   "knob": "effort"
+  },
+  "gemini-4-hydrogen": {
+   "endpoint": "agy",
+   "cost": 0.0,
+   "temperature": false,
+   "temperature_error": "400 agy takes no temperature, seed or logprobs",
+   "effort": true,
+   "effort_reply": "42\n",
+   "knob": "effort"
+  },
+  "gemini-4-neon": {
+   "endpoint": "agy",
+   "cost": 0.0,
+   "temperature": false,
+   "temperature_error": "400 agy takes no temperature, seed or logprobs",
+   "effort": true,
+   "effort_reply": "73\n",
+   "knob": "effort"
+  },
   "gpt-4.1": {
    "endpoint": "responses",
    "cost": 6.4e-05,
