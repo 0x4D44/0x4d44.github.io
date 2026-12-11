@@ -1,26 +1,25 @@
 # ALM-BUG-FLU-00017 — kings-cross: Class 180 rake side-window test went blind after round 6 moved the window
 
-- **State:** Open
+- **State:** Fixed
 - **Priority:** Should
 - **Severity:** Low
 - **Area:** kings-cross-src/web/tests
 - **Raised:** 2026-11-11T06:58:35Z
 - **Discovery source:** Agent
-- **Owner:** deltic:manual
-- **Owner role:** fix
-- **Owner run:** fix-20261211T180904Z-781dd6dd
-- **Owner host:** flux
-- **Owner branch:** task/bug-ALM-BUG-FLU-00017-run-fix-20261211T180904Z-781dd6dd
-- **Owner base:** 65e28eb7d794fcaef1f6bd58dd630d222e4845ea
+- **Owner:** -
+- **Owner role:** -
+- **Owner run:** -
+- **Owner host:** -
+- **Owner branch:** -
+- **Owner base:** -
 - **Owner fingerprint:** -
-- **Owner since:** 2026-12-11T18:09:04Z
-- **Owner until:** 2026-12-11T22:09:04Z
-- **Owner session:** flux/5adfe8fa-0d29-4e41-bf1f-501997ac8df8 (run fix-20261211T180904Z-781dd6dd)
+- **Owner since:** -
+- **Owner until:** -
 - **Verify retry after:** -
 - **Held branch:** -
 - **Legacy fixed run:** -
 - **Attempts:** fix=0, doubt=0, indeterminate=0
-- **State history:** Open (2026-11-11T06:58:35Z, raised via `deltic bugs new --land` model=claude-opus-5-5@medium)
+- **State history:** Open (2026-11-11T06:58:35Z, raised via `deltic bugs new --land` model=claude-opus-5-5@medium) -> Fixed (2026-12-11T18:09:08Z, deltic:auto role=fix run=fix-20261211T180904Z-781dd6dd branch=task/bug-ALM-BUG-FLU-00017-run-fix-20261211T180904Z-781dd6dd code=0d32f97af6eced569e011d4b4658aee8c7cf8f46 gate=manual)
 
 ## Observation
 
@@ -41,6 +40,18 @@ Evidence fingerprint: `manual:v1:kings-cross-class-180-rake-side-window-test-wen
 
 ## Fix
 
-<unfixed — raised only>
+
+Round 6 moved the Class 180's cab side window 1.1 m back (2.86 to 3.19 m from the tip). The test's fixed 3 m reach then set it back by only 1.7 mm, under the 20 mm
+tolerance, so the test passed with the window's set-back taken out (train.ts sideWindow: `tip + s + setBack(s, y)` -> `tip + s`).
+
+The reach now grows from the spec's 1.6 m in 0.25 m steps until the rake sets some vertex of the window back by 0.1 m (five times the tolerance): 4.6 m today.
+
+The window's vertices are told from the windscreen's outer corners by their distance from the tip (at or past the spec's side-window front edge). The corners are as wide
+(|x| >= 1.15) and the rake already sets them back by 40 cm, which had kept the old `most > 0.05` guard satisfied by the wrong vertices.
+
+Proof, on a scratch copy and not the shared tree: with `tip + s` in sideWindow the old test passes and the new one fails ("a side window vertex at (-1.36, 2.29, 3.21) with
+the rake lengthened to 4.6 m: 0 vs 0.085 (tolerance 0.02)"); on the real tree all 12 rake tests pass.
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
 
 ## Notes
