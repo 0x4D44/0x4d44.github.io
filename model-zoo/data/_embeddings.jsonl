@@ -779,3 +779,10 @@
 {"n": 100, "tokens": 20705, "cost": 0.00041410000000000004, "for": "every"}
 {"n": 74, "tokens": 15535, "cost": 0.00031069999999999996, "for": "every"}
 {"n": 30, "tokens": 11769, "cost": 0.00023537999999999999}
+{"n": 100, "tokens": 39163, "cost": 0.00078326, "for": "attrib"}
+{"n": 100, "tokens": 38391, "cost": 0.00076782, "for": "attrib"}
+{"n": 100, "tokens": 39825, "cost": 0.0007965, "for": "attrib"}
+{"n": 60, "tokens": 22633, "cost": 0.00045266, "for": "attrib"}
+{"n": 1, "tokens": 407, "cost": 8.14e-06, "for": "attrib"}
+{"n": 100, "tokens": 39315, "cost": 0.0007863000000000001, "for": "attrib"}
+{"n": 80, "tokens": 30310, "cost": 0.0006062000000000001, "for": "attrib"}

@@ -10,7 +10,7 @@ noise   Is it the scanning? The clean RFC and PEP passages, human and model, wit
         two rates, scored by the detector trained on every text, at the published line.
 all     One detector shown every kind of writing we have: the original texts, the fresh encyclopedia and news
         passages, the essays and abstracts of Liang et al. 2023, the technical books, the RFCs and PEPs, the model
-        abstracts and technical passages, and the seven models that never trained it. Held out five ways by writer
+        abstracts and technical passages, and the newer models that never trained it (attrib.NEW). Held out five ways by writer
         (a model, a document, a book, a group of ten writers) and five by topic: each text is scored by a detector
         that never saw its writer or its topic. One line passes 2% of all the human texts; every kind is then read
         off it, with ranges from resampling writers.

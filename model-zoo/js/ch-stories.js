@@ -412,7 +412,7 @@ Zoo.chapter("stories", ["stories", "detect", "books", "audit", "facts", "attrib"
         " makers wrote on the same " + AT.per_model + " prompts, and each text was put to a regression that never saw its topic. It names the right model of the " +
         AT.models.length + " for " + p100(AT.right) + " of texts, where guessing would manage " + p100(AT.chance) + ", and the right maker for " + p100(AT.family_right) + ". " +
         "Two models at a time, a generation apart in one tier is easy: " + gens.map(pr).join(", ") + ". " +
-        (gem ? "Google’s two, " + nmp(gem.a) + " and " + nmp(gem.b) + ", less so (" + p100(gem.right) + "). " : "") +
+        (gem ? "Google’s " + nmp(gem.a) + " and " + nmp(gem.b) + ", less so (" + p100(gem.right) + "). " : "") +
         (run.length === 3 ? "Opus releases a few months apart blur more: 4.6 and 4.7 " + p100(run[0].right) + ", 4.7 and 4.8 " + p100(run[1].right) + ", 4.8 and 5.5 " + p100(run[2].right) + ". " : "") +
         (twin ? "Opus 5.5 and Fable 5.2 it can hardly tell apart (" + p100(twin.right) + ", where a coin manages 50%). " : "") +
         "What it cannot do is name the maker of a model it has never seen. Shown every other model, it gives the right maker for " + p100(unMean) + " of an unseen model’s texts on average, " +
@@ -426,12 +426,14 @@ Zoo.chapter("stories", ["stories", "detect", "books", "audit", "facts", "attrib"
       var tm = DU.trained_model_out, tmAll = (DU.trained_model_out_all.anthropic + DU.trained_model_out_all.openai) / 2;
       var hard = Object.keys(tm).map(function (m) { return [m, tm[m].caught]; }).sort(function (a, b) { return a[1] - b[1]; }).slice(0, 2);
       el.appendChild(h("p", { class: "note", text: "Does it catch writers it never met? None of these " + nw.length + " newer models trained it. Scored on prompts it had not seen, at the same " + FA + " line, it catches " +
-        gm.map(function (r) { var w = EVu && EVu[r[0]]; return p100(r[1]) + (w ? " (" + Math.round(w[0] * 100) + "–" + Math.round(w[1] * 100) + "%)" : "") + " of " + nmp(r[0]); }).join(" and ") + ", from a maker it had never seen, and " +
+        andList(gm.map(function (r) { var w = EVu && EVu[r[0]]; return p100(r[1]) + (w ? " (" + Math.round(w[0] * 100) + "–" + Math.round(w[1] * 100) + "%)" : "") + " of " + nmp(r[0]); })) + ", from a maker it had never seen, and " +
         p100(cl[cl.length - 1][1]) + " (" + nmp(cl[cl.length - 1][0]) + ") to " + p100(cl[0][1]) + " (" + nmp(cl[0][0]) + ") of the five newer Claudes. " +
         "The eight models that did train it, each scored by a detector that never saw that model, average " + p100(tmAll) + ". Leaving out a whole maker costs more: trained without any Claude, it catches " +
         p100(DU.trained_maker_out_all.anthropic) + " of the Claudes (" + p100(DU.trained_model_out_all.anthropic) + " otherwise); without any GPT, " + p100(DU.trained_maker_out_all.openai) +
         " of the GPTs (" + p100(DU.trained_model_out_all.openai) + "). So a new maker is not, by itself, the danger. What slips past is particular models, " +
-        hard.map(function (r) { return nmp(r[0]) + " (" + p100(r[1]) + ")"; }).join(" and ") + ", and news writing above all." }));
+        hard.map(function (r) { return nmp(r[0]) + " (" + p100(r[1]) + ")"; }).join(" and ") + ", and news writing above all. " +
+        "Gemini 4 Hydrogen and Carbon were asked through Google’s Antigravity command line, which wraps each prompt in instructions of its own; " +
+        "Gemini 4 Neon, asked the same 180 prompts that way as a check, was caught 91% of the time, against " + p100(DU.new["gemini-4-neon"].caught) + " through the plain API: the wrapper changes little." }));
     }
     var FX = data.facts, fxN = FX && FX.news, fxW = FX && FX.nf;
     if (fxN && fxW && fxN.drop_range && fxW.drop_range) {
@@ -501,7 +503,7 @@ Zoo.chapter("stories", ["stories", "detect", "books", "audit", "facts", "attrib"
       var ca = Object.keys(EK).filter(function (k) { return EK[k].n_model; }).sort(function (a, b) { return EK[b].caught - EK[a].caught; });
       var pc1 = function (x) { return x > 0 && x < 0.1 ? (x * 100).toFixed(1) + "%" : p100(x); };
       el.appendChild(h("p", { class: "note", text: "So show it everything at once. One detector, trained on every kind of writing on this page: the stories and essays, the encyclopedia and news passages with the fresh ones, " +
-        "the TOEFL and college essays and student abstracts, the technical books, the RFCs and PEPs, and every model text, the seven newer models’ too (" + EA.n.toLocaleString("en-GB") + " texts). " +
+        "the TOEFL and college essays and student abstracts, the technical books, the RFCs and PEPs, and every model text, the " + (data.attrib && data.attrib.detector ? Object.keys(data.attrib.detector.new).length : "") + " newer models’ too (" + EA.n.toLocaleString("en-GB") + " texts). " +
         "Each text is scored by a detector that never saw its writer (a model, a document, a book or a group of ten people) or its topic, five ways each. One line passes " + FA + " of all " +
         EA.n_human.toLocaleString("en-GB") + " human texts. Read off that one line, it accuses " + fa.map(function (k) { return pc1(EK[k].false_alarms) + " of " + KN[k] + (EK[k].false_alarms >= 0.03 ? " (" + rg(EK[k].false_alarms_range) + ")" : ""); }).join(", ") +
         ". It catches " + p100(EA.caught_all) + " of all model texts: " + ca.map(function (k) { return p100(EK[k].caught) + " on " + KN[k]; }).join(", ") +
@@ -556,8 +558,11 @@ Zoo.chapter("stories", ["stories", "detect", "books", "audit", "facts", "attrib"
     return { "gpt-4o-mini": "GPT-4o mini", "gpt-4.1": "GPT-4.1", "gpt-5": "GPT-5", "gpt-6.2-sol": "GPT-6.2 Sol", "claude-haiku-4-5-20251001": "Claude Haiku 4.5",
       "claude-haiku-5-5": "Claude Haiku 5.5", "claude-sonnet-4-6": "Claude Sonnet 4.6", "claude-sonnet-5-5": "Claude Sonnet 5.5", "claude-opus-5-5": "Claude Opus 5.5",
       "claude-fable-5-2": "Claude Fable 5.2", "claude-opus-4-6": "Claude Opus 4.6", "claude-opus-4-7": "Claude Opus 4.7",
-      "claude-opus-4-8": "Claude Opus 4.8", "gemini-4-neon": "Gemini 4 Neon", "gemini-3.8-flash": "Gemini 3.8 Flash" }[m] || m;
+      "claude-opus-4-8": "Claude Opus 4.8", "gemini-4-neon": "Gemini 4 Neon", "gemini-3.8-flash": "Gemini 3.8 Flash",
+      "gemini-4-hydrogen": "Gemini 4 Hydrogen", "gemini-4-carbon": "Gemini 4 Carbon" }[m] || m;
   }
+
+  function andList(a) { return a.length < 2 ? a.join("") : a.slice(0, -1).join(", ") + " and " + a[a.length - 1]; }
 
   function better(D) {
     var B = D.better, E = B.fixed.embedding, C = B.fixed.both, p100 = function (x) { return Math.round(x * 100) + "%"; };

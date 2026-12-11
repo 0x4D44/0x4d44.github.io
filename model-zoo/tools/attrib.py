@@ -4,7 +4,8 @@
 The topic-matched set has 180 texts from each of eight models on the same prompts. Five more models write the same
 180: Claude Haiku 5.5 and Sonnet 5.5, so two pairs differ by generation within one tier (Haiku 4.5 and 5.5; Sonnet 4.6
 and 5.5), Claude Opus 4.6, 4.7 and 4.8, which with Opus 5.5 make a run of one tier's releases, and Google's Gemini 4 Neon
-and Gemini 3.8 Flash (through OpenRouter), a third maker with two models. Opus 4.5 and
+and Gemini 3.8 Flash (through OpenRouter), a third maker, joined later by Gemini 4 Hydrogen and Carbon (through the
+Antigravity CLI, agy, on a flat-fee subscription: run.call's "agy" endpoint). Opus 4.5 and
 Sonnet 4.5 were retired before this ran. The new texts only serve this test: they never train the detector.
 
 Every text is classified by a model that never saw its topic (five topic folds, as detect.splits): one-vs-rest
@@ -24,7 +25,9 @@ import numpy as np
 import detect
 import stories
 
-NEW = ["claude-haiku-5-5", "claude-sonnet-5-5", "claude-opus-4-6", "claude-opus-4-7", "claude-opus-4-8", "gemini-4-neon", "gemini-3.8-flash"]
+NEW = ["claude-haiku-5-5", "claude-sonnet-5-5", "claude-opus-4-6", "claude-opus-4-7", "claude-opus-4-8", "gemini-4-neon", "gemini-3.8-flash",
+       "gemini-4-hydrogen", "gemini-4-carbon"]
+OPENROUTER = ("gemini-4-neon", "gemini-3.8-flash")   # the rest of Google's come through agy (run.live_models)
 OPUS_RUN = ["claude-opus-4-6", "claude-opus-4-7", "claude-opus-4-8", "claude-opus-5-5"]
 PAIRS = [("claude-haiku-4-5-20251001", "claude-haiku-5-5"), ("claude-sonnet-4-6", "claude-sonnet-5-5"),
          ("claude-opus-4-6", "claude-opus-4-7"), ("claude-opus-4-7", "claude-opus-4-8"), ("claude-opus-4-8", "claude-opus-5-5"),
@@ -90,7 +93,7 @@ def gen():
     from concurrent.futures import ThreadPoolExecutor
     import corpus
     import run
-    live = {**run.live_models(), **{m: "openrouter" for m in NEW if maker(m) == "google"}}
+    live = {**run.live_models(), **{m: "openrouter" for m in OPENROUTER}}
     titles = {r["id"]: detect.essay_title(r["article"]) for r in detect.jl(os.path.join(detect.DATA, "human", "author.jsonl"))}
     have = {(r["model"], r["set"], r["topic"], r["sample"]) for r in rows()}
     todo = [(m, j) for m in NEW for j in detect.jobs() if (m, j[0], j[1], j[2]) not in have]
@@ -102,12 +105,12 @@ def gen():
         m, (kind, topic, sample, prompt) = job
         if acc["spent"] > BUDGET:
             return "budget"
-        r = openrouter(m, prompt) if maker(m) == "google" else run.call_retry(m, live[m], prompt, detect.MAX_TOKENS)
+        r = openrouter(m, prompt) if live[m] == "openrouter" else run.call_retry(m, live[m], prompt, detect.MAX_TOKENS)
         if kind == "essay" and r.get("text"):
             r["text"] = detect.scrub(r["text"], titles.get(topic))
         if kind == "news" and r.get("text"):
             r["text"] = corpus.unbrand(r["text"])
-        c = r.pop("or_cost", 0.0) if maker(m) == "google" else run.cost(m, r.get("usage", {})) if r["ok"] else 0.0
+        c = r.pop("or_cost", 0.0) if live[m] == "openrouter" else run.cost(m, r.get("usage", {})) if r["ok"] else 0.0
         with lock:
             acc["spent"] += c
             with open(out_path(), "a") as f:

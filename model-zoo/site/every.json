@@ -50,6 +50,14 @@
     0.9148,
     0.9773
    ],
+   "gemini-4-carbon": [
+    0.9292,
+    0.9846
+   ],
+   "gemini-4-hydrogen": [
+    0.8871,
+    0.9615
+   ],
    "gemini-4-neon": [
     0.8797,
     0.9571
@@ -143,10 +151,10 @@
   "clean_odd_words": 0.0016
  },
  "all": {
-  "line": 0.5442,
-  "n": 6041,
+  "line": 0.5421,
+  "n": 6401,
   "n_human": 1464,
-  "n_model": 4577,
+  "n_model": 4937,
   "kinds": {
    "abstract": {
     "false_alarms": 0.0069,
@@ -155,10 +163,10 @@
      0.0207
     ],
     "n_human": 145,
-    "caught": 0.9569,
+    "caught": 0.9621,
     "caught_range": [
-     0.9414,
-     0.9724
+     0.9483,
+     0.9759
     ],
     "n_model": 580
    },
@@ -177,12 +185,12 @@
      0.0
     ],
     "n_human": 10,
-    "caught": 0.9844,
+    "caught": 0.9863,
     "caught_range": [
-     0.9711,
-     0.9956
+     0.9745,
+     0.9961
     ],
-    "n_model": 450
+    "n_model": 510
    },
    "news": {
     "false_alarms": 0.0333,
@@ -191,12 +199,12 @@
      0.0667
     ],
     "n_human": 150,
-    "caught": 0.772,
+    "caught": 0.7894,
     "caught_range": [
-     0.7013,
-     0.8347
+     0.7211,
+     0.8482
     ],
-    "n_model": 750
+    "n_model": 850
    },
    "news-fresh": {
     "false_alarms": 0.04,
@@ -213,12 +221,12 @@
      0.0103
     ],
     "n_human": 290,
-    "caught": 0.9885,
+    "caught": 0.9894,
     "caught_range": [
-     0.9818,
-     0.9945
+     0.9833,
+     0.9947
     ],
-    "n_model": 1217
+    "n_model": 1317
    },
    "techbook": {
     "false_alarms": 0.0303,
@@ -229,8 +237,8 @@
     "n_human": 99,
     "caught": 0.9266,
     "caught_range": [
-     0.9035,
-     0.9519
+     0.9015,
+     0.9542
     ],
     "n_model": 395
    },
@@ -241,10 +249,10 @@
      0.0893
     ],
     "n_human": 109,
-    "caught": 0.8828,
+    "caught": 0.8782,
     "caught_range": [
-     0.844,
-     0.9149
+     0.8406,
+     0.9124
     ],
     "n_model": 435
    },
@@ -263,12 +271,12 @@
      0.0
     ],
     "n_human": 50,
-    "caught": 0.8293,
+    "caught": 0.8341,
     "caught_range": [
-     0.7653,
-     0.8867
+     0.7717,
+     0.8906
     ],
-    "n_model": 750
+    "n_model": 850
    },
    "wiki-fresh": {
     "false_alarms": 0.01,
@@ -279,8 +287,8 @@
     "n_human": 300
    }
   },
-  "new_models_caught": 0.9166,
-  "caught_all": 0.9071,
-  "auc": 0.9879
+  "new_models_caught": 0.9216,
+  "caught_all": 0.9099,
+  "auc": 0.9884
  }
 }
