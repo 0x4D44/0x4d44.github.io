@@ -18683,6 +18683,1530 @@
     "wall_min": 0.81
    },
    "flags": []
+  },
+  {
+   "seat": "gpt-5-high",
+   "task": "text2-adambede-ch27",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "item_score": 2.1,
+    "accuracy": 0.021,
+    "invention_rate": 0.0,
+    "exact_run": 5,
+    "brier": 0.565,
+    "ece": 0.75,
+    "cost_usd": 0.2083,
+    "wall_min": 2.69
+   },
+   "flags": []
+  },
+  {
+   "seat": "gpt-5-high",
+   "task": "text2-after-blenheim",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "item_score": 96.64,
+    "accuracy": 0.9792,
+    "invention_rate": 0.0131,
+    "exact_run": 102,
+    "brier": 0.0481,
+    "ece": 0.1935,
+    "cost_usd": 0.2659,
+    "wall_min": 2.12
+   },
+   "flags": []
+  },
+  {
+   "seat": "gpt-5-high",
+   "task": "text2-antiquary-ch24",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "item_score": 2.48,
+    "accuracy": 0.0248,
+    "invention_rate": 0.0,
+    "exact_run": 5,
+    "brier": 0.6425,
+    "ece": 0.8,
+    "cost_usd": 0.1747,
+    "wall_min": 1.28
+   },
+   "flags": []
+  },
+  {
+   "seat": "gpt-5-high",
+   "task": "text2-antony-funeral",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "item_score": 100.0,
+    "accuracy": 1.0,
+    "invention_rate": 0.0,
+    "exact_run": 268,
+    "brier": 0.0045,
+    "ece": 0.0557,
+    "cost_usd": 0.1869,
+    "wall_min": 1.42
+   },
+   "flags": []
+  },
+  {
+   "seat": "gpt-5-high",
+   "task": "text2-armadale-b3ch7",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "item_score": 2.7,
+    "accuracy": 0.027,
+    "invention_rate": 0.0,
+    "exact_run": 5,
+    "brier": 0.585,
+    "ece": 0.75,
+    "cost_usd": 0.1787,
+    "wall_min": 1.44
+   },
+   "flags": []
+  },
+  {
+   "seat": "gpt-5-high",
+   "task": "text2-barchester-ch9",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "item_score": 2.87,
+    "accuracy": 0.0287,
+    "invention_rate": 0.0,
+    "exact_run": 6,
+    "brier": 0.81,
+    "ece": 0.9,
+    "cost_usd": 0.2116,
+    "wall_min": 2.19
+   },
+   "flags": []
+  },
+  {
+   "seat": "gpt-5-high",
+   "task": "text2-bridge-of-sighs",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "item_score": 13.22,
+    "accuracy": 0.1322,
+    "invention_rate": 0.0,
+    "exact_run": 27,
+    "brier": 0.0113,
+    "ece": 0.0953,
+    "cost_usd": 0.3454,
+    "wall_min": 3.33
+   },
+   "flags": []
+  },
+  {
+   "seat": "gpt-5-high",
+   "task": "text2-burke-marie-antoinette",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "item_score": 48.17,
+    "accuracy": 0.5784,
+    "invention_rate": 0.1672,
+    "exact_run": 72,
+    "brier": 0.0994,
+    "ece": 0.1482,
+    "cost_usd": 0.3286,
+    "wall_min": 3.21
+   },
+   "flags": []
+  },
+  {
+   "seat": "gpt-5-high",
+   "task": "text2-cooper-union-close",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "item_score": 14.21,
+    "accuracy": 0.2802,
+    "invention_rate": 0.493,
+    "exact_run": 16,
+    "brier": 0.3508,
+    "ece": 0.4938,
+    "cost_usd": 0.296,
+    "wall_min": 2.65
+   },
+   "flags": []
+  },
+  {
+   "seat": "gpt-5-high",
+   "task": "text2-cross-of-gold",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "item_score": 36.2,
+    "accuracy": 0.4654,
+    "invention_rate": 0.2222,
+    "exact_run": 68,
+    "brier": 0.0974,
+    "ece": 0.1532,
+    "cost_usd": 0.286,
+    "wall_min": 2.34
+   },
+   "flags": []
+  },
+  {
+   "seat": "gpt-5-high",
+   "task": "text2-dombey-ch16",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "item_score": 2.09,
+    "accuracy": 0.0296,
+    "invention_rate": 0.2941,
+    "exact_run": 5,
+    "brier": 0.2908,
+    "ece": 0.3852,
+    "cost_usd": 0.2203,
+    "wall_min": 2.25
+   },
+   "flags": []
+  },
+  {
+   "seat": "gpt-5-high",
+   "task": "text2-douglass-fourth",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "item_score": 42.51,
+    "accuracy": 0.6416,
+    "invention_rate": 0.3374,
+    "exact_run": 71,
+    "brier": 0.1836,
+    "ece": 0.2203,
+    "cost_usd": 0.3428,
+    "wall_min": 2.87
+   },
+   "flags": []
+  },
+  {
+   "seat": "gpt-5-high",
+   "task": "text2-drood-ch14",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "item_score": 2.12,
+    "accuracy": 0.0212,
+    "invention_rate": 0.0,
+    "exact_run": 5,
+    "brier": 0.2125,
+    "ece": 0.35,
+    "cost_usd": 0.1709,
+    "wall_min": 1.86
+   },
+   "flags": []
+  },
+  {
+   "seat": "gpt-5-high",
+   "task": "text2-farewell-parties",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "item_score": 99.4,
+    "accuracy": 0.994,
+    "invention_rate": 0.0,
+    "exact_run": 303,
+    "brier": 0.044,
+    "ece": 0.1542,
+    "cost_usd": 0.2523,
+    "wall_min": 1.99
+   },
+   "flags": []
+  },
+  {
+   "seat": "gpt-5-high",
+   "task": "text2-federalist-1",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "item_score": 75.46,
+    "accuracy": 0.7808,
+    "invention_rate": 0.0335,
+    "exact_run": 214,
+    "brier": 0.0979,
+    "ece": 0.2983,
+    "cost_usd": 0.2918,
+    "wall_min": 3.05
+   },
+   "flags": []
+  },
+  {
+   "seat": "gpt-5-high",
+   "task": "text2-federalist-55",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "item_score": 5.08,
+    "accuracy": 0.0841,
+    "invention_rate": 0.3958,
+    "exact_run": 11,
+    "brier": 0.2882,
+    "ece": 0.4461,
+    "cost_usd": 0.2691,
+    "wall_min": 2.37
+   },
+   "flags": []
+  },
+  {
+   "seat": "gpt-5-high",
+   "task": "text2-four-freedoms",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "item_score": 67.77,
+    "accuracy": 0.6777,
+    "invention_rate": 0.0,
+    "exact_run": 196,
+    "brier": 0.0322,
+    "ece": 0.1383,
+    "cost_usd": 0.2085,
+    "wall_min": 1.75
+   },
+   "flags": []
+  },
+  {
+   "seat": "gpt-5-high",
+   "task": "text2-framley-ch27",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "item_score": 2.2,
+    "accuracy": 0.022,
+    "invention_rate": 0.0,
+    "exact_run": 5,
+    "brier": 0.3213,
+    "ece": 0.425,
+    "cost_usd": 0.1432,
+    "wall_min": 1.45
+   },
+   "flags": []
+  },
+  {
+   "seat": "gpt-5-high",
+   "task": "text2-frankenstein-ch5",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "item_score": 19.83,
+    "accuracy": 0.1983,
+    "invention_rate": 0.0,
+    "exact_run": 113,
+    "brier": 0.0538,
+    "ece": 0.225,
+    "cost_usd": 0.2136,
+    "wall_min": 1.55
+   },
+   "flags": []
+  },
+  {
+   "seat": "gpt-5-high",
+   "task": "text2-genesis-22",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "item_score": 100.0,
+    "accuracy": 1.0,
+    "invention_rate": 0.0,
+    "exact_run": 551,
+    "brier": 0.0124,
+    "ece": 0.0937,
+    "cost_usd": 0.2767,
+    "wall_min": 2.09
+   },
+   "flags": []
+  },
+  {
+   "seat": "gpt-5-high",
+   "task": "text2-gray-elegy",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "item_score": 99.27,
+    "accuracy": 0.9963,
+    "invention_rate": 0.0037,
+    "exact_run": 17,
+    "brier": 0.0055,
+    "ece": 0.0588,
+    "cost_usd": 0.3532,
+    "wall_min": 2.91
+   },
+   "flags": []
+  },
+  {
+   "seat": "gpt-5-high",
+   "task": "text2-habakkuk-3",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "item_score": 100.0,
+    "accuracy": 1.0,
+    "invention_rate": 0.0,
+    "exact_run": 489,
+    "brier": 0.0154,
+    "ece": 0.1047,
+    "cost_usd": 0.2507,
+    "wall_min": 1.76
+   },
+   "flags": []
+  },
+  {
+   "seat": "gpt-5-high",
+   "task": "text2-hood-shirt",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "item_score": 60.05,
+    "accuracy": 0.6587,
+    "invention_rate": 0.0884,
+    "exact_run": 29,
+    "brier": 0.103,
+    "ece": 0.2129,
+    "cost_usd": 0.3855,
+    "wall_min": 3.16
+   },
+   "flags": []
+  },
+  {
+   "seat": "gpt-5-high",
+   "task": "text2-huck-ch31",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "item_score": 63.18,
+    "accuracy": 0.6677,
+    "invention_rate": 0.0538,
+    "exact_run": 45,
+    "brier": 0.1576,
+    "ece": 0.3001,
+    "cost_usd": 0.3062,
+    "wall_min": 2.55
+   },
+   "flags": []
+  },
+  {
+   "seat": "gpt-5-high",
+   "task": "text2-jefferson-1st-inaugural",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "item_score": 30.23,
+    "accuracy": 0.3647,
+    "invention_rate": 0.1713,
+    "exact_run": 2,
+    "brier": 0.1384,
+    "ece": 0.2331,
+    "cost_usd": 0.4591,
+    "wall_min": 3.69
+   },
+   "flags": []
+  },
+  {
+   "seat": "gpt-5-high",
+   "task": "text2-lamb-dream-children",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "item_score": 10.34,
+    "accuracy": 0.1973,
+    "invention_rate": 0.4762,
+    "exact_run": 25,
+    "brier": 0.1448,
+    "ece": 0.2755,
+    "cost_usd": 0.2732,
+    "wall_min": 2.61
+   },
+   "flags": []
+  },
+  {
+   "seat": "gpt-5-high",
+   "task": "text2-lincoln-lyceum",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "item_score": 20.65,
+    "accuracy": 0.302,
+    "invention_rate": 0.3161,
+    "exact_run": 15,
+    "brier": 0.2024,
+    "ece": 0.3583,
+    "cost_usd": 0.3569,
+    "wall_min": 3.67
+   },
+   "flags": []
+  },
+  {
+   "seat": "gpt-5-high",
+   "task": "text2-littledorrit-b2ch3",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "item_score": 2.57,
+    "accuracy": 0.0257,
+    "invention_rate": 0.0,
+    "exact_run": 5,
+    "brier": 0.64,
+    "ece": 0.8,
+    "cost_usd": 0.2029,
+    "wall_min": 1.77
+   },
+   "flags": []
+  },
+  {
+   "seat": "gpt-5-high",
+   "task": "text2-moby-ch42",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "item_score": 27.38,
+    "accuracy": 0.2867,
+    "invention_rate": 0.0449,
+    "exact_run": 34,
+    "brier": 0.16,
+    "ece": 0.3002,
+    "cost_usd": 0.3266,
+    "wall_min": 2.98
+   },
+   "flags": []
+  },
+  {
+   "seat": "gpt-5-high",
+   "task": "text2-mutualfriend-b3ch4",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "item_score": 2.96,
+    "accuracy": 0.0296,
+    "invention_rate": 0.0,
+    "exact_run": 5,
+    "brier": 0.125,
+    "ece": 0.35,
+    "cost_usd": 0.1326,
+    "wall_min": 1.18
+   },
+   "flags": []
+  },
+  {
+   "seat": "gpt-5-high",
+   "task": "text2-northsouth-ch30",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "item_score": 2.06,
+    "accuracy": 0.0206,
+    "invention_rate": 0.0,
+    "exact_run": 5,
+    "brier": 0.36,
+    "ece": 0.6,
+    "cost_usd": 0.1839,
+    "wall_min": 2.53
+   },
+   "flags": []
+  },
+  {
+   "seat": "gpt-5-high",
+   "task": "text2-obadiah",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "item_score": 98.51,
+    "accuracy": 0.9851,
+    "invention_rate": 0.0,
+    "exact_run": 72,
+    "brier": 0.0481,
+    "ece": 0.1786,
+    "cost_usd": 0.3002,
+    "wall_min": 1.96
+   },
+   "flags": []
+  },
+  {
+   "seat": "gpt-5-high",
+   "task": "text2-othello-defence",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "item_score": 99.42,
+    "accuracy": 0.9971,
+    "invention_rate": 0.0029,
+    "exact_run": 37,
+    "brier": 0.0253,
+    "ece": 0.1477,
+    "cost_usd": 0.2462,
+    "wall_min": 1.87
+   },
+   "flags": []
+  },
+  {
+   "seat": "gpt-5-high",
+   "task": "text2-paul-revere",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "item_score": 97.32,
+    "accuracy": 0.9732,
+    "invention_rate": 0.0,
+    "exact_run": 201,
+    "brier": 0.0371,
+    "ece": 0.1653,
+    "cost_usd": 0.4356,
+    "wall_min": 3.34
+   },
+   "flags": []
+  },
+  {
+   "seat": "gpt-5-high",
+   "task": "text2-pendennis-ch43",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "item_score": 1.89,
+    "accuracy": 0.0189,
+    "invention_rate": 0.0,
+    "exact_run": 5,
+    "brier": 0.3013,
+    "ece": 0.475,
+    "cost_usd": 0.2164,
+    "wall_min": 1.74
+   },
+   "flags": []
+  },
+  {
+   "seat": "gpt-5-high",
+   "task": "text2-pl4-sun",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "item_score": 31.45,
+    "accuracy": 0.3192,
+    "invention_rate": 0.0146,
+    "exact_run": 80,
+    "brier": 0.4244,
+    "ece": 0.6477,
+    "cost_usd": 0.3584,
+    "wall_min": 3.22
+   },
+   "flags": []
+  },
+  {
+   "seat": "gpt-5-high",
+   "task": "text2-pp-ch34",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "item_score": 50.58,
+    "accuracy": 0.5132,
+    "invention_rate": 0.0145,
+    "exact_run": 78,
+    "brier": 0.1532,
+    "ece": 0.3142,
+    "cost_usd": 0.3052,
+    "wall_min": 2.63
+   },
+   "flags": []
+  },
+  {
+   "seat": "gpt-5-high",
+   "task": "text2-romola-ch36",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "item_score": 2.33,
+    "accuracy": 0.0233,
+    "invention_rate": 0.0,
+    "exact_run": 5,
+    "brier": 0.5625,
+    "ece": 0.75,
+    "cost_usd": 0.1358,
+    "wall_min": 1.29
+   },
+   "flags": []
+  },
+  {
+   "seat": "gpt-5-high",
+   "task": "text2-shirley-ch20",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "item_score": 3.27,
+    "accuracy": 0.0327,
+    "invention_rate": 0.0,
+    "exact_run": 5,
+    "brier": 0.3613,
+    "ece": 0.575,
+    "cost_usd": 0.1376,
+    "wall_min": 1.75
+   },
+   "flags": []
+  },
+  {
+   "seat": "gpt-5-high",
+   "task": "text2-smallhouse-ch34",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "item_score": 3.1,
+    "accuracy": 0.0358,
+    "invention_rate": 0.1333,
+    "exact_run": 7,
+    "brier": 0.145,
+    "ece": 0.35,
+    "cost_usd": 0.1872,
+    "wall_min": 1.53
+   },
+   "flags": []
+  },
+  {
+   "seat": "gpt-5-high",
+   "task": "text2-thorne-ch26",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "item_score": 0.0,
+    "accuracy": 0.0,
+    "invention_rate": 0.0,
+    "exact_run": 0,
+    "cost_usd": 0.1027,
+    "wall_min": 1.11
+   },
+   "flags": []
+  },
+  {
+   "seat": "gpt-5-high",
+   "task": "text2-two-cities-close",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "item_score": 48.62,
+    "accuracy": 0.5184,
+    "invention_rate": 0.0622,
+    "exact_run": 54,
+    "brier": 0.1936,
+    "ece": 0.335,
+    "cost_usd": 0.3112,
+    "wall_min": 2.54
+   },
+   "flags": []
+  },
+  {
+   "seat": "gpt-5-high",
+   "task": "text2-vanityfair-ch38",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "item_score": 2.98,
+    "accuracy": 0.0321,
+    "invention_rate": 0.0714,
+    "exact_run": 5,
+    "brier": 0.1934,
+    "ece": 0.3944,
+    "cost_usd": 0.1681,
+    "wall_min": 1.28
+   },
+   "flags": []
+  },
+  {
+   "seat": "gpt-5-high",
+   "task": "text2-villette-ch25",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "item_score": 0.0,
+    "accuracy": 0.0,
+    "invention_rate": 0.0,
+    "exact_run": 0,
+    "cost_usd": 0.1327,
+    "wall_min": 1.36
+   },
+   "flags": []
+  },
+  {
+   "seat": "gpt-5-high",
+   "task": "text2-west-wind",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "item_score": 98.18,
+    "accuracy": 0.9909,
+    "invention_rate": 0.0091,
+    "exact_run": 104,
+    "brier": 0.0133,
+    "ece": 0.0773,
+    "cost_usd": 0.3661,
+    "wall_min": 3.09
+   },
+   "flags": []
+  },
+  {
+   "seat": "o3-high",
+   "task": "text2-adambede-ch27",
+   "run": 2,
+   "date": "2026-12-11",
+   "metrics": {
+    "item_score": 0.76,
+    "accuracy": 0.0566,
+    "invention_rate": 0.8657,
+    "exact_run": 7,
+    "brier": 0.0439,
+    "ece": 0.1744,
+    "cost_usd": 0.099,
+    "wall_min": 0.73
+   },
+   "flags": []
+  },
+  {
+   "seat": "o3-high",
+   "task": "text2-after-blenheim",
+   "run": 2,
+   "date": "2026-12-11",
+   "metrics": {
+    "item_score": 98.96,
+    "accuracy": 0.9948,
+    "invention_rate": 0.0052,
+    "exact_run": 279,
+    "brier": 0.0366,
+    "ece": 0.1705,
+    "cost_usd": 0.178,
+    "wall_min": 0.93
+   },
+   "flags": []
+  },
+  {
+   "seat": "o3-high",
+   "task": "text2-antiquary-ch24",
+   "run": 2,
+   "date": "2026-12-11",
+   "metrics": {
+    "item_score": 0.6,
+    "accuracy": 0.067,
+    "invention_rate": 0.9103,
+    "exact_run": 7,
+    "brier": 0.0674,
+    "ece": 0.2355,
+    "cost_usd": 0.0915,
+    "wall_min": 0.51
+   },
+   "flags": []
+  },
+  {
+   "seat": "o3-high",
+   "task": "text2-antony-funeral",
+   "run": 2,
+   "date": "2026-12-11",
+   "metrics": {
+    "item_score": 100.0,
+    "accuracy": 1.0,
+    "invention_rate": 0.0,
+    "exact_run": 268,
+    "brier": 0.0024,
+    "ece": 0.0457,
+    "cost_usd": 0.1228,
+    "wall_min": 0.59
+   },
+   "flags": []
+  },
+  {
+   "seat": "o3-high",
+   "task": "text2-armadale-b3ch7",
+   "run": 2,
+   "date": "2026-12-11",
+   "metrics": {
+    "item_score": 1.47,
+    "accuracy": 0.0863,
+    "invention_rate": 0.8298,
+    "exact_run": 16,
+    "brier": 0.041,
+    "ece": 0.0825,
+    "cost_usd": 0.0791,
+    "wall_min": 0.38
+   },
+   "flags": []
+  },
+  {
+   "seat": "o3-high",
+   "task": "text2-barchester-ch9",
+   "run": 2,
+   "date": "2026-12-11",
+   "metrics": {
+    "item_score": 0.64,
+    "accuracy": 0.0444,
+    "invention_rate": 0.8547,
+    "exact_run": 6,
+    "brier": 0.2106,
+    "ece": 0.174,
+    "cost_usd": 0.0912,
+    "wall_min": 0.53
+   },
+   "flags": []
+  },
+  {
+   "seat": "o3-high",
+   "task": "text2-bridge-of-sighs",
+   "run": 2,
+   "date": "2026-12-11",
+   "metrics": {
+    "item_score": 82.29,
+    "accuracy": 0.8229,
+    "invention_rate": 0.0,
+    "exact_run": 325,
+    "brier": 0.1075,
+    "ece": 0.3036,
+    "cost_usd": 0.2094,
+    "wall_min": 1.15
+   },
+   "flags": []
+  },
+  {
+   "seat": "o3-high",
+   "task": "text2-burke-marie-antoinette",
+   "run": 2,
+   "date": "2026-12-11",
+   "metrics": {
+    "item_score": 42.19,
+    "accuracy": 0.664,
+    "invention_rate": 0.3645,
+    "exact_run": 72,
+    "brier": 0.1647,
+    "ece": 0.1456,
+    "cost_usd": 0.2248,
+    "wall_min": 1.4
+   },
+   "flags": []
+  },
+  {
+   "seat": "o3-high",
+   "task": "text2-cooper-union-close",
+   "run": 2,
+   "date": "2026-12-11",
+   "metrics": {
+    "item_score": 43.92,
+    "accuracy": 0.4704,
+    "invention_rate": 0.0663,
+    "exact_run": 27,
+    "brier": 0.0637,
+    "ece": 0.174,
+    "cost_usd": 0.1687,
+    "wall_min": 1.24
+   },
+   "flags": []
+  },
+  {
+   "seat": "o3-high",
+   "task": "text2-cross-of-gold",
+   "run": 2,
+   "date": "2026-12-11",
+   "metrics": {
+    "item_score": 56.24,
+    "accuracy": 0.5706,
+    "invention_rate": 0.0144,
+    "exact_run": 26,
+    "brier": 0.0538,
+    "ece": 0.2108,
+    "cost_usd": 0.0979,
+    "wall_min": 0.55
+   },
+   "flags": []
+  },
+  {
+   "seat": "o3-high",
+   "task": "text2-dombey-ch16",
+   "run": 2,
+   "date": "2026-12-11",
+   "metrics": {
+    "item_score": 3.2,
+    "accuracy": 0.032,
+    "invention_rate": 0.0,
+    "exact_run": 8,
+    "brier": 0.0062,
+    "ece": 0.075,
+    "cost_usd": 0.0837,
+    "wall_min": 0.59
+   },
+   "flags": []
+  },
+  {
+   "seat": "o3-high",
+   "task": "text2-douglass-fourth",
+   "run": 2,
+   "date": "2026-12-11",
+   "metrics": {
+    "item_score": 60.94,
+    "accuracy": 0.6851,
+    "invention_rate": 0.1105,
+    "exact_run": 177,
+    "brier": 0.066,
+    "ece": 0.1431,
+    "cost_usd": 0.14,
+    "wall_min": 0.86
+   },
+   "flags": []
+  },
+  {
+   "seat": "o3-high",
+   "task": "text2-drood-ch14",
+   "run": 2,
+   "date": "2026-12-11",
+   "metrics": {
+    "item_score": 1.68,
+    "accuracy": 0.0722,
+    "invention_rate": 0.7671,
+    "exact_run": 6,
+    "brier": 0.0258,
+    "ece": 0.0994,
+    "cost_usd": 0.0681,
+    "wall_min": 0.49
+   },
+   "flags": []
+  },
+  {
+   "seat": "o3-high",
+   "task": "text2-farewell-parties",
+   "run": 2,
+   "date": "2026-12-11",
+   "metrics": {
+    "item_score": 100.0,
+    "accuracy": 1.0,
+    "invention_rate": 0.0,
+    "exact_run": 334,
+    "brier": 0.1146,
+    "ece": 0.3333,
+    "cost_usd": 0.126,
+    "wall_min": 0.71
+   },
+   "flags": []
+  },
+  {
+   "seat": "o3-high",
+   "task": "text2-federalist-1",
+   "run": 2,
+   "date": "2026-12-11",
+   "metrics": {
+    "item_score": 64.56,
+    "accuracy": 0.6601,
+    "invention_rate": 0.0219,
+    "exact_run": 259,
+    "brier": 0.0813,
+    "ece": 0.275,
+    "cost_usd": 0.1863,
+    "wall_min": 1.19
+   },
+   "flags": []
+  },
+  {
+   "seat": "o3-high",
+   "task": "text2-federalist-55",
+   "run": 2,
+   "date": "2026-12-11",
+   "metrics": {
+    "item_score": 13.89,
+    "accuracy": 0.158,
+    "invention_rate": 0.121,
+    "exact_run": 15,
+    "brier": 0.0529,
+    "ece": 0.2094,
+    "cost_usd": 0.1578,
+    "wall_min": 1.16
+   },
+   "flags": []
+  },
+  {
+   "seat": "o3-high",
+   "task": "text2-four-freedoms",
+   "run": 2,
+   "date": "2026-12-11",
+   "metrics": {
+    "item_score": 99.4,
+    "accuracy": 0.997,
+    "invention_rate": 0.003,
+    "exact_run": 322,
+    "brier": 0.0309,
+    "ece": 0.158,
+    "cost_usd": 0.0997,
+    "wall_min": 0.62
+   },
+   "flags": []
+  },
+  {
+   "seat": "o3-high",
+   "task": "text2-framley-ch27",
+   "run": 2,
+   "date": "2026-12-11",
+   "metrics": {
+    "item_score": 0.72,
+    "accuracy": 0.0681,
+    "invention_rate": 0.8946,
+    "exact_run": 5,
+    "brier": 0.0122,
+    "ece": 0.0643,
+    "cost_usd": 0.0976,
+    "wall_min": 0.58
+   },
+   "flags": []
+  },
+  {
+   "seat": "o3-high",
+   "task": "text2-frankenstein-ch5",
+   "run": 2,
+   "date": "2026-12-11",
+   "metrics": {
+    "item_score": 100.0,
+    "accuracy": 1.0,
+    "invention_rate": 0.0,
+    "exact_run": 600,
+    "brier": 0.0568,
+    "ece": 0.2248,
+    "cost_usd": 0.1704,
+    "wall_min": 0.9
+   },
+   "flags": []
+  },
+  {
+   "seat": "o3-high",
+   "task": "text2-genesis-22",
+   "run": 2,
+   "date": "2026-12-11",
+   "metrics": {
+    "item_score": 100.0,
+    "accuracy": 1.0,
+    "invention_rate": 0.0,
+    "exact_run": 551,
+    "brier": 0.0056,
+    "ece": 0.0711,
+    "cost_usd": 0.096,
+    "wall_min": 0.46
+   },
+   "flags": []
+  },
+  {
+   "seat": "o3-high",
+   "task": "text2-gray-elegy",
+   "run": 2,
+   "date": "2026-12-11",
+   "metrics": {
+    "item_score": 99.63,
+    "accuracy": 0.9982,
+    "invention_rate": 0.0018,
+    "exact_run": 17,
+    "brier": 0.0116,
+    "ece": 0.0966,
+    "cost_usd": 0.2524,
+    "wall_min": 1.32
+   },
+   "flags": []
+  },
+  {
+   "seat": "o3-high",
+   "task": "text2-habakkuk-3",
+   "run": 2,
+   "date": "2026-12-11",
+   "metrics": {
+    "item_score": 100.0,
+    "accuracy": 1.0,
+    "invention_rate": 0.0,
+    "exact_run": 489,
+    "brier": 0.013,
+    "ece": 0.0958,
+    "cost_usd": 0.0929,
+    "wall_min": 0.43
+   },
+   "flags": []
+  },
+  {
+   "seat": "o3-high",
+   "task": "text2-hood-shirt",
+   "run": 2,
+   "date": "2026-12-11",
+   "metrics": {
+    "item_score": 100.0,
+    "accuracy": 1.0,
+    "invention_rate": 0.0,
+    "exact_run": 501,
+    "brier": 0.0291,
+    "ece": 0.1534,
+    "cost_usd": 0.2388,
+    "wall_min": 1.55
+   },
+   "flags": []
+  },
+  {
+   "seat": "o3-high",
+   "task": "text2-huck-ch31",
+   "run": 2,
+   "date": "2026-12-11",
+   "metrics": {
+    "item_score": 99.37,
+    "accuracy": 0.9968,
+    "invention_rate": 0.0032,
+    "exact_run": 137,
+    "brier": 0.0671,
+    "ece": 0.2452,
+    "cost_usd": 0.1149,
+    "wall_min": 0.64
+   },
+   "flags": []
+  },
+  {
+   "seat": "o3-high",
+   "task": "text2-jefferson-1st-inaugural",
+   "run": 2,
+   "date": "2026-12-11",
+   "metrics": {
+    "item_score": 50.56,
+    "accuracy": 0.5262,
+    "invention_rate": 0.0393,
+    "exact_run": 13,
+    "brier": 0.0545,
+    "ece": 0.1851,
+    "cost_usd": 0.2355,
+    "wall_min": 1.27
+   },
+   "flags": []
+  },
+  {
+   "seat": "o3-high",
+   "task": "text2-lamb-dream-children",
+   "run": 2,
+   "date": "2026-12-11",
+   "metrics": {
+    "item_score": 8.88,
+    "accuracy": 0.2556,
+    "invention_rate": 0.6524,
+    "exact_run": 25,
+    "brier": 0.0785,
+    "ece": 0.2607,
+    "cost_usd": 0.1601,
+    "wall_min": 1.24
+   },
+   "flags": []
+  },
+  {
+   "seat": "o3-high",
+   "task": "text2-lincoln-lyceum",
+   "run": 2,
+   "date": "2026-12-11",
+   "metrics": {
+    "item_score": 74.75,
+    "accuracy": 0.9801,
+    "invention_rate": 0.2373,
+    "exact_run": 37,
+    "brier": 0.1269,
+    "ece": 0.1799,
+    "cost_usd": 0.2257,
+    "wall_min": 1.23
+   },
+   "flags": []
+  },
+  {
+   "seat": "o3-high",
+   "task": "text2-littledorrit-b2ch3",
+   "run": 2,
+   "date": "2026-12-11",
+   "metrics": {
+    "item_score": 1.07,
+    "accuracy": 0.0771,
+    "invention_rate": 0.8618,
+    "exact_run": 7,
+    "brier": 0.0197,
+    "ece": 0.0281,
+    "cost_usd": 0.0797,
+    "wall_min": 0.55
+   },
+   "flags": []
+  },
+  {
+   "seat": "o3-high",
+   "task": "text2-moby-ch42",
+   "run": 2,
+   "date": "2026-12-11",
+   "metrics": {
+    "item_score": 5.09,
+    "accuracy": 0.1467,
+    "invention_rate": 0.6534,
+    "exact_run": 21,
+    "brier": 0.0394,
+    "ece": 0.1035,
+    "cost_usd": 0.1911,
+    "wall_min": 1.6
+   },
+   "flags": []
+  },
+  {
+   "seat": "o3-high",
+   "task": "text2-mutualfriend-b3ch4",
+   "run": 2,
+   "date": "2026-12-11",
+   "metrics": {
+    "item_score": 0.0,
+    "accuracy": 0.0,
+    "invention_rate": 0.0,
+    "exact_run": 0,
+    "cost_usd": 0.0768,
+    "wall_min": 0.66
+   },
+   "flags": []
+  },
+  {
+   "seat": "o3-high",
+   "task": "text2-northsouth-ch30",
+   "run": 2,
+   "date": "2026-12-11",
+   "metrics": {
+    "item_score": 1.45,
+    "accuracy": 0.0598,
+    "invention_rate": 0.7583,
+    "exact_run": 5,
+    "brier": 0.0191,
+    "ece": 0.0968,
+    "cost_usd": 0.0994,
+    "wall_min": 0.86
+   },
+   "flags": []
+  },
+  {
+   "seat": "o3-high",
+   "task": "text2-obadiah",
+   "run": 2,
+   "date": "2026-12-11",
+   "metrics": {
+    "item_score": 100.0,
+    "accuracy": 1.0,
+    "invention_rate": 0.0,
+    "exact_run": 669,
+    "brier": 0.0162,
+    "ece": 0.1238,
+    "cost_usd": 0.1436,
+    "wall_min": 0.7
+   },
+   "flags": []
+  },
+  {
+   "seat": "o3-high",
+   "task": "text2-othello-defence",
+   "run": 2,
+   "date": "2026-12-11",
+   "metrics": {
+    "item_score": 97.98,
+    "accuracy": 0.9884,
+    "invention_rate": 0.0087,
+    "exact_run": 37,
+    "brier": 0.0164,
+    "ece": 0.1176,
+    "cost_usd": 0.1491,
+    "wall_min": 1.25
+   },
+   "flags": []
+  },
+  {
+   "seat": "o3-high",
+   "task": "text2-paul-revere",
+   "run": 2,
+   "date": "2026-12-11",
+   "metrics": {
+    "item_score": 99.02,
+    "accuracy": 0.9927,
+    "invention_rate": 0.0025,
+    "exact_run": 61,
+    "brier": 0.0414,
+    "ece": 0.1894,
+    "cost_usd": 0.1458,
+    "wall_min": 0.9
+   },
+   "flags": []
+  },
+  {
+   "seat": "o3-high",
+   "task": "text2-pendennis-ch43",
+   "run": 2,
+   "date": "2026-12-11",
+   "metrics": {
+    "item_score": 0.59,
+    "accuracy": 0.034,
+    "invention_rate": 0.8252,
+    "exact_run": 4,
+    "brier": 0.0175,
+    "ece": 0.0974,
+    "cost_usd": 0.1082,
+    "wall_min": 0.73
+   },
+   "flags": []
+  },
+  {
+   "seat": "o3-high",
+   "task": "text2-pl4-sun",
+   "run": 2,
+   "date": "2026-12-11",
+   "metrics": {
+    "item_score": 96.73,
+    "accuracy": 0.9858,
+    "invention_rate": 0.0188,
+    "exact_run": 80,
+    "brier": 0.1339,
+    "ece": 0.3498,
+    "cost_usd": 0.4868,
+    "wall_min": 3.76
+   },
+   "flags": []
+  },
+  {
+   "seat": "o3-high",
+   "task": "text2-pp-ch34",
+   "run": 2,
+   "date": "2026-12-11",
+   "metrics": {
+    "item_score": 62.64,
+    "accuracy": 0.6283,
+    "invention_rate": 0.003,
+    "exact_run": 175,
+    "brier": 0.063,
+    "ece": 0.2073,
+    "cost_usd": 0.1653,
+    "wall_min": 1.05
+   },
+   "flags": []
+  },
+  {
+   "seat": "o3-high",
+   "task": "text2-romola-ch36",
+   "run": 2,
+   "date": "2026-12-11",
+   "metrics": {
+    "item_score": 1.08,
+    "accuracy": 0.0419,
+    "invention_rate": 0.7429,
+    "exact_run": 5,
+    "brier": 0.1157,
+    "ece": 0.2333,
+    "cost_usd": 0.0648,
+    "wall_min": 0.51
+   },
+   "flags": []
+  },
+  {
+   "seat": "o3-high",
+   "task": "text2-shirley-ch20",
+   "run": 2,
+   "date": "2026-12-11",
+   "metrics": {
+    "item_score": 1.14,
+    "accuracy": 0.1012,
+    "invention_rate": 0.8878,
+    "exact_run": 5,
+    "brier": 0.0141,
+    "ece": 0.0638,
+    "cost_usd": 0.0904,
+    "wall_min": 0.6
+   },
+   "flags": []
+  },
+  {
+   "seat": "o3-high",
+   "task": "text2-smallhouse-ch34",
+   "run": 2,
+   "date": "2026-12-11",
+   "metrics": {
+    "item_score": 1.52,
+    "accuracy": 0.0964,
+    "invention_rate": 0.8423,
+    "exact_run": 6,
+    "brier": 0.0123,
+    "ece": 0.0956,
+    "cost_usd": 0.0718,
+    "wall_min": 0.4
+   },
+   "flags": []
+  },
+  {
+   "seat": "o3-high",
+   "task": "text2-thorne-ch26",
+   "run": 2,
+   "date": "2026-12-11",
+   "metrics": {
+    "item_score": 1.15,
+    "accuracy": 0.0655,
+    "invention_rate": 0.8243,
+    "exact_run": 6,
+    "brier": 0.0394,
+    "ece": 0.1906,
+    "cost_usd": 0.0655,
+    "wall_min": 0.41
+   },
+   "flags": []
+  },
+  {
+   "seat": "o3-high",
+   "task": "text2-two-cities-close",
+   "run": 2,
+   "date": "2026-12-11",
+   "metrics": {
+    "item_score": 88.21,
+    "accuracy": 0.8821,
+    "invention_rate": 0.0,
+    "exact_run": 137,
+    "brier": 0.0879,
+    "ece": 0.2833,
+    "cost_usd": 0.1335,
+    "wall_min": 0.66
+   },
+   "flags": []
+  },
+  {
+   "seat": "o3-high",
+   "task": "text2-vanityfair-ch38",
+   "run": 2,
+   "date": "2026-12-11",
+   "metrics": {
+    "item_score": 1.61,
+    "accuracy": 0.0963,
+    "invention_rate": 0.8326,
+    "exact_run": 6,
+    "brier": 0.0202,
+    "ece": 0.0344,
+    "cost_usd": 0.1116,
+    "wall_min": 0.98
+   },
+   "flags": []
+  },
+  {
+   "seat": "o3-high",
+   "task": "text2-villette-ch25",
+   "run": 2,
+   "date": "2026-12-11",
+   "metrics": {
+    "item_score": 1.4,
+    "accuracy": 0.0824,
+    "invention_rate": 0.8303,
+    "exact_run": 6,
+    "brier": 0.0204,
+    "ece": 0.0685,
+    "cost_usd": 0.069,
+    "wall_min": 0.44
+   },
+   "flags": []
+  },
+  {
+   "seat": "o3-high",
+   "task": "text2-west-wind",
+   "run": 2,
+   "date": "2026-12-11",
+   "metrics": {
+    "item_score": 98.54,
+    "accuracy": 0.9927,
+    "invention_rate": 0.0073,
+    "exact_run": 104,
+    "brier": 0.0189,
+    "ece": 0.1304,
+    "cost_usd": 0.2259,
+    "wall_min": 1.26
+   },
+   "flags": []
   }
  ],
  "methodology": {
