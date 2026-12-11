@@ -1,26 +1,25 @@
 # ALM-BUG-FLU-00026 — kings-cross-src sclass tests fail on a fresh checkout: gitignored package-lock.json is read
 
-- **State:** Fixed
+- **State:** Closed
 - **Priority:** Should
 - **Severity:** Low
 - **Area:** kings-cross-src/tools
 - **Raised:** 2026-11-22T23:39:29Z
 - **Discovery source:** Agent
-- **Owner:** deltic:manual
-- **Owner role:** verify
-- **Owner run:** verify-20261211T180434Z-251d3fa0
-- **Owner host:** flux
-- **Owner branch:** task/bug-ALM-BUG-FLU-00026-run-verify-20261211T180434Z-251d3fa0
-- **Owner base:** 5f8439c7f7de6c57d45cb096dee895c0dfe5f1e9
-- **Owner fingerprint:** sha256:cbf463b6388d8568b5a6604389b529a3b764a7fee0bb1bccf3e7cab9495bcf24
-- **Owner since:** 2026-12-11T18:04:34Z
-- **Owner until:** 2026-12-11T22:04:34Z
-- **Owner session:** flux/5adfe8fa-0d29-4e41-bf1f-501997ac8df8 (run verify-20261211T180434Z-251d3fa0)
+- **Owner:** -
+- **Owner role:** -
+- **Owner run:** -
+- **Owner host:** -
+- **Owner branch:** -
+- **Owner base:** -
+- **Owner fingerprint:** -
+- **Owner since:** -
+- **Owner until:** -
 - **Verify retry after:** -
 - **Held branch:** -
 - **Legacy fixed run:** -
 - **Attempts:** fix=0, doubt=0, indeterminate=0
-- **State history:** Open (2026-11-22T23:39:29Z, raised via `deltic bugs new --land` model=claude-opus-5-5@medium) -> Fixed (2026-11-23T01:21:17Z, deltic:auto role=fix run=fix-20261123T010329Z-730b79ed branch=task/bug-ALM-BUG-FLU-00026-run-fix-20261123T010329Z-730b79ed code=9293294054105f24963eae200d7592961e0cd4ce gate=manual)
+- **State history:** Open (2026-11-22T23:39:29Z, raised via `deltic bugs new --land` model=claude-opus-5-5@medium) -> Fixed (2026-11-23T01:21:17Z, deltic:auto role=fix run=fix-20261123T010329Z-730b79ed branch=task/bug-ALM-BUG-FLU-00026-run-fix-20261123T010329Z-730b79ed code=9293294054105f24963eae200d7592961e0cd4ce gate=manual) -> Closed (2026-12-11T18:06:12Z, deltic:manual role=verify run=verify-20261211T180434Z-251d3fa0 verified_fix_run=fix-20261123T010329Z-730b79ed verdict=close)
 
 ## Observation
 
@@ -61,5 +60,9 @@ evidence-pack's buildSources already tolerated a missing file; the relay's
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 Deltic-Lane-Tip: 38c2e25be206ddc88eff590e8c797b39546ef16e
+
+### Verification summary (2026-12-11T18:06:12Z, deltic:manual run=verify-20261211T180434Z-251d3fa0 verified_fix_run=fix-20261123T010329Z-730b79ed verdict=close)
+
+Verifier note: Manual verify: Verified on fresh worktree off origin/main (kings-cross-src/package-lock.json absent): node --test kings-cross-src/tools/tests/sclass.test.mjs passed 21/21. Fails-before proof: reversing if (optional && isMissing(error)) in kings-cross-src/tools/sclass.ts:127 failed 3/21 with ENOENT on package-lock.json (sclass.test.mjs:39, :68, :114); restored passes 21/21.
 
 ## Notes
