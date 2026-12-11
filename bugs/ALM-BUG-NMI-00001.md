@@ -6,15 +6,16 @@
 - **Area:** plan-to-build
 - **Raised:** 2026-10-29T22:07:15Z
 - **Discovery source:** Agent
-- **Owner:** -
-- **Owner role:** -
-- **Owner run:** -
-- **Owner host:** -
-- **Owner branch:** -
-- **Owner base:** -
+- **Owner:** deltic:manual
+- **Owner role:** fix
+- **Owner run:** fix-20261211T182733Z-f534a0f3
+- **Owner host:** flux
+- **Owner branch:** task/bug-ALM-BUG-NMI-00001-run-fix-20261211T182733Z-f534a0f3
+- **Owner base:** f07a2ae8d48a867a3114e40b3f0f7c234c2e7129
 - **Owner fingerprint:** -
-- **Owner since:** -
-- **Owner until:** -
+- **Owner since:** 2026-12-11T18:27:33Z
+- **Owner until:** 2026-12-11T22:27:33Z
+- **Owner session:** flux/5adfe8fa-0d29-4e41-bf1f-501997ac8df8 (run fix-20261211T182733Z-f534a0f3)
 - **Verify retry after:** -
 - **Held branch:** -
 - **Legacy fixed run:** -
