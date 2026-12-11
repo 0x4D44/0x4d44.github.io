@@ -118,16 +118,20 @@ export function buildFarCarHull(spec: FarHullSpec, nearBox?: THREE.Box3): THREE.
   const winY0 = win ? clamp(win.y0, sillY + 0.05, roofY - 0.15) : sillY;
   const winY1 = win ? clamp(win.y1, winY0 + 0.1, roofY - 0.05) : roofY;
 
-  // Bodyside (optionally split into longitudinal livery zones) from sillY up to roofY
+  // Bodyside: lower zone [sillY, lowerTop] (with optional zStops) and upper/window-band zone [lowerTop, roofY]
+  const lowerTop = win ? winY0 : roofY;
   if (spec.zStops && spec.zStops.length > 0) {
     const span = bodyZ1 - bodyZ0;
     for (const seg of spec.zStops) {
       const a = bodyZ0 + clamp(seg.t0, 0, 1) * span;
       const b = bodyZ0 + clamp(seg.t1, 0, 1) * span;
-      if (b > a + 0.01) soup.box(-half, half, sillY, roofY, a, b, col(seg.colour));
+      if (b > a + 0.01) soup.box(-half, half, sillY, lowerTop, a, b, col(seg.colour));
     }
   } else {
-    soup.box(-half, half, sillY, roofY, bodyZ0, bodyZ1, col(spec.lower));
+    soup.box(-half, half, sillY, lowerTop, bodyZ0, bodyZ1, col(spec.lower));
+  }
+  if (win && roofY > lowerTop + 0.01) {
+    soup.box(-half, half, lowerTop, roofY, bodyZ0, bodyZ1, col(spec.upper));
   }
 
   // Separated passenger window bays on both flanks (avoids a solid neon-bar look at night; emit follows near glazing)

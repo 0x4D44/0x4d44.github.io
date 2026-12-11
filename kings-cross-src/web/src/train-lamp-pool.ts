@@ -182,8 +182,14 @@ export function lampEnds(train: THREE.Object3D): LampEnd[] {
     const lamps = mesh.userData.lamps as LampRecord, car = mesh.parent;
     if (lamps.interior || !car || !carShown(mesh)) continue;
     const dir = lamps.end === 'front' ? -1 : 1;
-    const { z, sites } = sitesOf(mesh, lamps, dir);
-    ends.push({ end: lamps.end, mode: state[lamps.end], car, z, dir, sites, ownHalo: mesh.children.some((c) => c.name === 'lamp-halo') && shown(mesh) });
+    const nearVisible = shown(mesh);
+    // When car-lod is at far level, derive lens sites from car-far so depth-tested instanced halos sit proud of the far cab face.
+    const far = !nearVisible ? (car.parent?.getObjectByName('car-far') as THREE.Mesh | undefined) : undefined;
+    const farLamps = far?.isMesh ? (far.userData.lamps as LampRecord | undefined) : undefined;
+    const activeMesh = far && farLamps ? far : mesh;
+    const activeLamps = far && farLamps ? farLamps : lamps;
+    const { z, sites } = sitesOf(activeMesh, activeLamps, dir);
+    ends.push({ end: lamps.end, mode: state[lamps.end], car, z, dir, sites, ownHalo: mesh.children.some((c) => c.name === 'lamp-halo') && nearVisible });
   }
   return ends;
 }

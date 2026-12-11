@@ -530,7 +530,7 @@ M = [
  ('lamp view gives the page a word, not a state object', C, 'lampState={...view.capability.state};k.setTrainLampState(s.group,{...lampState});', 'lampState={...view.capability.state};k.setTrainLampState(s.group,view.suffix);'),
  ('lamp view gives the page the plan own object', C, 'lampState={...view.capability.state};k.setTrainLampState(s.group,{...lampState});', 'lampState={...view.capability.state};k.setTrainLampState(s.group,view.capability.state);'),
  ('lamp view never calls the page', C, 'lampState={...view.capability.state};k.setTrainLampState(s.group,{...lampState});', 'lampState={...view.capability.state};'),
- ('lamp view reports no state', C, 'return {...settle(view,text,pose),lampState,...(forceNear?{bodyLodForcedNear:true}:{})};', 'return {...settle(view,text,pose),lampState:null,...(forceNear?{bodyLodForcedNear:true}:{})};'),
+ ('lamp view reports no state', C, 'return {...settle(view,text,pose),lampState,...(saved.length>0?{bodyLodForcedNear:true}:{})};', 'return {...settle(view,text,pose),lampState:null,...(saved.length>0?{bodyLodForcedNear:true}:{})};'),
  ('lamp view reports what the page did to the state', C, 'lampState={...view.capability.state};k.setTrainLampState(s.group,{...lampState});', 'lampState={...view.capability.state};k.setTrainLampState(s.group,lampState);'),
  ('train night is not read from the page', C, 'atmosphere:atmosphereOf(),trainNight:readTrainNight(s.group)};', 'atmosphere:atmosphereOf(),trainNight:null};'),
  ('train night read reports zero whatever the page has', C, '{value=night.value;return;}', '{value=0;return;}'),

@@ -2868,7 +2868,7 @@ function buildCar(car: Car, ctx: CarContext): THREE.Group {
     interiorCab,
     skirt: def.skirt,
     lower: farBodyAt(0.5),
-    upper: sideColourAt(def, spec.nose.length, car.length * 0.5, spec.crown - 0.35),
+    upper: sideColourAt(def, spec.nose.length, car.length * 0.5, (WINDOW_Y[0] + WINDOW_Y[1]) / 2),
     roof: def.roof,
     cabFace: farCabFace,
     zStops: [

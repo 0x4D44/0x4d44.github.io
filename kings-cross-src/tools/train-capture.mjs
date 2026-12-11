@@ -650,7 +650,7 @@ export function catalogueDriver() {
     const forceNear=view.id==='V05'||(view.id==='V06'&&view.suffix==='roof-plan');
     const saved=[];
     if(forceNear)s.group.traverse(o=>{if(o.isLOD&&o.name==='car-lod'&&o.levels[1]){saved.push([o.levels[1],o.levels[1].distance]);o.levels[1].distance=Infinity;}});
-    try{return {...settle(view,text,pose),lampState,...(forceNear?{bodyLodForcedNear:true}:{})};}
+    try{return {...settle(view,text,pose),lampState,...(saved.length>0?{bodyLodForcedNear:true}:{})};}
     finally{for(const [lvl,d] of saved)lvl.distance=d;}
   };
   /** V10: a camera given in world metres, the specimen stood where the placement says; the sidecar also gets the pose in the train's own frame. */

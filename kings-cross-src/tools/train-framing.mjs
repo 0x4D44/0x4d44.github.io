@@ -230,7 +230,21 @@ export function portalTrainCamera(T,camera,controls,group,leading,ground,portal,
   if(!Number.isFinite(groundY))throw new Error('portal camera scene terrain unavailable');
   position.y=Math.max(3.5,groundY+.5);
   const fov=65;setCaptureView(T,camera,controls,position.toArray(),target.toArray(),fov);
-  if(!points.every(p=>{const n=p.clone().project(camera);return Math.abs(n.x)<.84&&Math.abs(n.y)<.84&&n.z>-1&&n.z<1;}))
+  group.traverse(o=>{if(o.isLOD)o.update(camera);});
+  // Re-collect exterior points after updating LODs for the candidate camera so a previously distant car cannot pass fit on its smaller far hull.
+  const fitPoints=[];
+  group.traverseVisible(o=>{
+    if(!o.isMesh||!/^(body-shell|body-detail|cab-glass|car-far)$/.test(o.name))return;
+    const a=o.geometry.attributes.position;if(!a)return;
+    for(let i=0;i<a.count;i++){
+      const point=o.localToWorld(new T.Vector3().fromBufferAttribute(a,i));
+      if(portalCoordinates(point,portal).w<=0)fitPoints.push(point);
+    }
+  });
+  for(const u of [-bore.width/2,bore.width/2])for(const y of [0,6]){
+    fitPoints.push(new T.Vector3(origin[0]+across[0]*(bore.lateral+u),y,origin[1]+across[1]*(bore.lateral+u)));
+  }
+  if(!fitPoints.every(p=>{const n=p.clone().project(camera);return Math.abs(n.x)<.84&&Math.abs(n.y)<.84&&n.z>-1&&n.z<1;}))
     throw new Error('exterior body cannot fit a close near-axis portal camera');
   return {camera:{position:position.toArray(),target:target.toArray(),fov,groundY,faceDistanceM:distance,lateralOffsetM:side*offset,
     mode:'fixed close near-axis final-coaches portal entry'}};
@@ -1513,6 +1527,17 @@ export function readBogieLods(T, group, camera) {
   });
   return out;
 }
+/** Cost of one LOD level root, ignoring the level root's own visibility (an inactive level is hidden) while respecting hidden descendants such as Class 385's inactive lamp-halo. */
+function levelCost(root) {
+  let triangles = 0, drawCalls = 0;
+  const walk = (o) => {
+    if (o !== root && !o.visible) return;
+    if (o.isMesh) { const c = meshCost(o); triangles += c.triangles; drawCalls += c.drawCalls; }
+    for (const child of o.children) walk(child);
+  };
+  walk(root);
+  return { triangles, drawCalls };
+}
 /** Per-car body LOD readings (`car-lod`), parallel to `readBogieLods`, so M01 accounts for both bogie and body LOD swaps. */
 export function readBodyLods(T, group, camera) {
   group.updateMatrixWorld(true); camera.updateMatrixWorld(true);
@@ -1523,7 +1548,7 @@ export function readBodyLods(T, group, camera) {
     p.setFromMatrixPosition(o.matrixWorld);
     out.push({ name, car: m ? Number(m[1]) : null, level, distanceM: eye.distanceTo(p) / camera.zoom, world: p.toArray(),
       consistent: shown.filter(Boolean).length === 1 && shown[level] === true,
-      levels: o.levels.map(l => ({ lod: l.object.userData?.lod ?? null, fromM: l.distance, visible: l.object.visible, ...objectCost(l.object) })) });
+      levels: o.levels.map(l => ({ lod: l.object.userData?.lod ?? null, fromM: l.distance, visible: l.object.visible, ...levelCost(l.object) })) });
   });
   return out;
 }
@@ -1578,9 +1603,16 @@ export function judgeMotionFrame(plan, index, read, applied = null, { toleranceM
   if (applied) problems.push(...appliedCarProblems(applied, read.cars ?? []));
   const rawBase = rows.length === plan.bogies.length && rows.every(w => w.triangles !== null) ? read.costs.triangles - rows.reduce((n, w) => n + w.triangles, 0) : null;
   let bodyTriangles = 0;
-  if (Array.isArray(read.bodies)) {
+  if (Array.isArray(read.bodies) && read.bodies.length > 0) {
     for (const b of read.bodies) {
       if (!b.consistent) mismatches.push({ frame: index, bogie: b.name, why: 'body meshes shown', predicted: { level: b.level }, read: { level: b.level, shown: b.levels.map(l => l.visible) } });
+      const farDist = b.levels[1]?.fromM;
+      if (b.levels.length !== 2 || b.levels[0]?.fromM !== 0 || !(typeof farDist === 'number' && Number.isFinite(farDist) && farDist > 0)) {
+        mismatches.push({ frame: index, bogie: b.name, why: 'body level table', predicted: { fromM: [0, 'finite > 0'] }, read: { fromM: b.levels.map(l => l.fromM) } });
+      } else {
+        const wantLevel = b.distanceM >= farDist ? 1 : 0;
+        if (b.level !== wantLevel) mismatches.push({ frame: index, bogie: b.name, why: 'body level', predicted: { level: wantLevel, distanceM: b.distanceM }, read: { level: b.level, distanceM: b.distanceM } });
+      }
       bodyTriangles += b.levels[b.level]?.triangles ?? 0;
     }
   }
@@ -1607,7 +1639,7 @@ export function judgeMotionClip(plan, frames) {
   for (const x of flips) if (!x.equal) problems.push(`${x.name} was read changing to bare ${x.nearToFar} times (first at frame ${x.firstFarIndex === null ? 'never' : x.firstFarIndex + 1}) and back ${x.farToNear} times, the plan says once at frame ${x.plannedFirstFarIndex + 1}`);
   const bases = frames.map(f => f.judged.baseTriangles), baseEqual = frames.length > 0 && bases.every(b => b !== null && Math.abs(b - bases[0]) < 1e-9);
   if (!baseEqual) problems.push(`the triangles drawn besides the bogies differ between frames (${[...new Set(bases)].join(', ')}), so the levels reported are not the meshes drawn`);
-  const head = frames[0], tail = frames.at(-1), every = (f, level) => !!f && f.judged.rows.length > 0 && f.judged.rows.every(w => w.level === level);
+  const head = frames[0], tail = frames.at(-1), every = (f, level) => !!f && f.judged.rows.length > 0 && f.judged.rows.every(w => w.level === level) && (!f.read.bodies?.length || f.read.bodies.every(b => b.level === level));
   const costs = { baseTriangles: baseEqual ? bases[0] : null, baseTrianglesEqual: baseEqual,
     perBogie: head ? head.read.bogies.map(b => ({ name: b.name, near: { triangles: b.levels[0]?.triangles ?? null, drawCalls: b.levels[0]?.drawCalls ?? null }, far: { triangles: b.levels[1]?.triangles ?? null, drawCalls: b.levels[1]?.drawCalls ?? null } })) : [],
     ...(head?.read.bodies?.length ? { perBody: head.read.bodies.map(b => ({ name: b.name, near: { triangles: b.levels[0]?.triangles ?? null, drawCalls: b.levels[0]?.drawCalls ?? null }, far: { triangles: b.levels[1]?.triangles ?? null, drawCalls: b.levels[1]?.drawCalls ?? null } })) } : {}),

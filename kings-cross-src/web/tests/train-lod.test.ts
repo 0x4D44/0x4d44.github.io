@@ -11,6 +11,7 @@ import { headlampCandidates } from '../src/train-headlamp-light.ts';
 import { buildIntercityTrain, disposeIntercityTrain } from '../src/train-intercity.ts';
 import { haloPlacements, lampEnds, poolPlacements } from '../src/train-lamp-pool.ts';
 import { BODY_LOD_DISTANCE, bodyLodDistance } from '../src/train-lod.ts';
+import { readBodyLods, readBogieLods, trainCosts } from '../../tools/train-framing.mjs';
 import { build158, build170, dispose158, dispose170 } from '../src/train-scotrail-dmu.ts';
 import { buildWvEmuTrain, disposeWvEmuTrain } from '../src/train-wv-emu.ts';
 import { buildTrain, lensLook, setTrainLampState } from '../src/train.ts';
@@ -217,7 +218,16 @@ test('far-LOD cab lamps stay stateful in daylight (car-far lenses) and darkness 
   assert.equal(ends.length, 2, 'both outer cab ends reported at far LOD');
   assert.equal(ends[0]!.ownHalo, false, '385 ownHalo becomes false when car-near is hidden so instanced halo takes over');
   assert.equal(poolPlacements([{ group: train }]).length, 1, 'front headlamp pool active at far LOD');
-  assert.ok(haloPlacements([{ group: train }]).length > 0, '385 fallback instanced halos emitted at far LOD');
+  const farHalos = haloPlacements([{ group: train }]);
+  assert.ok(farHalos.length > 0, '385 fallback instanced halos emitted at far LOD');
+  // Front fallback halos must sit proud of car-far's front face (z <= farBox.min.z), never buried behind it
+  train.updateMatrixWorld(true);
+  const farBox = new THREE.Box3().setFromObject(far0);
+  const frontHalos = farHalos.filter((h) => h.end === 'front');
+  assert.ok(frontHalos.length > 0, 'front fallback halos present');
+  for (const h of frontHalos) {
+    assert.ok(h.position[2] <= farBox.min.z + 0.01, `front fallback halo z=${h.position[2].toFixed(3)} sits proud of far face z=${farBox.min.z.toFixed(3)}`);
+  }
   assert.equal(headlampCandidates([{ group: train }]).length, 1, 'headlamp spotlight candidate active at far LOD');
 
   // Hiding the car itself still suppresses lamps
@@ -294,11 +304,39 @@ test('clone(true), live ghost removal, and layer.dispose() preserve car-lod and 
   }
 });
 
-test('ALL_KINDS stay inside train.ts mesh and material caps with car-lod attached', () => {
+test('ALL_KINDS stay inside train.ts mesh and material caps with car-lod attached, and LNER car-far keeps its red band', () => {
   for (const kind of ALL_KINDS as readonly TrainKind[]) {
     const g = buildTrain(kind);
     for (const car of trainLayout(kind).cars) {
       assert.ok(g.getObjectByName(`car-${car.index}`)!.getObjectByName('car-lod'), `${kind} car-${car.index} has car-lod`);
     }
   }
+  const lner = buildTrain('lner9');
+  const car1Far = lner.getObjectByName('car-1')!.getObjectByName('car-far') as THREE.Mesh;
+  const rgb = car1Far.geometry.getAttribute('color') as THREE.BufferAttribute;
+  let hasRed = false;
+  for (let i = 0; i < rgb.count; i++) {
+    if (rgb.getX(i) > 0.35 && rgb.getY(i) < 0.15 && rgb.getZ(i) < 0.15) { hasRed = true; break; }
+  }
+  assert.ok(hasRed, 'lner9 car-1 car-far preserves the red window band colour');
+});
+
+test('Class 385 readBodyLods ignores hidden lamp-halo children so baseTriangles stays constant across LOD swaps', () => {
+  const train = build385('sr385x3');
+  const camera = new THREE.PerspectiveCamera(50, 1.6, 0.5, 9000);
+  const baseAt = (camZ: number): number => {
+    camera.position.set(-3.3, 2.6, camZ);
+    settle(train, camera);
+    const total = trainCosts(train).triangles;
+    const bogies = readBogieLods(THREE, train, camera).reduce((n: number, b: { level: number; levels: { triangles: number }[] }) => n + b.levels[b.level]!.triangles, 0);
+    const bodies = readBodyLods(THREE, train, camera).reduce((n: number, b: { level: number; levels: { triangles: number }[] }) => n + b.levels[b.level]!.triangles, 0);
+    return total - bogies - bodies;
+  };
+  const bNear = baseAt(30);
+  const bMid = baseAt(-100);
+  const bFar = baseAt(-400);
+  assert.ok(bNear >= 0, `baseTriangles near is non-negative (${bNear})`);
+  assert.equal(bMid, bNear, `baseTriangles mid (${bMid}) equals near (${bNear})`);
+  assert.equal(bFar, bNear, `baseTriangles far (${bFar}) equals near (${bNear})`);
+  dispose385(train);
 });

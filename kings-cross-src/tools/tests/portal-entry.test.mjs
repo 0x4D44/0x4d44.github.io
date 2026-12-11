@@ -85,3 +85,17 @@ test('portal verifier handles one near-LOD car and one far-LOD car while still f
  f.group.getObjectByName('car-8').visible=false;
  assert.match(inspect(f).reason,/hidden/);
 });
+test('portalTrainCamera updates LODs for the candidate close camera even when the train was pre-settled far away',()=>{
+ const f=fixture({advance:200,frame:false});
+ const coach=f.group.getObjectByName('car-8'),shell=coach.getObjectByName('body-shell');
+ coach.remove(shell);
+ const lod=new T.LOD();lod.name='car-lod';
+ const near=new T.Group();near.name='car-near';near.add(shell);
+ const far=new T.Mesh(new T.BoxGeometry(1,1,1),new T.MeshBasicMaterial());far.name='car-far';far.position.y=2;far.visible=false;
+ lod.addLevel(near,0);lod.addLevel(far,120);coach.add(lod);
+ // Pre-settle far away so car-8 starts at car-far
+ f.camera.position.set(0,5,-500);f.camera.updateMatrixWorld(true);f.scene.updateMatrixWorld(true);lod.update(f.camera);
+ assert.equal(lod.getCurrentLevel(),1,'pre-settled to far');
+ portalTrainCamera(T,f.camera,f.controls,f.group,[0,192],f.ground,portal,2);
+ assert.equal(lod.getCurrentLevel(),0,'candidate close portal camera switches car-8 back to near');
+});

@@ -1,0 +1,1 @@
+var e=new WeakMap;function t(t,n){let r=e.get(t)??new Map,i=new Set;for(let e of n){if(i.has(e.id)||r.has(e.id))throw Error(`Duplicate light source ${e.id}`);i.add(e.id)}for(let e of n)r.set(e.id,e);e.set(t,r);let a=!0;return()=>{if(a){a=!1;for(let e of n)r.get(e.id)===e&&r.delete(e.id)}}}function n(t){return Array.from(e.get(t)?.values()??[])}export{t as n,n as t};
