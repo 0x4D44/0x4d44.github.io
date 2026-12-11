@@ -626,11 +626,11 @@ function lightPools(THREE, hg, meshes, M, inv, FY, inFloor) {
       const y = ys / nv, h = y - FY; if (h < 1.5 || h > 9) continue;
       /* a run of close-set fixtures: their pools stack additively into one white stripe (graphics review r16: "the Hillhead opposite edge blows out"), so share the light between the pools that overlap */
       /* (measured between the fixtures' outlines, not their centres: long strips set end to end are 4 m apart centre to centre, yet their pools met and doubled - graphics review r56: "the 01 trackside wall is blown out") */
-      const rr = h * 0.6; let over = 0; for (const O of boxes) { if (O[0] === x0 && O[2] === z0 && O[1] === x1 && O[3] === z1) continue;
+      const rf = warm ? 0.55 : 0.42, rr = h * rf; let over = 0;   /* (strips 0.42 from 0.6: wide, their pools merged along the platform into one even wash that blew the floor at the edge out - blind reviews r139, r140) */ for (const O of boxes) { if (O[0] === x0 && O[2] === z0 && O[1] === x1 && O[3] === z1) continue;
         const gx = Math.max(0, O[0] - x1, x0 - O[1]), gz = Math.max(0, O[2] - z1, z0 - O[3]), d = Math.hypot(gx, gz); if (d < rr * 1.2) over += 1 - d / (rr * 1.2); }
       const share = 1 / (1 + over);
       const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2; if (!inFloor(cx, cz)) continue;
-      const r = h * (warm ? 0.55 : 0.6), hx = (x1 - x0) / 2 + r, hz = (z1 - z0) / 2 + r, k = (warm ? [1.0, 0.82, 0.6] : [0.85, 0.9, 1.0]).map((c) => c * (warm ? 0.3 : 0.2) * Math.min(1, 4 / h) * share);
+      const r = h * rf, hx = (x1 - x0) / 2 + r, hz = (z1 - z0) / 2 + r, k = (warm ? [1.0, 0.82, 0.6] : [0.85, 0.9, 1.0]).map((c) => c * (warm ? 0.2 : 0.14) * Math.min(1, 4 / h) * share);
       const b = pos.length / 3, Y = FY + 0.006;   /* (strip pools 0.2 from 0.12: blind reviews r86 - r92 all saw "no pools of light under the fixtures") */
       /* clip each side back to the floor's edge: the pool lies flat at platform height, so past the platform edge it hung in mid-air over the trackbed, a glowing sheet
          (graphics review r56: "the 01 trackside wall is blown out"). The falloff keeps its centre: the UVs are cut with the quad */
