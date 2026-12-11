@@ -805,9 +805,12 @@ export function streetFurniture(THREE, centre, y0, blockers, seed, onRoad = null
   // (graphics review r23: "half the frame is an untextured asphalt sheet")
   const rm = G.userData.roadMask && G.userData.roadMask.userData.road;
   if (rm && onRoad) {
-    let best = null;
+    let best = null; const hits = [];
     for (let k = 0; k < 180; k++) { const a = (k / 180) * Math.PI * 2, cx = Math.cos(a), cz = Math.sin(a);
-      for (let r = 4; r < 28; r += 0.25) if (rm(centre.x + cx * r, centre.z + cz * r)) { if (!best || r < best.r) best = { r, cx, cz }; break; } }
+      for (let r = 4; r < 28; r += 0.25) if (rm(centre.x + cx * r, centre.z + cz * r)) { let w = r; while (w < r + 16 && rm(centre.x + cx * (w + 0.25), centre.z + cz * (w + 0.25))) w += 0.25; hits.push({ r, cx, cz, w: w - r }); break; } }
+    /* square across the carriageway: of the headings that reach the near kerb within 3 m of the nearest, the one that crosses the road in the shortest span.
+       The nearest heading alone crossed on the skew, its stripes cut off at the kerb on a slant and its far beacon metres along the pavement from them (blind reviews r137 - r138) */
+    { const r0 = Math.min(...hits.map((h) => h.r)); for (const h of hits) if (h.r <= r0 + 3 && h.w > 4 && (!best || h.w < best.w - 1e-6 || (Math.abs(h.w - best.w) < 1e-6 && h.r < best.r))) best = h; }
     if (best) { const { cx, cz } = best; let r1 = best.r; while (r1 < best.r + 16 && rm(centre.x + cx * (r1 + 0.25), centre.z + cz * (r1 + 0.25))) r1 += 0.25;
       if (r1 - best.r > 4 && r1 - best.r < 15.5) {
         const tx = -cz, tz = cx, pos = [], ix = [], at = (u, v) => { const x = centre.x + cx * u + tx * v, z = centre.z + cz * u + tz * v; return [x, onRoad(x, z, y0) ? onRoad.y + 0.012 : y0, z]; };
@@ -820,7 +823,9 @@ export function streetFurniture(THREE, centre, y0, blockers, seed, onRoad = null
           white = new THREE.MeshStandardMaterial({ color: 0xe8e8e4, roughness: 0.5 });
         const beacon = () => { const o = new THREE.Group();
           for (let i = 0; i < 8; i++) o.add(new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.3, 12).translate(0, 0.15 + i * 0.3, 0), i % 2 ? white : black));
-          o.add(new THREE.Mesh(new THREE.SphereGeometry(0.17, 18, 12).translate(0, 2.55, 0), amber)); return o; };
+          o.add(new THREE.Mesh(new THREE.SphereGeometry(0.17, 24, 16).translate(0, 2.58, 0), amber));
+          o.add(new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.09, 0.05, 16).translate(0, 2.425, 0), black));   // the collar the globe sits in
+          o.add(new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.07, 0.05, 16).translate(0, 2.77, 0), black)); return o; };   // and its cap (an orange ball on a stick read as a toy - blind review r138)
         for (const [u, side] of [[best.r - 0.45, 1], [r1 + 0.45, 1], [best.r - 0.45, -1], [r1 + 0.45, -1]]) {
           const x = centre.x + cx * u + tx * 1.75 * side, z = centre.z + cz * u + tz * 1.75 * side; if (rm(x, z)) continue;
           const b = beacon(); b.name = 'street_belisha'; b.position.set(x, y0 + 0.035, z); b.traverse((q) => { if (q.isMesh) q.castShadow = true; }); G.add(b);
