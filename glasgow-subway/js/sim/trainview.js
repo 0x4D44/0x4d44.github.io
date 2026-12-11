@@ -310,11 +310,13 @@ export class TrainView {
         const prof = []; for (let i = 0; i <= n; i++) { const t = i / n; prof.push([r * (0.82 + 0.22 * Math.sin(Math.PI * t)) * (1 - 0.07 * (0.5 + 0.5 * Math.cos(2 * Math.PI * 4 * t))), -L / 2 + L * t]); }
         prof.unshift([0.0001, -L / 2]); prof.push([0.0001, L / 2]);
         const c = new THREE.Mesh(lathe(prof, 18), m); c.position.copy(a).addScaledVector(d, 0.5); c.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()); return add(c); };
-      { const st = cyl(0.009, 0.12, x, y0 + 0.12, zf + u + 0.02, steel); st.rotation.x = 0.35; }
-      const ty = y0 + 0.12 + 0.06 * Math.cos(0.35) + 0.008, tz = zf + u + 0.02 + 0.06 * Math.sin(0.35) - zc;   // the raked stem's tip: the grip sits on it
-      if (kind === 'T') { grip2(new THREE.Vector3(x - 0.065, ty, tz), new THREE.Vector3(x + 0.065, ty, tz), 0.018, grip);   // T-handle, dead-man grip
-        const k = new THREE.Mesh(new THREE.SphereGeometry(0.021, 12, 8), redM); k.position.set(x + 0.068, ty, tz); add(k);
-        const e = new THREE.Mesh(new THREE.SphereGeometry(0.018, 12, 8), grip); e.position.set(x - 0.066, ty, tz); add(e); }
+      const SL = 0.10;   /* (0.12: the T's red knob stood over the BC gauge from the seat - blind reviews r140, r141) */
+      { const st = cyl(0.009, SL, x, y0 + 0.06 + SL / 2, zf + u + 0.02, steel); st.rotation.x = 0.35; }
+      const ty = y0 + 0.06 + SL / 2 + SL / 2 * Math.cos(0.35) + 0.008, tz = zf + u + 0.02 + SL / 2 * Math.sin(0.35) - zc;   // the raked stem's tip: the grip sits on it
+      if (kind === 'T') { const yw = 0.6, cx = Math.cos(yw), sz = Math.sin(yw);   /* the bar turned, its knob end toward the driver's hand */
+        grip2(new THREE.Vector3(x - 0.065 * cx, ty, tz - 0.065 * sz), new THREE.Vector3(x + 0.065 * cx, ty, tz + 0.065 * sz), 0.018, grip);   // T-handle, dead-man grip
+        const k = new THREE.Mesh(new THREE.SphereGeometry(0.021, 12, 8), redM); k.position.set(x + 0.068 * cx, ty, tz + 0.068 * sz); add(k);
+        const e = new THREE.Mesh(new THREE.SphereGeometry(0.018, 12, 8), grip); e.position.set(x - 0.066 * cx, ty, tz - 0.066 * sz); add(e); }
       else { grip2(new THREE.Vector3(x, ty, tz - 0.05), new THREE.Vector3(x, ty, tz + 0.05), 0.018, grip);
         for (const d of [-0.05, 0.05]) { const e = new THREE.Mesh(new THREE.SphereGeometry(0.018, 12, 8), grip); e.position.set(x, ty, tz + d); add(e); } } };
     handle(-0.20, 0.40, 'T');       // master controller
@@ -347,14 +349,14 @@ export class TrainView {
       const card = new THREE.Group(); { const pm = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.003, 0.2), [plas, plas, std(0xc9c4b6, { map: ct, roughness: 0.85 }), plas, plas, plas]); card.add(pm);
         const clip = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.008, 0.022), steel); clip.position.set(0, 0.005, -0.09); card.add(clip); card.add(shadow(0.22, 0.28, -0.0022)); }
       on(card, -0.38, 0.31, 0.0035).rotation.y = 0.1; }
-    // two analogue gauges in the cowl (brake cylinder / main reservoir), faces turned to the driver
+    // two analogue gauges in the cowl (brake cylinder / main reservoir), faces turned to the driver; right of the master controller's red knob, which stood over the BC dial from the seat (blind reviews r140, r141)
     { const dial = (label, red) => { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'); x.fillStyle = '#0d0f11'; x.fillRect(0, 0, 128, 128); x.fillStyle = '#f1efe6'; x.beginPath(); x.arc(64, 64, 58, 0, 7); x.fill();
         x.strokeStyle = '#1a1a1a'; x.lineWidth = 2; for (let k = 0; k <= 10; k++) { const a = Math.PI * (0.75 + 1.5 * k / 10); x.beginPath(); x.moveTo(64 + Math.cos(a) * 44, 64 + Math.sin(a) * 44); x.lineTo(64 + Math.cos(a) * (k % 5 ? 52 : 56), 64 + Math.sin(a) * (k % 5 ? 52 : 56)); x.stroke(); }
         x.strokeStyle = '#c0281e'; x.lineWidth = 5; x.beginPath(); x.arc(64, 64, 50, Math.PI * (0.75 + 1.5 * red), Math.PI * 2.25); x.stroke();
         x.fillStyle = '#222'; x.font = '700 14px Arial'; x.textAlign = 'center'; x.fillText(label, 64, 92); x.font = '600 10px Arial'; x.fillText('bar', 64, 40);
         x.strokeStyle = '#111'; x.lineWidth = 3; const a = Math.PI * (0.75 + 1.5 * (label === 'BC' ? 0.42 : 0.7)); x.beginPath(); x.moveTo(64, 64); x.lineTo(64 + Math.cos(a) * 46, 64 + Math.sin(a) * 46); x.stroke(); x.fillStyle = '#111'; x.beginPath(); x.arc(64, 64, 5, 0, 7); x.fill();
         const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; };
-      [['BC', 0.85, -0.02], ['MR', 0.9, 0.12]].forEach(([lab, red, x]) => { const gr = new THREE.Group(); gr.position.set(x, 1.535, zf + 0.15 - zc);
+      [['BC', 0.85, 0.03], ['MR', 0.9, 0.165]].forEach(([lab, red, x]) => { const gr = new THREE.Group(); gr.position.set(x, 1.556, zf + 0.15 - zc);
         const rim = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.056, 0.03, 24), std(0x2a2e33, { metalness: 0.5, roughness: 0.4 })); rim.rotation.x = Math.PI / 2; gr.add(rim);
         const face = new THREE.Mesh(new THREE.CircleGeometry(0.046, 24), new THREE.MeshStandardMaterial({ map: dial(lab, red), roughness: 0.3, emissive: 0xffffff, emissiveIntensity: 0.08, emissiveMap: null })); face.position.z = 0.016; gr.add(face);
         add(gr); gr.lookAt(eyeV.x, eyeV.y, eyeV.z - zc); }); }
