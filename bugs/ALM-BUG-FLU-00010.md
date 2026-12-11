@@ -6,15 +6,16 @@
 - **Area:** glasgow-subway
 - **Raised:** 2026-11-05T14:35:34Z
 - **Discovery source:** Agent
-- **Owner:** -
-- **Owner role:** -
-- **Owner run:** -
-- **Owner host:** -
-- **Owner branch:** -
-- **Owner base:** -
-- **Owner fingerprint:** -
-- **Owner since:** -
-- **Owner until:** -
+- **Owner:** deltic:manual
+- **Owner role:** verify
+- **Owner run:** verify-20261211T180835Z-b9cce14f
+- **Owner host:** flux
+- **Owner branch:** task/bug-ALM-BUG-FLU-00010-run-verify-20261211T180835Z-b9cce14f
+- **Owner base:** 9809434f326db6fec84a77af2de639bc0abeb7dc
+- **Owner fingerprint:** sha256:1ad437b86238cc0f7840d09c04c4fccf18010eef30ab05536337e443ba8aff5e
+- **Owner since:** 2026-12-11T18:08:35Z
+- **Owner until:** 2026-12-11T22:08:35Z
+- **Owner session:** flux/5adfe8fa-0d29-4e41-bf1f-501997ac8df8 (run verify-20261211T180835Z-b9cce14f)
 - **Verify retry after:** -
 - **Held branch:** -
 - **Legacy fixed run:** -
