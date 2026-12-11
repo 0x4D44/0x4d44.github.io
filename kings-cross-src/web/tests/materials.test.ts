@@ -811,3 +811,33 @@ test('rgb: the linear triple a vertex colour wants (sRGB hex in, linear out)', (
   const [r, g, b] = rgb(0x808080);
   assert.ok(r > 0.2 && r < 0.23 && r === g && g === b, `mid grey is about 0.216 linear, not 0.5: ${r}`);
 });
+
+test('procedural canvas textures request willReadFrequently so Chromium uses deterministic CPU 2D rasterization (ALM-BUG-FLU-00024)', async () => {
+  const calls: Array<{ type: string; opts: unknown }> = [];
+  const rec = recorder();
+  const host = globalThis as { document?: unknown };
+  const had = host.document;
+  host.document = {
+    createElement: () => ({
+      width: 0,
+      height: 0,
+      getContext: (type: string, opts?: unknown) => {
+        calls.push({ type, opts });
+        return rec.ctx;
+      },
+    }),
+  };
+  try {
+    const fresh = await import('../src/materials.ts?willReadFrequently=1');
+    assert.ok(fresh.texture('ballast'), 'ballast texture built');
+    assert.ok(fresh.cityTexture('stock'), 'city stock texture built');
+  } finally {
+    if (had === undefined) delete host.document;
+    else host.document = had;
+  }
+  assert.equal(calls.length, 2);
+  for (const call of calls) {
+    assert.equal(call.type, '2d');
+    assert.deepEqual(call.opts, { willReadFrequently: true }, 'canvas 2D texture must pin CPU rasterization with willReadFrequently: true');
+  }
+});

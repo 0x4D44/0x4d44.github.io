@@ -580,7 +580,9 @@ export function texture(name: TextureName): THREE.CanvasTexture | null {
     const spec = TEXTURES[name];
     const c = document.createElement('canvas');
     [c.width, c.height] = spec.px;
-    const g = c.getContext('2d');
+    // Pin CPU 2D rasterization so anti-aliased procedural textures (notably paintBallast's polygons)
+    // do not flip between Chromium's Skia GPU and CPU paths across page loads (ALM-BUG-FLU-00024).
+    const g = c.getContext('2d', { willReadFrequently: true });
     if (g) {
       PAINTERS[name](g, c.width, c.height);
       t = new THREE.CanvasTexture(c);
@@ -2269,7 +2271,9 @@ export function cityTexture(name: CityTextureName): THREE.CanvasTexture | null {
     const spec = CITY_TEXTURES[name];
     const c = document.createElement('canvas');
     [c.width, c.height] = spec.px;
-    const g = c.getContext('2d');
+    // Pin CPU 2D rasterization so anti-aliased procedural textures (notably paintBallast's polygons)
+    // do not flip between Chromium's Skia GPU and CPU paths across page loads (ALM-BUG-FLU-00024).
+    const g = c.getContext('2d', { willReadFrequently: true });
     if (g) {
       CITY_PAINTERS[name](g, c.width, c.height);
       t = new THREE.CanvasTexture(c);
