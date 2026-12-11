@@ -877,6 +877,7 @@ export class AnimCrowd {
     const out = [];
     for (const clip of ch.pools.pole || []) {
       const m = this.measure(ch, clip), g = m.grip; if (!g) continue; const h = g.l[1] > g.r[1] ? g.l : g.r, hy = h[1] - m.minY; if (hy < 0.75 || hy > 1.85) continue;   // (the pole runs from the floor to 1.95 m)
+      if (/hold_rail/.test(clip.name || '')) continue;   /* (nor the rail clip, which holds a vertical pole at a straight arm's length, 0.56 - 0.69 m out at hip height: seen through a window past the door pillar, the outstretched arm read as a limb poking through the glass - blind review r140) */
       for (let k = 0; k < 24; k++) {
         const px = pole.x + (pole.slant ? pole.slant(hy) : 0);   // (where the pole is at the height of the hand: a door pole leans in above 1.26 m - review 15: the raised hand of the pole clip held air 4-14 cm off it)
         const yaw = k * Math.PI / 12, c = Math.cos(yaw), sn = Math.sin(yaw), x = px - (c * h[0] + sn * h[2]), z = pole.z - (-sn * h[0] + c * h[2]);
