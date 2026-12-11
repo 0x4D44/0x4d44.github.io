@@ -1,26 +1,25 @@
 # ALM-BUG-FLU-00027 — KX mutation drivers kx-tower-top, kx-shed-round3, kx-textures-round6 miss their anchors on main
 
-- **State:** Open
+- **State:** Fixed
 - **Priority:** Should
 - **Severity:** Low
 - **Area:** kings-cross-src
 - **Raised:** 2026-11-25T16:55:33Z
 - **Discovery source:** Agent
-- **Owner:** deltic:manual
-- **Owner role:** fix
-- **Owner run:** fix-20261211T182432Z-7ff8efab
-- **Owner host:** flux
-- **Owner branch:** task/bug-ALM-BUG-FLU-00027-run-fix-20261211T182432Z-7ff8efab
-- **Owner base:** 3df0dc020bcc9a4c8277c6cbdb2d36c01feaadec
+- **Owner:** -
+- **Owner role:** -
+- **Owner run:** -
+- **Owner host:** -
+- **Owner branch:** -
+- **Owner base:** -
 - **Owner fingerprint:** -
-- **Owner since:** 2026-12-11T18:24:32Z
-- **Owner until:** 2026-12-11T22:24:32Z
-- **Owner session:** flux/5adfe8fa-0d29-4e41-bf1f-501997ac8df8 (run fix-20261211T182432Z-7ff8efab)
+- **Owner since:** -
+- **Owner until:** -
 - **Verify retry after:** -
 - **Held branch:** -
 - **Legacy fixed run:** -
 - **Attempts:** fix=0, doubt=0, indeterminate=0
-- **State history:** Open (2026-11-25T16:55:33Z, raised via `deltic bugs new --land` model=claude-opus-5-5@medium)
+- **State history:** Open (2026-11-25T16:55:33Z, raised via `deltic bugs new --land` model=claude-opus-5-5@medium) -> Fixed (2026-12-11T18:33:22Z, deltic:auto role=fix run=fix-20261211T182432Z-7ff8efab branch=task/bug-ALM-BUG-FLU-00027-run-fix-20261211T182432Z-7ff8efab code=e4b703a6e46fb057b35a2ee1863102179a97ba91 gate=manual)
 
 ## Observation
 
@@ -35,6 +34,19 @@ Evidence fingerprint: `manual:v1:kx-mutation-drivers-kx-tower-top-kx-shed-round3
 
 ## Fix
 
-<unfixed — raised only>
+
+paintDial in web/src/shed.ts generalised the dial face colour to look.face
+(`g.strokeStyle = look.face; // its ticks, the field's colour in it`), leaving
+kx-tower-top.py's 'black ticks' mutant anchored on the old '#efe8d4' literal.
+
+Re-anchored 'black ticks' in tools/mutation/kx-tower-top.py and verified all
+three drivers named in ALM-BUG-FLU-00027 on current origin/main:
+- kx-tower-top.py: failed before fix ('missing mutation anchor: black ticks');
+  after fix: 32/32 mutations caught, baseline 9/9 passed, 0 survivors.
+- kx-shed-round3.py: 7/7 mutations caught, baseline 2/2 passed, 0 survivors.
+- kx-textures-round6.py: 13/13 mutations caught, baseline 3/3 passed, 0 survivors.
+
+Co-Authored-By: Gemini 4 Neon <noreply@google.com>
+Deltic-Lane-Tip: b46ba429a25733811fb9ad0aa7f2488631f32f7b
 
 ## Notes
