@@ -102,7 +102,7 @@ def cost(model, usage):
     return (usage.get("in", 0) * pi + usage.get("out", 0) * po) / 1e6
 
 
-def call(model, endpoint, prompt, max_tokens):
+def call(model, endpoint, prompt, max_tokens, effort=None):
     """One request. Returns dict(ok, text, usage, status, error, secs)."""
     t0 = time.time()
     if endpoint == "anthropic":
@@ -167,7 +167,7 @@ def call(model, endpoint, prompt, max_tokens):
             os.symlink(os.path.expanduser("~/Library"), lib)
         with tempfile.TemporaryDirectory(prefix="zoo-agy-") as d:
             try:
-                p = subprocess.run(["agy", "--model", model, "--effort", AGY_EFFORT, "--output-format", "json",
+                p = subprocess.run(["agy", "--model", model, "--effort", effort or AGY_EFFORT, "--output-format", "json",
                                     "--sandbox", "--disable-slash-commands", "-p", prompt],
                                    cwd=d, env={**os.environ, "HOME": AGY_HOME}, stdin=subprocess.DEVNULL,
                                    capture_output=True, text=True, timeout=1800)
@@ -183,7 +183,7 @@ def call(model, endpoint, prompt, max_tokens):
             return {"ok": True, "text": d.get("response", ""), "status": d["status"], "incomplete": None,
                     "usage": {"in": u.get("input_tokens", 0), "out": u.get("output_tokens", 0),
                               "reasoning": u.get("thinking_tokens", 0)},
-                    "resolved_model": model, "effort": AGY_EFFORT, "agy_files": files or None,
+                    "resolved_model": model, "effort": effort or AGY_EFFORT, "agy_files": files or None,
                     "secs": round(time.time() - t0, 2)}
         err = (d.get("error") or d.get("response") or p.stderr or p.stdout or "")[-400:]
         code = 402 if re.search(r"quota|exhaust|limit", err, re.I) else p.returncode or 1

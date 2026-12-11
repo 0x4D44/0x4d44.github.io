@@ -129,6 +129,10 @@ def call(model, prompt, max_tokens, temperature=None, seed=None, effort=None, lo
                 first = ch["logprobs"]["content"][0]
                 r["top"] = [[t["token"], round(t["logprob"], 4)] for t in first["top_logprobs"]]
             return r
+    elif ep == "agy":  # Gemini through the Antigravity CLI: effort is its only knob
+        if temperature is not None or seed is not None or logprobs:
+            return {"ok": False, "code": 400, "error": "agy takes no temperature, seed or logprobs", "secs": 0}
+        return run.call(model, "agy", prompt, max_tokens, effort=effort)
     else:
         body = {"model": model, "input": prompt, "max_output_tokens": max_tokens}
         if temperature is not None:
