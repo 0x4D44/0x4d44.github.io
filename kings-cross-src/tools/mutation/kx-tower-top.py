@@ -46,7 +46,7 @@ MUTATIONS = [
     ('no minute track', 'web/src/shed.ts', 'for (let i = 0; i < 60; i++) {\n    const a = (i * Math.PI) / 30;\n    g.lineWidth = R *', 'for (let i = 0; i < 0; i++) {\n    const a = (i * Math.PI) / 30;\n    g.lineWidth = R *', 'dial is painted'),
     ('a hairline bezel', 'web/src/shed.ts', 'bezel: 0.88,', 'bezel: 0.97,', 'dial is painted'),
     ('minute track hatched on ivory again', 'web/src/shed.ts', '  ring(DIAL_LAYOUT.track); // the minute track, solid black\n', '', 'dial is painted'),
-    ('black ticks', 'web/src/shed.ts', "g.strokeStyle = '#efe8d4'; // its ticks, white in it", "g.strokeStyle = ink; // its ticks, white in it", 'dial is painted'),
+    ('black ticks', 'web/src/shed.ts', "g.strokeStyle = look.face; // its ticks, the field's colour in it", "g.strokeStyle = ink; // its ticks, the field's colour in it", 'dial is painted'),
     ('thin numeral stems', 'web/src/shed.ts', 'stroke: 0.024,', 'stroke: 0.01,', 'dial is painted'),
     ('no far-band pre-darkening', 'web/src/shed.ts', 'return size >= 256 ? 0 : size >= 128 ? 0.3 : size >= 64 ? 0.5 : 0.65;', 'return 0;', 'dial is painted'),
     ('mip levels darkened close up too', 'web/src/shed.ts', 'return size >= 256 ? 0 :', 'return size >= 256 ? 0.4 :', 'dial is painted'),
