@@ -8,7 +8,7 @@
 Results append to ../data/<qid>.jsonl (resumable: an ok answer is never re-bought).
 The proxy token comes from `deltic api openai connect` and is never written anywhere.
 """
-import json, os, re, subprocess, sys, threading, time, urllib.error, urllib.request
+import json, os, re, subprocess, sys, tempfile, threading, time, urllib.error, urllib.request
 from concurrent.futures import ThreadPoolExecutor, as_completed
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -27,6 +27,13 @@ QUOTA_GONE = threading.Event()  # set when OpenAI reports the credit is used up
 SAMPLE_CAP = {"gpt-5-pro": 3, "gpt-5.6-sol@pro": 3}
 # The deprecations page names gpt-5.6-sol with reasoning.mode "pro" as o1-pro's replacement.
 VIRTUAL = ["gpt-5.6-sol@pro"]
+# Gemini comes through the Antigravity subscription's CLI (agy), not an API: a flat fee, so cost 0.
+# agy is an agent: every call carries its own system prompt (~17k tokens) and runs in an empty dir.
+GEMINI = ["gemini-4-neon", "gemini-4-hydrogen", "gemini-4-carbon"]
+AGY_EFFORT = os.environ.get("ZOO_AGY_EFFORT", "medium")
+# A bare HOME keeps the user's GEMINI.md, skills and settings out of the prompt; Library links
+# back so agy still finds its login in the macOS keychain.
+AGY_HOME = os.path.join(tempfile.gettempdir(), "zoo-agy-home")
 
 SKIP = re.compile(r"embedding|moderation|tts|whisper|transcribe|image|sora|realtime|live|dall-e")
 SNAPSHOT = re.compile(r"-(\d{4}-\d{2}-\d{2}|\d{4})$")
@@ -80,7 +87,7 @@ def price(model):
     # assumption: pro mode bills at the base model's token rates; thinking is billed as output
     model = model.split("@")[0]
     m = SNAPSHOT.sub("", model) if not model.startswith("claude-") else re.sub(r"-\d{8}$", "", model)
-    for table in ("published", "memory", "anthropic"):
+    for table in ("published", "memory", "anthropic", "subscription"):
         if m in PRICES[table]:
             return PRICES[table][m], table
     return PRICES["default_unknown"], "unknown"
@@ -153,6 +160,35 @@ def call(model, endpoint, prompt, max_tokens):
             return {"ok": True, "text": ch["message"].get("content") or "", "usage": usage,
                     "status": ch.get("finish_reason"), "resolved_model": d.get("model"),
                     "secs": round(time.time() - t0, 2)}
+    elif endpoint == "agy":
+        os.makedirs(AGY_HOME, exist_ok=True)
+        lib = os.path.join(AGY_HOME, "Library")
+        if not os.path.lexists(lib):
+            os.symlink(os.path.expanduser("~/Library"), lib)
+        with tempfile.TemporaryDirectory(prefix="zoo-agy-") as d:
+            try:
+                p = subprocess.run(["agy", "--model", model, "--effort", AGY_EFFORT, "--output-format", "json",
+                                    "--sandbox", "--disable-slash-commands", "-p", prompt],
+                                   cwd=d, env={**os.environ, "HOME": AGY_HOME}, stdin=subprocess.DEVNULL,
+                                   capture_output=True, text=True, timeout=1800)
+            except subprocess.TimeoutExpired:
+                return {"ok": False, "code": 0, "error": "agy timed out", "secs": round(time.time() - t0, 2)}
+            files = sorted(os.listdir(d))
+        try:
+            d = json.loads(p.stdout)
+        except ValueError:
+            d = {}
+        if p.returncode == 0 and d.get("status") == "SUCCESS":
+            u = d.get("usage") or {}
+            return {"ok": True, "text": d.get("response", ""), "status": d["status"], "incomplete": None,
+                    "usage": {"in": u.get("input_tokens", 0), "out": u.get("output_tokens", 0),
+                              "reasoning": u.get("thinking_tokens", 0)},
+                    "resolved_model": model, "effort": AGY_EFFORT, "agy_files": files or None,
+                    "secs": round(time.time() - t0, 2)}
+        err = (d.get("error") or d.get("response") or p.stderr or p.stdout or "")[-400:]
+        code = 402 if re.search(r"quota|exhaust|limit", err, re.I) else p.returncode or 1
+        return {"ok": False, "code": code, "error": f"agy exit {p.returncode} {d.get('status')}: {err}",
+                "secs": round(time.time() - t0, 2)}
     else:  # legacy completions
         code, d = http("POST", "/completions", {"model": model, "prompt": prompt,
                                                 "max_tokens": min(max_tokens, 1000)})
@@ -242,7 +278,7 @@ def probe():
     code, d = http("GET", "/v1/models?limit=100", provider="anthropic")
     assert code == 200, d
     claude = [m["id"] for m in d["data"]]
-    cands += claude + [f"{m}@thinking" for m in claude if m in THINKING]
+    cands += claude + [f"{m}@thinking" for m in claude if m in THINKING] + GEMINI
     if ONLY:
         cands = [m for m in cands if re.search(ONLY, m)]
     print(f"{len(ids)} listed, {len(cands)} candidates", flush=True)
@@ -251,7 +287,8 @@ def probe():
 
     def one(m):
         errs = []
-        for ep in (("anthropic",) if m.startswith("claude-") else ("responses", "chat", "completions")):
+        for ep in (("anthropic",) if m.startswith("claude-") else ("agy",) if m in GEMINI
+                   else ("responses", "chat", "completions")):
             worst = try_reserve(m, 2000)
             if worst is None:
                 return {"model": m, "endpoint": None, "errors": ["budget"]}

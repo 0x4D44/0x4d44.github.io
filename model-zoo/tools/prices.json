@@ -32,5 +32,9 @@
     "claude-sonnet-5-5": [2, 10], "claude-sonnet-5": [2, 10], "claude-sonnet-4-6": [3, 15],
     "claude-sonnet-4-5": [3, 15], "claude-haiku-5-5": [0.1, 0.5], "claude-haiku-4-5": [1, 5]
   },
+  "subscription": {
+    "_source": "Gemini through the Antigravity (agy) subscription: a flat fee, nothing per token",
+    "gemini-4-neon": [0, 0], "gemini-4-hydrogen": [0, 0], "gemini-4-carbon": [0, 0]
+  },
   "default_unknown": [15, 60]
 }

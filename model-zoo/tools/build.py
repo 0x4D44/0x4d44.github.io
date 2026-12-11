@@ -35,7 +35,7 @@ def base(model):
 def label(model):
     """Human label: 'GPT-5.4 mini', 'Claude Opus 5.5 · thinking', 'GPT-5.6 Sol · pro mode'."""
     m, _, variant = model.partition("@")
-    if m.startswith("claude-"):
+    if m.startswith(("claude-", "gemini-")):
         name = META.get(m, {}).get("display_name") or m
         name = re.sub(r"\s*\(\d{8}\)", "", name)
     else:
