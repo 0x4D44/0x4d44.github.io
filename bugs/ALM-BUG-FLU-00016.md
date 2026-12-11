@@ -6,15 +6,16 @@
 - **Area:** kings-cross-tools
 - **Raised:** 2026-11-10T17:30:33Z
 - **Discovery source:** Agent
-- **Owner:** -
-- **Owner role:** -
-- **Owner run:** -
-- **Owner host:** -
-- **Owner branch:** -
-- **Owner base:** -
+- **Owner:** deltic:manual
+- **Owner role:** fix
+- **Owner run:** fix-20261211T181933Z-9e26326e
+- **Owner host:** flux
+- **Owner branch:** task/bug-ALM-BUG-FLU-00016-run-fix-20261211T181933Z-9e26326e
+- **Owner base:** 0018458034a18f45a63c4c40557fffb224fd390c
 - **Owner fingerprint:** -
-- **Owner since:** -
-- **Owner until:** -
+- **Owner since:** 2026-12-11T18:19:33Z
+- **Owner until:** 2026-12-11T22:19:33Z
+- **Owner session:** flux/5adfe8fa-0d29-4e41-bf1f-501997ac8df8 (run fix-20261211T181933Z-9e26326e)
 - **Verify retry after:** -
 - **Held branch:** -
 - **Legacy fixed run:** -
