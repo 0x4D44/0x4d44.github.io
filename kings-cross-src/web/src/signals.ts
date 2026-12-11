@@ -190,6 +190,8 @@ const LENS_RADIUS = .19;
  *  0.04 for about the night's grey on the unlit ironwork. ASSUMED. */
 export const SIGNAL_PAINT_NIGHT = .04;
 function darkenAtNight(material: THREE.MeshBasicMaterial, level: THREE.IUniform<number>): void {
+  if (material.userData.signalPaintNight) return;
+  material.userData.signalPaintNight = true;
   const prior = material.onBeforeCompile, key = material.customProgramCacheKey();
   material.onBeforeCompile = (shader, renderer) => {
     prior.call(material, shader, renderer);
@@ -374,8 +376,12 @@ export function createSignals(overlay: SignalOverlay, parent: THREE.Object3D,
       const ring = new THREE.Line(ringGeometry, ringMaterial); ring.name = 'inferred-position'; ring.computeLineDistances(); group.add(ring);
     }
     const head = mesh(new THREE.BoxGeometry(0.65, 1.15, 0.28), 0x15191c, !inferred); head.position.y = 3.8; group.add(head);
-    // the post and the box take a passing train's headlamps (train-headlamp-light.ts); the lamp and the question mark are their own light
-    for (const lit of [post, head]) if (lit) addHeadlampBasic(lit.material as THREE.MeshBasicMaterial);
+    // the post and the box darken with the night level before taking a passing train's headlamps (ALM-BUG-FLU-00022); the lamp and the question mark are their own light
+    for (const lit of [post, head]) if (lit) {
+      const material = lit.material as THREE.MeshBasicMaterial;
+      darkenAtNight(material, nightLevel);
+      addHeadlampBasic(material);
+    }
     const lamp = mesh(new THREE.SphereGeometry(LENS_RADIUS, 8, 6), 0x666666, !inferred) as THREE.Mesh<THREE.SphereGeometry, THREE.MeshBasicMaterial>;
     lamp.name = 'aspect'; lamp.position.set(0, 3.95, 0.18); group.add(lamp);
     const question = new THREE.Group(); question.name = 'unknown';
@@ -424,7 +430,7 @@ export function createSignals(overlay: SignalOverlay, parent: THREE.Object3D,
       const material = new THREE.MeshBasicMaterial({ color }); resources.add(geometry); resources.add(material);
       // Waverley wave 6 (station baseline f3cf4cb2: the posts glowed near-white at night in wv-waverley-bridge-mound): an unlit painted post
       // or box is not a light, so after dark its day colour falls to SIGNAL_PAINT_NIGHT of itself as the night comes on; the headlamps,
-      // added after this, still light it. Only the instanced heads (Edinburgh) take this; London's per-head meshes are unchanged.
+      // added after this, still light it. Both instanced heads and per-head meshes share this darkening (ALM-BUG-FLU-00022).
       if (lit) darkenAtNight(material, nightLevel);
       // the posts and boxes take a passing train's headlamps (train-headlamp-light.ts); the lamps are their own light
       if (lit) addHeadlampBasic(material);

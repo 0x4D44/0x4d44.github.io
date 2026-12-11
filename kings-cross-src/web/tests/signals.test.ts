@@ -9,7 +9,7 @@ import type { AnchorMap, BerthAnchor } from '../../core/anchors.ts';
 import { buildGraph, edgePoint } from '../../core/graph.ts';
 import type { Graph } from '../../core/graph.ts';
 import { project, round } from '../../core/geo.ts';
-import { createSignals, platformStarter } from '../src/signals.ts';
+import { createSignals, platformStarter, SIGNAL_PAINT_NIGHT } from '../src/signals.ts';
 import type { OverlaySignal, SignalEvent, PublicSignalReview } from '../src/signals.ts';
 import type { TimedTdEvent } from '../../core/sclass.ts';
 
@@ -689,4 +689,26 @@ test('instanced heads (Waverley): the posts and boxes take a passing train\'s he
   const part = (name: string): THREE.Material => ((scene.getObjectByName(name) as THREE.InstancedMesh).material as THREE.Material);
   for (const name of ['signal-posts', 'signal-boxes']) assert.ok(part(name).customProgramCacheKey().endsWith('+headlampBasic'), name);
   assert.ok(!part('signal-lamps').customProgramCacheKey().includes('headlamp'), 'the lamps are their own light');
+});
+
+test('non-instanced heads (King\'s Cross): posts and boxes darken at night once on shared materials, before headlamps, while lamps stay bright (ALM-BUG-FLU-00022)', () => {
+  const { layer, drawn } = fixture([signal(), signal({ id: 2, point: [30, 40] })]);
+  try {
+    const post = drawn.group.getObjectByName('post') as THREE.Mesh;
+    const box = drawn.group.children.find((c) => (c as THREE.Mesh).isMesh && (c as THREE.Mesh).geometry instanceof THREE.BoxGeometry) as THREE.Mesh;
+    const aspectMesh = drawn.group.getObjectByName('aspect') as THREE.Mesh;
+    for (const [label, mesh] of [['post', post], ['box', box]] as const) {
+      const m = mesh.material as THREE.MeshBasicMaterial;
+      assert.ok(m.customProgramCacheKey().includes('+signal-paint-night'), `${label} cache key must carry signal-paint-night`);
+      assert.equal(m.customProgramCacheKey().split('+signal-paint-night').length - 1, 1, `${label} shared material must not double-wrap night hook`);
+      const sh = { uniforms: {} as Record<string, { value: number }>, fragmentShader: '#include <common>\n#include <opaque_fragment>', vertexShader: '#include <common>\n#include <project_vertex>' };
+      m.onBeforeCompile(sh as never, undefined as never);
+      const needle = `outgoingLight *= mix( 1.0, ${SIGNAL_PAINT_NIGHT.toFixed(2)}, uSignalPaintNight )`;
+      assert.equal(sh.fragmentShader.split(needle).length - 1, 1, `${label} shader scales paint once`);
+      assert.ok(sh.fragmentShader.indexOf('uSignalPaintNight );') < sh.fragmentShader.indexOf('if ( uHeadlampCount > 0 )'), `${label} darkens before headlamps add light`);
+      layer.setNightLevel(1); assert.equal(sh.uniforms.uSignalPaintNight!.value, 1);
+      layer.setNightLevel(0); assert.equal(sh.uniforms.uSignalPaintNight!.value, 0);
+    }
+    assert.ok(!(aspectMesh.material as THREE.Material).customProgramCacheKey().includes('signal-paint-night'), 'lamp stays its own light');
+  } finally { layer.dispose(); }
 });
