@@ -6,15 +6,16 @@
 - **Area:** cairn-run-rally
 - **Raised:** 2026-08-22T12:55:58Z
 - **Discovery source:** Human
-- **Owner:** -
-- **Owner role:** -
-- **Owner run:** -
-- **Owner host:** -
-- **Owner branch:** -
-- **Owner base:** -
-- **Owner fingerprint:** -
-- **Owner since:** -
-- **Owner until:** -
+- **Owner:** deltic:manual
+- **Owner role:** verify
+- **Owner run:** verify-20261211T180648Z-0d57d800
+- **Owner host:** flux
+- **Owner branch:** task/bug-ALM-BUG-FLU-00008-run-verify-20261211T180648Z-0d57d800
+- **Owner base:** ef1730dfd3a3d0ee7301ae72c86f4058c8f73985
+- **Owner fingerprint:** sha256:66db56591fd65b19bdb355b20ca71e45b349147b3b30d138da692c6508ceaf60
+- **Owner since:** 2026-12-11T18:06:48Z
+- **Owner until:** 2026-12-11T22:06:48Z
+- **Owner session:** flux/5adfe8fa-0d29-4e41-bf1f-501997ac8df8 (run verify-20261211T180648Z-0d57d800)
 - **Verify retry after:** -
 - **Held branch:** -
 - **Legacy fixed run:** -
