@@ -177,8 +177,9 @@ Zoo.chapter("chance", ["chance"], function (el, data) {
     "requests together, and floating-point sums come out very slightly differently depending on what else is in the batch. " +
     "When two words are nearly tied, that rounding decides which wins, and from then on the story is different. A fixed " +
     "<code>seed</code> (GPT-4o accepts one) narrowed twenty stories at temperature 1 to two main storylines, but made no two identical. " +
-    "At default settings the newest models vary most: Claude Fable 5.2, Claude Opus 5 and GPT-6.2 Astra sit around 0.63, while " +
-    "GPT-5.6 Sol and Claude Sonnet 5.5 stay above 0.9, telling nearly the same story each time.");
+    "At default settings Claude Fable 5.2, Claude Opus 5 and GPT-6.2 Astra vary most, around 0.63, while " +
+    "GPT-5.6 Sol and Claude Sonnet 5.5 stay above 0.9, telling nearly the same story each time. The three Gemini models " +
+    "land in between, at 0.67 to 0.75.");
 
   // --- 3. Wording.
   sub("3 · Asking differently");
