@@ -157,6 +157,7 @@ export const TOUR = {
   inside: 10,                 // from now on the eye is inside the apartment (D01 is open from 8.0, the eye passes it at 9)
   handoffTol: 1e-6,           // the walk's first pose is the orbit's last pose (m, deg, lens)
   maxStep: 0.12,              // m: the most the eye moves in one frame (the dive peaks at 0.102 m = 6.1 m/s)
+  maxFurnStep05: 2.6,         // m: the most the orbit camera's target moves in any 0.5 s window of the furniture phase (ALM-BUG-NMI-00001: living->kitchen whipped 5.17 m in 0.5 s)
   maxSpeedInside: 1.4,        // m/s inside (the walk moves at 0.3 to 0.6)
   maxYaw: 60, maxPitch: 12,   // deg/s: pans are steady (the walk's peak is 55 and 9.5)
   lens: [40, 70],             // deg, vertical field of view once the dive is over

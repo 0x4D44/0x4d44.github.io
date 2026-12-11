@@ -53,6 +53,14 @@ await T.run(async () => {
         sol.push({ n: 'door leaf ' + o.id, r: [Math.min(hx, ex) - 22, Math.min(hy, ey) - 22, Math.max(hx, ex) + 22, Math.max(hy, ey) + 22] });
       }
       const dist = (x, y, r) => Math.hypot(Math.max(r[0] - x, 0, x - r[2]), Math.max(r[1] - y, 0, y - r[3]));
+      // the furniture-phase orbit camera: probe every 0.5 s window across T3.ph.furn (ALM-BUG-NMI-00001)
+      let furnMax = { v: 0, t: 0 };
+      for (let t = T3.ph.furn[0]; t <= T3.ph.furn[1] - 0.5 + 1e-9; t += 0.05) {
+        const a = d.camAt3(t), b = d.camAt3(t + 0.5);
+        const dist = Math.hypot(b.tx - a.tx, b.ty - a.ty, b.tz - a.tz);
+        if (dist > furnMax.v) furnMax = { v: dist, t: t - T3.swap };
+      }
+      out.maxFurnStep05 = furnMax;
       // the track
       const mx = { step: { v: 0, t: 0 }, speed: { v: 0, t: 0 }, yaw: { v: 0, t: 0 }, pitch: { v: 0, t: 0 }, clear: { v: 1e9, who: '', t: 0 } };
       let eyeLo = 1e9, eyeHi = -1e9, lensLo = 1e9, lensHi = -1e9, outside = 0, prev = null;
@@ -119,6 +127,7 @@ await T.run(async () => {
     const worst = Object.entries(M.handoff).reduce((a, b) => (Math.abs(b[1]) > Math.abs(a[1]) ? b : a));
     T.check(`the walk starts from the orbit's last pose (eye, heading, pitch, lens agree to ${TOUR.handoffTol})`, Math.abs(worst[1]) <= TOUR.handoffTol, `largest difference ${worst[0]} ${worst[1].toExponential(2)}; the orbit's eye is ${M.orbitEye.toFixed(1)} m up`);
     T.check(`the eye never moves more than ${TOUR.maxStep} m in one frame (the dive peaks near 0.10)`, M.maxStep.v <= TOUR.maxStep, `${(M.maxStep.v * 1000).toFixed(1)} mm at Z+${M.maxStep.t.toFixed(2)}`);
+    T.check(`during the furniture phase, the orbit target never moves more than ${TOUR.maxFurnStep05} m in 0.5 s`, M.maxFurnStep05.v <= TOUR.maxFurnStep05, `${M.maxFurnStep05.v.toFixed(2)} m at S+${M.maxFurnStep05.t.toFixed(2)}`);
     T.check(`inside, the eye never moves faster than ${TOUR.maxSpeedInside} m/s`, M.maxSpeed.v <= TOUR.maxSpeedInside, `${M.maxSpeed.v.toFixed(2)} m/s at Z+${M.maxSpeed.t.toFixed(2)}`);
     T.check(`the head never turns faster than ${TOUR.maxYaw} deg/s (a wrapped heading would spin the camera)`, M.maxYaw.v <= TOUR.maxYaw, `${M.maxYaw.v.toFixed(1)} deg/s at Z+${M.maxYaw.t.toFixed(2)}`);
     T.check(`the head never tips faster than ${TOUR.maxPitch} deg/s`, M.maxPitch.v <= TOUR.maxPitch, `${M.maxPitch.v.toFixed(1)} deg/s at Z+${M.maxPitch.t.toFixed(2)}`);

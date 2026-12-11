@@ -250,6 +250,13 @@ export const MUTANTS = [
     replace: "if (false) {",
     guards: [{ file: "tv.test.mjs", fails: /end card/ }],
   },
+  {
+    id: "furn-camera-whip",
+    what: "the living-room end key sits 0.45 s before the kitchen key again, whipping the camera 5 m across the plan",
+    anchor: "key((rt.LIVING[1] - S) - 2.3, liv[0] + 0.5, 0.3, liv[1], 352, 60, 10.5, 38);",
+    replace: "key((rt.LIVING[1] - S) - 0.6, liv[0] + 0.5, 0.3, liv[1], 352, 60, 10.5, 38);",
+    guards: [{ file: "tour.test.mjs", fails: /furniture phase, the orbit target/ }],
+  },
 ];
 
 export function countOf(text, needle) {
