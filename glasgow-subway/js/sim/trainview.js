@@ -53,6 +53,19 @@ function routeMapCanvas() {
   return (ROUTE_CANVAS = c);
 }
 
+/** averages each vertex normal with the normals of the coincident vertices within maxDeg of it (the GLB's split vertices kept every facet
+ *  flat), leaving creases sharper than that alone */
+function smoothNormals(geo, maxDeg) {
+  const P = geo.attributes.position, N = geo.attributes.normal; if (!P || !N) return;
+  const key = (i) => `${Math.round(P.getX(i) * 2000)},${Math.round(P.getY(i) * 2000)},${Math.round(P.getZ(i) * 2000)}`, groups = new Map();
+  for (let i = 0; i < P.count; i++) { const k = key(i); let g = groups.get(k); if (!g) groups.set(k, g = []); g.push(i); }
+  const c = Math.cos(maxDeg * Math.PI / 180), out = new Float32Array(N.count * 3);
+  for (const g of groups.values()) for (const i of g) { let x = 0, y = 0, z = 0; const ax = N.getX(i), ay = N.getY(i), az = N.getZ(i);
+    for (const j of g) { const bx = N.getX(j), by = N.getY(j), bz = N.getZ(j); if (ax * bx + ay * by + az * bz >= c) { x += bx; y += by; z += bz; } }
+    const l = Math.hypot(x, y, z) || 1; out[i * 3] = x / l; out[i * 3 + 1] = y / l; out[i * 3 + 2] = z / l; }
+  N.array.set(out); N.needsUpdate = true;
+}
+
 export class TrainView {
   /** Generic over the number of cars / doors in the GLB (car_0..car_N, door_L_i / door_R_i). */
   constructor(THREE, template, ctx) {
@@ -106,6 +119,7 @@ export class TrainView {
     this.root.traverse((o) => {
       if (!o.isMesh) return;
       o.frustumCulled = false;
+      if (!o.geometry.userData.smoothed && (Array.isArray(o.material) ? o.material : [o.material]).some((m) => m && m.name === 'interior_ceiling')) { o.geometry.userData.smoothed = true; smoothNormals(o.geometry, 30); }   /* (the dome's facets shaded as flat bands converging down the car - blind reviews r140, r141: "visible faceted shading bands") */
       // the route-diagram strips above the windows were baked mirrored left-to-right (text reads backwards): flip the map in U
       for (const m of (Array.isArray(o.material) ? o.material : [o.material])) {
         if (m && m.name === 'route_map_panel' && m.map && !m.map.userData.flipped) { m.map.repeat.x = -1; m.map.offset.x = 1; m.map.userData.flipped = true; const rc = routeMapCanvas(); if (rc) { m.map.image = rc; m.map.anisotropy = 16; } m.map.needsUpdate = true; }
