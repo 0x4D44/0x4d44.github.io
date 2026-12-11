@@ -1,0 +1,4 @@
+Source: https://github.com/0x4D44/mdbridge
+Commit: 76b7f74
+Build: cd web && npm run build:wasm && npx vite build --base=./
+Note: Build output only — edit upstream in 0x4D44/mdbridge, rebuild, and copy dist/* here.

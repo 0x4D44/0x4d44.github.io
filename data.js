@@ -16,6 +16,17 @@
 
 window.ESSAYS = [
   {
+    slug: "mdbridge",
+    title: "MDBridge",
+    tagline: "Contract Bridge powered by a pure-Rust engine and double-dummy solver — supporting both SAYC and Modern Acol, four difficulty tiers (from Beginner up to PIMC Expert and a secret Extra-Super-Hard mode), a built-in 12-lesson tutor, live advisor, and post-hand trick analysis. Rust compiled to WebAssembly in a Web Worker.",
+    url: "https://0x4d44.github.io/mdbridge/",
+    illustration: "ill-mdbridge",
+    date: "2026-12-11T00:55:00",
+    year: 2026,
+    tags: ["games", "software"],
+    real: true,
+  },
+  {
     slug: "mdhearts",
     title: "MDHearts",
     tagline: "Classic four-player Hearts powered by our Rust engine and 4-tier AI — from legacy heuristics up to lookahead search with belief tracking and endgame DP. Inspect live candidate scores, voids, moon states, seeds, and CLI-compatible snapshots right beside the table. Rust compiled to WebAssembly in a Web Worker.",
@@ -2232,7 +2243,7 @@ window.COLLECTIONS = [
       "token-predictor", "midi-observatory", "cowork"] },
   { id: "games", name: "The Games Room", icon: "ill-cards",
     blurb: "Games you play to win — cards, boards, racers, a flight sim and a rollercoaster.",
-    slugs: ["mdhearts", "aotearoa-rally", "southern-cross-rally", "OxAlphaRally", "cairn-run-rally", "opus-rally", "stratego", "game-of-dracula", "lost-valley-dinosaurs", "iron-vertex", "african-star", "vector-gp", "kart-racing", "mdopenbench", "skyblitz", "bogle-castle", "brilliancy", "onu", "quixo", "quarto", "pylos", "focus",
+    slugs: ["mdbridge", "mdhearts", "aotearoa-rally", "southern-cross-rally", "OxAlphaRally", "cairn-run-rally", "opus-rally", "stratego", "game-of-dracula", "lost-valley-dinosaurs", "iron-vertex", "african-star", "vector-gp", "kart-racing", "mdopenbench", "skyblitz", "bogle-castle", "brilliancy", "onu", "quixo", "quarto", "pylos", "focus",
       "salient", "estimation-whist-game", "humanity-retention", "span-of-control",
       "pigeon-protocol", "bunched",
       "coil", "japanese-wordle", "tidecall", "flight", "northern-line-1987",
