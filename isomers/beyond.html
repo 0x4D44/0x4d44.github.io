@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="en">
+<head>
+<link rel="icon" type="image/png" sizes="128x128" href="favicon.png">
+<link rel="apple-touch-icon" href="favicon.png">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Isomers — Beyond Tetrahedral Carbon</title>
+<meta name="description" content="Stereochemistry without chiral carbons: axial chirality in allenes and atropisomers, planar and helical chirality, amine vs phosphine inversion, and square-planar and octahedral coordination isomers.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&family=Nunito+Sans:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="./"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="19" fill="#1a2942"/><line x1="20" y1="7" x2="20" y2="33" stroke="#44d1b6" stroke-width="1.6" stroke-dasharray="2.5 2.5"/><path d="M12 22 L12 12 M12 22 L6 27 M12 22 L17 26" stroke="#eef4ff" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="12" r="2.7" fill="#f4b942"/><circle cx="6" cy="27" r="2.7" fill="#ff6f6f"/><circle cx="17" cy="26" r="2.7" fill="#44d1b6"/><path d="M28 22 L28 12 M28 22 L34 27 M28 22 L23 26" stroke="#eef4ff" stroke-width="2" stroke-linecap="round"/><circle cx="28" cy="12" r="2.7" fill="#f4b942"/><circle cx="34" cy="27" r="2.7" fill="#ff6f6f"/><circle cx="23" cy="26" r="2.7" fill="#44d1b6"/></svg>Isomers</a>
+  <nav class="chapters" aria-label="Chapters">
+    <a href="./"><b>1</b>Map</a>
+    <a href="structural.html"><b>2</b>Structural</a>
+    <a href="geometric.html"><b>3</b>Geometric</a>
+    <a href="chirality.html"><b>4</b>Chirality</a>
+    <a href="diastereomers.html"><b>5</b>Diastereomers</a>
+    <a href="beyond.html" aria-current="page"><b>6</b>Beyond Carbon</a>
+    <a href="real-world.html"><b>7</b>In Action</a>
+    <a href="review.html"><b>8</b>Practice</a>
+  </nav>
+</header>
+<main>
+<div class="hero">
+  <div>
+    <div class="kicker">Chapter 6 · Exotic &amp; inorganic isomers</div>
+    <h1>Chirality without a <span>chiral carbon</span></h1>
+    <p class="lede">A carbon with four different groups is only the <em>most common</em> source of chirality — not the only one. Chirality is a property of the whole 3D shape. Twisted axes, spiral rings, locked heteroatoms and octahedral metal complexes all build isomers of their own — including some of the most important catalysts and cancer drugs ever made.</p>
+  </div>
+  <div class="figure" style="margin:0">
+    <div class="stage" style="aspect-ratio: 1 / 0.86"><canvas id="heroProp" aria-label="Delta and Lambda octahedral propeller complex"></canvas><div class="tag">Δ-[Co(en)₃]³⁺ · propeller chirality</div><div class="hint">drag to turn</div></div>
+  </div>
+</div>
+
+<div class="wrap">
+
+<section>
+  <h2><span class="num">1</span>Axial, planar &amp; helical chirality</h2>
+  <p>A molecule needs <em>no</em> tetrahedral stereocentre to be chiral — it only needs to lack an improper rotation axis (mirror plane / inversion centre). Three non-point geometries show up everywhere in modern chemistry:</p>
+  <ul>
+    <li><span class="term">Axial chirality</span> — groups twisted 90° around an axis. Examples: unsymmetrical <strong>allenes</strong> (<code>abC=C=Cab</code>), <strong>spiro</strong> compounds, and <span class="term">atropisomers</span> — hindered biaryls like <strong>BINAP</strong> where bulky <i>ortho</i> groups physically block rotation around the central single bond (barrier &gt;100&nbsp;kJ/mol).</li>
+    <li><span class="term">Planar chirality</span> — a flat ring with a bridge or strap locked on one face so it cannot swing through, such as <em>trans</em>-cyclooctene or substituted paracyclophanes.</li>
+    <li><span class="term">Helical chirality</span> — a screw or spiral that winds either right-handed (<strong class="c-gold"><i>P</i></strong>, plus) or left-handed (<strong class="c-teal"><i>M</i></strong>, minus), as in <strong>helicenes</strong>, α-helices and double-stranded DNA.</li>
+  </ul>
+
+  <div class="figure wide">
+    <div class="controls" style="margin-top:0">
+      <div class="seg" id="exoPick" role="group" aria-label="Exotic chiral molecule">
+        <button class="btn" data-e="allene" aria-pressed="true">Chiral allene</button>
+        <button class="btn" data-e="biphenyl">Atropisomer (biphenyl)</button>
+        <button class="btn" data-e="helix">Helicene (P vs M)</button>
+      </div>
+      <button class="btn primary" id="exoMirror">Show mirror enantiomer</button>
+    </div>
+    <div class="stage" style="aspect-ratio: 16 / 9; min-height: 290px; margin-top:14px">
+      <canvas id="exo3d" aria-label="3D view of axial or helical chiral molecule"></canvas>
+      <div class="tag" id="exoTag"></div>
+      <div class="hint">drag to turn</div>
+    </div>
+    <div class="tree-info" id="exoInfo"></div>
+  </div>
+</section>
+
+<section>
+  <h2><span class="num">2</span>Heteroatom stereocentres: the umbrella flip</h2>
+  <p>A trivalent nitrogen in an amine (<code>NR<sup>1</sup>R<sup>2</sup>R<sup>3</sup></code>) has three different groups <em>plus a lone pair</em> — four different "substituents" in a trigonal pyramid! So why can't you bottle (<i>R</i>)- and (<i>S</i>)-ethylmethylamine separately?</p>
+  <p>Because nitrogen undergoes rapid <span class="term">pyramidal inversion</span> — turning itself inside out like an umbrella in a gust of wind, through a flat sp² transition state. For ordinary amines the barrier is only <strong>~25&nbsp;kJ/mol</strong>, so it flips ~10<sup>8</sup> times a second at room temperature.</p>
+  <p>Swap nitrogen for third-row <strong>phosphorus</strong> (a chiral phosphine <code>PR<sup>1</sup>R<sup>2</sup>R<sup>3</sup></code>) or <strong>sulfur</strong> (a chiral sulfoxide <code>R<sup>1</sup>–S(=O)–R<sup>2</sup></code>, like the heartburn drug esomeprazole / Nexium), and the inversion barrier rockets past <strong>130&nbsp;kJ/mol</strong>. The umbrella locks shut, and both enantiomers can be bottled permanently!</p>
+
+  <div class="figure wide">
+    <div class="split">
+      <div class="stage" style="aspect-ratio: 1 / 0.84"><canvas id="inv3d" aria-label="Pyramidal inversion animation"></canvas><div class="tag" id="invTag">Amine (N): barrier ≈ 25 kJ/mol</div><div class="hint">drag to turn</div></div>
+      <div>
+        <div class="controls" style="margin-top:0">
+          <div class="seg" id="invPick" role="group" aria-label="Central heteroatom">
+            <button class="btn" data-h="N" aria-pressed="true">Amine (N · fast)</button>
+            <button class="btn" data-h="P">Phosphine (P · locked)</button>
+            <button class="btn" data-h="S">Sulfoxide (S=O · locked)</button>
+          </div>
+        </div>
+        <div class="controls">
+          <button class="btn primary" id="invBtn">▶ Flip umbrella</button>
+          <label class="grow">Inversion <input id="invS" type="range" min="-100" max="100" value="-100"></label>
+        </div>
+        <div class="readout">
+          <div class="chip"><small>Barrier</small><span id="invBar">~25 kJ/mol</span></div>
+          <div class="chip"><small>Resolvable at 25 °C?</small><span id="invRes" style="font-size:16px">No (flips 10⁸ s⁻¹)</span></div>
+        </div>
+        <div class="tree-info" id="invNote"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2><span class="num">3</span>Inorganic &amp; coordination isomers</h2>
+  <p>Transition-metal complexes don't stop at four tetrahedral bonds — they commonly form <strong>square-planar</strong> (4-coordinate) and <strong>octahedral</strong> (6-coordinate) geometries, opening up an entire second world of stereoisomers and structural isomers.</p>
+
+  <div class="figure wide">
+    <div class="controls" style="margin-top:0">
+      <div class="seg" id="coordPick" role="group" aria-label="Coordination isomer pair">
+        <button class="btn" data-c="pt" aria-pressed="true">Square-planar: cisplatin vs transplatin</button>
+        <button class="btn" data-c="co4">Octahedral: cis vs trans</button>
+        <button class="btn" data-c="facmer">Octahedral: fac vs mer</button>
+        <button class="btn" data-c="prop">Optical: Δ vs Λ propeller</button>
+      </div>
+    </div>
+    <div class="split" style="margin-top:14px">
+      <div class="stage" style="aspect-ratio: 1 / 0.84"><canvas id="coordA" aria-label="Coordination isomer A in 3D"></canvas><div class="tag" id="coordATag"></div><div class="hint">drag to turn</div></div>
+      <div class="stage" style="aspect-ratio: 1 / 0.84"><canvas id="coordB" aria-label="Coordination isomer B in 3D"></canvas><div class="tag" id="coordBTag"></div><div class="hint">drag to turn</div></div>
+    </div>
+    <div class="tree-info" id="coordInfo"></div>
+  </div>
+
+  <h3>Constitutional isomers in coordination chemistry</h3>
+  <p>Just like organic molecules, metal complexes also have four classic families of <em>constitutional</em> isomers where the wiring itself changes:</p>
+  <div class="tablewrap">
+    <table class="data">
+      <thead><tr><th>Type</th><th>What swaps</th><th>Classic pair</th></tr></thead>
+      <tbody>
+        <tr><td><span class="term">Linkage</span></td><td>An ambidentate ligand binds through a different donor atom</td><td><code>[Co(NH<sub>3</sub>)<sub>5</sub>(NO<sub>2</sub>)]<sup>2+</sup></code> (yellow, N-bound nitro) vs <code>[Co(NH<sub>3</sub>)<sub>5</sub>(ONO)]<sup>2+</sup></code> (red, O-bound nitrito)</td></tr>
+        <tr><td><span class="term">Ionisation</span></td><td>A ligand inside the coordination sphere swaps with a counter-ion outside</td><td><code>[Co(NH<sub>3</sub>)<sub>5</sub>Br]SO<sub>4</sub></code> (violet, gives BaSO<sub>4</sub> ppt) vs <code>[Co(NH<sub>3</sub>)<sub>5</sub>(SO<sub>4</sub>)]Br</code> (red, gives AgBr ppt)</td></tr>
+        <tr><td><span class="term">Hydrate (solvate)</span></td><td>Water sits coordinated to the metal vs free in the crystal lattice</td><td><code>[Cr(H<sub>2</sub>O)<sub>6</sub>]Cl<sub>3</sub></code> (violet) vs <code>[Cr(H<sub>2</sub>O)<sub>5</sub>Cl]Cl<sub>2</sub>·H<sub>2</sub>O</code> (blue-green) vs <code>[Cr(H<sub>2</sub>O)<sub>4</sub>Cl<sub>2</sub>]Cl·2H<sub>2</sub>O</code> (dark green)</td></tr>
+        <tr><td><span class="term">Coordination</span></td><td>Ligands redistribute between a complex cation and a complex anion</td><td><code>[Co(NH<sub>3</sub>)<sub>6</sub>][Cr(CN)<sub>6</sub>]</code> vs <code>[Cr(NH<sub>3</sub>)<sub>6</sub>][Co(CN)<sub>6</sub>]</code></td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section>
+  <h2><span class="num">✓</span>Quick check</h2>
+  <div class="quiz">
+    <div class="qn">Question 1</div>
+    <p class="q">Why can an unsymmetrically substituted biphenyl (like BINAP) be resolved into stable enantiomers even though it has only single bonds and no tetrahedral stereocentre?</p>
+    <div class="opts">
+      <button>Because benzene rings are chiral on their own</button>
+      <button data-ok>Because bulky ortho groups prevent free rotation about the central C–C bond, locking two non-superimposable twisted shapes (atropisomers)</button>
+      <button>Because it undergoes rapid pyramidal inversion</button>
+    </div>
+    <p class="why">When the rotational barrier exceeds ~100&nbsp;kJ/mol, the twisted conformers can no longer interconvert at room temperature — creating bottleable axial chirality.</p>
+  </div>
+  <div class="quiz">
+    <div class="qn">Question 2</div>
+    <p class="q">In an octahedral complex <code>MA<sub>3</sub>B<sub>3</sub></code>, what does the <em>fac</em> isomer look like?</p>
+    <div class="opts">
+      <button data-ok>All three A ligands occupy one triangular face of the octahedron (90° apart)</button>
+      <button>All three A ligands lie in a flat plane cutting through the metal (one pair 180° apart)</button>
+      <button>It forms a pair of optical enantiomers</button>
+    </div>
+    <p class="why"><i>fac</i> (facial) puts all three identical ligands on one triangular face (all 90°); <i>mer</i> (meridional) arranges them around a meridian (two at 180°, one at 90°). Both <i>fac</i> and <i>mer</i> of <code>MA<sub>3</sub>B<sub>3</sub></code> are achiral.</p>
+  </div>
+  <div class="quiz">
+    <div class="qn">Question 3</div>
+    <p class="q"><code>[Co(NH<sub>3</sub>)<sub>5</sub>(NO<sub>2</sub>)]Cl<sub>2</sub></code> (yellow) and <code>[Co(NH<sub>3</sub>)<sub>5</sub>(ONO)]Cl<sub>2</sub></code> (red) are…</p>
+    <div class="opts">
+      <button>geometric diastereomers</button>
+      <button data-ok>linkage (constitutional) isomers</button>
+      <button>ionisation isomers</button>
+    </div>
+    <p class="why">The nitrite ion is ambidentate: binding through N gives the yellow nitro isomer, binding through O gives the red nitrito isomer — different connectivity.</p>
+  </div>
+</section>
+
+</div>
+
+<nav class="pager" aria-label="Chapters">
+<a class="prev" href="diastereomers.html"><small>← Chapter 5</small><span>Diastereomers &amp; meso</span></a>
+<a class="next" href="real-world.html"><small>Chapter 7 →</small><span>Isomers in action</span></a>
+</nav>
+
+<footer class="foot">
+  <p>Isomers — a comprehensive interactive guide to chemical isomerism. Every 3D model is generated live from real bond lengths and angles.</p>
+</footer>
+</main>
+<script src="kit.js"></script>
+<script src="beyond.js"></script>
+<script defer src="/almanac-back.js"></script>
+</body>
+</html>

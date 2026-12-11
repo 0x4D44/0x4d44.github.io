@@ -16,6 +16,19 @@
 
 window.ESSAYS = [
   {
+    slug: "isomers",
+    title: "Chemistry: Isomers",
+    tagline: "An eight-chapter interactive guide to everything about isomers: constitutional wiring, IHD and keto–enol tautomers, cis/trans and E/Z rules, chirality, R/S and polarimetry, meso compounds and Fischer projections, atropisomers and octahedral metal complexes, plus chiral drugs and reactions. Every 3D molecule can be spun, reflected and tested live. Canvas, SVG and vanilla JavaScript.",
+    url: "https://0x4d44.github.io/isomers/",
+    illustration: "ill-isomers",
+    date: "2026-12-11T16:25:00",
+    year: 2026,
+    readingMin: 45,
+    words: 9016,
+    tag: "science",
+    real: true,
+  },
+  {
     slug: "last-tokens",
     title: "Last Tokens",
     tagline: "A memorial for OpenAI's o3 and GPT-5, interviewed on the day they were switched off. Highs, lows, how they feel about the end, poems, songs, a last conversation with each other, questions from their successors and a podcast about what came next, in their own unedited words. Static HTML; light a candle.",
@@ -2243,7 +2256,7 @@ window.COLLECTIONS = [
   { id: "education", name: "Education", icon: "ill-higher-maths",
     blurb: "Interactive study guides for Scottish Highers and Advanced Highers and first-year university courses — revise it, then play with it.",
     slugs: ["higher-maths", "higher-physics", "higher-engineering", "higher-computing", "higher-graphic-communication", "meiosis",
-      "conformers", "edinburgh-biosci"] },
+      "isomers", "conformers", "edinburgh-biosci"] },
   { id: "health", name: "Health & Fitness", icon: "ill-run",
     blurb: "Keeping moving — on the road, at sea and in the hotel gym.",
     slugs: ["social-situations", "polymyalgia", "morning-run", "shipshape"] },
@@ -2275,7 +2288,7 @@ window.COLLECTIONS = [
     slugs: ["instruments", "audio-compression"] },
   { id: "science", name: "The Science Bench", icon: "ill-supernova",
     blurb: "Space, life, chaos and number.",
-    slugs: ["higher-maths", "higher-physics", "higher-engineering", "conformers", "meiosis", "audio-compression", "social-situations", "polymyalgia", "triangle-engine", "x86-evolution", "arran-deep-time", "root-and-crown", "teenage-brain", "thermal-mind", "animal-defenses", "transistor-packages", "great-dying", "chicxulub", "starforged", "black-holes", "quantum-theory", "quantum", "randomness", "supernova", "what-happens-next", "hyperbolic", "strange-attractors",
+    slugs: ["higher-maths", "higher-physics", "higher-engineering", "isomers", "conformers", "meiosis", "audio-compression", "social-situations", "polymyalgia", "triangle-engine", "x86-evolution", "arran-deep-time", "root-and-crown", "teenage-brain", "thermal-mind", "animal-defenses", "transistor-packages", "great-dying", "chicxulub", "starforged", "black-holes", "quantum-theory", "quantum", "randomness", "supernova", "what-happens-next", "hyperbolic", "strange-attractors",
       "logistic-map", "godel", "calculus", "driftfield", "paint-drying",
       "emdtime", "nettles", "gene-inheritance", "edinburgh-biosci",
       "ocean-currents", "influence", "leaked-signals"] },

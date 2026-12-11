@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="en">
+<head>
+<link rel="icon" type="image/png" sizes="128x128" href="favicon.png">
+<link rel="apple-touch-icon" href="favicon.png">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Isomers — Toolkit, Naming Guide &amp; Practice</title>
+<meta name="description" content="One-page summary of all chemical isomerism: every stereochemical naming system compared (R/S, E/Z, cis/trans, +/-, D/L, Delta/Lambda, P/M), CIP cheat sheet, glossary and 12 exam-style problems.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&family=Nunito+Sans:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="./"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="19" fill="#1a2942"/><line x1="20" y1="7" x2="20" y2="33" stroke="#44d1b6" stroke-width="1.6" stroke-dasharray="2.5 2.5"/><path d="M12 22 L12 12 M12 22 L6 27 M12 22 L17 26" stroke="#eef4ff" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="12" r="2.7" fill="#f4b942"/><circle cx="6" cy="27" r="2.7" fill="#ff6f6f"/><circle cx="17" cy="26" r="2.7" fill="#44d1b6"/><path d="M28 22 L28 12 M28 22 L34 27 M28 22 L23 26" stroke="#eef4ff" stroke-width="2" stroke-linecap="round"/><circle cx="28" cy="12" r="2.7" fill="#f4b942"/><circle cx="34" cy="27" r="2.7" fill="#ff6f6f"/><circle cx="23" cy="26" r="2.7" fill="#44d1b6"/></svg>Isomers</a>
+  <nav class="chapters" aria-label="Chapters">
+    <a href="./"><b>1</b>Map</a>
+    <a href="structural.html"><b>2</b>Structural</a>
+    <a href="geometric.html"><b>3</b>Geometric</a>
+    <a href="chirality.html"><b>4</b>Chirality</a>
+    <a href="diastereomers.html"><b>5</b>Diastereomers</a>
+    <a href="beyond.html"><b>6</b>Beyond Carbon</a>
+    <a href="real-world.html"><b>7</b>In Action</a>
+    <a href="review.html" aria-current="page"><b>8</b>Practice</a>
+  </nav>
+</header>
+<main>
+<div class="hero" style="grid-template-columns:minmax(0,1fr)">
+  <div class="wrap" style="margin:0">
+    <div class="kicker">Chapter 8 · Toolkit &amp; practice</div>
+    <h1>Everything on <span>one page</span></h1>
+    <p class="lede">Every stereochemical naming system untangled side by side, a step-by-step method for classifying any pair of molecules, a complete glossary, and twelve exam-style problems spanning the whole guide.</p>
+  </div>
+</div>
+
+<div class="wrap">
+
+<section>
+  <h2><span class="num">1</span>Every naming system, untangled</h2>
+  <p>Most confusion in stereochemistry comes from mixing up labels that measure completely different things. Keep these eight pairs in separate boxes:</p>
+  <div class="tablewrap">
+    <table class="data">
+      <thead><tr><th>Label pair</th><th>What it describes</th><th>How you get it</th><th>Watch out!</th></tr></thead>
+      <tbody>
+        <tr><td><b class="c-gold"><i>R</i> / <i>S</i></b></td><td>Absolute 3D configuration at a stereocentre</td><td>CIP atomic-number rules + #4 in back</td><td>No fixed link to (+)/(−) or D/L</td></tr>
+        <tr><td><b class="c-teal"><i>E</i> / <i>Z</i></b></td><td>Alkene / imine / odd-cumulene geometry</td><td>CIP top-priority groups opposite (<i>E</i>) or same side (<i>Z</i>)</td><td><i>cis</i> does not always mean <i>Z</i>!</td></tr>
+        <tr><td><b><i>cis</i> / <i>trans</i></b></td><td>Relative side on a ring, simple alkene, or metal complex</td><td>Same side/face (<i>cis</i>) vs opposite (<i>trans</i>)</td><td>Ambiguous for tri/tetrasubstituted alkenes</td></tr>
+        <tr><td><b class="c-violet">(+) / (−)</b> (or <i>d</i> / <i>l</i>)</td><td>Direction of optical rotation of polarised light</td><td>Measured experimentally in a polarimeter</td><td>Cannot be read off a drawing; avoid lower-case <i>d</i>/<i>l</i></td></tr>
+        <tr><td><b>D / L</b></td><td>Relative configuration of sugars &amp; amino acids</td><td>Highest-numbered chiral centre in Fischer projection vs D-glyceraldehyde</td><td>Small caps D/L ≠ (+)/(−); almost all natural L-amino acids are (<i>S</i>) (except L-cysteine, which is <i>R</i>!)</td></tr>
+        <tr><td><b>α / β</b></td><td>Anomeric carbon (C1) of cyclic sugars</td><td>OH <i>trans</i> (α) vs <i>cis</i> (β) to C5–CH₂OH in D-sugars</td><td>Anomers interconvert in water (mutarotation)</td></tr>
+        <tr><td><b class="c-coral"><i>fac</i> / <i>mer</i></b></td><td>Octahedral <code>MA<sub>3</sub>B<sub>3</sub></code> complexes</td><td>Three identical ligands on one face (90°) vs meridian (180°)</td><td>Both are achiral diastereomers</td></tr>
+        <tr><td><b>Δ / Λ</b> &amp; <b><i>P</i> / <i>M</i></b></td><td>Propeller &amp; helical chirality</td><td>Right-handed (Δ, <i>P</i>) vs left-handed (Λ, <i>M</i>) twist</td><td>Enantiomers with no chiral carbon</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section>
+  <h2><span class="num">2</span>Quick methods &amp; formulas</h2>
+  <div class="formula">IHD = C − (H + X)/2 + N/2 + 1 &nbsp;&nbsp;&nbsp;·&nbsp;&nbsp;&nbsp; Max stereoisomers ≤ 2<sup><i>n</i></sup> &nbsp;&nbsp;&nbsp;·&nbsp;&nbsp;&nbsp; ee = |%R − %S|</div>
+  <h3>CIP priority order (highest → lowest)</h3>
+  <ol>
+    <li><b>Atomic number <i>Z</i></b> of directly attached atom (<code>I &gt; Br &gt; Cl &gt; S &gt; F &gt; O &gt; N &gt; C &gt; H &gt; lone pair</code>).</li>
+    <li><b>Isotopes</b> only break ties if everything else matches (<code>T &gt; D &gt; H</code>; <code><sup>13</sup>C &gt; <sup>12</sup>C</code>).</li>
+    <li><b>First point of difference</b> moving outward shell by shell, comparing the single highest-<i>Z</i> atom first (never sum atomic numbers!).</li>
+    <li><b>Multiple bonds</b> duplicate the bonded atoms: <code>C=O</code> → <code>C(O,O)</code>, <code>C≡N</code> → <code>C(N,N,N)</code>.</li>
+  </ol>
+  <h3>Five-step check for any pair of molecules</h3>
+  <ol>
+    <li><b>Count atoms</b> (formula). Different formula → not isomers.</li>
+    <li><b>Trace connectivity</b> (IUPAC skeleton + functional groups). Different wiring → <b>constitutional isomers</b> (or tautomers if in proton-shift equilibrium).</li>
+    <li><b>Check single-bond rotation</b>. Interconvertible at 25&nbsp;°C → <b>conformers</b> (see <a href="/conformers/">Conformers</a>).</li>
+    <li><b>Assign every stereogenic element</b> (<i>R</i>/<i>S</i>, <i>E</i>/<i>Z</i>, <i>cis</i>/<i>trans</i>).</li>
+    <li><b>Compare labels</b>: all identical → identical; all chiral centres inverted AND no internal σ/<i>i</i> symmetry → <b>enantiomers</b>; all inverted WITH internal symmetry → identical (<i>meso</i>!); mixed match/invert or <i>E</i> vs <i>Z</i> → <b>diastereomers</b>.</li>
+  </ol>
+</section>
+
+<section>
+  <h2><span class="num">3</span>Glossary</h2>
+  <div class="tablewrap">
+    <table class="data">
+      <tbody>
+        <tr><td><b>Isomers</b></td><td>Different compounds sharing the exact same molecular formula.</td></tr>
+        <tr><td><b>Constitutional (structural) isomers</b></td><td>Isomers with different atom-to-atom connectivity (chain, positional, functional, ring–chain, metamer, tautomer).</td></tr>
+        <tr><td><b>Tautomers</b></td><td>Constitutional isomers in rapid dynamic equilibrium via proton + π-bond migration (e.g. keto ⇌ enol).</td></tr>
+        <tr><td><b>IHD / DBE</b></td><td>Index of Hydrogen Deficiency: total number of rings plus π bonds in a formula.</td></tr>
+        <tr><td><b>Stereoisomers</b></td><td>Isomers with identical connectivity that differ in 3D spatial arrangement.</td></tr>
+        <tr><td><b>Chiral / achiral</b></td><td>Non-superimposable / superimposable on its mirror image (achiral ⇔ possesses an improper axis <i>S</i><sub>n</sub>, usually σ or <i>i</i>).</td></tr>
+        <tr><td><b>Enantiomers</b></td><td>Non-superimposable mirror-image stereoisomers; identical scalar properties, opposite optical rotation.</td></tr>
+        <tr><td><b>Diastereomers</b></td><td>Stereoisomers that are not mirror images (includes <i>E</i>/<i>Z</i>, <i>cis</i>/<i>trans</i>, <i>fac</i>/<i>mer</i>, epimers, anomers); different physical properties.</td></tr>
+        <tr><td><b>Meso compound</b></td><td>An achiral molecule containing two or more stereocentres whose halves are related by an internal mirror plane or inversion centre.</td></tr>
+        <tr><td><b>Racemate (racemic mixture)</b></td><td>An exact 50:50 mixture of both enantiomers; optically inactive (<i>α</i> = 0°).</td></tr>
+        <tr><td><b>Enantiomeric excess (<i>ee</i>)</b></td><td>Excess of the major enantiomer over the minor one: <code>|%major − %minor|</code>.</td></tr>
+        <tr><td><b>Atropisomers</b></td><td>Stereoisomers locked by hindered rotation around a single bond (e.g. bulky <i>ortho</i>-substituted biphenyls).</td></tr>
+        <tr><td><b>Epimers / Anomers</b></td><td>Diastereomers differing at one stereocentre / specifically at the hemiacetal C1 carbon of a cyclic sugar.</td></tr>
+        <tr><td><b>Prochiral</b></td><td>An achiral centre or planar face that becomes chiral upon replacing one group or adding to one face (<i>Re</i>/<i>Si</i>).</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section>
+  <h2><span class="num">4</span>Practice problems</h2>
+  <p>Twelve exam-style questions spanning every chapter. Work each one out before clicking — your first-try score is tracked above.</p>
+
+  <div class="quiz">
+    <div class="qn">Problem 1 · Taxonomy</div>
+    <p class="q">Which pair of compounds is an example of <em>functional-group</em> constitutional isomers?</p>
+    <div class="opts">
+      <button>propan-1-ol and propan-2-ol</button>
+      <button data-ok>propanal and propanone</button>
+      <button><i>cis</i>-but-2-ene and <i>trans</i>-but-2-ene</button>
+    </div>
+    <p class="why">Both propanal (aldehyde) and propanone (ketone) share <code>C<sub>3</sub>H<sub>6</sub>O</code> but belong to different functional-group classes.</p>
+  </div>
+
+  <div class="quiz">
+    <div class="qn">Problem 2 · IHD</div>
+    <p class="q">A compound has formula <code>C<sub>6</sub>H<sub>9</sub>BrO</code>. What is its Index of Hydrogen Deficiency?</p>
+    <div class="opts">
+      <button>1</button>
+      <button data-ok>2</button>
+      <button>3</button>
+    </div>
+    <p class="why">IHD = 6 − (9 + 1)/2 + 0 + 1 = 6 − 5 + 1 = 2 (oxygen does not affect IHD; Br counts like H).</p>
+  </div>
+
+  <div class="quiz">
+    <div class="qn">Problem 3 · Tautomers vs resonance</div>
+    <p class="q">Which statement correctly distinguishes tautomers from resonance contributors?</p>
+    <div class="opts">
+      <button data-ok>Tautomers are real constitutional isomers in equilibrium where an atom moves; resonance contributors are depictions of one molecule where only electrons move</button>
+      <button>Tautomers are stereoisomers; resonance forms are constitutional isomers</button>
+      <button>Resonance forms can be isolated at low temperature; tautomers cannot</button>
+    </div>
+    <p class="why">Tautomerism physically migrates a nucleus (usually H) and shifts a π bond; resonance is purely electron delocalisation within fixed nuclear coordinates.</p>
+  </div>
+
+  <div class="quiz">
+    <div class="qn">Problem 4 · CIP E/Z rules</div>
+    <p class="q">In <code>(CH<sub>3</sub>)(Br)C=CH(CH<sub>3</sub>)</code>, the two <code>–CH<sub>3</sub></code> groups are on the <em>same</em> side of the double bond. Is this alkene (<i>E</i>) or (<i>Z</i>)?</p>
+    <div class="opts">
+      <button>(<i>Z</i>), because the two methyls are <i>cis</i></button>
+      <button data-ok>(<i>E</i>), because –Br outranks –CH<sub>3</sub> on C1, putting –Br opposite C2's –CH<sub>3</sub></button>
+      <button>Neither — it has no geometric isomers</button>
+    </div>
+    <p class="why">Classic trap! On C1, Br (<i>Z</i>=35) beats C (6). On C2, C (6) beats H (1). Since the two methyls are on the same side, Br and C2's methyl sit on <em>opposite</em> sides → (<i>E</i>).</p>
+  </div>
+
+  <div class="quiz">
+    <div class="qn">Problem 5 · CIP multiple bonds</div>
+    <p class="q">Rank these three carbon-attached groups from highest to lowest CIP priority: <code>–CHO</code>, <code>–CH<sub>2</sub>OH</code>, <code>–COOH</code>.</p>
+    <div class="opts">
+      <button data-ok>–COOH &gt; –CHO &gt; –CH<sub>2</sub>OH</button>
+      <button>–CHO &gt; –COOH &gt; –CH<sub>2</sub>OH</button>
+      <button>–CH<sub>2</sub>OH &gt; –CHO &gt; –COOH</button>
+    </div>
+    <p class="why">Using phantom atoms for C=O: <code>–COOH</code> is C(O,O,O), <code>–CHO</code> is C(O,O,H), and <code>–CH<sub>2</sub>OH</code> is C(O,H,H).</p>
+  </div>
+
+  <div class="quiz">
+    <div class="qn">Problem 6 · Polarimetry &amp; ee</div>
+    <p class="q">Pure (+)-2-butanol has [<i>α</i>] = +13.5°. A student's sample measures [<i>α</i>] = +8.1°. What is the sample's composition?</p>
+    <div class="opts">
+      <button>60% (+) and 40% (−)</button>
+      <button data-ok>80% (+) and 20% (−)</button>
+      <button>90% (+) and 10% (−)</button>
+    </div>
+    <p class="why"><i>ee</i> = 8.1 / 13.5 = 60%. That means 60% pure (+) plus 40% racemic (20% + and 20% −) → 80% (+) and 20% (−).</p>
+  </div>
+
+  <div class="quiz">
+    <div class="qn">Problem 7 · Meso compounds</div>
+    <p class="q">Which statement about <i>meso</i>-tartaric acid is <em>true</em>?</p>
+    <div class="opts">
+      <button>It has no stereocentres</button>
+      <button>It is a 50:50 mixture of (2<i>R</i>,3<i>R</i>) and (2<i>S</i>,3<i>S</i>) tartaric acid</button>
+      <button data-ok>It is a single achiral compound with two stereocentres and an internal plane of symmetry</button>
+    </div>
+    <p class="why">Don't confuse a <i>meso</i> compound (one pure achiral molecule) with a racemate (a 50:50 mixture of two chiral enantiomers). Both give <i>α</i> = 0°, for completely different reasons!</p>
+  </div>
+
+  <div class="quiz">
+    <div class="qn">Problem 8 · Fischer projections</div>
+    <p class="q">Which manipulation of a Fischer projection is <em>guaranteed</em> to leave the stereochemical configuration unchanged?</p>
+    <div class="opts">
+      <button>Rotating 90° clockwise in the plane</button>
+      <button>Flipping it over like a pancake out of the page</button>
+      <button data-ok>Holding one group fixed and cycling the other three clockwise</button>
+    </div>
+    <p class="why">Cycling three groups is an even permutation (two pairwise swaps), which always preserves (<i>R</i>)/(<i>S</i>) — just like a 180° in-plane rotation.</p>
+  </div>
+
+  <div class="quiz">
+    <div class="qn">Problem 9 · Sugars</div>
+    <p class="q">α-D-glucopyranose and β-D-glucopyranose are…</p>
+    <div class="opts">
+      <button>enantiomers</button>
+      <button data-ok>anomers (a special kind of epimer and diastereomer)</button>
+      <button>conformers</button>
+    </div>
+    <p class="why">They differ only at the C1 hemiacetal centre (C2–C5 are identical), so they are non-mirror-image diastereomers — specifically C1 epimers, called anomers.</p>
+  </div>
+
+  <div class="quiz">
+    <div class="qn">Problem 10 · Beyond carbon</div>
+    <p class="q">Why can a chiral sulfoxide <code>R<sup>1</sup>–S(=O)–R<sup>2</sup></code> be bottled as pure enantiomers while an unsymmetrical amine <code>NR<sup>1</sup>R<sup>2</sup>R<sup>3</sup></code> normally cannot?</p>
+    <div class="opts">
+      <button>Because sulfur has four real atoms attached and no lone pair</button>
+      <button data-ok>Because pyramidal inversion at sulfur has a barrier &gt;150 kJ/mol, whereas amine inversion (~25 kJ/mol) happens ~10⁸ times per second</button>
+      <button>Because amines are flat sp² molecules</button>
+    </div>
+    <p class="why">Both are pyramidal with a lone pair, but third-row P and S have huge inversion barriers that lock their stereochemistry at room temperature.</p>
+  </div>
+
+  <div class="quiz">
+    <div class="qn">Problem 11 · Coordination isomers</div>
+    <p class="q">Which octahedral complex is <em>chiral</em> (exists as Δ and Λ optical isomers)?</p>
+    <div class="opts">
+      <button><i>trans</i>-<code>[Co(NH<sub>3</sub>)<sub>4</sub>Cl<sub>2</sub>]<sup>+</sup></code></button>
+      <button><i>mer</i>-<code>[Co(NH<sub>3</sub>)<sub>3</sub>Cl<sub>3</sub>]</code></button>
+      <button data-ok><code>[Co(en)<sub>3</sub>]<sup>3+</sup></code> (tris-ethylenediamine cobalt(III))</button>
+    </div>
+    <p class="why">Both <i>trans</i>-<code>MA<sub>4</sub>B<sub>2</sub></code> and <i>mer</i>-<code>MA<sub>3</sub>B<sub>3</sub></code> have mirror planes. Wrapping three bidentate <code>en</code> ligands around the octahedron removes every mirror plane and inversion centre, yielding Δ/Λ propeller enantiomers.</p>
+  </div>
+
+  <div class="quiz">
+    <div class="qn">Problem 12 · Reactions &amp; stereochemistry</div>
+    <p class="q">Why is L-cysteine the one natural proteinogenic L-amino acid that has the (<i>R</i>) configuration instead of (<i>S</i>)?</p>
+    <div class="opts">
+      <button>Because its 3D shape is the mirror image of all other amino acids</button>
+      <button data-ok>Because sulfur (<i>Z</i> = 16) in its <code>–CH<sub>2</sub>SH</code> side chain outranks <code>–COOH</code> under CIP rules, reversing the priority numbering without changing the 3D backbone shape</button>
+      <button>Because cysteine is achiral</button>
+    </div>
+    <p class="why">L-cysteine has the exact same 3D L-amino-acid geometry as L-alanine or L-serine! Only the CIP priority order swaps (#2 becomes <code>–CH<sub>2</sub>SH</code> instead of <code>–COOH</code> because S &gt; O), flipping the <i>R</i>/<i>S</i> label.</p>
+  </div>
+</section>
+
+</div>
+
+<nav class="pager" aria-label="Chapters">
+<a class="prev" href="real-world.html"><small>← Chapter 7</small><span>Isomers in action</span></a>
+<a class="next" href="/conformers/"><small>Companion guide →</small><span>Organic Chemistry: Conformers</span></a>
+</nav>
+
+<footer class="foot">
+  <p>Isomers — a comprehensive interactive guide to chemical isomerism. Built with plain HTML, SVG, Canvas and vanilla JavaScript.</p>
+</footer>
+</main>
+<script src="kit.js"></script>
+<script src="review.js"></script>
+<script defer src="/almanac-back.js"></script>
+</body>
+</html>

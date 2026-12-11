@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="en">
+<head>
+<link rel="icon" type="image/png" sizes="128x128" href="favicon.png">
+<link rel="apple-touch-icon" href="favicon.png">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Isomers — Multiple Stereocentres, Diastereomers &amp; Meso Compounds</title>
+<meta name="description" content="Multiple stereocentres, the 2^n rule, meso-tartaric acid, diastereomers vs enantiomers, Fischer projections and legal rotations, and sugar epimers and anomers.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&family=Nunito+Sans:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="./"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="19" fill="#1a2942"/><line x1="20" y1="7" x2="20" y2="33" stroke="#44d1b6" stroke-width="1.6" stroke-dasharray="2.5 2.5"/><path d="M12 22 L12 12 M12 22 L6 27 M12 22 L17 26" stroke="#eef4ff" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="12" r="2.7" fill="#f4b942"/><circle cx="6" cy="27" r="2.7" fill="#ff6f6f"/><circle cx="17" cy="26" r="2.7" fill="#44d1b6"/><path d="M28 22 L28 12 M28 22 L34 27 M28 22 L23 26" stroke="#eef4ff" stroke-width="2" stroke-linecap="round"/><circle cx="28" cy="12" r="2.7" fill="#f4b942"/><circle cx="34" cy="27" r="2.7" fill="#ff6f6f"/><circle cx="23" cy="26" r="2.7" fill="#44d1b6"/></svg>Isomers</a>
+  <nav class="chapters" aria-label="Chapters">
+    <a href="./"><b>1</b>Map</a>
+    <a href="structural.html"><b>2</b>Structural</a>
+    <a href="geometric.html"><b>3</b>Geometric</a>
+    <a href="chirality.html"><b>4</b>Chirality</a>
+    <a href="diastereomers.html" aria-current="page"><b>5</b>Diastereomers</a>
+    <a href="beyond.html"><b>6</b>Beyond Carbon</a>
+    <a href="real-world.html"><b>7</b>In Action</a>
+    <a href="review.html"><b>8</b>Practice</a>
+  </nav>
+</header>
+<main>
+<div class="hero">
+  <div>
+    <div class="kicker">Chapter 5 · Multiple stereocentres</div>
+    <h1>When symmetry <span>cancels chirality</span></h1>
+    <p class="lede">One stereocentre gives two isomers: (<i>R</i>) and (<i>S</i>). Two stereocentres can give up to four: (<i>R,R</i>), (<i>S,S</i>), (<i>R,S</i>) and (<i>S,R</i>). Suddenly most pairs are no longer mirror images — they're <strong>diastereomers</strong>. And if both halves of the molecule match, two of those four collapse into one surprisingly achiral compound: a <strong>meso</strong> isomer.</p>
+  </div>
+  <div class="figure" style="margin:0">
+    <div class="stage" style="aspect-ratio: 1 / 0.86"><canvas id="heroMeso" aria-label="meso-tartaric acid with its internal mirror plane"></canvas><div class="tag">meso-tartaric acid: two chiral centres, yet achiral</div><div class="hint">drag to turn</div></div>
+  </div>
+</div>
+
+<div class="wrap">
+
+<section>
+  <h2><span class="num">1</span>The 2<sup>n</sup> rule — and how diastereomers differ</h2>
+  <p>A molecule with <i>n</i> independent stereocentres has <strong>at most 2<sup>n</sup> stereoisomers</strong>. (Cholesterol has 8 stereocentres → up to 256 stereoisomers, yet nature builds just one.)</p>
+  <p>Look at any two stereoisomers by comparing their labels centre by centre:</p>
+  <ul>
+    <li><b>Every centre inverted</b> — e.g. (2<i>R</i>,3<i>R</i>) vs (2<i>S</i>,3<i>S</i>): <strong class="c-violet">enantiomers</strong> (unless the molecule is superimposable on its mirror image!).</li>
+    <li><b>Some centres inverted, at least one the same</b> — e.g. (2<i>R</i>,3<i>R</i>) vs (2<i>R</i>,3<i>S</i>): <strong class="c-coral">diastereomers</strong>.</li>
+  </ul>
+  <p>Unlike enantiomers, <strong>diastereomers have different physical properties</strong> — different melting points, solubilities and dipole moments — because the distances between their atoms are genuinely different. That's why (2<i>R</i>,3<i>R</i>)-tartaric acid melts at 171&nbsp;°C while <i>meso</i>-tartaric acid melts at 140&nbsp;°C.</p>
+</section>
+
+<section>
+  <h2><span class="num">2</span>Tartaric acid &amp; the meso compound</h2>
+  <p>Tartaric acid (<code>HOOC–CH(OH)–CH(OH)–COOH</code>) has two stereocentres, C2 and C3, carrying the exact same trio of groups (<code>–COOH, –OH, –H</code>). Flip either centre below and compare Molecule A with Molecule B. Then hit <b>Fold to eclipsed</b> on the (2<i>R</i>,3<i>S</i>) isomer to watch the internal mirror plane appear right between C2 and C3!</p>
+
+  <div class="figure wide">
+    <div class="split">
+      <div class="stage" style="aspect-ratio: 1 / 0.84"><canvas id="tartA" aria-label="Tartaric acid isomer A in 3D"></canvas><div class="tag" id="tartATag">A: (2R,3R)</div><div class="hint">drag to turn</div></div>
+      <div class="stage" style="aspect-ratio: 1 / 0.84"><canvas id="tartB" aria-label="Tartaric acid isomer B in 3D"></canvas><div class="tag" id="tartBTag">B: (2R,3S) meso</div><div class="hint">drag to turn</div></div>
+    </div>
+    <div class="controls">
+      <label>Molecule A:
+        <select id="pickA" class="btn">
+          <option value="RR" selected>(2R,3R)-(+)-tartaric acid</option>
+          <option value="SS">(2S,3S)-(−)-tartaric acid</option>
+          <option value="RS">(2R,3S)-meso-tartaric acid</option>
+          <option value="SR">(2S,3R)-meso-tartaric acid</option>
+        </select>
+      </label>
+      <label>Molecule B:
+        <select id="pickB" class="btn">
+          <option value="RR">(2R,3R)-(+)-tartaric acid</option>
+          <option value="SS">(2S,3S)-(−)-tartaric acid</option>
+          <option value="RS" selected>(2R,3S)-meso-tartaric acid</option>
+          <option value="SR">(2S,3R)-meso-tartaric acid</option>
+        </select>
+      </label>
+      <button class="btn primary" id="tartFold">Fold to eclipsed (check σ plane)</button>
+    </div>
+    <div class="readout">
+      <div class="chip"><small>Relationship (A vs B)</small><span id="tartRel" style="font-size:16px">Diastereomers</span></div>
+      <div class="chip" style="flex:1 1 240px"><small>Why</small><span id="tartWhy" style="font-size:15px">—</span></div>
+    </div>
+  </div>
+
+  <div class="tablewrap">
+    <table class="data">
+      <thead><tr><th>Tartaric acid stereoisomer</th><th class="n">mp (°C)</th><th class="n">[α]<sub>D</sub></th><th class="n">Water sol. (g/100 mL)</th><th>Chiral?</th></tr></thead>
+      <tbody>
+        <tr><td><b>(2<i>R</i>,3<i>R</i>)</b> — natural (+)-tartaric</td><td class="n">171</td><td class="n">+12.0°</td><td class="n">139</td><td>Yes (enantiomer of 2<i>S</i>,3<i>S</i>)</td></tr>
+        <tr><td><b>(2<i>S</i>,3<i>S</i>)</b> — (−)-tartaric</td><td class="n">171</td><td class="n">−12.0°</td><td class="n">139</td><td>Yes (enantiomer of 2<i>R</i>,3<i>R</i>)</td></tr>
+        <tr><td><b>(2<i>R</i>,3<i>S</i>) ≡ (2<i>S</i>,3<i>R</i>)</b> — <i>meso</i></td><td class="n">140</td><td class="n">0.0°</td><td class="n">125</td><td><b>No</b> (internal mirror plane)</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="key">
+    <h4>What makes a meso compound?</h4>
+    <p>Two conditions — both required: <strong>(1)</strong> it has two or more stereocentres, <strong>and (2)</strong> it has an internal mirror plane (or inversion centre) that maps one half onto the other, making the whole molecule <strong>achiral and optically inactive</strong>. Notice that in a staggered conformer the mirror plane isn't obvious — you're allowed to rotate single bonds into the eclipsed pose to check symmetry!</p>
+  </div>
+</section>
+
+<section>
+  <h2><span class="num">3</span>Fischer projections — and the legal moves</h2>
+  <p>Drawing four or five stereocentres in wedge-and-dash gets messy fast, so Emil Fischer invented a shorthand in 1891: curl the carbon chain into a vertical eclipsed "bow-tie" and squash it flat. The convention is rigid:</p>
+  <ul>
+    <li><b>Horizontal lines</b> are <strong>wedges</strong> coming <em>out</em> towards you ("horizontal hugs you").</li>
+    <li><b>Vertical lines</b> are <strong>dashes</strong> going <em>away</em> from you into the page.</li>
+  </ul>
+  <p>Because the vertical and horizontal lines mean different 3D directions, rotating a Fischer projection in the plane of the paper is <em>not</em> always legal! Test every move below and watch what happens to the (<i>R</i>)/(<i>S</i>) label.</p>
+
+  <div class="figure wide">
+    <div class="split">
+      <div class="stage" style="aspect-ratio: 1 / 0.82; display:grid; place-items:center; padding:10px">
+        <svg id="fischSvg" class="plot" style="max-width:320px" role="img" aria-label="Interactive Fischer projection"></svg>
+        <div class="tag" id="fischTag">Original: (R)-lactic acid</div>
+      </div>
+      <div>
+        <div class="controls" style="margin-top:0">
+          <button class="btn primary" id="fRot90">Rotate 90° (illegal!)</button>
+          <button class="btn primary" id="fRot180">Rotate 180° (legal)</button>
+          <button class="btn" id="fSwap">Swap 2 groups (1 swap)</button>
+          <button class="btn" id="fCycle">Hold top, cycle 3 (2 swaps)</button>
+          <button class="btn" id="fReset">Reset</button>
+        </div>
+        <div class="readout">
+          <div class="chip"><small>Current config</small><span id="fCfg">(R)</span></div>
+          <div class="chip"><small>Status vs start</small><span id="fStat" style="font-size:16px">Same molecule</span></div>
+        </div>
+        <div class="tree-info" id="fNote"></div>
+      </div>
+    </div>
+    <p class="cap"><b>Quick rule:</b> 180° in-plane rotation = <b>same</b>. Holding one group fixed and rotating the other three = <b>same</b> (that's two swaps!). A 90° rotation, lifting off the page to flip it over, or swapping any single pair = <b>inverts to the enantiomer</b>.</p>
+  </div>
+</section>
+
+<section>
+  <h2><span class="num">4</span>Sugars: epimers, anomers &amp; mutarotation</h2>
+  <p>Carbohydrates are where multi-stereocentre isomerism runs biology. Every aldohexose (<code>C<sub>6</sub>H<sub>12</sub>O<sub>6</sub></code>) has four stereocentres in its open chain — giving 2<sup>4</sup> = 16 stereoisomers (8 D-sugars and 8 mirror-image L-sugars). Two special terms describe diastereomers that differ at just <em>one</em> centre:</p>
+  <ul>
+    <li><span class="term">Epimers</span> — diastereomers that differ in configuration at <strong>exactly one stereocentre</strong>. D-glucose and D-galactose are C4 epimers; D-glucose and D-mannose are C2 epimers.</li>
+    <li><span class="term">Anomers</span> — epimers at the <strong>new hemiacetal carbon (C1)</strong> created when an open-chain sugar curls into a ring! In D-glucose, closing the 6-membered pyranose ring creates two diastereomers: <strong>α-D-glucopyranose</strong> (C1–OH axial, 36%) and <strong>β-D-glucopyranose</strong> (C1–OH equatorial, 64% — every single big group equatorial!).</li>
+  </ul>
+
+  <div class="figure wide">
+    <div class="controls" style="margin-top:0">
+      <div class="seg" id="sugPick" role="group" aria-label="Choose sugar diastereomer">
+        <button class="btn" data-s="beta" aria-pressed="true">β-D-glucose (all eq!)</button>
+        <button class="btn" data-s="alpha">α-D-glucose (C1 anomer)</button>
+        <button class="btn" data-s="gal">β-D-galactose (C4 epimer)</button>
+        <button class="btn" data-s="man">β-D-mannose (C2 epimer)</button>
+      </div>
+    </div>
+    <svg id="sugSvg" class="plot" role="img" aria-label="Chair drawings of glucose anomers and epimers" style="max-width:620px;margin:12px auto 0"></svg>
+    <p class="cap" id="sugCap"></p>
+  </div>
+
+  <details class="aside">
+    <summary>What is mutarotation — and why is it ring–chain tautomerism?</summary>
+    <p>Dissolve pure crystalline α-D-glucose ([<i>α</i>] = +112°) in water and its optical rotation slowly drifts down to +52.7°. Dissolve pure β-D-glucose ([<i>α</i>] = +18.7°) and it drifts <em>up</em> to the exact same +52.7°. Both rings transiently open to the tiny trace (~0.02%) of open-chain aldehyde and re-close on either face, settling at 36% α : 64% β. That's ring–chain tautomerism connecting two diastereomeric anomers!</p>
+  </details>
+</section>
+
+<section>
+  <h2><span class="num">✓</span>Quick check</h2>
+  <div class="quiz">
+    <div class="qn">Question 1</div>
+    <p class="q">What is the relationship between (2<i>R</i>,3<i>R</i>)-2-bromo-3-chlorobutane and (2<i>R</i>,3<i>S</i>)-2-bromo-3-chlorobutane?</p>
+    <div class="opts">
+      <button>enantiomers</button>
+      <button data-ok>diastereomers</button>
+      <button>identical (meso)</button>
+    </div>
+    <p class="why">C2 stays (<i>R</i>) while C3 flips from (<i>R</i>) to (<i>S</i>). Stereoisomers that aren't mirror images are diastereomers (and because Br ≠ Cl, neither can be meso).</p>
+  </div>
+  <div class="quiz">
+    <div class="qn">Question 2</div>
+    <p class="q">How many stereoisomers does 2,3-dichlorobutane have in total?</p>
+    <div class="opts">
+      <button>2</button>
+      <button data-ok>3 — a pair of enantiomers (2R,3R / 2S,3S) plus one meso compound</button>
+      <button>4</button>
+    </div>
+    <p class="why">Both halves carry the exact same groups (<code>–Cl, –CH<sub>3</sub>, –H</code>), so (2<i>R</i>,3<i>S</i>) and (2<i>S</i>,3<i>R</i>) are identical — one achiral <i>meso</i> compound.</p>
+  </div>
+  <div class="quiz">
+    <div class="qn">Question 3</div>
+    <p class="q">If you rotate a Fischer projection 90° clockwise in the plane of the page, you have drawn…</p>
+    <div class="opts">
+      <button>the exact same molecule</button>
+      <button data-ok>the opposite enantiomer (inverted stereochemistry)</button>
+      <button>a constitutional isomer</button>
+    </div>
+    <p class="why">A 90° rotation swaps vertical bonds (pointing away) with horizontal bonds (pointing towards you) — inverting every stereocentre. Only a 180° in-plane rotation preserves the molecule.</p>
+  </div>
+</section>
+
+</div>
+
+<nav class="pager" aria-label="Chapters">
+<a class="prev" href="chirality.html"><small>← Chapter 4</small><span>Chirality &amp; R/S</span></a>
+<a class="next" href="beyond.html"><small>Chapter 6 →</small><span>Beyond tetrahedral carbon</span></a>
+</nav>
+
+<footer class="foot">
+  <p>Isomers — a comprehensive interactive guide to chemical isomerism. Every 3D model is generated live from real bond lengths and angles.</p>
+</footer>
+</main>
+<script src="kit.js"></script>
+<script src="diastereomers.js"></script>
+<script defer src="/almanac-back.js"></script>
+</body>
+</html>
