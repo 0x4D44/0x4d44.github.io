@@ -1,26 +1,25 @@
 # ALM-BUG-FLU-00010 — Glasgow Subway: a platform wall poster overlaps the station mural (Hillhead, Govan)
 
-- **State:** Fixed
+- **State:** Closed
 - **Priority:** Could
 - **Severity:** Low
 - **Area:** glasgow-subway
 - **Raised:** 2026-11-05T14:35:34Z
 - **Discovery source:** Agent
-- **Owner:** deltic:manual
-- **Owner role:** verify
-- **Owner run:** verify-20261211T180835Z-b9cce14f
-- **Owner host:** flux
-- **Owner branch:** task/bug-ALM-BUG-FLU-00010-run-verify-20261211T180835Z-b9cce14f
-- **Owner base:** 9809434f326db6fec84a77af2de639bc0abeb7dc
-- **Owner fingerprint:** sha256:1ad437b86238cc0f7840d09c04c4fccf18010eef30ab05536337e443ba8aff5e
-- **Owner since:** 2026-12-11T18:08:35Z
-- **Owner until:** 2026-12-11T22:08:35Z
-- **Owner session:** flux/5adfe8fa-0d29-4e41-bf1f-501997ac8df8 (run verify-20261211T180835Z-b9cce14f)
+- **Owner:** -
+- **Owner role:** -
+- **Owner run:** -
+- **Owner host:** -
+- **Owner branch:** -
+- **Owner base:** -
+- **Owner fingerprint:** -
+- **Owner since:** -
+- **Owner until:** -
 - **Verify retry after:** -
 - **Held branch:** -
 - **Legacy fixed run:** -
 - **Attempts:** fix=0, doubt=0, indeterminate=0
-- **State history:** Open (2026-11-05T14:35:34Z, raised via `deltic bugs new --land` model=claude-opus-5-5@medium) -> Fixed (2026-11-05T14:48:47Z, deltic:auto role=fix run=fix-20261105T144812Z-99ce25b3 branch=task/bug-ALM-BUG-FLU-00010-run-fix-20261105T144812Z-99ce25b3 code=d8e59da96ee2cef5214612195e02105edfde311c gate=manual)
+- **State history:** Open (2026-11-05T14:35:34Z, raised via `deltic bugs new --land` model=claude-opus-5-5@medium) -> Fixed (2026-11-05T14:48:47Z, deltic:auto role=fix run=fix-20261105T144812Z-99ce25b3 branch=task/bug-ALM-BUG-FLU-00010-run-fix-20261105T144812Z-99ce25b3 code=d8e59da96ee2cef5214612195e02105edfde311c gate=manual) -> Closed (2026-12-11T18:08:51Z, deltic:manual role=verify run=verify-20261211T180835Z-b9cce14f verified_fix_run=fix-20261105T144812Z-99ce25b3 verdict=close)
 
 ## Observation
 
@@ -38,5 +37,9 @@ Evidence fingerprint: `manual:v1:glasgow-subway-a-platform-wall-poster-overlaps-
 ## Fix
 
 <unfixed — raised only>
+
+### Verification summary (2026-12-11T18:08:51Z, deltic:manual run=verify-20261211T180835Z-b9cce14f verified_fix_run=fix-20261105T144812Z-99ce25b3 verdict=close)
+
+Verifier note: Manual verify: Verified: actual trunk fix commit is ac89a4e12035aa956dee24d8cd598a506bf2ddd8 (ledger's d8e59da9 was pre-rebase), which drops baked portrait quads over murals in glasgow-subway/js/sim/adverts.js and adds freeIntervals/planRow coverage in sim.test.mjs; glasgow-subway/ subsequently moved to 0x4D44/glasgow-subway in f7e7e67fb.
 
 ## Notes
