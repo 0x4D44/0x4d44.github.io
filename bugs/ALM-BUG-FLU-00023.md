@@ -1,26 +1,25 @@
 # ALM-BUG-FLU-00023 — Waverley frozen cameras render over the 2M-triangle budget (wv-platform-5-west 2.17M)
 
-- **State:** Open
+- **State:** Fixed
 - **Priority:** Should
 - **Severity:** Medium
 - **Area:** kings-cross
 - **Raised:** 2026-11-16T00:04:55Z
 - **Discovery source:** Agent
-- **Owner:** deltic:manual
-- **Owner role:** fix
-- **Owner run:** fix-20261211T222057Z-b30a345c
-- **Owner host:** flux
-- **Owner branch:** task/bug-ALM-BUG-FLU-00023-run-fix-20261211T222057Z-b30a345c
-- **Owner base:** d174c6e52e52a4435ba4a711a8e0197eacd20f7f
+- **Owner:** -
+- **Owner role:** -
+- **Owner run:** -
+- **Owner host:** -
+- **Owner branch:** -
+- **Owner base:** -
 - **Owner fingerprint:** -
-- **Owner since:** 2026-12-11T22:20:57Z
-- **Owner until:** 2026-12-12T02:20:57Z
-- **Owner session:** flux/5adfe8fa-0d29-4e41-bf1f-501997ac8df8 (run fix-20261211T222057Z-b30a345c)
+- **Owner since:** -
+- **Owner until:** -
 - **Verify retry after:** -
 - **Held branch:** -
 - **Legacy fixed run:** -
 - **Attempts:** fix=0, doubt=0, indeterminate=0
-- **State history:** Open (2026-11-16T00:04:55Z, raised via `deltic bugs new --land` model=claude-opus-5-5@medium)
+- **State history:** Open (2026-11-16T00:04:55Z, raised via `deltic bugs new --land` model=claude-opus-5-5@medium) -> Fixed (2026-12-11T23:43:28Z, deltic:auto role=fix run=fix-20261211T222057Z-b30a345c branch=task/bug-ALM-BUG-FLU-00023-run-fix-20261211T222057Z-b30a345c code=d12971756 gate=manual)
 
 ## Observation
 
@@ -40,6 +39,22 @@ Evidence fingerprint: `manual:v1:waverley-frozen-cameras-render-over-the-2m-tria
 
 ## Fix
 
-<unfixed — raised only>
+
+Addresses all 7 findings from the gpt-6.2-astra (high) strong code review:
+- tools/train-framing.mjs: compute LOD level cost via levelCost() ignoring
+  hidden descendants (fixes Class 385 M01 baseTriangles), verify body LOD
+  levels/thresholds in judgeMotionFrame & judgeMotionClip, and re-evaluate
+  LODs in portalTrainCamera for the candidate close camera.
+- web/src/train-lamp-pool.ts: derive far-LOD lens sites from car-far so
+  Class 385 fallback instanced halos sit proud of the opaque far cab face.
+- web/src/train-lod.ts & train.ts: paint upper/window-band livery colour
+  separately so LNER red and Hull Trains bands stay visible at far LOD.
+- tools/train-capture.mjs & train-capture.py: gate bodyLodForcedNear on
+  saved.length > 0 and re-anchor mutant 533.
+- kings-cross/: rebuild published Vite bundle (no build warnings; verified
+  all 19 Waverley cameras <= 1,841,588 tris / <= 377 calls on Metal Chrome).
+
+Co-Authored-By: Gemini 4 Neon <noreply@google.com>
+Deltic-Lane-Tip: 92ebbe058d203e9770b57a75929b77a6147b9046
 
 ## Notes
