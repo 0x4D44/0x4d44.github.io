@@ -1,26 +1,25 @@
 # ALM-BUG-FLU-00024 — KX day-clear capture frames settle into one of two states across loads of the same build
 
-- **State:** Open
+- **State:** Fixed
 - **Priority:** Should
 - **Severity:** Low
 - **Area:** kings-cross-src
 - **Raised:** 2026-11-18T05:41:14Z
 - **Discovery source:** Agent
-- **Owner:** deltic:manual
-- **Owner role:** fix
-- **Owner run:** fix-20261211T184859Z-db7a3a4e
-- **Owner host:** flux
-- **Owner branch:** task/bug-ALM-BUG-FLU-00024-run-fix-20261211T184859Z-db7a3a4e
-- **Owner base:** 190700f66b35b0091cfd3b0d958af34155b5f508
+- **Owner:** -
+- **Owner role:** -
+- **Owner run:** -
+- **Owner host:** -
+- **Owner branch:** -
+- **Owner base:** -
 - **Owner fingerprint:** -
-- **Owner since:** 2026-12-11T18:48:59Z
-- **Owner until:** 2026-12-11T22:48:59Z
-- **Owner session:** flux/5adfe8fa-0d29-4e41-bf1f-501997ac8df8 (run fix-20261211T184859Z-db7a3a4e)
+- **Owner since:** -
+- **Owner until:** -
 - **Verify retry after:** -
 - **Held branch:** -
 - **Legacy fixed run:** -
 - **Attempts:** fix=0, doubt=0, indeterminate=0
-- **State history:** Open (2026-11-18T05:41:14Z, raised via `deltic bugs new --land` model=claude-opus-5-5@medium)
+- **State history:** Open (2026-11-18T05:41:14Z, raised via `deltic bugs new --land` model=claude-opus-5-5@medium) -> Fixed (2026-12-11T18:52:41Z, deltic:auto role=fix run=fix-20261211T184859Z-db7a3a4e branch=task/bug-ALM-BUG-FLU-00024-run-fix-20261211T184859Z-db7a3a4e code=364d1b5b5545daadd273200fddfcb6d84ad4b632 gate=manual)
 
 ## Observation
 
@@ -42,7 +41,39 @@ Evidence fingerprint: `manual:v1:kx-day-clear-capture-frames-settle-into-one-of-
 
 ## Fix
 
-<unfixed — raised only>
+
+Root cause:
+In Chromium headless (ANGLE Metal), procedural 2D canvases created via
+`c.getContext('2d')` race between Skia's GPU and CPU 2D rasterizers on page
+load. `paintBallast()` in web/src/materials.ts draws 3,600 anti-aliased
+5-vertex polygons (`beginPath/fill`), which rasterize into two distinct
+byte-level outputs depending on which Skia path wins — directly reproducing
+the two-state diffs in KX `shed-interior` (lower half ballast), `south-front`
+(ballast seen through the glazed arches), `overview`, and Perth's
+`pt-platform-4-north` (which shares `material('ballast')`).
+
+Measured before fix across 8 fresh headless Chrome loads:
+- 7 loads: ballast hash 0bd7d6afa97e -> shed-interior shot 195e19f09403
+- 1 load:  ballast hash b696e78ce898 -> shed-interior shot d6d63967e485
+(100% correlation between ballast canvas hash and rendered PNG hash).
+
+Fix:
+- Pass `{ willReadFrequently: true }` to `c.getContext('2d', ...)` in both
+  `texture()` and `cityTexture()` in web/src/materials.ts so every procedural
+  texture uses deterministic CPU 2D rasterization on every page load.
+- Add regression test in web/tests/materials.test.ts verifying both `texture()`
+  and `cityTexture()` pass `{ willReadFrequently: true }`.
+
+Tests:
+- Observed new materials.test.ts check fail before fix (32/33 pass, 1 fail).
+- After fix: materials.test.ts (33/33), city/lighting/windows-night/kxcentral
+  (105/105), kx-platform-round14/15/16 + kx-textures-round6 (13/13), tsc --noEmit
+  green.
+- 12/12 consecutive fresh headless Chrome loads produced byte-identical
+  `ballast` texture (e64820f2661a) and `shed-interior` PNG (4db43d6cb6b3).
+
+Co-Authored-By: Gemini 4 Neon <noreply@google.com>
+Deltic-Lane-Tip: 7d654b292942c34e22a3eb681b68798456bcd676
 
 ## Notes
 
