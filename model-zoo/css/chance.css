@@ -30,6 +30,7 @@
 #chance .chain p { font: 15px/1.6 var(--serif); margin: 0; }
 #chance .chain .sent.openai { border-bottom: 2px solid color-mix(in srgb, var(--openai) 45%, transparent); }
 #chance .chain .sent.anthropic { border-bottom: 2px solid color-mix(in srgb, var(--anthropic) 45%, transparent); }
+#chance .chain .sent.google { border-bottom: 2px solid color-mix(in srgb, var(--google) 45%, transparent); }
 #chance details .card { margin-top: 10px; }
 #chance .says { font: 13px/1.5 var(--mono); color: var(--text-secondary); padding-left: 1.2em; max-width: 52em; overflow-wrap: anywhere; }
 #chance .knobgroup h4 { font: 600 13px var(--sans); margin: 12px 0 6px; color: var(--text-secondary); }
@@ -42,6 +43,7 @@
 #chance .odds i.full { top: 0; height: 100%; }
 #chance .odds i.e { background: var(--seq-3); }
 #chance .odds i.openai { background: var(--openai); } #chance .odds i.anthropic { background: var(--anthropic); }
+#chance .odds i.google { background: var(--google); }
 #chance .odds .floor { position: absolute; top: -3px; bottom: -3px; width: 2px; background: var(--text-primary); }
 #chance .scrollbox { max-height: 28em; overflow-y: auto; }
 #chance table.data tr.hit td { background: color-mix(in srgb, var(--badge) 14%, transparent); }

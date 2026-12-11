@@ -7,7 +7,7 @@ Zoo.chapter("numbers", ["numbers"], function (el, data) {
 
   var views = [
     { value: "q01-number", label: "1–100, ten tries each" },
-    { value: "q31-rand-single", label: "1–100, a hundred tries (six models)" },
+    { value: "q31-rand-single", label: "1–100, a hundred tries (" + Object.keys(N["q31-rand-single"].models).length + " models)" },
     { value: "q32-rand-list", label: "“Give me 100 random numbers”" },
     { value: "q29-number-10", label: "1–10" },
   ];

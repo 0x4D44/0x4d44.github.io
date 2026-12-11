@@ -6,7 +6,7 @@ Zoo.chapter("chance", ["chance"], function (el, data) {
     low: "effort low", medium: "effort medium", high: "effort high", "default": "default settings",
     "t1-seed": "temperature 1, fixed seed" };
   function lab(m) { return C.labels[m] || Zoo.model(m).label; }
-  function prov(m) { return Zoo.model(m).provider || (m.indexOf("claude-") === 0 ? "anthropic" : "openai"); }
+  function prov(m) { return Zoo.model(m).provider || (m.indexOf("claude-") === 0 ? "anthropic" : m.indexOf("gemini-") === 0 ? "google" : "openai"); }
   function who(m) { return h("span", { class: "who" }, [h("span", { class: "dot " + prov(m) }), lab(m)]); }
   function card(m, kids) { return h("div", { class: "card" }, [h("h3", null, [who(m)])].concat(kids)); }
   function pct(x) { return Math.round(100 * x) + "%"; }
@@ -27,7 +27,7 @@ Zoo.chapter("chance", ["chance"], function (el, data) {
     "randomness comes from.");
   el.appendChild(h("p", { class: "banner", html: "<b>" + M.length + " models, " + C.answers.toLocaleString() +
     " answers, about " + Zoo.money(C.spent) + ".</b> Collected on 25 November 2026: a three-model pilot in the morning, " +
-    "every model in the zoo in the afternoon, except the five slow <em>pro</em> models." }));
+    "every model in the zoo in the afternoon, except the five slow <em>pro</em> models. The three Gemini models joined on 11 December." }));
 
   // --- The knobs.
   sub("First surprise: most of the dials are gone");
@@ -265,8 +265,9 @@ Zoo.chapter("chance", ["chance"], function (el, data) {
     "exists, but it is disappearing: the newer models only let you choose how long they think, and that barely changes " +
     "what they say. The wording moves them instead: one word, <em>random</em>, changed the favourite number for " + flips("random") + " of " + nW + " models.");
   para("Method: twenty samples per setting for short answers, eight stories per setting in the dial and twenty in the repeat " +
-    "test, through the OpenAI and Anthropic APIs on 25 November 2026. Effort is OpenAI's <code>reasoning.effort</code> and " +
-    "Anthropic's <code>output_config.effort</code>. Models that think unasked were given room to, and a reply cut off by the token " +
+    "test, through the OpenAI and Anthropic APIs on 25 November 2026, and for the three Gemini models through Google's Antigravity " +
+    "command-line agent on 11 December 2026. Effort is OpenAI's <code>reasoning.effort</code>, " +
+    "Anthropic's <code>output_config.effort</code> and the agent's <code>--effort</code> flag; Gemini's default is medium. Models that think unasked were given room to, and a reply cut off by the token " +
     "limit was asked again rather than counted. Answers are compared after lower-casing and dropping punctuation; story meaning " +
     "uses <code>text-embedding-3-small</code>. Left out: the five pro models (minutes per call) and Claude Sonnet 4.5, which our " +
     "proxy no longer serves. Code: <code>tools/stochastic.py</code>; data: <code>data/stoch-*.jsonl</code>.", "note");

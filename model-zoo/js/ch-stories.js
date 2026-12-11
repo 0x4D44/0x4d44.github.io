@@ -101,6 +101,7 @@ Zoo.chapter("stories", ["stories", "detect", "books", "audit", "facts", "attrib"
   el.appendChild(h("div", { class: "legend" }, [
     h("span", null, [h("span", { class: "dot openai" }), "GPT stories"]),
     h("span", null, [h("span", { class: "dot anthropic" }), "Claude stories"]),
+    h("span", null, [h("span", { class: "dot google" }), "Gemini stories"]),
     h("span", null, [h("span", { class: "dot wp" }), "Reddit writers (WritingPrompts)"]),
     h("span", null, [h("span", { class: "dot gb" }), "Classic authors (Project Gutenberg)"]),
   ].concat(ax.length ? [h("span", null, [h("span", { class: "dot ax" }), AUTHOR])] : [])));

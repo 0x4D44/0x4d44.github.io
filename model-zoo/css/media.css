@@ -68,6 +68,7 @@
 #stories svg.map .pt.ax { fill: var(--human-ax); }
 #stories svg.map .pt.openai { fill: var(--openai); }
 #stories svg.map .pt.anthropic { fill: var(--anthropic); }
+#stories svg.map .pt.google { fill: var(--google); }
 #stories svg.map .pt:hover { stroke: var(--text-primary); stroke-width: 1.5; }
 
 #stories .pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 12px; }
@@ -85,6 +86,7 @@
 #stories .strip .pt { position: absolute; top: 50%; width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; border-radius: 50%; border: 1px solid var(--surface-1); }
 #stories .strip .pt.openai { background: var(--openai); }
 #stories .strip .pt.anthropic { background: var(--anthropic); }
+#stories .strip .pt.google { background: var(--google); }
 #stories .strip .pt.wp { background: var(--human-wp); width: 7px; height: 7px; margin: -3.5px 0 0 -3.5px; }
 #stories .strip .pt.gb { background: var(--human-gb); }
 #stories .strip .pt.ax { background: var(--human-ax); border-radius: 1px; transform: rotate(45deg); }
