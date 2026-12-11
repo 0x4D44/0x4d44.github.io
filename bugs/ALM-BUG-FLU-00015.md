@@ -1,26 +1,25 @@
 # ALM-BUG-FLU-00015 — kings-cross Hull 802 model: the lead car's band and its 4+2 window layout sit on different cars
 
-- **State:** Open
+- **State:** Fixed
 - **Priority:** Should
 - **Severity:** Low
 - **Area:** kings-cross-trains
 - **Raised:** 2026-11-10T15:52:53Z
 - **Discovery source:** Agent
-- **Owner:** deltic:manual
-- **Owner role:** fix
-- **Owner run:** fix-20261211T183207Z-bbb68b00
-- **Owner host:** flux
-- **Owner branch:** task/bug-ALM-BUG-FLU-00015-run-fix-20261211T183207Z-bbb68b00
-- **Owner base:** 6a50ec07b60a95650c5c6f184be33b7cd29403f8
+- **Owner:** -
+- **Owner role:** -
+- **Owner run:** -
+- **Owner host:** -
+- **Owner branch:** -
+- **Owner base:** -
 - **Owner fingerprint:** -
-- **Owner since:** 2026-12-11T18:32:07Z
-- **Owner until:** 2026-12-11T22:32:07Z
-- **Owner session:** flux/5adfe8fa-0d29-4e41-bf1f-501997ac8df8 (run fix-20261211T183207Z-bbb68b00)
+- **Owner since:** -
+- **Owner until:** -
 - **Verify retry after:** -
 - **Held branch:** -
 - **Legacy fixed run:** -
 - **Attempts:** fix=0, doubt=0, indeterminate=0
-- **State history:** Open (2026-11-10T15:52:53Z, raised via `deltic bugs new --land` model=claude-opus-5-5@medium)
+- **State history:** Open (2026-11-10T15:52:53Z, raised via `deltic bugs new --land` model=claude-opus-5-5@medium) -> Fixed (2026-12-11T18:42:24Z, deltic:auto role=fix run=fix-20261211T183207Z-bbb68b00 branch=task/bug-ALM-BUG-FLU-00015-run-fix-20261211T183207Z-bbb68b00 code=54d696cb585fe73c8354337d4c1c443874569548 gate=manual)
 
 ## Observation
 
@@ -44,6 +43,33 @@ Evidence fingerprint: `manual:v1:kings-cross-hull-802-model-the-lead-car-s-band-
 
 ## Fix
 
-<unfixed — raised only>
+
+In hull-802-paragon-2025 (unit 802 304), the near car carries the "First Class 1"
+sign, 4 windows + 2 blank bays, and the cyan -> turquoise -> green -> indigo ->
+violet band (so the photographed train runs DPTF-MC-MS-MS-DPTS). In core/train.ts,
+hull5 is formed DPTS-MS-MS-MC-DPTF (car 0 to car 4), so commit db4aeeaf placed the
+4+2 window layout on car 4 (DPTF) while commit c9681e51 placed the photographed
+near car's band on car 0 (DPTS).
+
+Fix:
+- Re-order HULL_BAND_STOPS in web/src/train-livery.ts to model formation order
+  [DPTS, MS, MS, MC, DPTF] (cars 0..4), reversing through-car t -> 1 - t so every
+  physical inter-car colour junction matches hull-802-paragon-2025 (including
+  car 3 MC's violet end panel at t=0.91..1 meeting car 4 DPTF's violet inner end
+  at t=1; rear cab car 4 keeps t=0 at its cab end via train.ts Z(s)).
+- Update web/tests/hull-band-readings.ts with explicit carType and [windows, blanks]
+  plan per car, and tie every band reading in web/tests/train-livery.test.ts to
+  trainLayout('hull5').cars[car].type and carPlan(car, 'at300', 'hull5').
+- Re-anchor the 20 Hull band mutants in tools/mutation/trainweb.py to match
+  (all 28 Hull mutant anchors verified unique in train-livery.ts).
+
+Tests:
+- Observed train-livery.test.ts fail before fix (19/21 pass, 2 fail on role/band mismatch).
+- After fix: 73/73 tests pass across train-livery, train-azuma-plan, train,
+  train-azuma-front, train-rake, train-interior, train-180-round12/13, and
+  kx-interior-light-b7-round6; `tsc --noEmit` green.
+
+Co-Authored-By: Gemini 4 Neon <noreply@google.com>
+Deltic-Lane-Tip: 2c97730e45b874cc9765ef388eb877213dfbf609
 
 ## Notes
