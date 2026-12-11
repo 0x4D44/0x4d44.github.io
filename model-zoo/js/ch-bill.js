@@ -8,6 +8,7 @@ Zoo.chapter("bill", ["bill", "models"], function (el, data) {
       secs: m.median_secs, out: m.out_tokens, think: m.reasoning_tokens };
   }).filter(function (r) { return r.calls; });
   rows.sort(function (a, b) { return b.cost - a.cost; });
+  var paid = rows.filter(function (r) { return r.cost > 0; });  // subscription models have no per-answer price
 
   var total = 0, calls = 0;
   rows.forEach(function (r) { total += r.cost; calls += r.calls; });
@@ -59,7 +60,7 @@ Zoo.chapter("bill", ["bill", "models"], function (el, data) {
   }
 
   function scatter(W) {
-    var narrow = W < 560, H = narrow ? 360 : 440;
+    var rows = paid, narrow = W < 560, H = narrow ? 360 : 440;
     var M = { l: narrow ? 44 : 56, r: 14, t: 14, b: 40 };
     var xs = rows.map(function (r) { return Math.max(r.secs, 0.05); });
     var ys = rows.map(function (r) { return Math.max(r.per, 1e-6); });
@@ -136,7 +137,7 @@ Zoo.chapter("bill", ["bill", "models"], function (el, data) {
   }
 
   // Totals by provider, plus the costs that were not answers.
-  var prov = { openai: { cost: 0, calls: 0, n: 0 }, anthropic: { cost: 0, calls: 0, n: 0 } };
+  var prov = { openai: { cost: 0, calls: 0, n: 0 }, anthropic: { cost: 0, calls: 0, n: 0 }, google: { cost: 0, calls: 0, n: 0 } };
   rows.forEach(function (r) { var p = prov[r.m.provider] || prov.openai; p.cost += r.cost; p.calls += r.calls; p.n++; });
   var EXTRA = { images: "Image generation (haggis scenes)", probes: "Probes (checking which models answer)",
     embeddings: "Embeddings (story map, detector, books library)", relay: "The relay",
@@ -148,6 +149,8 @@ Zoo.chapter("bill", ["bill", "models"], function (el, data) {
         h("td", { class: "num", text: prov.openai.calls.toLocaleString() }), h("td", { class: "num", text: Zoo.money(prov.openai.cost) })]),
       h("tr", null, [h("td", null, [h("span", { class: "who" }, [h("span", { class: "dot anthropic" }), "Anthropic, " + prov.anthropic.n + " models"])]),
         h("td", { class: "num", text: prov.anthropic.calls.toLocaleString() }), h("td", { class: "num", text: Zoo.money(prov.anthropic.cost) })]),
+      h("tr", null, [h("td", null, [h("span", { class: "who" }, [h("span", { class: "dot google" }), "Google, " + prov.google.n + " models (subscription)"])]),
+        h("td", { class: "num", text: prov.google.calls.toLocaleString() }), h("td", { class: "num", text: "flat fee" })]),
     ].concat(Object.keys(B.extra).map(function (k) {
       return h("tr", null, [h("td", { text: EXTRA[k] || k }), h("td", { class: "num", text: "" }), h("td", { class: "num", text: Zoo.money(B.extra[k]) })]);
     })).concat([h("tr", { class: "sum" }, [h("td", { text: "Total" }), h("td", { class: "num", text: calls.toLocaleString() }),
@@ -166,5 +169,6 @@ Zoo.chapter("bill", ["bill", "models"], function (el, data) {
         return h("th", { class: i ? "num" : null, text: t }); }))]),
       h("tbody", null, body)])])]));
   el.appendChild(h("p", { class: "note", text: "Costs are tokens × published price, estimated per call. Thinking tokens are billed as output. " +
+    "The Gemini models came through a Google Antigravity subscription, a flat monthly fee, so they show as $0 here. " +
     "Times are wall-clock through our proxy with many requests in flight, so slow providers and busy minutes both show up here." }));
 });

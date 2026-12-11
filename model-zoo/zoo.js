@@ -42,7 +42,7 @@
     var label = id === "chatgpt-image-latest" ? "ChatGPT Image (latest)"
       : id.replace(/^gpt-image-/, "GPT Image ").replace(/-mini$/, " mini").replace(/-(flare|sunburst)$/, function (_, w) {
         return " " + w.charAt(0).toUpperCase() + w.slice(1); });
-    return { id: id, label: label, provider: id.indexOf("claude-") === 0 ? "anthropic" : "openai", created: "" };
+    return { id: id, label: label, provider: id.indexOf("claude-") === 0 ? "anthropic" : id.indexOf("gemini-") === 0 ? "google" : "openai", created: "" };
   }
   function order(ids) {  // model ids, oldest first
     var pos = {};
@@ -75,6 +75,7 @@
     return h("div", { class: "legend" }, [
       h("span", null, [h("span", { class: "dot openai" }), "OpenAI (GPT, o-series)"]),
       h("span", null, [h("span", { class: "dot anthropic" }), "Anthropic (Claude)"]),
+      h("span", null, [h("span", { class: "dot google" }), "Google (Gemini)"]),
     ]);
   }
   function toggles(options, current, onPick) {  // a single-select pill row
@@ -149,9 +150,9 @@
       var bill = parts[0], total = 0, calls = 0;
       Object.keys(bill.models).forEach(function (k) { total += bill.models[k].cost; calls += bill.models[k].calls; });
       Object.keys(bill.extra).forEach(function (k) { total += bill.extra[k]; });
-      var nOpen = models.filter(function (m) { return m.provider === "openai"; }).length;
+      var n = function (p) { return models.filter(function (m) { return m.provider === p; }).length; };
       var stats = document.getElementById("stats");
-      [[models.length, "models (" + nOpen + " GPT, " + (models.length - nOpen) + " Claude)"],
+      [[models.length, "models (" + n("openai") + " GPT, " + n("anthropic") + " Claude, " + n("google") + " Gemini)"],
        [calls.toLocaleString(), "answers collected"],
        [money(total), "estimated total cost"]].forEach(function (s) {
         stats.appendChild(h("div", { class: "stat" }, [h("b", { text: String(s[0]) }), h("span", { text: s[1] })]));

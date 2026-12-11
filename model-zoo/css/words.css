@@ -38,6 +38,7 @@
 #bill .scatter .axis line.grid { stroke: var(--rule); stroke-width: 1; }
 #bill .scatter .pt { stroke: var(--surface-1); stroke-width: 2; cursor: default; }
 #bill .scatter .pt.openai { fill: var(--openai); }
+#bill .scatter .pt.google { fill: var(--google); }
 #bill .scatter .pt.anthropic { fill: var(--anthropic); }
 #bill .scatter .pt:hover, #bill .scatter .pt:focus { stroke: var(--text-primary); outline: none; }
 #bill .scatter .labels text { font: 11.5px var(--sans); fill: var(--text-secondary); paint-order: stroke; stroke: var(--surface-0); stroke-width: 3px; stroke-linejoin: round; }

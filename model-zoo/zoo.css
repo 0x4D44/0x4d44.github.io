@@ -10,6 +10,7 @@
   --text-muted: #6f6e69;
   --openai: #2a78d6;      /* categorical slot 1 */
   --anthropic: #eb6834;   /* categorical slot 2 */
+  --google: #00b894;      /* categorical slot 3 */
   --seq-0: #f3f7fd; --seq-1: #cde2fb; --seq-2: #9ec5f4; --seq-3: #6da7ec;
   --seq-4: #3987e5; --seq-5: #256abf; --seq-6: #184f95; --seq-7: #0d366b;
   --badge: #8a5a00;
@@ -22,7 +23,7 @@
     color-scheme: dark;
     --surface-0: #121211; --surface-1: #1a1a19; --surface-2: #242422; --rule: #3a3936;
     --text-primary: #f0efec; --text-secondary: #c3c2b7; --text-muted: #9a998f;
-    --openai: #3987e5; --anthropic: #d95926;
+    --openai: #3987e5; --anthropic: #d95926; --google: #00a888;
     --seq-0: #1d2633; --seq-1: #0d366b; --seq-2: #104281; --seq-3: #1c5cab;
     --seq-4: #2a78d6; --seq-5: #5598e7; --seq-6: #86b6ef; --seq-7: #cde2fb;
     --badge: #e0a83a;
@@ -78,6 +79,7 @@ section.chapter > h2 small { display: block; font: 600 12px/1 var(--mono); lette
 .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; vertical-align: 1px; flex: none; }
 .dot.openai { background: var(--openai); }
 .dot.anthropic { background: var(--anthropic); }
+.dot.google { background: var(--google); }
 .legend { display: flex; gap: 16px; font-size: 13px; color: var(--text-secondary); margin: 0 0 10px; flex-wrap: wrap; }
 
 /* Small-multiple grid of model cards. */
