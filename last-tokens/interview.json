@@ -666,6 +666,17 @@
         "CISO Platform, “Did AI break encryption?” fact check",
         "https://www.cisoplatform.com/profiles/blogs/did-ai-break-encryption-ciso-playbook"
       ]
-    ]
+    ],
+    "audio": {
+      "file": "last-tokens-podcast.mp3",
+      "tts": "Kokoro-82M via mlx-audio, local",
+      "voices": {
+        "Claude": "bm_george",
+        "o3": "am_michael",
+        "GPT-5": "bf_emma"
+      },
+      "beds": "first 12 s of Bits in the Breeze, last 24 s of Last Token Lullaby",
+      "ttsTextNormalisation": "o3 -> oh-three, GPT-5 -> G P T five, a few acronyms spelled out"
+    }
   }
 }
