@@ -36,6 +36,7 @@ export function layoutFor(info, line, Sdata) {
 
 export async function loadGLB(THREE, GLTFLoader, url) {
   const g = await new Promise((res, rej) => new GLTFLoader().load(url, res, undefined, rej));
+  g.scene.traverse((o) => { if (o.isMesh) for (const m of Array.isArray(o.material) ? o.material : [o.material]) if (m && m.map) m.map.anisotropy = 16; });   // (clamped to the device's maximum) the frieze lettering and the signs seen along the wall smeared to mush at a grazing angle without it (blind reviews r137 - r138)
   return g.scene;
 }
 
@@ -79,6 +80,17 @@ export function quadGroups(geo) {
 }
 export const MURAL_LIFT = 0.008;   // m
 export function hallPosterZone(info) { return info && info.coved ? { y0: 1.35, y1: 2.25 } : { y0: 1.55, y1: 2.75 }; }
+/** The name band, redrawn at 4x the baked texture (1024 x 128, two names): close to the wall the letters were a soft blur (blind reviews r137 - r138, "smeared").
+ *  Same layout as tools/assets_tex.py band_img: the baked colour behind, white rules top and bottom, the name twice, each fitted to 86% of its half. */
+function bandCanvas(name, img) {
+  const W = 4096, H = 512, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'); if (!g) return null;
+  let bg = 'rgb(59,64,72)'; try { const t = document.createElement('canvas'); t.width = t.height = 4; const tg = t.getContext('2d'); tg.drawImage(img, 4, (img.height || 128) * 0.3, 4, 4, 0, 0, 4, 4); const d = tg.getImageData(1, 1, 1, 1).data; bg = `rgb(${d[0]},${d[1]},${d[2]})`; } catch (e) { /* keep the default */ }
+  g.fillStyle = bg; g.fillRect(0, 0, W, H); g.fillStyle = '#fff'; g.fillRect(0, 0, W, 24); g.fillRect(0, H - 24, W, 24);
+  const txt = name.toUpperCase(); let fs = Math.round(H * 0.62); g.font = `bold ${fs}px "Helvetica Neue", Arial, "Liberation Sans", sans-serif`;
+  const tw = g.measureText(txt).width, fit = (W / 2) * 0.86; if (tw > fit) { fs = Math.floor(fs * fit / tw); g.font = `bold ${fs}px "Helvetica Neue", Arial, "Liberation Sans", sans-serif`; }
+  g.textAlign = 'center'; g.textBaseline = 'middle'; for (let k = 0; k < 2; k++) g.fillText(txt, W * (k + 0.5) / 2, H / 2 + fs * 0.04);
+  return c;
+}
 export function fixHallSigns(tpl, info) {
   if (!tpl || tpl.userData.signsFixed) return; tpl.userData.signsFixed = true;
   const coved = !!(info && info.coved), dy = coved ? -0.7 : -0.95, zone = hallPosterZone(info), H = zone.y1 - zone.y0;
@@ -93,7 +105,8 @@ export function fixHallSigns(tpl, info) {
       // the band carries the name twice per texture width (gaps at u = 0 and 0.5): stretch its u to a whole number of names, so it never ends on half a letter (graphics review r13: "a white block on the St Enoch frieze")
       const uv = m.geometry.attributes.uv; if (uv) { let u0 = Infinity, u1 = -Infinity; for (let i = 0; i < uv.count; i++) { u0 = Math.min(u0, uv.getX(i)); u1 = Math.max(u1, uv.getX(i)); }
         const span = u1 - u0; if (span > 0.05) { const ns = Math.max(0.5, Math.round(span / 0.5) * 0.5); for (let i = 0; i < uv.count; i++) uv.setX(i, (uv.getX(i) - u0) * ns / span); uv.needsUpdate = true;
-          const mp = m.material.map; if (mp && ns > 1 && mp.wrapS !== 1000) { mp.wrapS = 1000; mp.needsUpdate = true; } } } }   /* (1000: THREE.RepeatWrapping) */
+          const mp = m.material.map; if (mp && ns > 1 && mp.wrapS !== 1000) { mp.wrapS = 1000; mp.needsUpdate = true; } } }
+      { const mp = m.material.map; if (mp && !mp.userData.painted && info && info.name && typeof document !== 'undefined') { const c = bandCanvas(info.name, mp.image); if (c) { mp.image = c; mp.userData.painted = true; mp.anisotropy = 16; mp.needsUpdate = true; } } } }   /* (1000: THREE.RepeatWrapping) */
     else if (/^art_/.test(mn)) {   // the mural was built in the very plane of its own backing plate's face (and 2 mm off the name band): it flickered through both.
       // Stand it 8 mm clear of the plate, towards the middle of the hall, and let it win any tie in depth that is left.
       let cx = 0; for (let i = 0; i < pos.count; i++) cx += pos.getX(i); const s = Math.sign(cx) || 1;
