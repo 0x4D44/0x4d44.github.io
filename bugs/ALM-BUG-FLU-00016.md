@@ -1,26 +1,25 @@
 # ALM-BUG-FLU-00016 — kings-cross mutation-harness test 'leader finishes by itself' flakes under load: helper pid alive
 
-- **State:** Open
+- **State:** Fixed
 - **Priority:** Should
 - **Severity:** Low
 - **Area:** kings-cross-tools
 - **Raised:** 2026-11-10T17:30:33Z
 - **Discovery source:** Agent
-- **Owner:** deltic:manual
-- **Owner role:** fix
-- **Owner run:** fix-20261211T181933Z-9e26326e
-- **Owner host:** flux
-- **Owner branch:** task/bug-ALM-BUG-FLU-00016-run-fix-20261211T181933Z-9e26326e
-- **Owner base:** 0018458034a18f45a63c4c40557fffb224fd390c
+- **Owner:** -
+- **Owner role:** -
+- **Owner run:** -
+- **Owner host:** -
+- **Owner branch:** -
+- **Owner base:** -
 - **Owner fingerprint:** -
-- **Owner since:** 2026-12-11T18:19:33Z
-- **Owner until:** 2026-12-11T22:19:33Z
-- **Owner session:** flux/5adfe8fa-0d29-4e41-bf1f-501997ac8df8 (run fix-20261211T181933Z-9e26326e)
+- **Owner since:** -
+- **Owner until:** -
 - **Verify retry after:** -
 - **Held branch:** -
 - **Legacy fixed run:** -
 - **Attempts:** fix=0, doubt=0, indeterminate=0
-- **State history:** Open (2026-11-10T17:30:33Z, raised via `deltic bugs new --land` model=claude-opus-5-5@medium)
+- **State history:** Open (2026-11-10T17:30:33Z, raised via `deltic bugs new --land` model=claude-opus-5-5@medium) -> Fixed (2026-12-11T18:24:14Z, deltic:auto role=fix run=fix-20261211T181933Z-9e26326e branch=task/bug-ALM-BUG-FLU-00016-run-fix-20261211T181933Z-9e26326e code=c71fb05be9c833593b09b82567367f3f671c0d0d gate=manual)
 
 ## Observation
 
@@ -41,6 +40,34 @@ Evidence fingerprint: `manual:v1:kings-cross-mutation-harness-test-leader-finish
 
 ## Fix
 
-<unfixed — raised only>
+
+Under CPU load (nice 19 / saturated cores), two process-tree teardown races in
+tools/mutation/lib/kxmut.py left child processes alive:
+
+1. A detached child (own session/pgid) whose leader exited before the watchdog
+   polled ps was reparented to init and never recorded in `seen`, so _kill_tree
+   could not find it (leaving 1 helper alive in mutation-harness.test.mjs:336).
+   Fix: tag each run_command child env with a unique KXMUT_RUN=<token>, union
+   _tagged_pids(token) into _kill_tree (via `ps -A -E -ww` on macOS,
+   /proc/<pid>/environ on Linux), and retain discovered pids in `known` across
+   _kill_tree iterations so teardown waits until every child has exited.
+
+2. _end_on_termination() installed _exit_on_signal before subprocess.Popen().
+   When SIGTERM arrived after fork_exec started the child and before entering
+   the inner try: block, SystemExit(143) skipped finally: _kill_tree(...)
+   altogether, exiting 143 while all three children stayed alive (:372).
+   Fix: defer SIGTERM/SIGHUP into `late` across subprocess.Popen(), switch to
+   _exit_on_signal inside the inner try:, and check `if late` immediately after
+   so any signal delivered during spawn still triggers finally: _kill_tree(...).
+
+Tests (tools/tests/mutation-harness.test.mjs):
+- Added two deterministic regression tests reproducing both races
+  (leftovers-unpolled with POLL_SECONDS=5, and sigterm-on-spawn).
+- Observed both fail on unmodified kxmut.py (1 helper alive; 3 children alive
+  with exit 143 in 5.5 s).
+- Observed 15/15 pass after fix (and 4/4 process-tree tests pass under nice 19).
+
+Co-Authored-By: Gemini 4 Neon <noreply@google.com>
+Deltic-Lane-Tip: af8bd45ca4a9329a4f88dd34fbf1385a3180b986
 
 ## Notes
