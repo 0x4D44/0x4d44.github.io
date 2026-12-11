@@ -495,12 +495,13 @@ function shopInteriorMat(THREE) {
 }
 function shopSigns(THREE) {   /* 8 shop names, one per row, gilt on a clear ground (the fascia's paint shows through) */
   const names = ['NEWSAGENT', 'CAFE', 'BAKERY', 'PHARMACY', 'BOOKSELLER', 'BARBER', 'OFF SALES', 'FISH  &  CHIPS'];
-  return canvasTex(THREE, 1024, 1024, (g, w, h) => {
-    g.clearRect(0, 0, w, h); g.textAlign = 'center'; g.textBaseline = 'middle';
+  return canvasTex(THREE, 2048, 2048, (g, w, h) => {   /* (at 1024 the gilt names read "fuzzy, low-resolution shopfront text" - blind reviews r140, r141) */
+    g.clearRect(0, 0, w, h); g.textAlign = 'center'; g.textBaseline = 'middle'; g.scale(2, 2); w /= 2;
     names.forEach((t, i) => { const y = i * 128 + 64; g.font = 'bold 74px Georgia, "Times New Roman", serif';
-      g.fillStyle = 'rgba(0,0,0,0.45)'; g.fillText(t, w / 2 + 3, y + 4, w * 0.86); g.fillStyle = '#e8cf8a'; g.fillText(t, w / 2, y, w * 0.86);
+      g.fillStyle = 'rgba(0,0,0,0.45)'; g.fillText(t, w / 2 + 2, y + 3, w * 0.86); g.fillStyle = '#e8cf8a'; g.fillText(t, w / 2, y, w * 0.86);
+      g.strokeStyle = 'rgba(120,96,40,0.9)'; g.lineWidth = 1.2; g.strokeText(t, w / 2, y, w * 0.86);
       g.strokeStyle = 'rgba(232,207,138,0.8)'; g.lineWidth = 3; g.strokeRect(14, i * 128 + 14, w - 28, 100); });
-  }, { aniso: 8 });
+  }, { aniso: 16 });
 }
 export function facadeTrim(THREE, group, centre, R = 75, plazaY = null) {   // (built once the entrance's own building is cleared: street.js clears it a second time after the kiosk loads)
   group.updateMatrixWorld(true);
