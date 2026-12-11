@@ -1,26 +1,25 @@
 # ALM-BUG-FLU-00014 — kings-cross live.py: two palette-copy mutants never run, their anchor is gone from trains-live.ts
 
-- **State:** Open
+- **State:** Fixed
 - **Priority:** Should
 - **Severity:** Low
 - **Area:** kings-cross-src/tools/mutation
 - **Raised:** 2026-11-10T11:05:47Z
 - **Discovery source:** Agent
-- **Owner:** deltic:manual
-- **Owner role:** fix
-- **Owner run:** fix-20261211T180855Z-a14ed698
-- **Owner host:** flux
-- **Owner branch:** task/bug-ALM-BUG-FLU-00014-run-fix-20261211T180855Z-a14ed698
-- **Owner base:** fffbf9f14c4612110e4cfdadd48eae19e2a73916
+- **Owner:** -
+- **Owner role:** -
+- **Owner run:** -
+- **Owner host:** -
+- **Owner branch:** -
+- **Owner base:** -
 - **Owner fingerprint:** -
-- **Owner since:** 2026-12-11T18:08:55Z
-- **Owner until:** 2026-12-11T22:08:55Z
-- **Owner session:** flux/5adfe8fa-0d29-4e41-bf1f-501997ac8df8 (run fix-20261211T180855Z-a14ed698)
+- **Owner since:** -
+- **Owner until:** -
 - **Verify retry after:** -
 - **Held branch:** -
 - **Legacy fixed run:** -
 - **Attempts:** fix=0, doubt=0, indeterminate=0
-- **State history:** Open (2026-11-10T11:05:47Z, raised via `deltic bugs new --land` model=claude-opus-5-5@medium)
+- **State history:** Open (2026-11-10T11:05:47Z, raised via `deltic bugs new --land` model=claude-opus-5-5@medium) -> Fixed (2026-12-11T18:09:00Z, deltic:auto role=fix run=fix-20261211T180855Z-a14ed698 branch=task/bug-ALM-BUG-FLU-00014-run-fix-20261211T180855Z-a14ed698 code=654111f55bb594d6fbd9e96ed018c839dec8342c gate=manual)
 
 ## Observation
 
@@ -44,6 +43,19 @@ Evidence fingerprint: `manual:v1:kings-cross-live-py-two-palette-copy-mutants-ne
 
 ## Fix
 
-<unfixed — raised only>
+
+Arthur saw doors through the coach bodies of some King's Cross trains. Estimated trains are drawn at 0.55
+opacity and fading trains below 1 (core/motion.ts); setOpacity made every material transparent with depthWrite
+false, so the near body skin no longer hid the far side's door/window band (7.8-13.0 m2 of camera-facing
+body-detail faces on a mid car) or the bogies. Opaque trains were never affected (all materials opaque,
+depth-writing, front faces).
+Each mesh that was opaque before the fade now gets a depth-only twin (ghost-depth, same geometry, a
+palette-owned clone of its material, drawn first), so only the nearest surface is coloured. Glows and glass get
+none; twins are rebuilt with the palette and removed when the train is opaque again. No train geometry changes
+(every kind's hash identical). Two new trains-live tests over ALL_KINDS fail on 8a34e7dd; materialsOf skips the
+twins. Seven live.py mutants added; two stale search strings repaired.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Deltic-Lane-Tip: d532b72e88ef73704e1cdd0f173819e0a2be87da
 
 ## Notes
