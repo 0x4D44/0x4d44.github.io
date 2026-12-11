@@ -32,6 +32,27 @@ function proceduralTrain(THREE) {
   return root;
 }
 
+
+/* the route diagram redrawn at 4x (4096 x 512) in the layout of tools/assets_tex.py tex_route_map: the baked 1024 x 128 strip, stretched over a 1.3 m panel
+   at arm's length, blurred the station names (blind reviews r139, r140: "the line-map strips are stretched and blurry - Kelvinhall, Ibrox") */
+let ROUTE_CANVAS;
+function routeMapCanvas() {
+  if (ROUTE_CANVAS !== undefined || typeof document === 'undefined') return ROUTE_CANVAS || null;
+  const K = 4, W = 1024 * K, H = 128 * K, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'); if (!g) return (ROUTE_CANVAS = null);
+  const orange = 'rgb(232,102,26)', navy = 'rgb(24,44,110)', F = (px) => `bold ${px * K}px Inter, "DejaVu Sans", Arial, sans-serif`;
+  g.fillStyle = 'rgb(245,243,236)'; g.fillRect(0, 0, W, H); g.fillStyle = orange; g.fillRect(0, 0, W, 4 * K); g.fillRect(0, H - 3 * K, W, 3 * K);
+  const names = ['Govan', 'Ibrox', 'Cessnock', 'Kinning Park', 'Shields Rd', 'West St', 'Bridge St', 'St Enoch', 'Buchanan St', 'Cowcaddens', "St George's X", 'Kelvinbridge', 'Hillhead', 'Kelvinhall', 'Partick'];
+  const n = names.length, x0 = 50 * K, x1 = W - 50 * K;
+  g.fillStyle = orange; g.fillRect(x0, 60 * K, x1 - x0, 8 * K);
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  names.forEach((nm, i) => { const x = x0 + (x1 - x0) * i / (n - 1), up = i % 2 === 0;
+    g.fillStyle = navy; g.fillRect(x - 0.5 * K, (up ? 44 : 74) * K, 1 * K, 13 * K);
+    g.beginPath(); g.arc(x, 64 * K, 7 * K, 0, Math.PI * 2); g.fillStyle = '#fff'; g.fill(); g.lineWidth = 3 * K; g.strokeStyle = navy; g.stroke();
+    g.fillStyle = navy; g.font = F(14); g.fillText(nm, x, (up ? 36 : 96) * K); });
+  g.font = F(13); g.fillText('SUBWAY  -  OUTER CIRCLE (clockwise) / INNER CIRCLE (anti-clockwise)', W / 2, 14 * K);
+  return (ROUTE_CANVAS = c);
+}
+
 export class TrainView {
   /** Generic over the number of cars / doors in the GLB (car_0..car_N, door_L_i / door_R_i). */
   constructor(THREE, template, ctx) {
@@ -87,7 +108,7 @@ export class TrainView {
       o.frustumCulled = false;
       // the route-diagram strips above the windows were baked mirrored left-to-right (text reads backwards): flip the map in U
       for (const m of (Array.isArray(o.material) ? o.material : [o.material])) {
-        if (m && m.name === 'route_map_panel' && m.map && !m.map.userData.flipped) { m.map.repeat.x = -1; m.map.offset.x = 1; m.map.userData.flipped = true; m.map.needsUpdate = true; }
+        if (m && m.name === 'route_map_panel' && m.map && !m.map.userData.flipped) { m.map.repeat.x = -1; m.map.offset.x = 1; m.map.userData.flipped = true; const rc = routeMapCanvas(); if (rc) { m.map.image = rc; m.map.anisotropy = 16; } m.map.needsUpdate = true; }
         if (m && m.name === 'interior_ceiling' && !m.userData.toned) { m.userData.toned = true; m.map = null; m.color.set(0xc4c2bc); m.roughness = 0.62;
           /* moulded panels: a shut line every 1.2 m, each panel a shade apart, a slotted vent grille either side of the light and the coves shaded where the dome meets the cant rail
              (blind graphics review r30: "the ceiling is a bare smooth grey shell") */
