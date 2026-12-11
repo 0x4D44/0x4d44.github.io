@@ -10,7 +10,7 @@
   --line: #283c5c;
   --ink: #eef4ff;
   --ink-2: #c2d1e8;
-  --muted: #8a9db8;
+  --muted: #93a7c4;
   --teal: #44d1b6;
   --blue: #58c4dd;
   --gold: #f4b942;
@@ -205,12 +205,9 @@ ul, ol { padding-left: 1.3em; margin: 0 0 18px; }
 li { margin: 5px 0; }
 
 .c-teal { color: var(--teal); }
-.c-blue { color: var(--blue); }
 .c-gold { color: var(--gold); }
 .c-coral { color: var(--coral); }
-.c-green { color: var(--green); }
 .c-violet { color: var(--violet); }
-.c-pink { color: var(--pink); }
 .muted { color: var(--muted); }
 
 .term {
@@ -247,13 +244,14 @@ li { margin: 5px 0; }
 }
 .stage canvas { display: block; width: 100%; height: 100%; cursor: grab; }
 .stage canvas:active { cursor: grabbing; }
+.stage canvas:focus-visible { outline: 3px solid var(--teal); outline-offset: -3px; border-radius: 12px; }
 .stage .hint {
   position: absolute;
   right: 10px; bottom: 8px;
   color: var(--muted);
   font: 700 12px/1 "Nunito", sans-serif;
   pointer-events: none;
-  opacity: 0.85;
+  opacity: 0.9;
 }
 .stage .tag {
   position: absolute;
@@ -261,9 +259,29 @@ li { margin: 5px 0; }
   font: 800 13px/1.3 "Nunito", sans-serif;
   color: var(--ink-2);
   pointer-events: none;
-  background: #0b121eb8;
-  padding: 3px 8px;
+  background: #0b121ed0;
+  padding: 3px 9px;
   border-radius: 8px;
+  max-width: calc(100% - 24px);
+}
+
+.tree-scroll {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  border-radius: 12px;
+}
+.tree-scroll svg {
+  min-width: 720px;
+}
+.scroll-hint {
+  display: none;
+  font: 700 12px/1.2 "Nunito", sans-serif;
+  color: var(--muted);
+  text-align: right;
+  margin-bottom: 6px;
+}
+@media (max-width: 760px) {
+  .scroll-hint { display: block; }
 }
 
 .split {
@@ -271,9 +289,8 @@ li { margin: 5px 0; }
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 16px;
 }
-.split.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 @media (max-width: 760px) {
-  .split, .split.three { grid-template-columns: minmax(0, 1fr); }
+  .split { grid-template-columns: minmax(0, 1fr); }
 }
 
 .controls {
@@ -310,13 +327,16 @@ li { margin: 5px 0; }
 .btn.primary { background: var(--teal); border-color: var(--teal); color: #05221e; }
 .btn.primary:hover { background: #6ee2cc; }
 .btn[aria-pressed="true"] { background: var(--gold); border-color: var(--gold); color: #241a00; }
-.btn:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible, button:focus-visible {
+.btn:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible, button:focus-visible, [tabindex]:focus-visible {
   outline: 3px solid var(--teal);
   outline-offset: 2px;
 }
 
 select.btn {
-  padding-right: 14px;
+  padding-right: 34px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1.5 1.5L6 6l4.5-4.5' fill='none' stroke='%23c2d1e8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
 }
 
 .seg {
@@ -378,21 +398,11 @@ input[type=range]::-moz-range-thumb {
   letter-spacing: .1em;
   color: var(--muted);
 }
+.chip small .math-keep { text-transform: none; letter-spacing: 0; font-size: 12.5px; }
 .chip span {
   font: 800 18px/1.2 "Nunito", sans-serif;
   color: #fff;
   font-variant-numeric: tabular-nums;
-}
-
-.pill-badge {
-  display: inline-block;
-  padding: 2px 9px;
-  border-radius: 999px;
-  font: 800 12px/1.4 "Nunito", sans-serif;
-  letter-spacing: 0.04em;
-  background: var(--panel-2);
-  border: 1px solid var(--line);
-  color: var(--ink-2);
 }
 
 svg text { font-family: "Nunito", "Nunito Sans", sans-serif; }
@@ -528,6 +538,29 @@ sub, sup { line-height: 0; }
 .quiz.done .why { display: block; }
 .quiz .why::before { content: "Why: "; font-weight: 800; color: var(--green); }
 
+.practice-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+  margin: 12px 0 18px;
+}
+
+.diag-trail {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+.diag-trail span {
+  font: 700 12.5px/1.2 "Nunito", sans-serif;
+  color: var(--ink-2);
+  background: #0c1424;
+  border: 1px solid var(--line);
+  padding: 4px 9px;
+  border-radius: 999px;
+}
+
 /* ---------- cards ---------- */
 
 .cards {
@@ -608,18 +641,10 @@ footer.foot {
   font-size: 14px;
 }
 
-.sw {
-  display: inline-block;
-  width: 12px; height: 12px;
-  border-radius: 50%;
-  vertical-align: -1px;
-  margin-right: 4px;
-}
-
-/* numeric stepper controls (e.g. IHD calculator) */
+/* numeric stepper controls (IHD calculator) */
 .num-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(115px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
   gap: 10px;
 }
 .num-box {
@@ -631,7 +656,7 @@ footer.foot {
   flex-direction: column;
   gap: 6px;
 }
-.num-box label {
+.num-box .num-label {
   font: 800 12px/1 "Nunito", sans-serif;
   text-transform: uppercase;
   letter-spacing: 0.08em;

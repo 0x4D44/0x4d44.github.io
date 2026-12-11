@@ -56,7 +56,7 @@ const profile = await mkdtemp(join(tmpdir(), "isomers-browser-"));
 const chrome = spawn(chromeBin, [
   "--headless=new", `--remote-debugging-port=${port}`, `--user-data-dir=${profile}`,
   "--no-sandbox", "--no-first-run", "--no-default-browser-check", "--mute-audio",
-  "--disable-background-networking", "--force-prefers-reduced-motion", "about:blank",
+  "--disable-background-networking", "about:blank",
 ], { detached: process.platform !== "win32", stdio: "ignore", windowsHide: true });
 
 let quitBrowser = null;
@@ -85,7 +85,8 @@ const pageErrors = [];
 sock.onmessage = (e) => {
   const m = JSON.parse(e.data);
   if (m.method === "Runtime.exceptionThrown") {
-    pageErrors.push(m.params?.exceptionDetails?.text || "exception");
+    const ed = m.params?.exceptionDetails;
+    pageErrors.push(ed?.exception?.description || ed?.text || "exception");
   }
   if (m.method === "Runtime.consoleAPICalled" && m.params?.type === "error") {
     pageErrors.push((m.params.args || []).map((a) => a.value ?? a.description ?? "").join(" "));
@@ -137,6 +138,29 @@ const UNDER_PILL = `(() => {
   return out;
 })()`;
 
+// Detect any overlapping SVG <text> bounding boxes inside svg.plot elements
+const SVG_TEXT_OVERLAPS = `(() => {
+  const hits = [];
+  for (const svg of document.querySelectorAll("svg.plot")) {
+    const texts = [...svg.querySelectorAll("text")].filter(t => {
+      const op = parseFloat(t.getAttribute("opacity") ?? "1");
+      return op > 0.2 && (t.textContent || "").trim().length > 0;
+    });
+    const rects = texts.map(t => ({ txt: t.textContent.trim(), r: t.getBoundingClientRect() })).filter(x => x.r.width > 1 && x.r.height > 1);
+    for (let i = 0; i < rects.length; i++) {
+      for (let j = i + 1; j < rects.length; j++) {
+        const a = rects[i].r, b = rects[j].r;
+        const ow = Math.min(a.right, b.right) - Math.max(a.left, b.left);
+        const oh = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+        if (ow > 3 && oh > 3) {
+          hits.push({ svg: svg.id, a: rects[i].txt, b: rects[j].txt, ow: Math.round(ow), oh: Math.round(oh) });
+        }
+      }
+    }
+  }
+  return hits;
+})()`;
+
 const PAGES = [
   "isomers/",
   "isomers/structural.html",
@@ -158,7 +182,7 @@ if (SNAP_DIR) await mkdir(SNAP_DIR, { recursive: true });
 
 const failures = [];
 
-// 1. Check root almanac catalog includes isomers without errors
+// 1. Check root almanac catalog includes isomers cleanly
 await S("Emulation.setDeviceMetricsOverride", { width: 1280, height: 860, deviceScaleFactor: 1, mobile: false });
 await S("Page.navigate", { url: `${base}/` });
 for (let i = 0; i < 60; i++) {
@@ -177,7 +201,7 @@ if (!catCheck.hasEntry || !catCheck.onEd || !catCheck.onSci || !catCheck.sym) {
   failures.push(`Root catalog check failed: ${JSON.stringify(catCheck)}`);
 }
 
-// 2. Check all 8 isomers chapters across phone, tablet, desktop
+// 2. Check all 8 chapters across 3 viewports + exercise interactive widgets on desktop
 for (const page of PAGES) {
   for (const vp of VIEWPORTS) {
     pageErrors.length = 0;
@@ -200,36 +224,122 @@ for (const page of PAGES) {
     }
 
     const media = await evaluate(`(() => {
-      const canvases = [...document.querySelectorAll("canvas")].map(c => ({ id: c.id, w: c.width, h: c.height }));
-      const emptyCanvas = canvases.filter(c => c.w <= 0 || c.h <= 0);
-      const svgs = [...document.querySelectorAll("svg.plot")].map(s => ({ id: s.id, n: s.childNodes.length }));
-      const emptySvg = svgs.filter(s => s.n === 0);
-      return { canvases: canvases.length, emptyCanvas, svgs: svgs.length, emptySvg };
+      const canvases = [...document.querySelectorAll("canvas")];
+      const emptyCanvas = canvases.filter(c => c.width <= 0 || c.height <= 0).map(c => c.id);
+      const svgs = [...document.querySelectorAll("svg.plot")];
+      const emptySvg = svgs.filter(s => s.childNodes.length === 0).map(s => s.id);
+      return { emptyCanvas, emptySvg };
     })()`);
     if (media.emptyCanvas.length) failures.push(`${page} @ ${vp.label}: empty canvas ${JSON.stringify(media.emptyCanvas)}`);
     if (media.emptySvg.length) failures.push(`${page} @ ${vp.label}: empty svg.plot ${JSON.stringify(media.emptySvg)}`);
 
-    // Interactive smoke test on desktop: click first quiz correct answer & verify .done
     if (vp.label === "desktop") {
-      const quizOk = await evaluate(`(() => {
-        const qz = document.querySelector(".quiz");
-        if (!qz) return true;
-        const okBtn = qz.querySelector("button[data-ok]");
-        okBtn.click();
-        return qz.classList.contains("done");
+      // Check visible canvases actually painted non-blank pixels
+      const blankCanvases = await evaluate(`(() => {
+        const blank = [];
+        for (const c of document.querySelectorAll("canvas")) {
+          c.scrollIntoView({ behavior: "instant", block: "center" });
+          const ctx = c.getContext("2d");
+          const d = ctx.getImageData(0, 0, c.width, c.height).data;
+          let nonZero = 0;
+          for (let i = 3; i < d.length; i += 64) if (d[i] > 10) { nonZero++; break; }
+          if (!nonZero) blank.push(c.id);
+        }
+        window.scrollTo(0, 0);
+        return blank;
       })()`);
-      if (!quizOk) failures.push(`${page}: quiz click did not mark .done`);
+      if (blankCanvases.length) failures.push(`${page}: blank canvases ${JSON.stringify(blankCanvases)}`);
+
+      // Check SVG text overlaps on initial desktop state
+      const overlaps = await evaluate(SVG_TEXT_OVERLAPS);
+      if (overlaps.length) failures.push(`${page}: SVG text overlap ${JSON.stringify(overlaps)}`);
+
+      // Chapter-specific interactive widget checks!
+      if (page === "isomers/structural.html") {
+        // Test all 3 tautomer systems at enol=100% for zero SVG text overlaps
+        const tautHits = await evaluate(`(() => {
+          const s = document.getElementById("tautS");
+          s.value = 100; s.dispatchEvent(new Event("input"));
+          const res = [];
+          for (const b of document.querySelectorAll("#tautPick button")) {
+            b.click();
+            const hits = (${SVG_TEXT_OVERLAPS});
+            if (hits.length) res.push({ mode: b.dataset.t, hits });
+          }
+          return res;
+        })()`);
+        if (tautHits.length) failures.push(`structural.html tautomer overlaps: ${JSON.stringify(tautHits)}`);
+      }
+
+      if (page === "isomers/diastereomers.html") {
+        // Check all 4 sugar chair views + Fischer 90° rotation for zero SVG text overlaps!
+        const dHits = await evaluate(`(() => {
+          const out = [];
+          for (const b of document.querySelectorAll("#sugPick button")) {
+            b.click();
+            const h = (${SVG_TEXT_OVERLAPS});
+            if (h.length) out.push({ sugar: b.dataset.s, h });
+          }
+          document.getElementById("fRot90").click();
+          const fh = (${SVG_TEXT_OVERLAPS});
+          if (fh.length) out.push({ fischer: "rot90", fh });
+          const cfgAfter90 = document.getElementById("fCfg").textContent;
+          if (cfgAfter90 !== "(S)") out.push({ fischerErr: "expected (S) after 90° rot, got " + cfgAfter90 });
+          return out;
+        })()`);
+        if (dHits.length) failures.push(`diastereomers.html interactive check failed: ${JSON.stringify(dHits)}`);
+      }
+
+      if (page === "isomers/real-world.html") {
+        // Verify mirror enantiomer NEVER hits 3/3 across a sweep of angles in the live DOM!
+        const dockBug = await evaluate(`(() => {
+          document.querySelector('#dockEnant button[data-e="mirror"]').click();
+          const r = document.getElementById("dockRot");
+          for (let deg = 0; deg <= 360; deg += 15) {
+            r.value = deg; r.dispatchEvent(new Event("input"));
+            if (document.getElementById("dockMatch").textContent.startsWith("3 / 3")) return deg;
+          }
+          return null;
+        })()`);
+        if (dockBug !== null) failures.push(`real-world.html mirror docking matched 3/3 at ${dockBug}°`);
+      }
+
+      if (page === "isomers/review.html") {
+        // Exercise live 3D drill bench + written quiz + reset button
+        const revOk = await evaluate(`(() => {
+          document.getElementById("drillHint").click();
+          document.querySelector("#drillChoices button").click();
+          document.getElementById("drillNext").click();
+          const qz = document.querySelector(".quiz");
+          qz.querySelector("button[data-ok]").click();
+          const scored = document.getElementById("score").textContent;
+          document.getElementById("resetPractice").click();
+          const resetTxt = document.getElementById("score").textContent;
+          return { scored, resetTxt, doneAfterReset: qz.classList.contains("done") };
+        })()`);
+        if (!revOk.scored.startsWith("1 / 1") || !revOk.resetTxt.startsWith("0 / 0") || revOk.doneAfterReset) {
+          failures.push(`review.html practice bench check failed: ${JSON.stringify(revOk)}`);
+        }
+      }
+
+      // General quiz click check on chapters 1-7
+      if (page !== "isomers/review.html") {
+        const quizOk = await evaluate(`(() => {
+          const qz = document.querySelector(".quiz");
+          if (!qz) return true;
+          qz.querySelector("button[data-ok]").click();
+          return qz.classList.contains("done");
+        })()`);
+        if (!quizOk) failures.push(`${page}: quiz click did not mark .done`);
+      }
 
       if (SNAP_DIR) {
         const slug = page.replace("isomers/", "").replace(".html", "") || "index";
+        await evaluate("window.scrollTo(0, 0)");
+        await delay(150);
         const shot = await S("Page.captureScreenshot", { format: "png" });
         await writeFile(join(SNAP_DIR, `${slug}-desktop.png`), Buffer.from(shot.data, "base64"));
       }
-    }
-    if (vp.label === "phone" && SNAP_DIR && (page === "isomers/" || page === "isomers/chirality.html")) {
-      const slug = page.replace("isomers/", "").replace(".html", "") || "index";
-      const shot = await S("Page.captureScreenshot", { format: "png" });
-      await writeFile(join(SNAP_DIR, `${slug}-phone.png`), Buffer.from(shot.data, "base64"));
     }
 
     if (pageErrors.length) {
@@ -244,4 +354,4 @@ if (failures.length) {
   console.error(`\nIsomers browser test: ${failures.length} failure(s):\n` + failures.map((f) => `  - ${f}`).join("\n"));
   process.exit(1);
 }
-console.log(`Isomers browser test: all ${PAGES.length} chapters + root catalog passed at 390px, 768px and 1280px (0 overflow, 0 buried controls, 0 JS errors).`);
+console.log(`Isomers browser test: all ${PAGES.length} chapters + root catalog passed at 390px, 768px and 1280px (0 overflow, 0 buried controls, 0 SVG text overlaps, 0 blank canvases, 0 JS errors).`);

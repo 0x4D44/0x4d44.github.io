@@ -1,8 +1,9 @@
-/* Chapter 1 — The Isomer Map: hero pair switcher, interactive family tree,
-   3-click diagnostic classifier, and alkane isomer explosion chart. */
+/* Chapter 1 — The Isomer Map: hero pair switcher, interactive family tree
+   (focus-preserving updates + scrollable mobile wrapper), step-by-step
+   diagnostic classifier with breadcrumbs, and alkane isomer explosion chart. */
 (function () {
   "use strict";
-  const { Viewer, tetraCentre, reflectX, shiftModel, mergeModels, alkene, q, el, svgText, CC, CO, CH } = IK;
+  const { Viewer, tetraCentre, reflectX, shiftModel, mergeModels, alkene, q, el, svgText } = IK;
 
   // ---------- hero 3D switcher ----------
   (function () {
@@ -31,7 +32,6 @@
     }
 
     function buildConstit() {
-      // ethanol (left) vs dimethyl ether (right)
       const eth = {
         atoms: [
           { el: "C", p: [-1.25, -0.35, 0], label: "C" },
@@ -107,7 +107,7 @@
     setMode("enantiomers");
   })();
 
-  // ---------- interactive isomer family tree ----------
+  // ---------- interactive isomer family tree (in-place updates preserve focus!) ----------
   (function () {
     const svg = document.getElementById("treeSvg");
     const info = document.getElementById("treeInfo");
@@ -168,7 +168,7 @@
         x: 765, y: 234, w: 180, h: 44, col: "#58c4dd", label: "Configurational", sub: "locked in 3D",
         title: "Configurational stereoisomers",
         desc: "Locked shapes separated by high barriers (breaking a σ or π bond, or extreme steric locking). Split cleanly into mirror images (enantiomers) vs everything else (diastereomers).",
-        eg: "All chiral drugs, E/Z alkenes, cis/trans rings, and octahedral metal complexes.",
+        eg: "All chiral drugs, E/Z alkenes, cis/trans rings, endo/exo bicyclics, and metal complexes.",
         link: ["geometric.html", "Start with Chapter 3 →"],
       },
       enant: {
@@ -181,7 +181,7 @@
       diast: {
         x: 845, y: 330, w: 174, h: 44, col: "#ff6f6f", label: "Diastereomers", sub: "non-mirror stereo",
         title: "Diastereomers (non-mirror stereoisomers)",
-        desc: "Includes BOTH geometric isomers (cis/trans, E/Z, fac/mer) AND multi-stereocentre pairs where some centres match and others invert. Different physical properties — separable by distillation or recrystallisation.",
+        desc: "Includes BOTH geometric isomers (cis/trans, E/Z, endo/exo, fac/mer) AND multi-stereocentre pairs where some centres match and others invert. Different physical properties — separable by distillation or recrystallisation.",
         eg: "cis- vs trans-but-2-ene; (2R,3R)-tartaric acid vs meso-tartaric acid; D-glucose vs D-galactose.",
         link: ["diastereomers.html", "Chapter 5: Diastereomers & meso →"],
       },
@@ -194,35 +194,42 @@
       ["config", "enant"], ["config", "diast"],
     ];
 
+    const g = el("g", {}, svg);
+    EDGES.forEach(([a, b]) => {
+      const A = NODES[a], B = NODES[b];
+      const y1 = A.y + A.h / 2, y2 = B.y - B.h / 2, ym = (y1 + y2) / 2;
+      el("path", {
+        d: `M${A.x} ${y1} C ${A.x} ${ym}, ${B.x} ${ym}, ${B.x} ${y2}`,
+        fill: "none", stroke: "#3a547a", "stroke-width": 2.4,
+      }, g);
+    });
+
+    const nodeEls = {};
     let active = "root";
-    function draw() {
-      svg.innerHTML = "";
-      const g = el("g", {}, svg);
-      EDGES.forEach(([a, b]) => {
-        const A = NODES[a], B = NODES[b];
-        const y1 = A.y + A.h / 2, y2 = B.y - B.h / 2, ym = (y1 + y2) / 2;
-        el("path", {
-          d: `M${A.x} ${y1} C ${A.x} ${ym}, ${B.x} ${ym}, ${B.x} ${y2}`,
-          fill: "none", stroke: "#3a547a", "stroke-width": 2.4,
-        }, g);
-      });
+
+    Object.entries(NODES).forEach(([key, n]) => {
+      const grp = el("g", { style: "cursor:pointer", tabindex: "0", role: "button", "aria-label": `${n.label}: ${n.sub}` }, g);
+      const rect = el("rect", {
+        x: n.x - n.w / 2, y: n.y - n.h / 2, width: n.w, height: n.h, rx: 12,
+        stroke: n.col,
+      }, grp);
+      const t1 = svgText(grp, n.x, n.y - 2, n.label, { "text-anchor": "middle", "font-size": 14, "font-weight": 900 });
+      const t2 = svgText(grp, n.x, n.y + 13, n.sub, { "text-anchor": "middle", "font-size": 11, "font-weight": 700 });
+      nodeEls[key] = { grp, rect, t1, t2 };
+      const pick = () => { active = key; sync(); };
+      grp.addEventListener("click", pick);
+      grp.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pick(); } });
+    });
+
+    function sync() {
       Object.entries(NODES).forEach(([key, n]) => {
         const isSel = key === active;
-        const grp = el("g", { style: "cursor:pointer", tabindex: "0", role: "button", "aria-label": n.label }, g);
-        el("rect", {
-          x: n.x - n.w / 2, y: n.y - n.h / 2, width: n.w, height: n.h, rx: 12,
-          fill: isSel ? n.col : "#131f33",
-          stroke: n.col, "stroke-width": isSel ? 3 : 2,
-        }, grp);
-        svgText(grp, n.x, n.y - 2, n.label, {
-          "text-anchor": "middle", fill: isSel ? "#09101d" : "#eef4ff", "font-size": 14, "font-weight": 900,
-        });
-        svgText(grp, n.x, n.y + 13, n.sub, {
-          "text-anchor": "middle", fill: isSel ? "#0c1824" : "#98acc9", "font-size": 11, "font-weight": 700,
-        });
-        const pick = () => { active = key; draw(); };
-        grp.addEventListener("click", pick);
-        grp.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pick(); } });
+        const e = nodeEls[key];
+        e.grp.setAttribute("aria-pressed", String(isSel));
+        e.rect.setAttribute("fill", isSel ? n.col : "#131f33");
+        e.rect.setAttribute("stroke-width", isSel ? "3" : "2");
+        e.t1.setAttribute("fill", isSel ? "#09101d" : "#eef4ff");
+        e.t2.setAttribute("fill", isSel ? "#0c1824" : "#9cb1cf");
       });
       const n = NODES[active];
       info.innerHTML =
@@ -231,62 +238,71 @@
         `<p><b>Examples:</b> ${n.eg}</p>` +
         (n.link ? `<p><a href="${n.link[0]}"><b>${n.link[1]}</b></a></p>` : "");
     }
-    draw();
+    sync();
+    // On narrow phones, center the scrollable family tree on the root ISOMERS node
+    const scroller = svg.parentElement;
+    if (scroller && scroller.scrollWidth > scroller.clientWidth) {
+      scroller.scrollLeft = Math.round((scroller.scrollWidth - scroller.clientWidth) / 2);
+    }
   })();
 
-  // ---------- 3-click diagnostic classifier ----------
+  // ---------- step-by-step isomer classifier with breadcrumbs ----------
   (function () {
     const box = document.getElementById("diagBox");
+    const trailEl = document.getElementById("diagTrail");
     const STEPS = {
       start: {
+        tag: "Formula",
         q: "Step 1: Do the two molecules have the exact same molecular formula?",
         yes: "conn",
         no: { res: "Not isomers", why: "Different formulas (e.g. propane C₃H₈ vs butane C₄H₁₀, or H₂O vs D₂O) are different compounds altogether." },
       },
       conn: {
+        tag: "Connectivity",
         q: "Step 2: Are the atoms connected in the exact same order (same bonds between the same atoms)?",
-        yes: "rot",
-        no: { res: "Constitutional (structural) isomers", why: "Same formula, different connectivity — chain, positional, functional-group, ring–chain, or tautomers. See Chapter 2." },
+        yes: "sup",
+        no: { res: "Constitutional (structural) isomers", why: "Same formula, different connectivity — chain, positional, functional-group, ring–chain, metamer, or tautomer. See Chapter 2." },
       },
-      rot: {
-        q: "Step 3: Can you turn one into the other just by rotating around single bonds at room temperature?",
-        yes: { res: "Conformational isomers (conformers) — or identical", why: "They're shapes of the same molecule interconverting rapidly (barriers under ~80 kJ/mol). Explore them in the Conformers guide." },
+      sup: {
+        tag: "Superimposable?",
+        q: "Step 3: Can you superimpose one on the other — either directly or by free single-bond rotation at room temperature?",
+        yes: { res: "Identical (homomers) — or conformers", why: "If they align with no twist (including a meso compound rotated 180°), they are identical. If they interconvert freely via single-bond rotation (< ~80 kJ/mol), they are conformers (see the Conformers guide)." },
         no: "mirror",
       },
       mirror: {
-        q: "Step 4: Are the two 3D structures non-superimposable mirror images of each other?",
-        yes: { res: "Enantiomers", why: "Opposite stereochemistry at every chiral element (e.g. R vs S, or (R,R) vs (S,S)). Identical melting/boiling points, opposite optical rotation. See Chapter 4." },
-        no: "same",
-      },
-      same: {
-        q: "Step 5: Wait — if you rotate one in space, do all atoms line up identically (e.g. a meso compound)?",
-        yes: { res: "Identical (homomers)", why: "Mirror images that CAN be superimposed are the exact same achiral molecule — common trap with meso compounds!" },
-        no: { res: "Diastereomers", why: "Non-mirror-image stereoisomers: includes cis/trans & E/Z alkenes, cis/trans rings, fac/mer complexes, and multi-centre pairs like (R,R) vs (R,S). See Chapters 3 & 5." },
+        tag: "Mirror images?",
+        q: "Step 4: Are the two locked 3D structures exact mirror images of each other?",
+        yes: { res: "Enantiomers", why: "Non-superimposable mirror images: every stereogenic element inverted (e.g. R vs S, (R,R) vs (S,S), or Δ vs Λ). Identical mp/bp, opposite optical rotation. See Chapter 4." },
+        no: { res: "Diastereomers", why: "Non-mirror-image stereoisomers: includes cis/trans & E/Z alkenes, endo/exo bicyclics, fac/mer complexes, and multi-centre pairs like (R,R) vs (R,S). See Chapters 3 & 5." },
       },
     };
     let cur = "start";
-    function render() {
+    let trail = [];
+    function render(focusFirst = false) {
+      trailEl.innerHTML = trail.map((t) => `<span>${t}</span>`).join("");
       const node = STEPS[cur];
-      if (!node) return;
-      if (node.res) {
-        box.innerHTML = `<div class="tree-info" style="margin-top:0"><h4>Result: ${node.res}</h4><p>${node.why}</p></div>`;
-        return;
-      }
       box.innerHTML =
         `<p style="font-weight:800;color:#fff;margin-bottom:12px">${node.q}</p>` +
         `<div class="controls" style="margin-top:0">` +
-        `<button class="btn primary" id="dYes">Yes</button>` +
-        `<button class="btn" id="dNo">No</button>` +
+        `<button type="button" class="btn primary" id="dYes">Yes</button>` +
+        `<button type="button" class="btn" id="dNo">No</button>` +
         `</div>`;
-      const go = (next) => {
-        if (typeof next === "string") { cur = next; render(); }
-        else { box.innerHTML = `<div class="tree-info" style="margin-top:0"><h4>Result: ${next.res}</h4><p>${next.why}</p></div>`; }
+      const go = (ans, next) => {
+        trail.push(`${node.tag}: ${ans}`);
+        if (typeof next === "string") { cur = next; render(true); }
+        else {
+          trailEl.innerHTML = trail.map((t) => `<span>${t}</span>`).join("");
+          box.innerHTML = `<div class="tree-info" style="margin-top:0" tabindex="-1"><h4>Result: ${next.res}</h4><p>${next.why}</p></div>`;
+          box.querySelector(".tree-info").focus();
+        }
       };
-      document.getElementById("dYes").addEventListener("click", () => go(node.yes));
-      document.getElementById("dNo").addEventListener("click", () => go(node.no));
+      const yesBtn = document.getElementById("dYes");
+      yesBtn.addEventListener("click", () => go("Yes", node.yes));
+      document.getElementById("dNo").addEventListener("click", () => go("No", node.no));
+      if (focusFirst) yesBtn.focus();
     }
-    document.getElementById("diagReset").addEventListener("click", () => { cur = "start"; render(); });
-    render();
+    document.getElementById("diagReset").addEventListener("click", () => { cur = "start"; trail = []; render(true); });
+    render(false);
   })();
 
   // ---------- alkane isomer count explosion (OEIS A000602) ----------
@@ -303,7 +319,7 @@
       4: "butane & isobutane — first split!",
       5: "pentane, isopentane, neopentane",
       6: "5 hexanes — every organic student draws these",
-      7: "9 heptanes (includes the first chiral alkane!)",
+      7: "9 heptanes (includes the first chiral alkane: 3-methylhexane!)",
       8: "18 octanes (2,2,4-trimethylpentane is 100-octane petrol)",
       9: "35 nonanes",
       10: "75 decanes",
@@ -321,13 +337,13 @@
       const sel = +slider.value;
       svg.innerHTML = "";
       const g = el("g", {}, svg);
-      const maxLog = 6; // 10^6
+      const maxLog = 6;
       const X = (n) => ml + ((n - 1) / 19) * (W - ml - mr);
       const Y = (c) => H - mb - (Math.log10(c) / maxLog) * (H - mt - mb);
       [1, 10, 100, 1000, 10000, 100000, 1000000].forEach((tk, idx) => {
         el("line", { x1: ml, x2: W - mr, y1: Y(tk), y2: Y(tk), stroke: "#ffffff12" }, g);
         svgText(g, ml - 8, Y(tk) + 4, idx === 0 ? "1" : "10" + "⁰¹²³⁴⁵⁶"[idx], {
-          "text-anchor": "end", fill: "#8a9db8", "font-size": 12,
+          "text-anchor": "end", fill: "#93a7c4", "font-size": 12,
         });
       });
       const bw = (W - ml - mr) / 20;
@@ -342,7 +358,7 @@
         }, g);
         if (n % 2 === 0 || n === 1 || n === sel) {
           svgText(g, X(n), H - mb + 17, "C" + n, {
-            "text-anchor": "middle", fill: hi ? "#f4b942" : "#8a9db8", "font-size": 11, "font-weight": hi ? 900 : 700,
+            "text-anchor": "middle", fill: hi ? "#f4b942" : "#93a7c4", "font-size": 11, "font-weight": hi ? 900 : 700,
           });
         }
       }

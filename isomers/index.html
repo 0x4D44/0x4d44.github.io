@@ -32,22 +32,22 @@
     <div class="kicker">Chapter 1 · The Isomer Map</div>
     <h1>Same formula, <span>different worlds</span></h1>
     <p class="lede">Hand a chemist two carbons, six hydrogens and one oxygen — <code>C<sub>2</sub>H<sub>6</sub>O</code> — and you haven't named a substance. You've named two: ethanol, the liquid in wine, and dimethyl ether, a propellant gas that boils at −24&nbsp;°C. Compounds that share a molecular formula but differ in structure or 3D arrangement are called <strong>isomers</strong>.</p>
-    <p class="meta">Eight interactive chapters · organic, biological and inorganic chemistry · every 3D molecule can be dragged, reflected, twisted and tested.</p>
+    <p class="meta">Eight interactive chapters · organic, biological and inorganic chemistry · every 3D model can be dragged or turned with arrow keys.</p>
   </div>
   <div class="figure" style="margin:0">
     <div class="stage" style="aspect-ratio: 1 / 0.86">
       <canvas id="hero3d" aria-label="Two mirror-image chiral molecules across a mirror plane"></canvas>
       <div class="tag" id="heroTag">mirror-image enantiomers</div>
-      <div class="hint">drag to turn</div>
+      <div class="hint">drag or arrow keys</div>
     </div>
     <div class="controls" style="justify-content:center">
       <div class="seg" id="heroMode" role="group" aria-label="Isomer pair">
-        <button class="btn" data-m="enantiomers" aria-pressed="true">Enantiomers</button>
-        <button class="btn" data-m="ez">E / Z alkenes</button>
-        <button class="btn" data-m="constit">C₂H₆O structural</button>
+        <button type="button" class="btn" data-m="enantiomers" aria-pressed="true">Enantiomers</button>
+        <button type="button" class="btn" data-m="ez">E / Z alkenes</button>
+        <button type="button" class="btn" data-m="constit">C₂H₆O structural</button>
       </div>
     </div>
-    <div class="readout">
+    <div class="readout" aria-live="polite">
       <div class="chip"><small>Formula</small><span id="heroFormula">CHBrClF</span></div>
       <div class="chip" style="flex:1 1 170px"><small>Difference</small><span id="heroDiff" style="font-size:15px">non-superimposable mirror images</span></div>
     </div>
@@ -58,10 +58,13 @@
 
 <section>
   <h2><span class="num">1</span>The complete family tree</h2>
-  <p>Every kind of isomerism in chemistry fits onto one branching map. The first split asks <em>which atoms are bonded to which</em>; the second asks <em>how the atoms sit in 3D space</em>. Click any branch below to inspect what separates it from its neighbours and where it lives in this guide.</p>
+  <p>Every kind of isomerism in chemistry fits onto one branching map. The first split asks <em>which atoms are bonded to which</em>; the second asks <em>how the atoms sit in 3D space</em>. Click or Tab to any branch below to inspect what separates it from its neighbours and where it lives in this guide.</p>
 
   <div class="figure wide">
-    <svg id="treeSvg" class="plot" role="img" aria-label="Interactive taxonomy of chemical isomers"></svg>
+    <div class="scroll-hint">scroll horizontally to inspect the full tree →</div>
+    <div class="tree-scroll">
+      <svg id="treeSvg" class="plot" role="group" aria-label="Interactive taxonomy of chemical isomers"></svg>
+    </div>
     <div class="tree-info" id="treeInfo" aria-live="polite"></div>
   </div>
 
@@ -73,13 +76,14 @@
 </section>
 
 <section>
-  <h2><span class="num">2</span>Classify any pair in three clicks</h2>
-  <p>Exam questions love giving you two drawings and asking <em>"what is the relationship between these molecules?"</em> Walk through the diagnostic below — it is the exact decision tree a chemist runs in their head.</p>
+  <h2><span class="num">2</span>Step-by-step isomer classifier</h2>
+  <p>Exam questions love giving you two drawings and asking <em>"what is the relationship between these molecules?"</em> Walk through the diagnostic flowchart below — it is the exact sequence a chemist runs in their head.</p>
 
   <div class="figure">
-    <div id="diagBox"></div>
+    <div class="diag-trail" id="diagTrail" aria-live="polite"></div>
+    <div id="diagBox" aria-live="polite"></div>
     <div class="controls">
-      <button class="btn" id="diagReset">Start over</button>
+      <button type="button" class="btn" id="diagReset">Start over</button>
     </div>
   </div>
 </section>
@@ -93,7 +97,7 @@
     <div class="controls">
       <label class="grow">Carbons in alkane, <i>n</i> <input id="alkN" type="range" min="1" max="20" value="8" step="1"></label>
     </div>
-    <div class="readout">
+    <div class="readout" aria-live="polite">
       <div class="chip"><small>Formula</small><span id="alkF">C₈H₁₈</span></div>
       <div class="chip"><small>Constitutional isomers</small><span id="alkCount">18</span></div>
       <div class="chip" style="flex:1 1 200px"><small>Scale</small><span id="alkNote" style="font-size:15px">octane — 18 distinct skeletons</span></div>
@@ -109,11 +113,11 @@
     <li><span class="term">Conformational isomers (conformers)</span> swap by rotating around single bonds. Typical barriers are 10–50&nbsp;kJ/mol — crossed thousands to billions of times a second at room temperature, so you cannot bottle them separately. Our companion guide <a href="/conformers/">Organic Chemistry: Conformers</a> covers single-bond rotation, Newman projections, ring strain and the cyclohexane chair in full.</li>
     <li><span class="term">Configurational isomers</span> are separated by high barriers (usually &gt;100&nbsp;kJ/mol): swapping them means breaking and remaking a bond (a σ bond at a stereocentre, or the π bond of an alkene). They are separate, bottleable compounds.</li>
   </ul>
-  <p>That boundary isn't a cliff. When bulky groups jam a single bond so tightly that rotation takes hours or years at room temperature — as in hindered biphenyls called <span class="term">atropisomers</span> — a conformational twist crosses the ~100&nbsp;kJ/mol line and becomes a bottleable stereoisomer. We'll meet those in <a href="beyond.html">Chapter 6</a>.</p>
+  <p>That boundary isn't a cliff. When bulky groups jam a single bond so tightly that rotation takes hours or years at room temperature — as in hindered biaryls called <span class="term">atropisomers</span> — a conformational twist crosses the ~100&nbsp;kJ/mol line and becomes a bottleable stereoisomer. We'll meet those in <a href="beyond.html">Chapter 6</a>.</p>
 </section>
 
 <section>
-  <h2><span class="num">5</span>What is <em>not</em> an isomer?</h2>
+  <h2><span class="num">5</span>What is <em>not</em> an isomer — plus exotic edge cases</h2>
   <p>Three look-alikes trip people up constantly:</p>
   <div class="tablewrap">
     <table class="data">
@@ -121,14 +125,19 @@
       <tbody>
         <tr><td><b>Resonance structures</b></td><td>Only electrons move on paper; the real molecule is a single hybrid, not two interconverting species.</td><td>The two Kekulé drawings of benzene, or the carboxylate anion <code>RCO<sub>2</sub><sup>−</sup></code>.</td></tr>
         <tr><td><b>Homomers (identical drawings)</b></td><td>The exact same molecule turned upside down, rotated in space, or drawn in a different projection.</td><td>Drawing ethanol as <code>CH<sub>3</sub>CH<sub>2</sub>OH</code> vs <code>HOCH<sub>2</sub>CH<sub>3</sub></code>.</td></tr>
-        <tr><td><b>Isotopologues</b></td><td>Different isotopes (different mass), so they don't share the same isotopic composition. (<i>Isotopomers</i> share isotopes in different positions, e.g. <code>CH<sub>3</sub>CD<sub>2</sub>OH</code> vs <code>CD<sub>2</sub>HCH<sub>2</sub>OH</code>.)</td><td><code>H<sub>2</sub>O</code> vs heavy water <code>D<sub>2</sub>O</code>.</td></tr>
+        <tr><td><b>Isotopologues</b></td><td>Different isotopes (different mass), so they don't share the same isotopic composition. (<i>Isotopomers</i> share the exact same isotopes in different places — e.g. <code>(R)-</code> vs <code>(S)-CH<sub>3</sub>CHDOH</code> are genuine chiral enantiomers!)</td><td><code>H<sub>2</sub>O</code> vs heavy water <code>D<sub>2</sub>O</code>.</td></tr>
       </tbody>
     </table>
   </div>
 
   <details class="aside">
-    <summary>What about topological isomers (catenanes and molecular knots)?</summary>
-    <p>Yes — those exist too! Two interlocked macrocycles (a <em>catenane</em>) or a knotted ring vs an unknotted ring of the same formula cannot be interconverted without breaking a bond, even though every local bond angle and connectivity is identical. Circular DNA even forms <em>topoisomers</em> that differ only in how many times the double helix twists before closing, managed by enzymes called topoisomerases.</p>
+    <summary>Topological isomers: catenanes, rotaxanes, knots &amp; DNA</summary>
+    <p>Two interlocked macrocycles (a <em>catenane</em>), a ring threaded on a stoppered axle (a <em>rotaxane</em>), or a trefoil-knotted ring vs an unknotted ring of the same formula cannot be interconverted without breaking a bond, even though every local bond angle and connectivity is identical. Circular bacterial DNA forms <em>topoisomers</em> that differ only in how many times the double helix twists before closing, managed by enzymes called topoisomerases.</p>
+  </details>
+
+  <details class="aside">
+    <summary>Quantum edge case: nuclear spin isomers (ortho- and para-hydrogen)</summary>
+    <p>Even molecular hydrogen (<code>H<sub>2</sub></code>) has two physical forms! Because both protons are spin-½ fermions, their nuclear spins can align parallel (<strong><i>ortho</i>-H<sub>2</sub></strong>, total nuclear spin <i>I</i> = 1, odd rotational levels) or antiparallel (<strong><i>para</i>-H<sub>2</sub></strong>, <i>I</i> = 0, even rotational levels). At room temperature hydrogen is 75% <i>ortho</i> / 25% <i>para</i>, while liquid hydrogen at 20&nbsp;K settles to 99.8% <i>para</i> — and the slow exothermic <i>ortho → para</i> conversion actually boils off rocket fuel tanks unless catalysed first! Water (<code>H<sub>2</sub>O</code>) has <i>ortho</i> and <i>para</i> spin isomers too.</p>
   </details>
 </section>
 
@@ -137,23 +146,23 @@
   <div class="cards">
     <a class="card" href="structural.html">
       <div class="n">Chapter 2</div><h3>Constitutional &amp; tautomers</h3>
-      <p>Chain, positional, functional-group, ring–chain isomers, degree of unsaturation, and dynamic keto–enol tautomerism.</p>
+      <p>Chain, positional, functional-group, ring–chain isomers, degree of unsaturation, valence/fluxional isomers and keto–enol tautomerism.</p>
     </a>
     <a class="card" href="geometric.html">
-      <div class="n">Chapter 3</div><h3>Geometric (cis/trans &amp; E/Z)</h3>
-      <p>Locked double bonds, rings, the full Cahn–Ingold–Prelog priority rules, and the twist of odd vs even cumulenes.</p>
+      <div class="n">Chapter 3</div><h3>Geometric (cis/trans, E/Z, endo/exo)</h3>
+      <p>Locked double bonds, rings, bicyclic endo/exo adducts, Cahn–Ingold–Prelog rules, and odd vs even cumulenes.</p>
     </a>
     <a class="card" href="chirality.html">
       <div class="n">Chapter 4</div><h3>Chirality &amp; R/S</h3>
-      <p>Mirror images, superimposability, symmetry planes, assigning R and S in 3D, polarimetry and chiral resolution.</p>
+      <p>Mirror images, superimposability, symmetry planes &amp; Sₙ axes, assigning R and S in 3D, polarimetry and chiral resolution.</p>
     </a>
     <a class="card" href="diastereomers.html">
       <div class="n">Chapter 5</div><h3>Multiple centres &amp; meso</h3>
-      <p>The 2<sup>n</sup> rule, tartaric acid, meso compounds, diastereomers, Fischer projections, and sugar epimers &amp; anomers.</p>
+      <p>The 2<sup>n</sup> rule, tartaric acid, meso &amp; pseudoasymmetric (r/s) centres, erythro/threo, Fischer projections, and sugars.</p>
     </a>
     <a class="card" href="beyond.html">
       <div class="n">Chapter 6</div><h3>Beyond tetrahedral carbon</h3>
-      <p>Allenes, atropisomers, helicenes, nitrogen vs phosphorus inversion, and square-planar &amp; octahedral coordination isomers.</p>
+      <p>Allenes, atropisomers, planar trans-cyclooctene, helicenes, amine vs phosphine inversion, and coordination isomers.</p>
     </a>
     <a class="card" href="real-world.html">
       <div class="n">Chapter 7</div><h3>Isomers in action</h3>
@@ -161,7 +170,7 @@
     </a>
     <a class="card" href="review.html">
       <div class="n">Chapter 8</div><h3>Toolkit &amp; practice</h3>
-      <p>Every naming system untangled (R/S vs E/Z vs D/L vs +/−), CIP cheat sheet, glossary, and 12 exam-style problems.</p>
+      <p>Every naming system untangled, live 3D visual drills, CIP cheat sheet, glossary, and 12 exam-style problems.</p>
     </a>
     <a class="card" href="/conformers/">
       <div class="n">Companion guide</div><h3>Conformers →</h3>
@@ -176,9 +185,9 @@
     <div class="qn">Question 1</div>
     <p class="q">Two molecules have the same molecular formula and the exact same atom-to-atom connectivity, cannot interconvert at room temperature, and are <em>not</em> mirror images of each other. They are…</p>
     <div class="opts">
-      <button>constitutional isomers</button>
-      <button>enantiomers</button>
-      <button data-ok>diastereomers</button>
+      <button type="button">constitutional isomers</button>
+      <button type="button">enantiomers</button>
+      <button type="button" data-ok>diastereomers</button>
     </div>
     <p class="why">Same connectivity means stereoisomers. Non-mirror-image stereoisomers are diastereomers by definition — whether they're <i>cis</i>/<i>trans</i> alkenes or multi-centre molecules like (2<i>R</i>,3<i>R</i>) vs (2<i>R</i>,3<i>S</i>).</p>
   </div>
@@ -186,9 +195,9 @@
     <div class="qn">Question 2</div>
     <p class="q">Which pair is <em>not</em> a pair of isomers?</p>
     <div class="opts">
-      <button>ethanol (<code>CH<sub>3</sub>CH<sub>2</sub>OH</code>) and dimethyl ether (<code>CH<sub>3</sub>OCH<sub>3</sub></code>)</button>
-      <button data-ok>the two Kekulé drawings of benzene</button>
-      <button>acetone and its enol form, prop-1-en-2-ol</button>
+      <button type="button">ethanol (<code>CH<sub>3</sub>CH<sub>2</sub>OH</code>) and dimethyl ether (<code>CH<sub>3</sub>OCH<sub>3</sub></code>)</button>
+      <button type="button" data-ok>the two Kekulé drawings of benzene</button>
+      <button type="button">acetone and its enol form, prop-1-en-2-ol</button>
     </div>
     <p class="why">Kekulé drawings are resonance contributors of a single real molecule (no atom moves). Acetone and its enol are real constitutional isomers (tautomers) — a hydrogen physically moves from C to O.</p>
   </div>
@@ -201,7 +210,7 @@
 </nav>
 
 <footer class="foot">
-  <p>Isomers — a comprehensive interactive guide to chemical isomerism. Every 3D model is generated live from real bond lengths and angles; stereochemical labels are computed directly from the 3D geometry.</p>
+  <p>Isomers — a comprehensive interactive guide to chemical isomerism. Every 3D model is rendered live in your browser, with stereochemical labels computed directly from the 3D coordinates.</p>
 </footer>
 </main>
 <script src="kit.js"></script>

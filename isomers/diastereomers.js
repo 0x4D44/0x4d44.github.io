@@ -1,19 +1,12 @@
 /* Chapter 5 — Multiple stereocentres, diastereomers & meso compounds:
    meso-tartaric hero, A vs B tartaric explorer with fold-to-eclipsed symmetry
-   plane check, interactive Fischer projection legal/illegal move lab,
-   and glucose epimer/anomer chair diagram. */
+   plane check, interactive Fischer projection legal/illegal move lab (via IK.fischerRS),
+   and true 3D-projected 4C1 pyranose chair for glucose anomers & epimers. */
 (function () {
   "use strict";
-  const { Viewer, twoCentre, q, el, svgText, ease, reduceMotion } = IK;
+  const { Viewer, twoCentre, fischerRS, pyranoseChair, q, v, el, svgText, ease, reduceMotion } = IK;
 
-  // Tartaric acid group orderings at C2 and C3:
-  // twoCentre puts C2 at -x with groups at Newman [0°, 120°, 240°] and C3 at +x with [phi, phi+120°, phi+240°].
-  // Let's derive exact R/S dynamically via twoCentre() so labels can never mismatch!
-  // On C2 (front, looking -x -> +x):
-  //   ["COOH", "OH", "H"] vs ["COOH", "H", "OH"] give opposite configs at C2.
-  // On C3 (back):
-  //   ["COOH", "OH", "H"] vs ["COOH", "H", "OH"] give opposite configs at C3.
-  // Probe once at startup to map "RR", "SS", "RS", "SR" deterministically!
+  // Derive RR / SS / RS / SR tartaric orderings directly from real 3D geometry
   const ORDERS = [["COOH", "OH", "H"], ["COOH", "H", "OH"]];
   const TART_MAP = {};
   ORDERS.forEach((o2) => {
@@ -45,7 +38,7 @@
     const relOut = document.getElementById("tartRel"), whyOut = document.getElementById("tartWhy");
     const foldBtn = document.getElementById("tartFold");
 
-    let phi = 180; // start in staggered anti pose; fold -> 0° eclipsed to reveal mirror plane!
+    let phi = 180;
     let anim = null;
 
     const vA = new Viewer(document.getElementById("tartA"), { orient: q.view(-26, 18), extent: 3.2 });
@@ -53,7 +46,7 @@
       orient: q.view(-26, 18), extent: 3.2,
       onFrame() {
         if (!anim) return false;
-        const p = Math.min(1, (performance.now() - anim.t0) / 1000);
+        const p = Math.max(0, Math.min(1, (performance.now() - anim.t0) / 1000));
         phi = anim.a + (anim.b - anim.a) * ease(p);
         if (p >= 1) anim = null;
         build();
@@ -108,7 +101,7 @@
       const target = phi < 90 ? 180 : 0;
       if (reduceMotion()) { phi = target; build(); return; }
       anim = { a: phi, b: target, t0: performance.now() };
-      vB.dirty = true;
+      vB.requestRender();
     });
     build();
   })();
@@ -121,62 +114,49 @@
     const statOut = document.getElementById("fStat");
     const note = document.getElementById("fNote");
 
-    // 4 slots on the Fischer cross: [top (dash), right (wedge), bottom (dash), left (wedge)]
-    // Lactic acid priorities: OH(1) > COOH(2) > CH3(3) > H(4)
-    // With top=COOH(2), right=H(4), bottom=CH3(3), left=OH(1):
-    // H(4) is on a horizontal wedge (pointing TOWARDS viewer).
-    // 1(left) -> 2(top) -> 3(bottom) goes clockwise in the plane; since #4 is on a wedge, flip -> (S)!
-    // Wait: let's set starting state to (R)-lactic acid: top=COOH(2), right=OH(1), bottom=CH3(3), left=H(4):
-    // 1(right) -> 2(top) -> 3(bottom) is anticlockwise; since #4 is on a wedge (left), flip -> (R)!
     const GROUPS = {
       OH:   { label: "OH",   rank: 1, col: "#ff6f6f" },
       COOH: { label: "COOH", rank: 2, col: "#ff8fc7" },
       Me:   { label: "CH₃",  rank: 3, col: "#f4b942" },
       H:    { label: "H",    rank: 4, col: "#e9eff9" },
     };
+    const RANKS = { OH: 1, COOH: 2, Me: 3, H: 4 };
 
-    const INIT = ["COOH", "OH", "Me", "H"]; // [top, right, bottom, left]
+    // Starting (R)-lactic acid: [top=COOH, right=OH, bottom=CH3, left=H]
+    const INIT = ["COOH", "OH", "Me", "H"];
     let slots = [...INIT];
     let lastMsg = "Start: horizontal bonds (left/right) are wedges coming out towards you; vertical bonds (top/bottom) are dashes going away.";
-
-    // Exact 3D R/S of any Fischer cross [top, right, bottom, left]:
-    // top    = (0, +1, -1)  (dash)
-    // right  = (+1, 0, +1)  (wedge)
-    // bottom = (0, -1, -1)  (dash)
-    // left   = (-1, 0, +1)  (wedge)
-    const FISCH_PTS = [[0, 1, -1], [1, 0, 1], [0, -1, -1], [-1, 0, 1]];
-    function fischerRS(sl) {
-      const byR = [0, 0, 0, 0];
-      sl.forEach((k, i) => { byR[GROUPS[k].rank - 1] = FISCH_PTS[i]; });
-      return IK.assignRS(byR[0], byR[1], byR[2], byR[3]);
-    }
-    const START_CFG = fischerRS(INIT);
+    const START_CFG = fischerRS(INIT, RANKS);
 
     function draw() {
-      const S = 300, c = S / 2;
-      svg.setAttribute("viewBox", `0 0 ${S} ${S}`);
+      const W = 340, H = 264, cx = W / 2, cy = H / 2;
+      svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
       svg.innerHTML = "";
       const g = el("g", {}, svg);
 
-      // Wedge horizontal bonds (pointing towards viewer)
-      el("polygon", { points: `${c},${c} ${c - 86},${c - 10} ${c - 86},${c + 10}`, fill: "#44d1b644", stroke: "#44d1b6", "stroke-width": 2 }, g);
-      el("polygon", { points: `${c},${c} ${c + 86},${c - 10} ${c + 86},${c + 10}`, fill: "#44d1b644", stroke: "#44d1b6", "stroke-width": 2 }, g);
-      // Dashed vertical bonds (pointing away)
-      el("line", { x1: c, y1: c - 10, x2: c, y2: c - 86, stroke: "#8a9db8", "stroke-width": 5, "stroke-dasharray": "6 5" }, g);
-      el("line", { x1: c, y1: c + 10, x2: c, y2: c + 86, stroke: "#8a9db8", "stroke-width": 5, "stroke-dasharray": "6 5" }, g);
+      // Horizontal wedges (length 76px, leaving 94px clear on left & right for wide labels like COOH!)
+      el("polygon", { points: `${cx},${cy} ${cx - 76},${cy - 9} ${cx - 76},${cy + 9}`, fill: "#44d1b644", stroke: "#44d1b6", "stroke-width": 2 }, g);
+      el("polygon", { points: `${cx},${cy} ${cx + 76},${cy - 9} ${cx + 76},${cy + 9}`, fill: "#44d1b644", stroke: "#44d1b6", "stroke-width": 2 }, g);
+      // Vertical dashes (length 66px)
+      el("line", { x1: cx, y1: cy - 10, x2: cx, y2: cy - 68, stroke: "#93a7c4", "stroke-width": 5, "stroke-dasharray": "6 5" }, g);
+      el("line", { x1: cx, y1: cy + 10, x2: cx, y2: cy + 68, stroke: "#93a7c4", "stroke-width": 5, "stroke-dasharray": "6 5" }, g);
       // Centre carbon
-      el("circle", { cx: c, cy: c, r: 9, fill: "#eef4ff", stroke: "#09101d", "stroke-width": 2.5 }, g);
+      el("circle", { cx, cy, r: 9, fill: "#eef4ff", stroke: "#09101d", "stroke-width": 2.5 }, g);
 
-      const pos = [[c, 42], [260, c + 5], [c, 268], [40, c + 5]];
+      // Clean non-overlapping label anchor positions: top, right, bottom, left
+      const pos = [
+        { x: cx,      y: 36,     anc: "middle", rx: cx,      ry: 52 },
+        { x: cx + 88, y: cy + 5, anc: "start",  rx: cx + 88, ry: cy + 22 },
+        { x: cx,      y: 226,    anc: "middle", rx: cx,      ry: 244 },
+        { x: cx - 88, y: cy + 5, anc: "end",    rx: cx - 88, ry: cy + 22 },
+      ];
       slots.forEach((k, i) => {
-        const gr = GROUPS[k];
-        svgText(g, pos[i][0], pos[i][1], gr.label, { "text-anchor": "middle", fill: gr.col, "font-size": 19, "font-weight": 900 });
-        svgText(g, pos[i][0], pos[i][1] + 15, `#${gr.rank}`, { "text-anchor": "middle", fill: "#8a9db8", "font-size": 11, "font-weight": 800 });
+        const gr = GROUPS[k], p = pos[i];
+        svgText(g, p.x, p.y, gr.label, { "text-anchor": p.anc, fill: gr.col, "font-size": 19, "font-weight": 900 });
+        svgText(g, p.rx, p.ry, `#${gr.rank}`, { "text-anchor": p.anc, fill: "#93a7c4", "font-size": 11.5, "font-weight": 800 });
       });
 
-      svgText(g, c, 294, "teal wedges = towards you · grey dashes = away", { "text-anchor": "middle", fill: "#8a9db8", "font-size": 11, "font-weight": 700 });
-
-      const cfg = fischerRS(slots);
+      const cfg = fischerRS(slots, RANKS);
       const same = cfg === START_CFG;
       cfgOut.textContent = `(${cfg})`;
       cfgOut.style.color = cfg === "R" ? "#f4b942" : "#44d1b6";
@@ -202,7 +182,6 @@
       draw();
     });
     document.getElementById("fCycle").addEventListener("click", () => {
-      // hold top (0), cycle right -> bottom -> left -> right (an even permutation = 2 swaps!)
       slots = [slots[0], slots[3], slots[1], slots[2]];
       lastMsg = "Held top fixed and rotated the other three groups (equivalent to 2 swaps, an even permutation) → preserves the exact same molecule!";
       draw();
@@ -215,43 +194,42 @@
     draw();
   })();
 
-  // ---------- Sugars: glucose anomers & epimers ----------
+  // ---------- Authentic 3D-projected 4C1 pyranose chair (zero collisions!) ----------
   (function () {
     const svg = document.getElementById("sugSvg");
     const cap = document.getElementById("sugCap");
-    const W = 620, H = 260;
+    const W = 660, H = 360;
     svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
 
-    // Classic pyranose chair coordinates (ring O at top-right, C1 right, C2 bottom-right, C3 bottom-left, C4 left, C5 top-left)
-    const RING = {
-      O:  [380, 96],
-      C1: [452, 134],
-      C2: [374, 174],
-      C3: [248, 150],
-      C4: [176, 114],
-      C5: [254, 74],
+    // Project real 3D 4C1 chair vertices with classic textbook chair viewing angle:
+    // yaw=-15°, pitch=14° spreads C4..C1 cleanly across X with long parallel C5–O & C3–C2 seat bonds!
+    const verts = pyranoseChair();
+    const cam = q.view(-15, 14);
+    const proj = (p) => {
+      const r = q.apply(cam, p);
+      return [W / 2 + r[0] * 86, 188 - r[1] * 86];
     };
 
     const SUGARS = {
       beta: {
-        name: "β-D-glucopyranose (64% in water)",
-        c1: "eq", c2: "eq", c3: "eq", c4: "eq", hi: null,
-        cap: "Every single non-hydrogen substituent (C1–OH, C2–OH, C3–OH, C4–OH and C5–CH₂OH) sits equatorial! That zero-1,3-diaxial-clash geometry is why glucose is the favourite fuel and building block of life.",
+        name: "β-D-glucopyranose (64% in water · all equatorial!)",
+        C1: "eq", C2: "eq", C3: "eq", C4: "eq", hi: null,
+        cap: "Projected from a true ⁴C₁ chair: C4, C2 and O pucker UP while C5, C3 and C1 pucker DOWN. Every non-H substituent — C1–OH (eq up), C2–OH (eq down), C3–OH (eq up), C4–OH (eq down) and C5–CH₂OH (eq up) — sits equatorial with zero 1,3-diaxial clashes!",
       },
       alpha: {
         name: "α-D-glucopyranose (36% in water · C1 anomer)",
-        c1: "ax", c2: "eq", c3: "eq", c4: "eq", hi: "C1",
+        C1: "ax", C2: "eq", C3: "eq", C4: "eq", hi: "C1",
         cap: "Only C1 flipped: its –OH now points straight down (axial). α- and β-D-glucose are C1 anomers — diastereomers that interconvert via the open chain (mutarotation).",
       },
       gal: {
         name: "β-D-galactopyranose (C4 epimer of glucose)",
-        c1: "eq", c2: "eq", c3: "eq", c4: "ax", hi: "C4",
-        cap: "Flip just C4–OH from equatorial to axial (up) and glucose becomes galactose — a C4 epimer. That single stereocentre flip is the whole difference between milk sugar (lactose) and malt sugar (maltose).",
+        C1: "eq", C2: "eq", C3: "eq", C4: "ax", hi: "C4",
+        cap: "Flip just C4–OH from equatorial-down to axial-UP and glucose becomes galactose — a C4 epimer. That single stereocentre flip is the whole difference between milk sugar (lactose) and malt sugar (maltose).",
       },
       man: {
         name: "β-D-mannopyranose (C2 epimer of glucose)",
-        c1: "eq", c2: "ax", c3: "eq", c4: "eq", hi: "C2",
-        cap: "Flip just C2–OH from equatorial to axial (up) and glucose becomes mannose — a C2 epimer.",
+        C1: "eq", C2: "ax", C3: "eq", C4: "eq", hi: "C2",
+        cap: "Flip just C2–OH from equatorial-down to axial-UP and glucose becomes mannose — a C2 epimer.",
       },
     };
 
@@ -259,43 +237,60 @@
       const s = SUGARS[key];
       svg.innerHTML = "";
       const g = el("g", {}, svg);
-      const order = ["O", "C1", "C2", "C3", "C4", "C5"];
+
+      svgText(g, W / 2, 26, s.name, { "text-anchor": "middle", fill: "#f4b942", "font-size": 16, "font-weight": 900 });
+
+      const R = verts.map((vt) => proj(vt.p));
+      // Draw ring bonds (thicken front C2-C3 edge slightly for crisp 3D depth)
       for (let i = 0; i < 6; i++) {
-        const a = RING[order[i]], b = RING[order[(i + 1) % 6]];
-        el("line", { x1: a[0], y1: a[1], x2: b[0], y2: b[1], stroke: "#eef4ff", "stroke-width": 4.5, "stroke-linecap": "round" }, g);
+        const a = R[i], b = R[(i + 1) % 6];
+        const front = i === 2;
+        el("line", { x1: a[0], y1: a[1], x2: b[0], y2: b[1], stroke: "#eef4ff", "stroke-width": front ? 6 : 4, "stroke-linecap": "round" }, g);
       }
-      // Ring O badge
-      el("circle", { cx: RING.O[0], cy: RING.O[1], r: 15, fill: "#ff6f6f", stroke: "#09101d", "stroke-width": 2.5 }, g);
-      svgText(g, RING.O[0], RING.O[1] + 5, "O", { "text-anchor": "middle", fill: "#09101d", "font-size": 14, "font-weight": 900 });
 
-      // C5 equatorial CH2OH (up-left)
-      el("line", { x1: RING.C5[0], y1: RING.C5[1], x2: RING.C5[0] - 28, y2: RING.C5[1] - 40, stroke: "#44d1b6", "stroke-width": 3.5, "stroke-linecap": "round" }, g);
-      svgText(g, RING.C5[0] - 32, RING.C5[1] - 46, "CH₂OH (eq)", { "text-anchor": "end", fill: "#44d1b6", "font-size": 13, "font-weight": 800 });
+      // Ring oxygen circle (index 0)
+      el("circle", { cx: R[0][0], cy: R[0][1], r: 14, fill: "#ff6f6f", stroke: "#09101d", "stroke-width": 2.5 }, g);
+      svgText(g, R[0][0], R[0][1] + 5, "O", { "text-anchor": "middle", fill: "#09101d", "font-size": 13.5, "font-weight": 900 });
 
-      // Substituent vectors [axVec, eqVec] for C1..C4
-      const VECS = {
-        C1: { ax: [0, 52], eq: [56, -16] },
-        C2: { ax: [0, -50], eq: [50, 34] },
-        C3: { ax: [0, 52], eq: [-54, 18] },
-        C4: { ax: [0, -52], eq: [-56, 12] },
-      };
+      // Centroid of ring for clean inward carbon labels (away from outward/axial bonds!)
+      const cen = [R.reduce((t, p) => t + p[0], 0) / 6, R.reduce((t, p) => t + p[1], 0) / 6];
 
-      ["C1", "C2", "C3", "C4"].forEach((cid) => {
-        const pos = s[cid.toLowerCase()];
-        const [dx, dy] = VECS[cid][pos];
-        const base = RING[cid];
-        const tip = [base[0] + dx, base[1] + dy];
-        const isHi = s.hi === cid;
+      // Draw substituents on C1..C5 from true 3D axDir / eqDir vectors
+      const SUBS = [
+        { idx: 1, id: "C1", mode: s.C1, lbl: "OH" },
+        { idx: 2, id: "C2", mode: s.C2, lbl: "OH" },
+        { idx: 3, id: "C3", mode: s.C3, lbl: "OH" },
+        { idx: 4, id: "C4", mode: s.C4, lbl: "OH" },
+        { idx: 5, id: "C5", mode: "eq", lbl: "CH₂OH" },
+      ];
+
+      SUBS.forEach((sb) => {
+        const vt = verts[sb.idx];
+        const dir3 = sb.mode === "ax" ? vt.axDir : vt.eqDir;
+        const len = sb.id === "C5" ? 1.05 : 1.02;
+        const tip = proj(v.add(vt.p, v.mul(dir3, len)));
+        const base = R[sb.idx];
+        const isHi = s.hi === sb.id;
         const col = isHi ? "#ff6f6f" : "#44d1b6";
-        el("line", { x1: base[0], y1: base[1], x2: tip[0], y2: tip[1], stroke: col, "stroke-width": isHi ? 5 : 3.5, "stroke-linecap": "round" }, g);
-        const anc = dx > 12 ? "start" : dx < -12 ? "end" : "middle";
-        const tx = tip[0] + (dx > 12 ? 7 : dx < -12 ? -7 : 0);
-        const ty = tip[1] + (dy > 20 ? 16 : dy < -20 ? -8 : 5);
-        svgText(g, tx, ty, `OH (${pos})`, { "text-anchor": anc, fill: col, "font-size": 14, "font-weight": 900 });
-        svgText(g, base[0], base[1] + (cid === "C2" || cid === "C3" ? 18 : -11), cid, { "text-anchor": "middle", fill: "#8a9db8", "font-size": 11, "font-weight": 800 });
+        el("line", { x1: base[0], y1: base[1], x2: tip[0], y2: tip[1], stroke: col, "stroke-width": isHi ? 4.8 : 3.5, "stroke-linecap": "round" }, g);
+
+        // Place substituent text cleanly beyond tip along the bond vector
+        const dx = tip[0] - base[0], dy = tip[1] - base[1];
+        const dlen = Math.hypot(dx, dy) || 1;
+        const ux = dx / dlen, uy = dy / dlen;
+        const anc = ux > 0.35 ? "start" : ux < -0.35 ? "end" : "middle";
+        const tx = tip[0] + ux * 12;
+        const ty = tip[1] + uy * 14 + (Math.abs(uy) < 0.35 ? 4 : uy > 0 ? 5 : 0);
+        const dirWord = sb.mode === "ax" ? (vt.up ? "ax ↑" : "ax ↓") : (vt.up ? "eq ↓" : "eq ↑");
+        svgText(g, tx, ty, `${sb.lbl} (${dirWord})`, { "text-anchor": anc, fill: col, "font-size": 13.5, "font-weight": 900 });
+
+        // Carbon number placed cleanly toward ring interior (never intersecting bond!)
+        const ix = base[0] + (cen[0] - base[0]) * 0.28;
+        const iy = base[1] + (cen[1] - base[1]) * 0.28 + 4;
+        svgText(g, ix, iy, sb.id, { "text-anchor": "middle", fill: "#93a7c4", "font-size": 11, "font-weight": 800 });
       });
 
-      svgText(g, W / 2, 24, s.name, { "text-anchor": "middle", fill: "#f4b942", "font-size": 16, "font-weight": 900 });
+      svgText(g, W / 2, H - 10, "⁴C₁ chair: C4, C2, O pucker UP · C5, C3, C1 pucker DOWN", { "text-anchor": "middle", fill: "#93a7c4", "font-size": 12, "font-weight": 700 });
       cap.textContent = s.cap;
     }
 

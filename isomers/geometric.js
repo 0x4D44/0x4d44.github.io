@@ -1,8 +1,8 @@
 /* Chapter 3 — Geometric isomers: cis/trans hero, interactive CIP E/Z alkene
-   builder, and 3D cumulene (alkene / allene / butatriene) explorer. */
+   builder, 3D norbornene endo/exo viewer, and 3D cumulene explorer. */
 (function () {
   "use strict";
-  const { Viewer, alkene, cumulene, CIP_GROUPS, compareCIP, q } = IK;
+  const { Viewer, alkene, cumulene, norbornene, CIP_GROUPS, compareCIP, q } = IK;
 
   // ---------- hero cis/trans 1,2-dichloroethene ----------
   (function () {
@@ -45,7 +45,7 @@
       });
     });
 
-    const view = new Viewer(document.getElementById("ez3d"), { orient: q.view(-8, 12), extent: 3.2 });
+    const view = new Viewer(document.getElementById("ez3d"), { orient: q.view(-8, 12), extent: 3.3 });
     const tag = document.getElementById("ezTag");
     const res = document.getElementById("ezRes");
     const w1 = document.getElementById("ezW1");
@@ -58,15 +58,18 @@
       const m = alkene(L, R, { highlightHigh: true, cLabels: true });
       view.setModel(m.atoms, m.bonds);
 
+      const lTie = compareCIP(L[0], L[1]) === 0;
+      const rTie = compareCIP(R[0], R[1]) === 0;
       if (m.ez === "none") {
+        const who = lTie && rTie ? "both C1 and C2" : lTie ? "C1" : "C2";
         res.textContent = "No E/Z";
-        res.style.color = "#8a9db8";
-        tag.textContent = "two identical groups on one carbon — no geometric isomers";
-        w1.textContent = compareCIP(L[0], L[1]) === 0 ? "tie!" : CIP_GROUPS[L[m.lHi]].label;
-        w2.textContent = compareCIP(R[0], R[1]) === 0 ? "tie!" : CIP_GROUPS[R[m.rHi]].label;
+        res.style.color = "#93a7c4";
+        tag.textContent = `identical groups on ${who} — no geometric isomers`;
+        w1.textContent = lTie ? "tie!" : CIP_GROUPS[L[m.lHi]].label;
+        w2.textContent = rTie ? "tie!" : CIP_GROUPS[R[m.rHi]].label;
         why.innerHTML =
           `<h4>Why there is no E/Z isomerism</h4>` +
-          `<p>At least one double-bond carbon carries two identical substituents (${compareCIP(L[0], L[1]) === 0 ? "C1" : "C2"}). Swapping them gives the exact same molecule.</p>`;
+          `<p>Two identical substituents sit on ${who}. Swapping them produces the exact same molecule.</p>`;
         return;
       }
 
@@ -105,6 +108,36 @@
       update();
     });
     update();
+  })();
+
+  // ---------- 3D bicyclic endo / exo viewer (norbornene) ----------
+  (function () {
+    const view = new Viewer(document.getElementById("endo3d"), { orient: q.view(-32, 18), autoSpin: 0.25, extent: 3.1 });
+    const tag = document.getElementById("endoTag");
+    const posOut = document.getElementById("endoPos");
+    const roleOut = document.getElementById("endoRole");
+    const info = document.getElementById("endoInfo");
+
+    function show(isEndo) {
+      const m = norbornene(isEndo);
+      view.setModel(m.atoms, m.bonds);
+      tag.textContent = isEndo ? "endo isomer · X tucked under cage toward C=C" : "exo isomer · X pointing out toward gold C7 bridge";
+      posOut.textContent = isEndo ? "endo (under cage)" : "exo (outside cage)";
+      posOut.style.color = isEndo ? "#ff8fc7" : "#44d1b6";
+      roleOut.textContent = isEndo ? "kinetic major (orbital overlap)" : "thermodynamic (less crowded)";
+      info.innerHTML = isEndo
+        ? `<h4>endo diastereomer</h4><p>Substituent <b>X</b> (pink) points <em>down and inward</em>, syn to the larger teal <code>C=C</code> two-carbon bridge and anti to the gold <code>C7</code> methano bridge. In Diels–Alder cycloadditions, secondary π-orbital overlap favours this tighter transition state.</p>`
+        : `<h4>exo diastereomer</h4><p>Substituent <b>X</b> (pink) points <em>up and outward</em>, syn to the shorter gold <code>C7</code> bridge and away from the <code>C=C</code> bridge. It is sterically less congested than the endo diastereomer.</p>`;
+    }
+
+    const seg = document.getElementById("endoPick");
+    seg.querySelectorAll("button").forEach((b) =>
+      b.addEventListener("click", () => {
+        seg.querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", x === b));
+        show(b.dataset.e === "endo");
+      })
+    );
+    show(true);
   })();
 
   // ---------- 3D cumulene explorer ----------

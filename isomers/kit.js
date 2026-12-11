@@ -1,8 +1,9 @@
 /* Isomers — shared toolkit.
-   Ball-and-stick 3D <canvas> renderer (single, double & triple bonds, mirror
-   planes, quaternion slerp), real-geometry molecule builders, stereochemistry
-   math (CIP priority, R/S, E/Z, IHD, superimposability), and SVG/quiz helpers.
-   Plain browser JS, exposed as globalThis.IK (also testable directly in Node). */
+   Ball-and-stick 3D <canvas> renderer (trimmed bond-to-rim joins, single/double/
+   triple bonds, mirror planes, keyboard rotation, on-demand rAF loop), real-geometry
+   molecule builders, pure stereochemistry math (IHD, CIP, R/S, E/Z, Fischer,
+   pyranose 4C1 chair, helicene, propeller, trans-cyclooctene, norbornene, 3-point
+   docking), SVG energyPlot & quiz helpers. Exposed as globalThis.IK (Node-testable). */
 (function (root) {
   "use strict";
   const DEG = Math.PI / 180;
@@ -18,15 +19,6 @@
     dist: (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]),
     norm: (a) => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; },
     lerp: (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t],
-    rotAxis(p, ax, ang) {
-      const k = v.norm(ax), c = Math.cos(ang), s = Math.sin(ang);
-      const kv = v.cross(k, p), kd = v.dot(k, p);
-      return [
-        p[0] * c + kv[0] * s + k[0] * kd * (1 - c),
-        p[1] * c + kv[1] * s + k[1] * kd * (1 - c),
-        p[2] * c + kv[2] * s + k[2] * kd * (1 - c),
-      ];
-    },
   };
 
   function perp(a) {
@@ -93,42 +85,27 @@
       if (d < -0.99999) return q.axis(perp(u), Math.PI);
       return q.axis(v.cross(u, w), Math.acos(d));
     },
-    // build quaternion mapping an orthonormal frame (ex, ey, ez) in model space to screen (X, Y, Z)
     fromFrame(ex, ey, ez) {
-      // rotation matrix rows are ex, ey, ez
       const m = [ex, ey, ez];
       const tr = m[0][0] + m[1][1] + m[2][2];
       let w, x, y, z;
       if (tr > 0) {
         const s = Math.sqrt(tr + 1) * 2;
-        w = 0.25 * s;
-        x = (m[2][1] - m[1][2]) / s;
-        y = (m[0][2] - m[2][0]) / s;
-        z = (m[1][0] - m[0][1]) / s;
+        w = 0.25 * s; x = (m[2][1] - m[1][2]) / s; y = (m[0][2] - m[2][0]) / s; z = (m[1][0] - m[0][1]) / s;
       } else if (m[0][0] > m[1][1] && m[0][0] > m[2][2]) {
         const s = Math.sqrt(1 + m[0][0] - m[1][1] - m[2][2]) * 2;
-        w = (m[2][1] - m[1][2]) / s;
-        x = 0.25 * s;
-        y = (m[0][1] + m[1][0]) / s;
-        z = (m[0][2] + m[2][0]) / s;
+        w = (m[2][1] - m[1][2]) / s; x = 0.25 * s; y = (m[0][1] + m[1][0]) / s; z = (m[0][2] + m[2][0]) / s;
       } else if (m[1][1] > m[2][2]) {
         const s = Math.sqrt(1 + m[1][1] - m[0][0] - m[2][2]) * 2;
-        w = (m[0][2] - m[2][0]) / s;
-        x = (m[0][1] + m[1][0]) / s;
-        y = 0.25 * s;
-        z = (m[1][2] + m[2][1]) / s;
+        w = (m[0][2] - m[2][0]) / s; x = (m[0][1] + m[1][0]) / s; y = 0.25 * s; z = (m[1][2] + m[2][1]) / s;
       } else {
         const s = Math.sqrt(1 + m[2][2] - m[0][0] - m[1][1]) * 2;
-        w = (m[1][0] - m[0][1]) / s;
-        x = (m[0][2] + m[2][0]) / s;
-        y = (m[1][2] + m[2][1]) / s;
-        z = 0.25 * s;
+        w = (m[1][0] - m[0][1]) / s; x = (m[0][2] + m[2][0]) / s; y = (m[1][2] + m[2][1]) / s; z = 0.25 * s;
       }
       return q.norm([w, x, y, z]);
     },
-    // orient so vector `backDir` points straight into screen (-Z) and `upHint` points up (+Y)
     lookAlong(backDir, upHint) {
-      const ez = v.norm(v.mul(backDir, -1)); // +Z points opposite backDir
+      const ez = v.norm(v.mul(backDir, -1));
       let ey = v.sub(upHint, v.mul(ez, v.dot(upHint, ez)));
       ey = v.len(ey) < 1e-5 ? perp(ez) : v.norm(ey);
       const ex = v.norm(v.cross(ey, ez));
@@ -142,7 +119,10 @@
     },
   };
 
-  const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+  const ease = (t) => {
+    const c = Math.max(0, Math.min(1, t));
+    return c < 0.5 ? 4 * c * c * c : 1 - Math.pow(-2 * c + 2, 3) / 2;
+  };
   const reduceMotion = () =>
     typeof window !== "undefined" &&
     window.matchMedia &&
@@ -151,51 +131,42 @@
   // ---------- chemistry constants & element styles ----------
   const CC = 1.54, CDB = 1.34, CTB = 1.20, CH = 1.09, CO = 1.43, CN = 1.47, CF = 1.35, CCL = 1.77, CBR = 1.94, CI = 2.14, TET = 109.4712;
 
-  const ATOMIC_NUM = {
-    H: 1, D: 1, C: 6, N: 7, O: 8, F: 9, P: 15, S: 16, Cl: 17, Co: 27, Br: 35, I: 53, Pt: 78,
-  };
-
   const ELEMENTS = {
-    C:  { r: 0.36, fill: "#5d6f96", hi: "#8fa2c9" },
-    H:  { r: 0.23, fill: "#e9eff9", hi: "#ffffff" },
-    D:  { r: 0.25, fill: "#b8d7ff", hi: "#ffffff" },
-    N:  { r: 0.36, fill: "#5c8dff", hi: "#9cbaff" },
-    O:  { r: 0.35, fill: "#ef5b5b", hi: "#ff9d9d" },
-    F:  { r: 0.33, fill: "#6ee2a8", hi: "#b3f7d4" },
-    Cl: { r: 0.44, fill: "#44d1b6", hi: "#95f5e2" },
-    Br: { r: 0.49, fill: "#d96b43", hi: "#ffaa8a" },
-    I:  { r: 0.54, fill: "#a46bff", hi: "#d2b5ff" },
-    S:  { r: 0.44, fill: "#f0cf4a", hi: "#fff09c" },
-    P:  { r: 0.44, fill: "#f49c42", hi: "#ffd199" },
-    Co: { r: 0.50, fill: "#d472c8", hi: "#f7b5ef" },
-    Pt: { r: 0.52, fill: "#99adc4", hi: "#d6e5f5" },
-    Me: { r: 0.42, fill: "#f4b942", hi: "#ffe08c" },
-    Et: { r: 0.46, fill: "#58c4dd", hi: "#a3e4f4" },
-    OH: { r: 0.42, fill: "#ff6f6f", hi: "#ffadad" },
-    NH2:{ r: 0.42, fill: "#5c8dff", hi: "#a4c0ff" },
-    COOH:{ r: 0.48, fill: "#ff8fc7", hi: "#ffc7e3" },
-    Ph: { r: 0.50, fill: "#b08cff", hi: "#d9c4ff" },
-    LP: { r: 0.22, fill: "#f4b942", hi: "#fff0a8" },
+    C:   { r: 0.37, fill: "#4d618a", hi: "#7f96c4", text: "#eef4ff" },
+    H:   { r: 0.25, fill: "#e9eff9", hi: "#ffffff", text: "#09101d" },
+    D:   { r: 0.26, fill: "#b8d7ff", hi: "#ffffff", text: "#09101d" },
+    N:   { r: 0.38, fill: "#6294ff", hi: "#adc9ff", text: "#09101d" },
+    O:   { r: 0.37, fill: "#ef5b5b", hi: "#ff9d9d", text: "#09101d" },
+    F:   { r: 0.35, fill: "#6ee2a8", hi: "#b3f7d4", text: "#09101d" },
+    Cl:  { r: 0.44, fill: "#44d1b6", hi: "#95f5e2", text: "#09101d" },
+    Br:  { r: 0.49, fill: "#df7045", hi: "#ffaa8a", text: "#09101d" },
+    I:   { r: 0.54, fill: "#a46bff", hi: "#d2b5ff", text: "#09101d" },
+    S:   { r: 0.45, fill: "#f0cf4a", hi: "#fff09c", text: "#09101d" },
+    P:   { r: 0.45, fill: "#f49c42", hi: "#ffd199", text: "#09101d" },
+    Co:  { r: 0.50, fill: "#d472c8", hi: "#f7b5ef", text: "#09101d" },
+    Pt:  { r: 0.52, fill: "#a6bdd6", hi: "#e0eeff", text: "#09101d" },
+    Me:  { r: 0.43, fill: "#f4b942", hi: "#ffe08c", text: "#09101d" },
+    Et:  { r: 0.46, fill: "#58c4dd", hi: "#a3e4f4", text: "#09101d" },
+    OH:  { r: 0.42, fill: "#ff6f6f", hi: "#ffadad", text: "#09101d" },
+    NH2: { r: 0.44, fill: "#6294ff", hi: "#adc9ff", text: "#09101d" },
+    COOH:{ r: 0.50, fill: "#ff8fc7", hi: "#ffc7e3", text: "#09101d" },
+    Ph:  { r: 0.48, fill: "#b08cff", hi: "#d9c4ff", text: "#09101d" },
+    SubC:{ r: 0.48, fill: "#7fd4c4", hi: "#bdf5ea", text: "#09101d" },
+    LP:  { r: 0.24, fill: "#f4b942", hi: "#fff0a8", text: "#09101d" },
   };
 
   // ---------- pure stereochemistry math ----------
 
-  // Degree of unsaturation / Index of Hydrogen Deficiency:
-  // IHD = C - (H + X)/2 + N/2 + 1  (oxygen and sulfur don't change IHD)
   function ihd({ C = 0, H = 0, N = 0, X = 0 } = {}) {
     return C - (H + X) / 2 + N / 2 + 1;
   }
 
-  // Right-handed 3D R/S from four substituent positions ordered 1 > 2 > 3 > 4.
-  // Looking down C -> p4 (so p4 is in back), 1 -> 2 -> 3 clockwise is R.
   function assignRS(p1, p2, p3, p4) {
     const det = v.dot(v.cross(v.sub(p2, p1), v.sub(p3, p1)), v.sub(p4, p1));
     if (Math.abs(det) < 1e-6) return "planar";
     return det > 0 ? "R" : "S";
   }
 
-  // E/Z for an alkene C1=C2 with highest-priority groups p1High (on c1) and p2High (on c2).
-  // Compare components of (p1High - c1) and (p2High - c2) perpendicular to the C1-C2 axis.
   function assignEZ(c1, c2, p1High, p2High) {
     const ax = v.norm(v.sub(c2, c1));
     const u1 = v.sub(p1High, c1);
@@ -207,35 +178,30 @@
     return d > 0 ? "Z" : "E";
   }
 
-  // Deterministic CIP substituent library for interactive exercises.
-  // Each entry carries a canonical CIP rank key (descending tuples of atomic numbers
-  // per shell, matching IUPAC CIP first-point-of-difference + phantom atoms).
   const CIP_GROUPS = {
-    I:    { label: "–I",       el: "I",    Z: 53, shell1: [53],       shell2: [0, 0, 0],  bond: CI,  why: "Iodine (Z = 53)" },
-    Br:   { label: "–Br",      el: "Br",   Z: 35, shell1: [35],       shell2: [0, 0, 0],  bond: CBR, why: "Bromine (Z = 35)" },
-    Cl:   { label: "–Cl",      el: "Cl",   Z: 17, shell1: [17],       shell2: [0, 0, 0],  bond: CCL, why: "Chlorine (Z = 17)" },
-    SH:   { label: "–SH",      el: "S",    Z: 16, shell1: [16],       shell2: [1, 0, 0],  bond: 1.82, why: "Sulfur (Z = 16)" },
-    F:    { label: "–F",       el: "F",    Z: 9,  shell1: [9],        shell2: [0, 0, 0],  bond: CF,  why: "Fluorine (Z = 9)" },
-    OCH3: { label: "–OCH₃",    el: "O",    Z: 8,  shell1: [8],        shell2: [6, 0, 0],  bond: CO,  why: "O (Z = 8) bonded to C" },
-    OH:   { label: "–OH",      el: "OH",   Z: 8,  shell1: [8],        shell2: [1, 0, 0],  bond: CO,  why: "O (Z = 8) bonded to H" },
-    NH2:  { label: "–NH₂",     el: "NH2",  Z: 7,  shell1: [7],        shell2: [1, 1, 0],  bond: CN,  why: "Nitrogen (Z = 7)" },
-    COOH: { label: "–COOH",    el: "COOH", Z: 6,  shell1: [6],        shell2: [8, 8, 8],  bond: CC,  why: "C bonded to (O, O, O) — C=O counts O twice" },
-    CHO:  { label: "–CHO",     el: "C",    Z: 6,  shell1: [6],        shell2: [8, 8, 1],  bond: CC,  why: "C bonded to (O, O, H) — C=O counts O twice" },
-    CH2OH:{ label: "–CH₂OH",   el: "C",    Z: 6,  shell1: [6],        shell2: [8, 1, 1],  bond: CC,  why: "C bonded to (O, H, H)" },
-    CN:   { label: "–C≡N",     el: "C",    Z: 6,  shell1: [6],        shell2: [7, 7, 7],  bond: 1.46, why: "C bonded to (N, N, N) — triple bond counts N thrice" },
-    tBu:  { label: "–C(CH₃)₃", el: "C",    Z: 6,  shell1: [6],        shell2: [6, 6, 6],  shell3: [1, 1, 1], bond: CC,  why: "C bonded to (C, C, C)" },
-    Ph:   { label: "–C₆H₅",    el: "Ph",   Z: 6,  shell1: [6],        shell2: [6, 6, 6],  shell3: [6, 6, 1], bond: 1.51, why: "Phenyl C bonded to (C, C, C) via aromatic double bond" },
-    vinyl:{ label: "–CH=CH₂",  el: "C",    Z: 6,  shell1: [6],        shell2: [6, 6, 1],  shell3: [6, 1, 1], bond: 1.50, why: "C bonded to (C, C, H) — C=C counts C twice" },
-    iPr:  { label: "–CH(CH₃)₂",el: "C",    Z: 6,  shell1: [6],        shell2: [6, 6, 1],  shell3: [1, 1, 1], bond: CC, why: "C bonded to (C, C, H)" },
-    Et:   { label: "–CH₂CH₃",  el: "Et",   Z: 6,  shell1: [6],        shell2: [6, 1, 1],  bond: CC,  why: "C bonded to (C, H, H)" },
-    Me:   { label: "–CH₃",     el: "Me",   Z: 6,  shell1: [6],        shell2: [1, 1, 1],  bond: CC,  why: "C bonded to (H, H, H)" },
-    D:    { label: "–D (²H)",  el: "D",    Z: 1,  shell1: [1],        shell2: [0, 0, 0],  mass: 2, bond: CH, why: "Deuterium (Z = 1, mass 2 beats ¹H)" },
-    H:    { label: "–H",       el: "H",    Z: 1,  shell1: [1],        shell2: [0, 0, 0],  mass: 1, bond: CH, why: "Hydrogen (Z = 1, mass 1)" },
+    I:    { label: "–I",       short: "I",     el: "I",    Z: 53, shell2: [0, 0, 0],  shell3: [0, 0, 0],  bond: CI,   why: "Iodine (Z = 53)" },
+    Br:   { label: "–Br",      short: "Br",    el: "Br",   Z: 35, shell2: [0, 0, 0],  shell3: [0, 0, 0],  bond: CBR,  why: "Bromine (Z = 35)" },
+    Cl:   { label: "–Cl",      short: "Cl",    el: "Cl",   Z: 17, shell2: [0, 0, 0],  shell3: [0, 0, 0],  bond: CCL,  why: "Chlorine (Z = 17)" },
+    SH:   { label: "–SH",      short: "SH",    el: "S",    Z: 16, shell2: [1, 0, 0],  shell3: [0, 0, 0],  bond: 1.82, why: "Sulfur (Z = 16)" },
+    F:    { label: "–F",       short: "F",     el: "F",    Z: 9,  shell2: [0, 0, 0],  shell3: [0, 0, 0],  bond: CF,   why: "Fluorine (Z = 9)" },
+    OCH3: { label: "–OCH₃",    short: "OMe",   el: "O",    Z: 8,  shell2: [6, 0, 0],  shell3: [1, 1, 1],  bond: CO,   why: "O (Z = 8) bonded to C" },
+    OH:   { label: "–OH",      short: "OH",    el: "OH",   Z: 8,  shell2: [1, 0, 0],  shell3: [0, 0, 0],  bond: CO,   why: "O (Z = 8) bonded to H" },
+    NH2:  { label: "–NH₂",     short: "NH₂",   el: "NH2",  Z: 7,  shell2: [1, 1, 0],  shell3: [0, 0, 0],  bond: CN,   why: "Nitrogen (Z = 7)" },
+    COOH: { label: "–COOH",    short: "COOH",  el: "COOH", Z: 6,  shell2: [8, 8, 8],  shell3: [1, 0, 0],  bond: CC,   why: "C bonded to (O, O, O) — C=O counts O twice" },
+    CHO:  { label: "–CHO",     short: "CHO",   el: "SubC", Z: 6,  shell2: [8, 8, 1],  shell3: [0, 0, 0],  bond: CC,   why: "C bonded to (O, O, H) — C=O counts O twice" },
+    CH2OH:{ label: "–CH₂OH",   short: "CH₂OH", el: "SubC", Z: 6,  shell2: [8, 1, 1],  shell3: [1, 0, 0],  bond: CC,   why: "C bonded to (O, H, H)" },
+    CN:   { label: "–C≡N",     short: "CN",    el: "SubC", Z: 6,  shell2: [7, 7, 7],  shell3: [0, 0, 0],  bond: 1.46, why: "C bonded to (N, N, N) — triple bond counts N thrice" },
+    Ph:   { label: "–C₆H₅",    short: "Ph",    el: "Ph",   Z: 6,  shell2: [6, 6, 6],  shell3: [6, 6, 1],  bond: 1.51, why: "Phenyl C bonded to (C, C, C) via aromatic double bond" },
+    tBu:  { label: "–C(CH₃)₃", short: "t-Bu",  el: "SubC", Z: 6,  shell2: [6, 6, 6],  shell3: [1, 1, 1],  bond: CC,   why: "C bonded to (C, C, C)" },
+    vinyl:{ label: "–CH=CH₂",  short: "CH=CH₂",el: "SubC", Z: 6,  shell2: [6, 6, 1],  shell3: [6, 1, 1],  bond: 1.50, why: "C bonded to (C, C, H) — C=C counts C twice (phantom C)" },
+    iPr:  { label: "–CH(CH₃)₂",short: "i-Pr",  el: "SubC", Z: 6,  shell2: [6, 6, 1],  shell3: [1, 1, 1],  bond: CC,   why: "C bonded to (C, C, H)" },
+    Et:   { label: "–CH₂CH₃",  short: "Et",    el: "Et",   Z: 6,  shell2: [6, 1, 1],  shell3: [1, 1, 1],  bond: CC,   why: "C bonded to (C, H, H)" },
+    Me:   { label: "–CH₃",     short: "CH₃",   el: "Me",   Z: 6,  shell2: [1, 1, 1],  shell3: [0, 0, 0],  bond: CC,   why: "C bonded to (H, H, H)" },
+    D:    { label: "–D (²H)",  short: "D",     el: "D",    Z: 1,  shell2: [0, 0, 0],  shell3: [0, 0, 0],  mass: 2, bond: CH, why: "Deuterium (Z = 1, mass 2 beats ¹H)" },
+    H:    { label: "–H",       short: "H",     el: "H",    Z: 1,  shell2: [0, 0, 0],  shell3: [0, 0, 0],  mass: 1, bond: CH, why: "Hydrogen (Z = 1, mass 1)" },
   };
 
-  function compareCIP(keyA, keyB) {
-    const a = CIP_GROUPS[keyA], b = CIP_GROUPS[keyB];
-    if (!a || !b) throw new Error("Unknown CIP group: " + keyA + " / " + keyB);
+  function compareCIPTuple(a, b) {
     if (a.Z !== b.Z) return b.Z - a.Z;
     for (let i = 0; i < 3; i++) {
       const da = (a.shell2 && a.shell2[i]) || 0;
@@ -250,20 +216,21 @@
     return (b.mass || 0) - (a.mass || 0);
   }
 
-  // Returns rank 1..n (1 = highest priority) for an array of group keys.
+  function compareCIP(keyA, keyB) {
+    const a = CIP_GROUPS[keyA], b = CIP_GROUPS[keyB];
+    if (!a || !b) throw new Error("Unknown CIP group: " + keyA + " / " + keyB);
+    return compareCIPTuple(a, b);
+  }
+
   function rankCIP(keys) {
     const sorted = [...keys].sort(compareCIP);
     return keys.map((k) => sorted.findIndex((s) => compareCIP(s, k) === 0) + 1);
   }
 
   // Canonical tetrahedral unit vectors:
-  // dir 0 = up-front (12 o'clock when dir 3 is in back)
-  // dir 1 = 4 o'clock (+x, -y, +z)
-  // dir 2 = 8 o'clock (-x, -y, +z)
-  // dir 3 = straight back (-z)
-  // For priorities [1, 2, 3, 4] on dirs [0, 1, 2, 3], assignRS gives "R".
-  const SIN_TET = Math.sin((180 - TET) * DEG); // 2*sqrt(2)/3 ≈ 0.9428
-  const COS_TET = Math.cos((180 - TET) * DEG); // 1/3
+  // dirs [0, 1, 2, 3] with priorities [1, 2, 3, 4] give assignRS === "R".
+  const SIN_TET = Math.sin((180 - TET) * DEG);
+  const COS_TET = Math.cos((180 - TET) * DEG);
   const TET_DIRS = [
     [0, SIN_TET, COS_TET],
     [SIN_TET * Math.sin(120 * DEG), SIN_TET * Math.cos(120 * DEG), COS_TET],
@@ -271,8 +238,6 @@
     [0, 0, -1],
   ];
 
-  // Build a single tetrahedral centre at `center` with 4 substituent keys [k0, k1, k2, k3]
-  // placed along TET_DIRS (or reflected in x if `mirror` is true).
   function tetraCentre(keys, opt = {}) {
     const center = opt.center || [0, 0, 0];
     const mirror = !!opt.mirror;
@@ -281,7 +246,7 @@
     const ranks = opt.showRank ? rankCIP(keys) : null;
     const pts = [];
     keys.forEach((k, i) => {
-      const g = CIP_GROUPS[k] || { label: k, el: "C", bond: CC };
+      const g = CIP_GROUPS[k] || { label: k, short: k, el: "C", bond: CC };
       const d = mirror ? [-TET_DIRS[i][0], TET_DIRS[i][1], TET_DIRS[i][2]] : TET_DIRS[i];
       const len = opt.scaleBond ? g.bond * opt.scaleBond : g.bond;
       const p = v.add(center, v.mul(d, len));
@@ -289,14 +254,13 @@
       atoms.push({
         el: g.el,
         p,
-        label: ranks ? String(ranks[i]) : (opt.labels !== false ? g.label.replace(/^–/, "") : undefined),
+        label: ranks ? String(ranks[i]) : (opt.labels !== false ? g.short : undefined),
         groupKey: k,
         rank: ranks ? ranks[i] : undefined,
         r: opt.uniformR ? 0.38 : undefined,
       });
       bonds.push([0, i + 1, { color: opt.bondColor }]);
     });
-    // compute actual R/S from the 3D geometry if all 4 groups are distinct
     const uniq = new Set(keys);
     let config = "achiral";
     if (uniq.size === 4) {
@@ -308,7 +272,6 @@
     return { atoms, bonds, pts, config };
   }
 
-  // Reflect any model across the yz plane (x -> -x)
   function reflectX(model) {
     return {
       atoms: model.atoms.map((a) => ({ ...a, p: [-a.p[0], a.p[1], a.p[2]] })),
@@ -316,7 +279,6 @@
     };
   }
 
-  // Translate any model by delta
   function shiftModel(model, delta) {
     return {
       atoms: model.atoms.map((a) => ({ ...a, p: v.add(a.p, delta) })),
@@ -324,15 +286,6 @@
     };
   }
 
-  // Rotate any model by quaternion `quat` around origin
-  function rotateModel(model, quat) {
-    return {
-      atoms: model.atoms.map((a) => ({ ...a, p: q.apply(quat, a.p) })),
-      bonds: model.bonds.map((b) => [b[0], b[1], b[2] ? { ...b[2] } : undefined]),
-    };
-  }
-
-  // Merge two models into one scene
   function mergeModels(m1, m2) {
     const off = m1.atoms.length;
     return {
@@ -341,8 +294,6 @@
     };
   }
 
-  // Build an alkene C1=C2 in the xy plane:
-  // left = [topLeftKey, botLeftKey], right = [topRightKey, botRightKey]
   function alkene(left, right, opt = {}) {
     const c1 = [-CDB / 2, 0, 0], c2 = [CDB / 2, 0, 0];
     const atoms = [
@@ -351,13 +302,13 @@
     ];
     const bonds = [[0, 1, { order: 2 }]];
     const addSub = (ci, base, angDeg, key, hi) => {
-      const g = CIP_GROUPS[key] || { label: key, el: "C", bond: CC };
+      const g = CIP_GROUPS[key] || { label: key, short: key, el: "C", bond: CC };
       const d = [Math.cos(angDeg * DEG), Math.sin(angDeg * DEG), 0];
       const p = v.add(base, v.mul(d, g.bond));
       atoms.push({
         el: g.el,
         p,
-        label: g.label.replace(/^–/, ""),
+        label: g.short,
         glow: hi ? "#f4b94244" : undefined,
         ringHighlight: hi,
         groupKey: key,
@@ -377,8 +328,6 @@
     return { atoms, bonds, ez, lHi, rHi };
   }
 
-  // Build a cumulene with `nDouble` consecutive C=C double bonds (nDouble = 1 alkene, 2 allene, 3 butatriene).
-  // End groups lie in xy plane at left; at right, rotated by 90° if nDouble is even!
   function cumulene(nDouble, left, right) {
     const nC = nDouble + 1;
     const span = (nC - 1) * 1.31;
@@ -389,30 +338,58 @@
     }
     const cL = atoms[0].p, cR = atoms[nC - 1].p;
     const place = (ci, base, dir, key) => {
-      const g = CIP_GROUPS[key] || { label: key, el: "C", bond: CC };
+      const g = CIP_GROUPS[key] || { label: key, short: key, el: "C", bond: CC };
       const p = v.add(base, v.mul(v.norm(dir), g.bond));
-      atoms.push({ el: g.el, p, label: g.label.replace(/^–/, "") });
+      atoms.push({ el: g.el, p, label: g.short });
       bonds.push([ci, atoms.length - 1]);
     };
     const c60 = Math.cos(60 * DEG), s60 = Math.sin(60 * DEG);
     place(0, cL, [-c60, s60, 0], left[0]);
     place(0, cL, [-c60, -s60, 0], left[1]);
     if (nDouble % 2 === 1) {
-      // coplanar (E/Z)
       place(nC - 1, cR, [c60, s60, 0], right[0]);
       place(nC - 1, cR, [c60, -s60, 0], right[1]);
     } else {
-      // orthogonal (axial chirality!)
       place(nC - 1, cR, [c60, 0, s60], right[0]);
       place(nC - 1, cR, [c60, 0, -s60], right[1]);
     }
     return { atoms, bonds };
   }
 
-  // Build a 2-stereocentre ethane derivative (e.g. tartaric acid or 2,3-dichlorobutane)
-  // along x: C2 at -CC/2, C3 at +CC/2.
-  // `c2Groups` = [g0, g1, g2] at Newman angles [0, 120, 240] on C2 (front);
-  // `c3Groups` = [g0, g1, g2] at Newman angles [phi, phi+120, phi+240] on C3 (back).
+  // Build a genuine 3D substituted norbornene showing endo vs exo stereochemistry!
+  // 6-membered boat (C1..C6) with C2=C3 double bond, C7 methano bridge above, substituent on C5 (endo = tucked down toward C2=C3, exo = pointing out/up toward C7).
+  function norbornene(isEndo) {
+    const P = [
+      [-1.12, 0.0, 0.0],    // 0: C1 bridgehead
+      [-0.67, -0.58, 1.15], // 1: C2 (=C3 alkene front)
+      [ 0.67, -0.58, 1.15], // 2: C3 (=C2 alkene front)
+      [ 1.12, 0.0, 0.0],    // 3: C4 bridgehead
+      [ 0.77, -0.58, -1.18],// 4: C5 (substituted carbon)
+      [-0.77, -0.58, -1.18],// 5: C6
+      [ 0.0,  0.96, 0.0],   // 6: C7 methano bridge (top!)
+    ];
+    const atoms = P.map((p, i) => ({ el: "C", p, label: i === 6 ? "C7" : (i === 4 ? "C5" : undefined), r: 0.34 }));
+    const bonds = [
+      [0, 1], [1, 2, { order: 2, color: "#44d1b6" }], [2, 3], [3, 4], [4, 5], [5, 0],
+      [0, 6, { color: "#f4b942" }], [3, 6, { color: "#f4b942" }],
+    ];
+    // Substituent directions on C5 (index 4):
+    // exo points upward/outward (toward C7 side, +y, -z); endo points downward/inward (under the ring toward C2=C3, -y, +z)
+    const exoDir = v.norm([0.34, 0.56, -0.75]);
+    const endoDir = v.norm([0.28, -0.94, 0.18]);
+    const xPos = v.add(P[4], v.mul(isEndo ? endoDir : exoDir, 1.55));
+    const hPos = v.add(P[4], v.mul(isEndo ? exoDir : endoDir, 1.09));
+    atoms.push({ el: "COOH", p: xPos, label: "X", glow: isEndo ? "#ff8fc744" : "#44d1b644" });
+    atoms.push({ el: "H", p: hPos, label: "H" });
+    bonds.push([4, 7, { color: isEndo ? "#ff8fc7" : "#44d1b6" }], [4, 8]);
+    // Also put hydrogens on C7 to show the 1-carbon bridge clearly
+    atoms.push({ el: "H", p: v.add(P[6], [0, 0.72, 0.68]), r: 0.21 });
+    atoms.push({ el: "H", p: v.add(P[6], [0, 0.72, -0.68]), r: 0.21 });
+    bonds.push([6, 9], [6, 10]);
+    return { atoms, bonds, xPos, alkeneMid: [0, -0.58, 1.15], bridgeTop: P[6] };
+  }
+
+  // Real CIP-aware two-stereocentre ethane derivative along x (C2 at -CC/2, C3 at +CC/2).
   function twoCentre(c2Groups, c3Groups, phiDeg = 180) {
     const c2 = [-CC / 2, 0, 0], c3 = [CC / 2, 0, 0];
     const atoms = [
@@ -425,76 +402,273 @@
     const place = (carbon, ci, groups, back, offset) => {
       const pts = [];
       groups.forEach((key, k) => {
-        const g = CIP_GROUPS[key] || { label: key, el: "C", bond: CC };
+        const g = CIP_GROUPS[key] || { label: key, short: key, el: "C", bond: CC };
         const p = v.add(carbon, v.mul(dir(offset + k * 120, back), g.bond));
         pts.push({ key, p });
-        atoms.push({ el: g.el, p, label: g.label.replace(/^–/, "") });
+        atoms.push({ el: g.el, p, label: g.short });
         bonds.push([ci, atoms.length - 1]);
       });
       return pts;
     };
     const p2 = place(c2, 0, c2Groups, false, 0);
     const p3 = place(c3, 1, c3Groups, true, phiDeg);
-    // Compute R/S at C2 and C3 directly from 3D coordinates!
-    // For C2, the fourth substituent is the C3 chain (effective C bonded to c3Groups' atoms -> represented as "C_other")
-    const rsAt = (centerIdx, otherPos, subPts, otherIsHighC) => {
-      // Rank the 3 explicit groups + the other carbon
-      // In tartaric acid (COOH, OH, H + CH(OH)COOH): OH (1) > COOH (2) > CH(OH)COOH (3) > H (4)
-      // In 2,3-dichlorobutane (Cl, Me, H + CHClMe): Cl (1) > CHClMe (2) > Me (3) > H (4)
-      const list = subPts.map((s) => ({
-        key: s.key,
-        p: s.p,
-        score: cipScoreForTwoCentre(s.key, otherIsHighC),
-      }));
-      list.push({ key: "CHAIN", p: otherPos, score: otherIsHighC });
-      list.sort((a, b) => b.score - a.score);
+
+    // Derive exact CIP descriptor for the bonded sibling carbon from its 3 substituents' atomic numbers!
+    const chainTuple = (otherGroups) => {
+      const z2 = otherGroups.map((k) => CIP_GROUPS[k].Z).sort((a, b) => b - a);
+      const z3 = otherGroups.flatMap((k) => CIP_GROUPS[k].shell2 || [0]).sort((a, b) => b - a).slice(0, 3);
+      return { Z: 6, shell2: z2, shell3: z3, mass: 0 };
+    };
+
+    const rsAt = (otherPos, subPts, otherGroups) => {
+      const list = subPts.map((s) => ({ p: s.p, tup: CIP_GROUPS[s.key] }));
+      list.push({ p: otherPos, tup: chainTuple(otherGroups) });
+      // Check for duplicate priorities -> achiral!
+      for (let i = 0; i < 4; i++) {
+        for (let j = i + 1; j < 4; j++) {
+          if (compareCIPTuple(list[i].tup, list[j].tup) === 0) return "achiral";
+        }
+      }
+      list.sort((a, b) => compareCIPTuple(a.tup, b.tup));
       return assignRS(list[0].p, list[1].p, list[2].p, list[3].p);
     };
-    // Determine chain priority:
-    // For tartaric acid: OH(800) > COOH(688) > CH(OH)COOH(686) > H(100)
-    // For 2,3-dichlorobutane: Cl(1700) > CHClMe(690) > Me(611) > H(100)
-    const chainScore = c2Groups.includes("COOH") ? 686 : 690;
-    const cfg2 = rsAt(0, c3, p2, chainScore);
-    const cfg3 = rsAt(1, c2, p3, chainScore);
+
+    const cfg2 = rsAt(c3, p2, c3Groups);
+    const cfg3 = rsAt(c2, p3, c2Groups);
     return { atoms, bonds, cfg2, cfg3 };
   }
 
-  function cipScoreForTwoCentre(key) {
-    const map = { I: 5300, Br: 3500, Cl: 1700, F: 900, OH: 800, NH2: 700, COOH: 688, CHO: 685, Et: 620, Me: 611, H: 100 };
-    return map[key] ?? 600;
+  // Exact 3D Fischer cross R/S evaluator:
+  // slots = [top (dash), right (wedge), bottom (dash), left (wedge)]
+  const FISCH_PTS = [[0, 1, -1], [1, 0, 1], [0, -1, -1], [-1, 0, 1]];
+  function fischerRS(slots, rankByKey) {
+    const byR = [0, 0, 0, 0];
+    slots.forEach((k, i) => { byR[rankByKey[k] - 1] = FISCH_PTS[i]; });
+    return assignRS(byR[0], byR[1], byR[2], byR[3]);
   }
 
-  // ---------- 3D Canvas Viewer ----------
+  // Genuine 3D 4C1 D-pyranose chair coordinates (ring order: 0:O, 1:C1, 2:C2, 3:C3, 4:C4, 5:C5).
+  // Seat rectangle: C2(2), C3(3), C5(5), O(0) lie in z=0? Even cleaner: exact D3d cyclohexane chair
+  // with alternating z = +/- 0.25 Å so every ring angle is ~110.5° and every axial points strictly +/-Y!
+  // Convention: viewing with O at back-right (UP), C1 right (DOWN), C2 front-right (UP),
+  // C3 front-left (DOWN), C4 left (UP), C5 back-left (DOWN):
+  //   UP vertices:   O(0), C2(2), C4(4) -> axial UP (+y), equatorial slightly DOWN (-y)
+  //   DOWN vertices: C1(1), C3(3), C5(5) -> axial DOWN (-y), equatorial slightly UP (+y)
+  function pyranoseChair() {
+    const R = 1.46, dz = 0.26;
+    // Place 6 vertices around the y-axis so C4 is left, C1 is right, C2/C3 in front (+z), O/C5 in back (-z)
+    const spec = [
+      { id: "O",  ang: -60,  up: true  }, // back-right UP
+      { id: "C1", ang: 0,    up: false }, // right DOWN
+      { id: "C2", ang: 60,   up: true  }, // front-right UP
+      { id: "C3", ang: 120,  up: false }, // front-left DOWN
+      { id: "C4", ang: 180,  up: true  }, // left UP
+      { id: "C5", ang: 240,  up: false }, // back-left DOWN
+    ];
+    const verts = spec.map((s) => {
+      const rad = s.ang * DEG;
+      const p = [R * Math.cos(rad), s.up ? dz : -dz, R * Math.sin(rad)];
+      const axDir = [0, s.up ? 1 : -1, 0];
+      // Equatorial points radially outward and opposite-tilt by 19.5° (cos 70.5° = 1/3)
+      const eqDir = v.norm([Math.cos(rad) * 0.943, s.up ? -0.333 : 0.333, Math.sin(rad) * 0.943]);
+      return { id: s.id, p, up: s.up, axDir, eqDir };
+    });
+    return verts;
+  }
+
+  // True right-handed (P) [6]helicene built from 6 ortho-fused 6-membered benzene rings!
+  // Using [r * cos(th), y, -r * sin(th)] guarantees positive Frenet torsion (r x t) · (+y) > 0 for (P)!
+  function helicene(mirror) {
+    const atoms = [], bonds = [];
+    const nRings = 6;
+    const dTh = 62 * DEG;
+    const pitch = 0.56; // vertical rise per ring so ends clear sterically by ~3.3 Å
+    const rIn = 1.15, rMid = 2.08, rOut = 2.65;
+    const pt = (r, th, y) => [r * Math.cos(th), y, -r * Math.sin(th)];
+
+    // Build shared inner & outer vertices for 6 fused hexagons (26 carbons total, authentic [6]helicene!)
+    // Each ring i spans [th0, th0 + dTh] with:
+    //   inner-left (shared with i-1), inner-right (shared with i+1),
+    //   mid-left (shared with i-1), mid-right (shared with i+1),
+    //   outer-1, outer-2 (forming the 6-membered benzene ring!)
+    const inner = [], mid = [];
+    for (let i = 0; i <= nRings; i++) {
+      const th = i * dTh - (nRings * dTh) / 2;
+      const y = (i - nRings / 2) * pitch;
+      const col = i < nRings / 2 ? "#44d1b6" : "#f4b942";
+      inner.push(atoms.length);
+      atoms.push({ el: "C", p: pt(rIn, th, y), r: 0.25, fill: col, hi: "#ffffff" });
+      mid.push(atoms.length);
+      atoms.push({ el: "C", p: pt(rMid, th, y), r: 0.27, fill: col, hi: "#ffffff" });
+      bonds.push([inner[i], mid[i], { color: col }]);
+    }
+    for (let i = 0; i < nRings; i++) {
+      const thA = i * dTh - (nRings * dTh) / 2;
+      const th1 = thA + dTh * 0.34, th2 = thA + dTh * 0.66;
+      const yA = (i - nRings / 2) * pitch;
+      const y1 = yA + pitch * 0.34, y2 = yA + pitch * 0.66;
+      const col = i < nRings / 2 ? "#44d1b6" : "#f4b942";
+      const o1 = atoms.length;
+      atoms.push({ el: "C", p: pt(rOut, th1, y1), r: 0.27, fill: col, hi: "#ffffff" });
+      const o2 = atoms.length;
+      atoms.push({ el: "C", p: pt(rOut, th2, y2), r: 0.27, fill: col, hi: "#ffffff" });
+      bonds.push(
+        [inner[i], inner[i + 1], { color: col }],
+        [mid[i], o1, { color: col }],
+        [o1, o2, { color: col, order: 2 }],
+        [o2, mid[i + 1], { color: col }]
+      );
+    }
+    const mod = { atoms, bonds, spine: inner.map((idx) => atoms[idx].p) };
+    if (!mirror) return mod;
+    const ref = reflectX(mod);
+    ref.spine = mod.spine.map((p) => [-p[0], p[1], p[2]]);
+    return ref;
+  }
+
+  // Octahedral Δ (mirror=false) vs Λ (mirror=true) [Co(en)3]3+ propeller.
+  // Verified down C3=[1,1,1]: front face (+x,+y,+z) twists clockwise (-60°) to back face (-x,-y,-z) = Δ.
+  function propeller(mirror) {
+    const L = 1.95;
+    const pairs = [
+      [[L, 0, 0], [0, -L, 0], "#44d1b6"],
+      [[0, L, 0], [0, 0, -L], "#f4b942"],
+      [[0, 0, L], [-L, 0, 0], "#b08cff"],
+    ];
+    const atoms = [{ el: "Co", p: [0, 0, 0], label: "Co" }];
+    const bonds = [];
+    pairs.forEach(([a, b, col]) => {
+      const i1 = atoms.length;
+      atoms.push({ el: "N", p: a, label: "N" });
+      const i2 = atoms.length;
+      atoms.push({ el: "N", p: b, label: "N" });
+      bonds.push([0, i1, { color: "#99adc4" }], [0, i2, { color: "#99adc4" }]);
+      const m1 = v.add(v.mul(a, 0.78), v.mul(b, 0.34));
+      const m2 = v.add(v.mul(a, 0.34), v.mul(b, 0.78));
+      const c1 = atoms.length;
+      atoms.push({ el: "C", p: v.mul(v.norm(m1), 2.55), r: 0.26, fill: col, hi: "#ffffff" });
+      const c2 = atoms.length;
+      atoms.push({ el: "C", p: v.mul(v.norm(m2), 2.55), r: 0.26, fill: col, hi: "#ffffff" });
+      bonds.push([i1, c1, { color: col }], [c1, c2, { color: col }], [c2, i2, { color: col }]);
+    });
+    const mod = { atoms, bonds };
+    return mirror ? reflectX(mod) : mod;
+  }
+
+  // Authentic C2-symmetric planar-chiral trans-cyclooctene:
+  // C1=C2 (1.34 Å) at front (+z); C3 goes UP-right and C8 goes DOWN-left (|dihedral| ≈ 140°!),
+  // while the 6-carbon strap C3..C8 arches cleanly behind (-z) on one face of the alkene plane.
+  function transCyclooctene(mirror) {
+    const P = [
+      [-0.67,  0.00,  1.02], // 0: C1 (=C2)
+      [ 0.67,  0.00,  1.02], // 1: C2 (=C1)
+      [ 1.42,  1.26,  0.56], // 2: C3 (UP-right)
+      [ 1.64,  1.20, -0.96], // 3: C4
+      [ 0.56,  0.52, -1.80], // 4: C5
+      [-0.56, -0.52, -1.80], // 5: C6
+      [-1.64, -1.20, -0.96], // 6: C7
+      [-1.42, -1.26,  0.56], // 7: C8 (DOWN-left)
+    ];
+    const atoms = P.map((p, i) => ({
+      el: "C", p,
+      fill: i <= 1 ? "#f4b942" : "#44d1b6",
+      hi: "#ffffff",
+      label: i <= 1 ? "C" : undefined,
+      labelColor: "#09101d",
+      r: i <= 1 ? 0.36 : 0.30,
+    }));
+    const bonds = [
+      [0, 1, { order: 2, color: "#f4b942" }],
+      [1, 2, { color: "#44d1b6" }], [2, 3, { color: "#44d1b6" }], [3, 4, { color: "#44d1b6" }],
+      [4, 5, { color: "#44d1b6" }], [5, 6, { color: "#44d1b6" }], [6, 7, { color: "#44d1b6" }],
+      [7, 0, { color: "#44d1b6" }],
+    ];
+    // Trans vinyl hydrogens: H1 UP-left on C1, H2 DOWN-right on C2 (sp2 angles ~117-121°, |dihedral| ≈ 151°)
+    const h1 = v.add(P[0], v.mul(v.norm([-0.46,  0.86, 0.22]), CH));
+    const h2 = v.add(P[1], v.mul(v.norm([ 0.46, -0.86, 0.22]), CH));
+    atoms.push({ el: "H", p: h1, label: "H" });
+    atoms.push({ el: "H", p: h2, label: "H" });
+    bonds.push([0, 8], [1, 9]);
+    const mod = { atoms, bonds };
+    return mirror ? reflectX(mod) : mod;
+  }
+
+  // Pure 2D/3D three-point chiral receptor docking evaluator:
+  // Three NON-COLLINEAR pockets arranged at an equilateral triangle on a chiral receptor plane:
+  //   A (H-bond): top-left (-R*sin60, -R*0.5), B (Ionic): front-bottom (0, +R), C (Lipophilic): top-right (+R*sin60, -R*0.5)
+  // Active enantiomer has cyclic order [A, B, C] around the triangle -> matches 3/3 at rot=0°.
+  // Mirror enantiomer has reversed cyclic order [C, B, A] -> mathematically matches AT MOST 1/3 if concentric
+  // or AT MOST 2/3 even with optimal lateral shift — NEVER 3/3 at any angle 0..359°!
+  function dockEvaluate(isMirror, rotDeg) {
+    const cx = 340, cy = 152, rx = 112, ry = 46;
+    // Pocket positions on the isometric receptor plane (angles: A=210°, B=90°, C=-30°)
+    const pockets = {
+      A: { x: cx + rx * Math.cos(210 * DEG), y: cy + ry * Math.sin(210 * DEG) },
+      B: { x: cx + rx * Math.cos(90 * DEG),  y: cy + ry * Math.sin(90 * DEG)  },
+      C: { x: cx + rx * Math.cos(-30 * DEG), y: cy + ry * Math.sin(-30 * DEG) },
+    };
+    const order = isMirror ? ["C", "B", "A"] : ["A", "B", "C"];
+    const baseAngles = [210, 90, -30];
+    const feet = order.map((k, i) => {
+      const a = (baseAngles[i] + rotDeg) * DEG;
+      const x = cx + rx * Math.cos(a);
+      const y = cy + ry * Math.sin(a);
+      const pk = pockets[k];
+      // Match in TRUE 2D plane coordinates (both X and depth Y must align!)
+      const d = Math.hypot((x - pk.x) / rx, (y - pk.y) / ry);
+      return { k, x, y, hit: d < 0.26 };
+    });
+    const matches = feet.filter((f) => f.hit).length;
+    return { pockets, feet, matches };
+  }
+
+  // ---------- 3D Canvas Viewer (trimmed bonds, keyboard controls, on-demand rAF) ----------
   class Viewer {
     constructor(canvas, opts = {}) {
       this.canvas = canvas;
       this.ctx = canvas.getContext("2d");
       this.atoms = [];
       this.bonds = [];
-      this.planes = opts.planes || []; // optional translucent planes [{pts: [[x,y,z],...], fill, stroke}]
-      this.orient = opts.orient || q.view(-24, 16);
+      this.planes = opts.planes || [];
+      this.initialOrient = opts.orient ? [...opts.orient] : q.view(-24, 16);
+      this.orient = [...this.initialOrient];
       this.zoom = opts.zoom || 1;
       this.autoSpin = opts.autoSpin || 0;
       this.spinAxis = opts.spinAxis || [0, 1, 0];
       this.onDraw = opts.onDraw || null;
       this.onFrame = opts.onFrame || null;
+      this.onUserDrag = opts.onUserDrag || null;
       this.interactive = opts.interactive !== false;
       this.extent = opts.extent || 3.2;
       this._anim = null;
       this._dragging = false;
+      this._dragDist = 0;
       this._last = performance.now();
-      this.dirty = true;
-      this._setupSize();
-      if (this.interactive) this._setupDrag();
-      this._loop = this._loop.bind(this);
+      this._dirty = true;
+      this._raf = null;
       this._visible = true;
+      this._loop = this._loop.bind(this);
+      this._setupSize();
+      if (this.interactive) this._setupInput();
       if (typeof IntersectionObserver !== "undefined") {
         new IntersectionObserver((es) => {
           this._visible = es[0].isIntersecting;
-          if (this._visible) this.dirty = true;
+          if (this._visible) this.requestRender();
         }).observe(canvas);
       }
-      requestAnimationFrame(this._loop);
+      this.requestRender();
+    }
+    get dirty() { return this._dirty; }
+    set dirty(val) {
+      this._dirty = !!val;
+      if (this._dirty) this.requestRender();
+    }
+    requestRender() {
+      this._dirty = true;
+      if (!this._raf && typeof requestAnimationFrame !== "undefined") {
+        this._last = performance.now();
+        this._raf = requestAnimationFrame(this._loop);
+      }
     }
     _setupSize() {
       const fit = () => {
@@ -505,18 +679,27 @@
         this.canvas.width = Math.round(this.w * dpr);
         this.canvas.height = Math.round(this.h * dpr);
         this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        this.dirty = true;
+        if (this.atoms.length) {
+          this.draw();
+          this._dirty = false;
+        } else {
+          this.requestRender();
+        }
       };
       fit();
       if (typeof ResizeObserver !== "undefined") new ResizeObserver(fit).observe(this.canvas);
       else window.addEventListener("resize", fit);
     }
-    _setupDrag() {
+    _setupInput() {
       const c = this.canvas;
+      if (!c.hasAttribute("tabindex")) c.setAttribute("tabindex", "0");
+      c.setAttribute("role", "img");
+      c.setAttribute("aria-roledescription", "interactive 3D molecule — drag or use arrow keys to rotate, R to reset");
       let lx = 0, ly = 0, id = null;
       c.addEventListener("pointerdown", (e) => {
         id = e.pointerId; lx = e.clientX; ly = e.clientY;
         this._dragging = true;
+        this._dragDist = 0;
         this._anim = null;
         c.setPointerCapture(id);
         this.userMoved = true;
@@ -525,25 +708,48 @@
         if (!this._dragging || e.pointerId !== id) return;
         const dx = e.clientX - lx, dy = e.clientY - ly;
         lx = e.clientX; ly = e.clientY;
+        this._dragDist += Math.hypot(dx, dy);
         const k = 0.01;
         this.orient = q.norm(q.mul(q.axis([0, 1, 0], dx * k), this.orient));
         this.orient = q.norm(q.mul(q.axis([1, 0, 0], dy * k), this.orient));
-        this.dirty = true;
+        if (this.onUserDrag && this._dragDist > 4) this.onUserDrag();
+        this.requestRender();
       });
-      const end = () => { this._dragging = false; };
+      const end = (e) => {
+        if (e.pointerId === id) {
+          this._dragging = false;
+          id = null;
+          if (this.autoSpin && !reduceMotion()) this.requestRender();
+        }
+      };
       c.addEventListener("pointerup", end);
       c.addEventListener("pointercancel", end);
+      c.addEventListener("keydown", (e) => {
+        const step = 12 * DEG;
+        if (e.key === "ArrowLeft") { e.preventDefault(); this._anim = null; this.orient = q.norm(q.mul(q.axis([0, 1, 0], -step), this.orient)); }
+        else if (e.key === "ArrowRight") { e.preventDefault(); this._anim = null; this.orient = q.norm(q.mul(q.axis([0, 1, 0], step), this.orient)); }
+        else if (e.key === "ArrowUp") { e.preventDefault(); this._anim = null; this.orient = q.norm(q.mul(q.axis([1, 0, 0], -step), this.orient)); }
+        else if (e.key === "ArrowDown") { e.preventDefault(); this._anim = null; this.orient = q.norm(q.mul(q.axis([1, 0, 0], step), this.orient)); }
+        else if (e.key === "r" || e.key === "R") { this._anim = null; this.orient = [...this.initialOrient]; }
+        else return;
+        if (this.onUserDrag) this.onUserDrag();
+        this.requestRender();
+      });
     }
     setModel(atoms, bonds, planes) {
       this.atoms = atoms;
       this.bonds = bonds;
       if (planes !== undefined) this.planes = planes;
-      this.dirty = true;
+      if (this.w > 1 && this.h > 1 && this.atoms.length) {
+        this.draw();
+        this._dirty = false;
+      }
+      this.requestRender();
     }
     turnTo(target, ms = 1100) {
-      if (reduceMotion()) { this.orient = target; this.dirty = true; return; }
+      if (reduceMotion() || ms <= 0) { this._anim = null; this.orient = target; this.requestRender(); return; }
       this._anim = { from: this.orient, to: target, t0: performance.now(), ms };
-      this.dirty = true;
+      this.requestRender();
     }
     project(p) {
       const m = this._m || q.mat(this.orient);
@@ -556,21 +762,37 @@
       return { x: this.w / 2 + x * s * f, y: this.h / 2 - y * s * f, z, f, s: s * f };
     }
     _loop(now) {
-      const dt = Math.min(0.05, (now - this._last) / 1000);
+      this._raf = null;
+      const dt = Math.max(0, Math.min(0.05, (now - this._last) / 1000));
       this._last = now;
-      if (this.onFrame) { if (this.onFrame(dt, now) !== false) this.dirty = true; }
+      let keepAlive = false;
+      if (this.onFrame) {
+        if (this.onFrame(dt, now) !== false) { this._dirty = true; keepAlive = true; }
+      }
       if (this._anim) {
         const a = this._anim;
-        const t = Math.min(1, (now - a.t0) / a.ms);
+        const t = Math.max(0, Math.min(1, (now - a.t0) / a.ms));
         this.orient = q.slerp(a.from, a.to, ease(t));
-        if (t >= 1) this._anim = null;
-        this.dirty = true;
+        if (t >= 1) {
+          this._anim = null;
+          if (this.autoSpin && !this._dragging && !reduceMotion()) keepAlive = true;
+        }
+        else keepAlive = true;
+        this._dirty = true;
       } else if (this.autoSpin && !this._dragging && !reduceMotion()) {
-        this.orient = q.norm(q.mul(q.axis(this.spinAxis, this.autoSpin * dt), this.orient));
-        this.dirty = true;
+        if (this._visible) {
+          this.orient = q.norm(q.mul(q.axis(this.spinAxis, this.autoSpin * dt), this.orient));
+          this._dirty = true;
+          keepAlive = true;
+        }
       }
-      if (this.dirty && this._visible) { this.draw(); this.dirty = false; }
-      requestAnimationFrame(this._loop);
+      if (this._dirty && this._visible) {
+        this.draw();
+        this._dirty = false;
+      }
+      if (keepAlive && this._visible) {
+        this._raf = requestAnimationFrame(this._loop);
+      }
     }
     draw() {
       const ctx = this.ctx;
@@ -579,7 +801,6 @@
       const P = this.atoms.map((a) => this.project(a.p));
       const items = [];
 
-      // optional translucent planes (mirror planes, nodal planes)
       (this.planes || []).forEach((pl) => {
         const pp = pl.pts.map((pt) => this.project(pt));
         const z = pp.reduce((s, p) => s + p.z, 0) / pp.length;
@@ -590,13 +811,23 @@
         const i = b[0], j = b[1], o = b[2] || {};
         const A = P[i], B = P[j];
         if (!A || !B) return;
-        const M = { x: (A.x + B.x) / 2, y: (A.y + B.y) / 2, z: (A.z + B.z) / 2, s: (A.s + B.s) / 2 };
-        const ca = o.color || this._atomStyle(this.atoms[i]).fill;
-        const cb = o.color || this._atomStyle(this.atoms[j]).fill;
+        const stA = this._atomStyle(this.atoms[i]), stB = this._atomStyle(this.atoms[j]);
+        const rA = stA.r * A.s * 0.86, rB = stB.r * B.s * 0.86;
+        const dx = B.x - A.x, dy = B.y - A.y;
+        const dist = Math.hypot(dx, dy);
+        if (dist <= rA + rB + 1) return; // spheres touch/overlap on screen — don't slash across atom discs!
+        const ux = dx / dist, uy = dy / dist;
+        // Trim both ends cleanly to the projected sphere rims so bonds NEVER paint over atom labels!
+        const T1 = { x: A.x + ux * rA, y: A.y + uy * rA, z: A.z, s: A.s };
+        const T2 = { x: B.x - ux * rB, y: B.y - uy * rB, z: B.z, s: B.s };
+        const ca = o.color || stA.fill;
+        const cb = o.color || stB.fill;
         const order = o.order || 1;
         const w = o.width || (order > 1 ? 0.11 : 0.16);
-        items.push({ z: (A.z + M.z) / 2 - 0.01, kind: "b", a: A, b: M, c: ca, w, order, dash: o.dash, alpha: o.alpha });
-        items.push({ z: (B.z + M.z) / 2 - 0.01, kind: "b", a: M, b: B, c: cb, w, order, dash: o.dash, alpha: o.alpha });
+        items.push({
+          z: (A.z + B.z) / 2 - 0.02,
+          kind: "b", a: T1, b: T2, ca, cb, w, order, dash: o.dash, alpha: o.alpha,
+        });
       });
 
       this.atoms.forEach((a, i) => {
@@ -628,29 +859,50 @@
     }
     _drawBond(ctx, it) {
       const dx = it.b.x - it.a.x, dy = it.b.y - it.a.y;
-      const len = Math.hypot(dx, dy) || 1;
+      const len = Math.hypot(dx, dy);
+      if (len < 0.5) return;
       const nx = -dy / len, ny = dx / len;
-      const wpx = it.w * (it.a.s + it.b.s) / 2;
-      const offsets = it.order === 3 ? [-wpx * 1.35, 0, wpx * 1.35] : it.order === 2 ? [-wpx * 0.8, wpx * 0.8] : [0];
+      const avgS = (it.a.s + it.b.s) / 2;
+      const wpx = it.w * avgS;
+      // Smoothly taper double/triple offset when bond approaches end-on (no whipping singularity)
+      const foreshorten = Math.min(1, len / Math.max(8, avgS * 0.45));
+      const offsets = it.order === 3
+        ? [-wpx * 1.35 * foreshorten, 0, wpx * 1.35 * foreshorten]
+        : it.order === 2 ? [-wpx * 0.8 * foreshorten, wpx * 0.8 * foreshorten] : [0];
       ctx.globalAlpha = it.alpha == null ? 1 : it.alpha;
-      ctx.lineCap = "round";
-      ctx.setLineDash(it.dash ? [4, 5] : []);
+      ctx.lineCap = it.dash ? "butt" : "round";
+      ctx.setLineDash(it.dash ? [5, 5] : []);
+      const mx = (it.a.x + it.b.x) / 2, my = (it.a.y + it.b.y) / 2;
       for (const off of offsets) {
+        ctx.lineCap = it.dash ? "butt" : "round";
         const ax = it.a.x + nx * off, ay = it.a.y + ny * off;
         const bx = it.b.x + nx * off, by = it.b.y + ny * off;
-        ctx.strokeStyle = "#09101d";
-        ctx.lineWidth = wpx + 2.8;
-        ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.stroke();
-        ctx.strokeStyle = it.c;
-        ctx.lineWidth = wpx;
-        ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.stroke();
+        const mox = mx + nx * off, moy = my + ny * off;
+        // Single continuous outline (no dark midpoint seam!)
+        if (!it.dash) {
+          ctx.strokeStyle = "#09101d";
+          ctx.lineWidth = wpx + 2.6;
+          ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.stroke();
+        }
+        if (it.ca === it.cb) {
+          ctx.strokeStyle = it.ca;
+          ctx.lineWidth = wpx;
+          ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.stroke();
+        } else {
+          ctx.lineCap = "butt";
+          ctx.strokeStyle = it.ca;
+          ctx.lineWidth = wpx;
+          ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(mox, moy); ctx.stroke();
+          ctx.strokeStyle = it.cb;
+          ctx.beginPath(); ctx.moveTo(mox, moy); ctx.lineTo(bx, by); ctx.stroke();
+        }
       }
       ctx.setLineDash([]);
       ctx.globalAlpha = 1;
     }
     _atomStyle(a) {
       const base = ELEMENTS[a.el] || ELEMENTS.C;
-      return { r: a.r || base.r, fill: a.fill || base.fill, hi: a.hi || base.hi };
+      return { r: a.r || base.r, fill: a.fill || base.fill, hi: a.hi || base.hi, text: a.labelColor || base.text || "#09101d" };
     }
     _drawAtom(ctx, p, a) {
       const st = this._atomStyle(a);
@@ -658,25 +910,28 @@
       ctx.globalAlpha = a.alpha == null ? 1 : a.alpha;
       if (a.glow) {
         ctx.fillStyle = a.glow;
-        ctx.beginPath(); ctx.arc(p.x, p.y, r * 1.75, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(p.x, p.y, r * 1.72, 0, Math.PI * 2); ctx.fill();
       }
       if (a.ringHighlight) {
         ctx.strokeStyle = "#f4b942";
         ctx.lineWidth = 2.6;
-        ctx.beginPath(); ctx.arc(p.x, p.y, r + 4.5, 0, Math.PI * 2); ctx.stroke();
+        ctx.beginPath(); ctx.arc(p.x, p.y, r + 4.2, 0, Math.PI * 2); ctx.stroke();
       }
       ctx.fillStyle = "#09101d";
       ctx.beginPath(); ctx.arc(p.x, p.y, r + 1.6, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = st.fill;
       ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = st.hi;
-      ctx.globalAlpha *= 0.52;
-      ctx.beginPath(); ctx.arc(p.x - r * 0.3, p.y - r * 0.32, r * 0.4, 0, Math.PI * 2); ctx.fill();
+      ctx.globalAlpha *= 0.48;
+      ctx.beginPath(); ctx.arc(p.x - r * 0.3, p.y - r * 0.32, r * 0.38, 0, Math.PI * 2); ctx.fill();
       ctx.globalAlpha = a.alpha == null ? 1 : a.alpha;
       if (a.label) {
-        const fs = Math.max(9.5, Math.min(15, Math.round(r * (a.label.length > 3 ? 0.52 : a.label.length > 2 ? 0.65 : 0.85))));
-        ctx.font = `800 ${fs}px Nunito, sans-serif`;
-        ctx.fillStyle = a.labelColor || "#09101d";
+        // Auto-fit font size cleanly inside sphere diameter
+        const maxW = r * 1.72;
+        const charRatio = a.label.length <= 1 ? 1.0 : a.label.length === 2 ? 0.8 : a.label.length === 3 ? 0.62 : 0.47;
+        const fs = Math.max(8.5, Math.min(15, Math.min(r * charRatio, maxW / (a.label.length * 0.56))));
+        ctx.font = `800 ${fs.toFixed(1)}px Nunito, sans-serif`;
+        ctx.fillStyle = st.text;
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
         ctx.fillText(a.label, p.x, p.y + 0.5);
@@ -685,7 +940,7 @@
     }
   }
 
-  // ---------- SVG helpers ----------
+  // ---------- SVG helpers & energy plot ----------
   const SVGNS = "http://www.w3.org/2000/svg";
   function el(tag, attrs = {}, parent) {
     const e = document.createElementNS(SVGNS, tag);
@@ -700,10 +955,55 @@
     return e;
   }
 
+  function energyPlot(svg, opt) {
+    const W = opt.width || 560, H = opt.height || 230;
+    const m = { l: 54, r: 16, t: 18, b: 38 };
+    svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+    svg.innerHTML = "";
+    const x0 = opt.xmin ?? -1, x1 = opt.xmax ?? 1, y0 = opt.ymin ?? 0, y1 = opt.ymax ?? 180;
+    const X = (x) => m.l + ((x - x0) / (x1 - x0)) * (W - m.l - m.r);
+    const Y = (y) => H - m.b - ((y - y0) / (y1 - y0)) * (H - m.t - m.b);
+    const g = el("g", {}, svg);
+    (opt.yticks || []).forEach((t) => {
+      el("line", { x1: m.l, x2: W - m.r, y1: Y(t), y2: Y(t), stroke: "#ffffff12" }, g);
+      svgText(g, m.l - 8, Y(t) + 4, String(t), { "text-anchor": "end", fill: "#93a7c4", "font-size": 11.5 });
+    });
+    if (opt.refLine != null) {
+      el("line", { x1: m.l, x2: W - m.r, y1: Y(opt.refLine), y2: Y(opt.refLine), stroke: "#ff6f6f77", "stroke-dasharray": "5 4", "stroke-width": 1.6 }, g);
+      svgText(g, W - m.r, Y(opt.refLine) - 6, opt.refLabel || "", {
+        "text-anchor": "end", fill: "#ff6f6f", "font-size": 11.5, "font-weight": 800,
+        "paint-order": "stroke", stroke: "#101a2c", "stroke-width": 4,
+      });
+    }
+    let d = "";
+    const N = 160;
+    for (let i = 0; i <= N; i++) {
+      const x = x0 + ((x1 - x0) * i) / N;
+      d += (i ? "L" : "M") + X(x).toFixed(1) + " " + Y(opt.f(x)).toFixed(1);
+    }
+    el("path", { d: d + `L${X(x1)} ${Y(y0)}L${X(x0)} ${Y(y0)}Z`, fill: opt.fill || "#44d1b618" }, g);
+    el("path", { d, fill: "none", stroke: opt.color || "#44d1b6", "stroke-width": 3, "stroke-linejoin": "round" }, g);
+    svgText(g, (m.l + W - m.r) / 2, H - 6, opt.xlabel || "", { "text-anchor": "middle", fill: "#c2d1e8", "font-size": 12.5, "font-weight": 800 });
+    svgText(g, 14, (m.t + H - m.b) / 2, opt.ylabel || "", {
+      "text-anchor": "middle", fill: "#c2d1e8", "font-size": 12.5, "font-weight": 800,
+      transform: `rotate(-90 14 ${(m.t + H - m.b) / 2})`,
+    });
+    const guide = el("line", { y1: m.t, y2: H - m.b, stroke: "#f4b94266", "stroke-dasharray": "3 4" }, g);
+    const dot = el("circle", { r: 6.5, fill: "#f4b942", stroke: "#241a00", "stroke-width": 2.2 }, g);
+    function setX(x) {
+      const px = X(x), py = Y(opt.f(x));
+      guide.setAttribute("x1", px); guide.setAttribute("x2", px);
+      dot.setAttribute("cx", px); dot.setAttribute("cy", py);
+    }
+    return { setX, X, Y, g };
+  }
+
   // ---------- quick-check quizzes ----------
   function initQuizzes(scope) {
     const d = scope || document;
     d.querySelectorAll(".quiz").forEach((qz) => {
+      const why = qz.querySelector(".why");
+      if (why) why.setAttribute("aria-live", "polite");
       qz.querySelectorAll(".opts button").forEach((b) => {
         b.type = "button";
         b.addEventListener("click", () => {
@@ -739,10 +1039,11 @@
   root.IK = {
     DEG, v, q, perp, angle, dihedral, ease, reduceMotion,
     CC, CDB, CTB, CH, CO, CN, CF, CCL, CBR, CI, TET, TET_DIRS,
-    ATOMIC_NUM, ELEMENTS, CIP_GROUPS,
-    ihd, assignRS, assignEZ, compareCIP, rankCIP,
-    tetraCentre, reflectX, shiftModel, rotateModel, mergeModels,
-    alkene, cumulene, twoCentre,
-    Viewer, el, svgText, initQuizzes,
+    ELEMENTS, CIP_GROUPS,
+    ihd, assignRS, assignEZ, compareCIP, rankCIP, fischerRS,
+    tetraCentre, reflectX, shiftModel, mergeModels,
+    alkene, cumulene, norbornene, twoCentre, pyranoseChair,
+    helicene, propeller, transCyclooctene, dockEvaluate,
+    Viewer, el, svgText, energyPlot, initQuizzes,
   };
 })(typeof globalThis !== "undefined" ? globalThis : window);

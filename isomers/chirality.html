@@ -6,7 +6,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Isomers — Chirality, Mirror Images &amp; R/S</title>
-<meta name="description" content="Chirality, enantiomers, superimposability, symmetry planes, Cahn-Ingold-Prelog R and S assignment in 3D, polarimetry, optical rotation, racemates and chiral resolution.">
+<meta name="description" content="Chirality, enantiomers, superimposability, symmetry planes and Sn axes, Cahn-Ingold-Prelog R and S assignment in 3D, polarimetry, optical rotation, racemates and chiral resolution.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&family=Nunito+Sans:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
@@ -34,7 +34,7 @@
     <p class="lede">Hold your left hand up to a mirror and you see a right hand. Both have a thumb and four fingers wired in the exact same order — yet no amount of turning will make a left glove fit a right hand. Molecules do the same thing. That handedness is called <strong>chirality</strong>, and a non-superimposable mirror pair is a pair of <strong>enantiomers</strong>.</p>
   </div>
   <div class="figure" style="margin:0">
-    <div class="stage" style="aspect-ratio: 1 / 0.86"><canvas id="heroChiral" aria-label="A pair of chiral enantiomers facing a mirror plane"></canvas><div class="tag">(R) &amp; (S) across the mirror</div><div class="hint">drag to turn</div></div>
+    <div class="stage" style="aspect-ratio: 1 / 0.86"><canvas id="heroChiral" aria-label="A pair of chiral enantiomers facing a mirror plane"></canvas><div class="tag">(R) &amp; (S) across the mirror</div><div class="hint">drag or arrow keys</div></div>
   </div>
 </div>
 
@@ -43,26 +43,26 @@
 <section>
   <h2><span class="num">1</span>The superimposability test</h2>
   <p>An object is <span class="term">chiral</span> (from Greek <i>cheir</i>, "hand") if it <strong>cannot be superimposed on its mirror image</strong> by any rotation or translation in 3D space. If it <em>can</em> be lined up atom-for-atom with its reflection, it is <span class="term">achiral</span>.</p>
-  <p>For a tetrahedral carbon, the everyday rule is sharp: if all four attached groups are different, the carbon is a <span class="term">stereocentre</span> (or <em>chiral centre</em>) and the molecule is chiral. If two groups are the same — as in <code>CH<sub>2</sub>BrCl</code> — a mirror plane slices straight through the carbon and the two distinct atoms, reflecting one H into the other.</p>
+  <p>For a tetrahedral carbon, if all four attached groups are different, that carbon is a <span class="term">chiral centre</span> (a type of <em>stereocentre</em> — the broader IUPAC term that also includes alkene carbons). A molecule with <strong>one</strong> such carbon is always chiral. (With two or more, symmetry can cancel chirality out — see <a href="diastereomers.html">Chapter 5</a>.) If two groups on a lone tetrahedral carbon match — as in <code>CH<sub>2</sub>BrCl</code> — a mirror plane slices straight through the carbon and the two distinct atoms, reflecting one H into the other.</p>
   <p>Try the test live below. Slide the mirror image across to overlay it on the original.</p>
 
   <div class="figure wide">
     <div class="controls" style="margin-top:0">
       <div class="seg" id="supPick" role="group" aria-label="Molecule to test">
-        <button class="btn" data-k="chiral" aria-pressed="true">Chiral: CHBrClF (4 different)</button>
-        <button class="btn" data-k="achiral">Achiral: CH₂BrCl (2 H's)</button>
+        <button type="button" class="btn" data-k="chiral" aria-pressed="true">Chiral: CHBrClF (4 different)</button>
+        <button type="button" class="btn" data-k="achiral">Achiral: CH₂BrCl (2 H's)</button>
       </div>
-      <button class="btn primary" id="supAnim">▶ Slide &amp; test overlap</button>
+      <button type="button" class="btn primary" id="supAnim">▶ Slide &amp; test overlap</button>
     </div>
     <div class="stage" style="aspect-ratio: 16 / 9; min-height: 290px; margin-top:14px">
       <canvas id="sup3d" aria-label="Superimposability test in 3D"></canvas>
       <div class="tag" id="supTag">Original (left) · Mirror image (right)</div>
-      <div class="hint">drag to turn</div>
+      <div class="hint">drag or arrow keys</div>
     </div>
     <div class="controls">
       <label class="grow">Separate <input id="supS" type="range" min="0" max="100" value="0"> Overlay</label>
     </div>
-    <div class="readout">
+    <div class="readout" aria-live="polite">
       <div class="chip"><small>Result</small><span id="supRes" style="font-size:16px">Non-superimposable (enantiomers)</span></div>
       <div class="chip" style="flex:1 1 240px"><small>What aligns</small><span id="supWhy" style="font-size:15px">—</span></div>
     </div>
@@ -70,7 +70,7 @@
 
   <details class="aside">
     <summary>The exact mathematical test: improper rotation axes (Sₙ)</summary>
-    <p>Textbooks often say "achiral = has a mirror plane (σ) or an inversion centre (i)". That catches 99% of molecules, because σ is <i>S</i><sub>1</sub> and <i>i</i> is <i>S</i><sub>2</sub>. The exact universal rule from group theory is: a molecule is <strong>achiral if and only if it possesses any improper rotation axis <i>S</i><sub>n</sub></strong> (rotate by 360°/<i>n</i>, then reflect perpendicular to the axis). Rare achiral molecules exist with an <i>S</i><sub>4</sub> axis and neither σ nor <i>i</i>!</p>
+    <p>Textbooks often say "achiral = has a mirror plane (σ) or an inversion centre (i)". That catches 99% of molecules, because σ is <i>S</i><sub>1</sub> and <i>i</i> is <i>S</i><sub>2</sub>. The exact universal rule from group theory is: a molecule is <strong>achiral if and only if it possesses any improper rotation axis <i>S</i><sub>n</sub></strong> (rotate by 360°/<i>n</i>, then reflect perpendicular to the axis). Rare achiral molecules exist with an <i>S</i><sub>4</sub> axis and neither σ nor <i>i</i> — the landmark 1956 example by McCasland &amp; Proskow is <strong>(3<i>R</i>,4<i>R</i>,3′<i>S</i>,4′<i>S</i>)-3,4,3′,4′-tetramethyl-1,1′-spirobipyrrolidinium</strong>!</p>
   </details>
 </section>
 
@@ -94,30 +94,30 @@
       <div class="stage" style="aspect-ratio: 1 / 0.86">
         <canvas id="rs3d" aria-label="Interactive 3D R/S stereocentre"></canvas>
         <div class="tag" id="rsTag">drag freely or click "Put #4 in the back"</div>
-        <div class="hint">drag to turn</div>
+        <div class="hint">drag or arrow keys</div>
       </div>
       <div>
         <div class="controls" style="margin-top:0">
           <div class="seg" id="rsMol" role="group" aria-label="Choose chiral molecule">
-            <button class="btn" data-m="chbrclf" aria-pressed="true">CHBrClF</button>
-            <button class="btn" data-m="lactic">Lactic acid</button>
-            <button class="btn" data-m="alanine">Alanine</button>
-            <button class="btn" data-m="butanol">Butan-2-ol</button>
+            <button type="button" class="btn" data-m="chbrclf" aria-pressed="true">CHBrClF</button>
+            <button type="button" class="btn" data-m="lactic">Lactic acid</button>
+            <button type="button" class="btn" data-m="alanine">Alanine</button>
+            <button type="button" class="btn" data-m="butanol">Butan-2-ol</button>
           </div>
         </div>
         <div class="controls">
-          <button class="btn primary" id="rsLook">Put #4 in the back</button>
-          <button class="btn" id="rsSwap">Swap two groups (R ↔ S)</button>
-          <button class="btn" id="rsRanks" aria-pressed="false">Show 1–4 numbers</button>
+          <button type="button" class="btn primary" id="rsLook">Put #4 in the back</button>
+          <button type="button" class="btn" id="rsSwap">Swap two groups (R ↔ S)</button>
+          <button type="button" class="btn" id="rsRanks" aria-pressed="false">Show 1–4 numbers</button>
         </div>
-        <div class="readout">
+        <div class="readout" aria-live="polite">
           <div class="chip"><small>Computed config</small><span id="rsOut">(R)</span></div>
           <div class="chip" style="flex:1 1 200px"><small>1 → 2 → 3 sweep</small><span id="rsSweep" style="font-size:16px">clockwise</span></div>
         </div>
-        <div class="tree-info" id="rsList"></div>
+        <div class="tree-info" id="rsList" aria-live="polite"></div>
       </div>
     </div>
-    <p class="cap">The <i>R</i>/<i>S</i> label above isn't hard-coded: it is computed live from the signed 3D determinant of the four substituent coordinates. Click <b>Put #4 in the back</b> to watch the camera swing directly behind the C–#4 bond and reveal the 1 → 2 → 3 arc.</p>
+    <p class="cap">The <i>R</i>/<i>S</i> label above isn't hard-coded: it is computed live from the signed 3D determinant of the four substituent coordinates. Click <b>Put #4 in the back</b> to watch the camera swing directly behind the C–#4 bond and reveal the 1 → 2 → 3 arc (dragging away hides the arc automatically so it never misleads you).</p>
   </div>
 </section>
 
@@ -125,21 +125,21 @@
   <h2><span class="num">3</span>Polarised light, optical activity &amp; racemates</h2>
   <p>Put pure (<i>R</i>)-lactic acid and pure (<i>S</i>)-lactic acid in separate flasks and try to tell them apart with ordinary lab tests: they have the <strong>exact same</strong> melting point, boiling point, density, solubility in water, IR spectrum and ordinary NMR spectrum. Every internal distance and bond angle is identical.</p>
   <p>Two things <em>do</em> tell enantiomers apart: <strong>other chiral molecules</strong> (Chapter 7) and <strong>plane-polarised light</strong>. Pass a beam of vertically polarised light through a chiral sample and the electric field's plane rotates by an angle <i>α</i>. One enantiomer twists it clockwise (<span class="term">(+)</span> or <i>dextrorotatory</i>); the mirror image twists it by the <em>exact same angle</em> anticlockwise (<span class="term">(−)</span> or <i>levorotatory</i>).</p>
-  <div class="formula">[<i>α</i>] = <i>α</i><sub>obs</sub> / (<i>c</i> · <i>l</i>) &nbsp;&nbsp;&nbsp;&nbsp; ee = |% major − % minor| = (<i>α</i><sub>obs</sub> / <i>α</i><sub>pure</sub>) × 100%</div>
+  <div class="formula">[<i>α</i>] = <i>α</i><sub>obs</sub> / (<i>c</i> · <i>l</i>) &nbsp;&nbsp;&nbsp;&nbsp; ee = |% major − % minor| = |[<i>α</i>]<sub>obs</sub> / [<i>α</i>]<sub>pure</sub>| × 100%</div>
 
   <div class="figure wide">
     <svg id="polSvg" class="plot" role="img" aria-label="Interactive virtual polarimeter"></svg>
     <div class="controls">
       <label class="grow">Mixture: 100% (−) <input id="polMix" type="range" min="-100" max="100" value="100" step="2"> 100% (+)</label>
       <label>Conc. <i>c</i> (g/mL) <input id="polC" type="range" min="0.1" max="1.0" value="0.5" step="0.1" style="width:110px"></label>
-      <button class="btn" id="polRac">50:50 racemate</button>
+      <button type="button" class="btn" id="polRac">50:50 racemate</button>
     </div>
-    <div class="readout">
+    <div class="readout" aria-live="polite">
       <div class="chip"><small>Composition</small><span id="polComp" style="font-size:16px">100% (+) / 0% (−)</span></div>
       <div class="chip"><small>Enantiomeric excess (ee)</small><span id="polEE">100%</span></div>
-      <div class="chip"><small>Observed rotation α</small><span id="polAlpha">+15.0°</span></div>
+      <div class="chip"><small>Observed rotation (<span class="math-keep">α</span>)</small><span id="polAlpha">+30.0°</span></div>
     </div>
-    <p class="cap">Assume a pure (+)-enantiomer with specific rotation [<i>α</i>] = +30° in a 1&nbsp;dm cell. At 50:50 — a <span class="term">racemic mixture (racemate)</span> — every molecule twisting light right is cancelled by one twisting it left, so observed rotation is <strong>0°</strong> (optically inactive).</p>
+    <p class="cap">Drawn to true geometric angle for a pure (+)-enantiomer with specific rotation [<i>α</i>] = +60° in a 1&nbsp;dm cell (at <i>c</i> = 0.5&nbsp;g/mL, pure (+) rotates +30°). At 50:50 — a <span class="term">racemic mixture (racemate)</span> — every right-twisting molecule is cancelled by a left-twisting mirror image, so observed rotation is <strong>0.0°</strong> (optically inactive).</p>
   </div>
 
   <div class="key">
@@ -163,9 +163,9 @@
     <div class="qn">Question 1</div>
     <p class="q">A sample contains 80% (+)-carvone and 20% (−)-carvone. What is its enantiomeric excess (<i>ee</i>)?</p>
     <div class="opts">
-      <button>80%</button>
-      <button data-ok>60%</button>
-      <button>40%</button>
+      <button type="button">80%</button>
+      <button type="button" data-ok>60%</button>
+      <button type="button">40%</button>
     </div>
     <p class="why">20% of the (+) cancels the 20% of the (−) into a 40% racemic pool, leaving 60% pure excess (+): <i>ee</i> = 80% − 20% = 60%.</p>
   </div>
@@ -173,9 +173,9 @@
     <div class="qn">Question 2</div>
     <p class="q">If you know a molecule has the (<i>R</i>) configuration, what can you conclude about its optical rotation?</p>
     <div class="opts">
-      <button>It must be dextrorotatory (+)</button>
-      <button>It must be levorotatory (−)</button>
-      <button data-ok>Nothing — you must measure it in a polarimeter (only that its (<i>S</i>) mirror image rotates by the exact opposite angle)</button>
+      <button type="button">It must be dextrorotatory (+)</button>
+      <button type="button">It must be levorotatory (−)</button>
+      <button type="button" data-ok>Nothing — you must measure it in a polarimeter (only that its (<i>S</i>) mirror image rotates by the exact opposite angle)</button>
     </div>
     <p class="why"><i>R</i>/<i>S</i> comes from CIP atomic-number rules; (+)/(−) comes from how the molecule's electron cloud interacts with polarised light. There is no general rule linking the two.</p>
   </div>
@@ -183,9 +183,9 @@
     <div class="qn">Question 3</div>
     <p class="q">You are assigning <i>R</i>/<i>S</i> to a stereocentre, and priority #4 is pointing straight <em>towards</em> you (on a solid wedge). Reading 1 → 2 → 3 goes clockwise. The centre is…</p>
     <div class="opts">
-      <button>(<i>R</i>)</button>
-      <button data-ok>(<i>S</i>)</button>
-      <button>achiral</button>
+      <button type="button">(<i>R</i>)</button>
+      <button type="button" data-ok>(<i>S</i>)</button>
+      <button type="button">achiral</button>
     </div>
     <p class="why">Looking from the front when #4 is in front is the exact reverse of looking with #4 in the back — so clockwise reverses to (<i>S</i>).</p>
   </div>
@@ -199,7 +199,7 @@
 </nav>
 
 <footer class="foot">
-  <p>Isomers — a comprehensive interactive guide to chemical isomerism. Every 3D model is generated live from real bond lengths and angles.</p>
+  <p>Isomers — a comprehensive interactive guide to chemical isomerism. Every 3D model is rendered live in your browser.</p>
 </footer>
 </main>
 <script src="kit.js"></script>

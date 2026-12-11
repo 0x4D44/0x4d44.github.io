@@ -6,7 +6,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Isomers — Constitutional Isomers &amp; Tautomers</title>
-<meta name="description" content="Constitutional (structural) isomers: chain, positional, functional-group, ring-chain, metamerism, degree of unsaturation (IHD), and dynamic keto-enol tautomerism.">
+<meta name="description" content="Constitutional (structural) isomers: chain, positional, functional-group, ring-chain, metamerism, valence and fluxional isomers, degree of unsaturation (IHD), and dynamic keto-enol tautomerism.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&family=Nunito+Sans:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
@@ -34,7 +34,10 @@
     <p class="lede">Rearrange the same box of Lego bricks and you can build a bridge, a house or a lorry. <strong>Constitutional isomers</strong> (also called <em>structural isomers</em>) have the exact same atoms wired together in a different order — and because connectivity sets polarity, hydrogen bonding and shape, they often behave like total strangers.</p>
   </div>
   <div class="figure" style="margin:0">
-    <div class="stage" style="aspect-ratio: 1 / 0.86"><canvas id="heroConstit" aria-label="3D isomer gallery of C4H10O"></canvas><div class="tag" id="heroCTag">butan-1-ol</div><div class="hint">drag to turn</div></div>
+    <div class="stage" style="aspect-ratio: 1 / 0.86"><canvas id="heroConstit" aria-label="3D isomer gallery of C4H10O"></canvas><div class="tag" id="heroCTag">butan-1-ol</div><div class="hint">drag or arrow keys</div></div>
+    <div class="controls" style="justify-content:center">
+      <button type="button" class="btn" id="heroNext">Next C₄H₁₀O isomer →</button>
+    </div>
   </div>
 </div>
 
@@ -55,22 +58,22 @@
       </tbody>
     </table>
   </div>
-  <p>Explore one formula at a time below. Notice how branching drops boiling points (compact spheres have less surface area for London dispersion forces) and how removing an <code>–OH</code> hydrogen bond slashes the boiling point by nearly 100&nbsp;°C.</p>
+  <p>Explore one formula at a time below (heavy-atom skeletons + polar O–H hydrogens shown for clarity). Notice how branching drops boiling points (compact spheres have less surface area for London dispersion forces) and how removing an <code>–OH</code> hydrogen bond slashes the boiling point by nearly 100&nbsp;°C.</p>
 
   <div class="figure wide">
     <div class="controls" style="margin-top:0">
       <div class="seg" id="galForm" role="group" aria-label="Molecular formula">
-        <button class="btn" data-f="C4H10O" aria-pressed="true">C₄H₁₀O (7 isomers)</button>
-        <button class="btn" data-f="C5H12">C₅H₁₂ (3 chain)</button>
-        <button class="btn" data-f="C3H6O">C₃H₆O (rings &amp; carbonyls)</button>
+        <button type="button" class="btn" data-f="C4H10O" aria-pressed="true">C₄H₁₀O (7 isomers)</button>
+        <button type="button" class="btn" data-f="C5H12">C₅H₁₂ (3 chain)</button>
+        <button type="button" class="btn" data-f="C3H6O">C₃H₆O (rings &amp; carbonyls)</button>
       </div>
     </div>
     <div class="controls" id="galPicks"></div>
     <div class="split" style="margin-top:14px">
-      <div class="stage" style="aspect-ratio: 1 / 0.84"><canvas id="gal3d" aria-label="Selected constitutional isomer in 3D"></canvas><div class="tag" id="galTag"></div><div class="hint">drag to turn</div></div>
-      <div class="stage" style="aspect-ratio: 1 / 0.84; display:grid; place-items:center; padding:12px"><svg id="gal2d" class="plot" role="img" aria-label="Skeletal formula of selected isomer"></svg><div class="tag">2D structure</div></div>
+      <div class="stage" style="aspect-ratio: 1 / 0.84"><canvas id="gal3d" aria-label="Selected constitutional isomer in 3D"></canvas><div class="tag" id="galTag"></div><div class="hint">drag or arrow keys</div></div>
+      <div class="stage" style="aspect-ratio: 1 / 0.84; display:grid; place-items:center; padding:12px"><svg id="gal2d" class="plot" role="img" aria-label="Skeletal formula of selected isomer"></svg><div class="tag">2D skeletal structure</div></div>
     </div>
-    <div class="readout">
+    <div class="readout" aria-live="polite">
       <div class="chip"><small>Family</small><span id="galKind" style="font-size:16px">—</span></div>
       <div class="chip"><small>Boiling point</small><span id="galBp">—</span></div>
       <div class="chip" style="flex:1 1 220px"><small>Why it differs</small><span id="galWhy" style="font-size:15px">—</span></div>
@@ -87,39 +90,39 @@
 
   <div class="figure">
     <div class="num-grid" id="ihdGrid"></div>
-    <div class="readout" style="margin-top:14px">
+    <div class="readout" style="margin-top:14px" aria-live="polite">
       <div class="chip"><small>Formula</small><span id="ihdFormula">C₄H₆O</span></div>
       <div class="chip"><small>IHD (rings + π)</small><span id="ihdVal">2</span></div>
       <div class="chip" style="flex:1 1 260px"><small>Possible structural budgets</small><span id="ihdBudget" style="font-size:15px">—</span></div>
     </div>
-    <p class="cap" id="ihdNote"></p>
+    <p class="cap" id="ihdNote" aria-live="polite"></p>
   </div>
 
   <details class="aside">
-    <summary>Why is a benzene ring worth IHD = 4?</summary>
-    <p>One ring (= 1) plus three formal double bonds (= 3) gives IHD = 4. Whenever you spot a formula with <code>C ≥ 6</code> and <code>IHD ≥ 4</code> (such as <code>C<sub>7</sub>H<sub>8</sub>O</code>, IHD = 4), suspect a benzene ring first: cresols, benzyl alcohol and anisole are all isomers of <code>C<sub>7</sub>H<sub>8</sub>O</code>.</p>
+    <summary>Why is a benzene ring worth IHD = 4 — and what are valence isomers?</summary>
+    <p>One ring (= 1) plus three formal double bonds (= 3) gives IHD = 4. Whenever you spot a formula with <code>C ≥ 6</code> and <code>IHD ≥ 4</code> (such as <code>C<sub>7</sub>H<sub>8</sub>O</code>), suspect a benzene ring first. Even <code>C<sub>6</sub>H<sub>6</sub></code> itself has startling strained constitutional cousins called <span class="term">valence isomers</span> — reached formally by reorganising valence electrons into new σ bonds: <strong>Dewar benzene</strong> (two fused 4-rings), <strong>benzvalene</strong>, and <strong>prismane</strong> (a triangular prism of carbons). Take that idea to the extreme and you get <span class="term">fluxional molecules</span> like <strong>bullvalene</strong> (<code>C<sub>10</sub>H<sub>10</sub></code>), which undergoes rapid, degenerate Cope rearrangements across 1,209,600 equivalent valence-isomer structures so fast at 100&nbsp;°C that all 10 carbons merge into a single NMR peak!</p>
   </details>
 </section>
 
 <section id="tautomers">
   <h2><span class="num">3</span>Tautomers: constitutional isomers on the move</h2>
   <p>Most constitutional isomers never turn into each other on the shelf — ethanol never spontaneously rearranges into dimethyl ether. <span class="term">Tautomers</span> are the dramatic exception: constitutional isomers that sit in rapid equilibrium in solution, interconverting by moving a proton (<code>H<sup>+</sup></code>) and shifting a π bond.</p>
-  <p>The most famous pair is <span class="term">keto–enol tautomerism</span>. In simple ketones like acetone, the C=O bond is so much stronger than a C=C bond that the keto form wins by more than 10,000 to 1. Add a second carbonyl next door (acetylacetone) and an internal hydrogen bond plus conjugation flips the winner to ~80% enol. Put the enol inside an aromatic ring (phenol) and aromaticity drives it to ~100% enol.</p>
+  <p>The most famous pair is <span class="term">keto–enol tautomerism</span>. In simple ketones like acetone, the C=O bond is so much stronger than a C=C bond that the keto form dominates by roughly <strong>200 million to 1</strong> (<i>K</i><sub>enol</sub> ≈ 5 × 10<sup>−9</sup> in water). Put a <code>CH<sub>2</sub></code> between <em>two</em> carbonyls (acetylacetone), and enolising that central carbon creates a conjugated <code>O=C–CH=C–OH</code> system locked by a 6-membered intramolecular hydrogen bond — flipping the winner to ~80% enol. Put the enol inside an aromatic ring (phenol) and aromaticity drives it to ~100% enol.</p>
 
   <div class="figure wide">
     <div class="controls" style="margin-top:0">
       <div class="seg" id="tautPick" role="group" aria-label="Tautomer system">
-        <button class="btn" data-t="acetone" aria-pressed="true">Acetone (99.99% keto)</button>
-        <button class="btn" data-t="acac">Acetylacetone (~80% enol)</button>
-        <button class="btn" data-t="phenol">Phenol (~100% enol)</button>
+        <button type="button" class="btn" data-t="acetone" aria-pressed="true">Acetone (&gt;99.9999% keto)</button>
+        <button type="button" class="btn" data-t="acac">Acetylacetone (~80% enol)</button>
+        <button type="button" class="btn" data-t="phenol">Phenol (~100% enol)</button>
       </div>
-      <button class="btn primary" id="tautFlip">▶ Shift proton &amp; π bond</button>
+      <button type="button" class="btn primary" id="tautFlip">▶ Shift proton &amp; π bond</button>
     </div>
     <svg id="tautSvg" class="plot" role="img" aria-label="Animated keto-enol tautomerism" style="margin-top:14px"></svg>
     <div class="controls">
       <label class="grow">Keto form <input id="tautS" type="range" min="0" max="100" value="0"> Enol form</label>
     </div>
-    <p class="cap" id="tautCap"></p>
+    <p class="cap" id="tautCap" aria-live="polite"></p>
   </div>
 
   <div class="key">
@@ -139,9 +142,9 @@
     <div class="qn">Question 1</div>
     <p class="q">What is the Index of Hydrogen Deficiency (IHD) of pyridine, <code>C<sub>5</sub>H<sub>5</sub>N</code>?</p>
     <div class="opts">
-      <button>3</button>
-      <button data-ok>4</button>
-      <button>5</button>
+      <button type="button">3</button>
+      <button type="button" data-ok>4</button>
+      <button type="button">5</button>
     </div>
     <p class="why">IHD = 5 − 5/2 + 1/2 + 1 = 4: one 6-membered ring plus three π bonds — just like benzene.</p>
   </div>
@@ -149,9 +152,9 @@
     <div class="qn">Question 2</div>
     <p class="q">Cyclobutane and but-1-ene both have formula <code>C<sub>4</sub>H<sub>8</sub></code>. What kind of isomers are they?</p>
     <div class="opts">
-      <button data-ok>constitutional (ring–chain) isomers</button>
-      <button>geometric (cis/trans) isomers</button>
-      <button>tautomers</button>
+      <button type="button" data-ok>constitutional (ring–chain) isomers</button>
+      <button type="button">geometric (cis/trans) isomers</button>
+      <button type="button">tautomers</button>
     </div>
     <p class="why">They have different atom-to-atom connectivity — one is a closed ring of four carbons, the other is an open chain with a double bond. Same IHD (1), different wiring.</p>
   </div>
@@ -159,9 +162,9 @@
     <div class="qn">Question 3</div>
     <p class="q">Why is the keto–enol pair acetone / prop-1-en-2-ol a pair of <em>isomers</em> rather than resonance forms?</p>
     <div class="opts">
-      <button>Because acetone has a higher boiling point</button>
-      <button data-ok>Because a hydrogen atom physically changes which atom it is bonded to (C vs O)</button>
-      <button>Because both forms are equally stable</button>
+      <button type="button">Because acetone has a higher boiling point</button>
+      <button type="button" data-ok>Because a hydrogen atom physically changes which atom it is bonded to (C vs O)</button>
+      <button type="button">Because both forms are equally stable</button>
     </div>
     <p class="why">Resonance never moves nuclei. Moving a proton from α-carbon to oxygen changes connectivity, making them constitutional isomers in dynamic equilibrium.</p>
   </div>
@@ -175,7 +178,7 @@
 </nav>
 
 <footer class="foot">
-  <p>Isomers — a comprehensive interactive guide to chemical isomerism. Every 3D model is generated live from real bond lengths and angles.</p>
+  <p>Isomers — a comprehensive interactive guide to chemical isomerism. Every 3D model is rendered live in your browser.</p>
 </footer>
 </main>
 <script src="kit.js"></script>

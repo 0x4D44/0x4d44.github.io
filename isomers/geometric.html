@@ -5,8 +5,8 @@
 <link rel="apple-touch-icon" href="favicon.png">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Isomers — Geometric Isomers (cis/trans &amp; E/Z)</title>
-<meta name="description" content="Geometric stereoisomers in alkenes, rings, imines and cumulenes: restricted rotation, dipole and boiling-point differences, and the Cahn-Ingold-Prelog E/Z priority rules.">
+<title>Isomers — Geometric Isomers (cis/trans, E/Z &amp; endo/exo)</title>
+<meta name="description" content="Geometric stereoisomers in alkenes, rings, bicyclic endo/exo systems, imines and cumulenes: restricted rotation, dipole and boiling-point differences, and Cahn-Ingold-Prelog E/Z priority rules.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&family=Nunito+Sans:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
@@ -34,11 +34,11 @@
     <p class="lede">Single bonds spin freely, so putting two groups on the "same side" of ethane lasts a few picoseconds. Lock the bond — with a <strong>double bond</strong> or a <strong>ring</strong> — and "same side" vs "opposite sides" becomes permanent. Welcome to your first family of <strong>diastereomers</strong>.</p>
   </div>
   <div class="figure" style="margin:0">
-    <div class="stage" style="aspect-ratio: 1 / 0.86"><canvas id="heroGeo" aria-label="cis and trans 1,2-dichloroethene in 3D"></canvas><div class="tag" id="heroGeoTag">cis-1,2-dichloroethene</div><div class="hint">drag to turn</div></div>
+    <div class="stage" style="aspect-ratio: 1 / 0.86"><canvas id="heroGeo" aria-label="cis and trans 1,2-dichloroethene in 3D"></canvas><div class="tag" id="heroGeoTag">cis-1,2-dichloroethene</div><div class="hint">drag or arrow keys</div></div>
     <div class="controls" style="justify-content:center">
       <div class="seg" id="heroGeoPick" role="group" aria-label="cis or trans">
-        <button class="btn" data-g="cis" aria-pressed="true">cis (Z) · μ = 1.90 D</button>
-        <button class="btn" data-g="trans">trans (E) · μ = 0 D</button>
+        <button type="button" class="btn" data-g="cis" aria-pressed="true">cis (Z) · μ = 1.90 D</button>
+        <button type="button" class="btn" data-g="trans">trans (E) · μ = 0 D</button>
       </div>
     </div>
   </div>
@@ -49,7 +49,7 @@
 <section>
   <h2><span class="num">1</span>Why double bonds lock — and why physical properties jump</h2>
   <p>A C=C double bond consists of a σ bond plus a sideways-overlapping π bond (~270&nbsp;kJ/mol to twist apart). Because the two carbons cannot rotate freely, two distinct stereoisomers exist whenever <strong>each double-bond carbon carries two different groups</strong>.</p>
-  <p>Wait: if either carbon carries two identical groups — like propene (<code>CH<sub>2</sub>=CH–CH<sub>3</sub></code>) — swapping them changes nothing, so there are <em>no</em> geometric isomers. Both ends must be unsymmetrical.</p>
+  <p>If either carbon carries two identical groups — like propene (<code>CH<sub>2</sub>=CH–CH<sub>3</sub></code>) — swapping them changes nothing, so there are <em>no</em> geometric isomers. Both ends must be unsymmetrical.</p>
   <p>Because geometric isomers are <strong>diastereomers</strong> (not mirror images), they have genuinely different shapes, polarities, boiling points and melting points:</p>
   <div class="tablewrap">
     <table class="data">
@@ -88,7 +88,7 @@
 
   <div class="figure wide">
     <div class="split">
-      <div class="stage" style="aspect-ratio: 1 / 0.84"><canvas id="ez3d" aria-label="Interactive E/Z alkene in 3D"></canvas><div class="tag" id="ezTag">Z — high-priority groups together</div><div class="hint">drag to turn</div></div>
+      <div class="stage" style="aspect-ratio: 1 / 0.84"><canvas id="ez3d" aria-label="Interactive E/Z alkene in 3D"></canvas><div class="tag" id="ezTag">Z — high-priority groups together</div><div class="hint">drag or arrow keys</div></div>
       <div>
         <div class="controls" style="margin-top:0">
           <label>C1 top <select id="gL0" class="btn"></select></label>
@@ -99,15 +99,15 @@
           <label>C2 bottom <select id="gR1" class="btn"></select></label>
         </div>
         <div class="controls">
-          <button class="btn primary" id="ezSwap">Swap C2 groups (flip E ↔ Z)</button>
-          <button class="btn" id="ezRand">Random challenge</button>
+          <button type="button" class="btn primary" id="ezSwap">Swap C2 groups (flip E ↔ Z)</button>
+          <button type="button" class="btn" id="ezRand">Try tricky example</button>
         </div>
-        <div class="readout">
+        <div class="readout" aria-live="polite">
           <div class="chip"><small>Assignment</small><span id="ezRes">Z</span></div>
           <div class="chip"><small>C1 winner</small><span id="ezW1" style="font-size:16px">—</span></div>
           <div class="chip"><small>C2 winner</small><span id="ezW2" style="font-size:16px">—</span></div>
         </div>
-        <div class="tree-info" id="ezWhy"></div>
+        <div class="tree-info" id="ezWhy" aria-live="polite"></div>
       </div>
     </div>
     <p class="cap">Gold halos mark the higher-priority CIP substituent on each carbon. Notice that <i>cis</i> does <strong>not</strong> always mean <i>Z</i>: try C1 = (–Br, –CH₃) and C2 = (–H, –CH₃) — the two methyls are <i>cis</i> (same side), yet the alkene is <strong>E</strong> because –Br outranks –CH₃!</p>
@@ -115,30 +115,57 @@
 </section>
 
 <section>
-  <h2><span class="num">3</span>Beyond simple alkenes: rings, imines &amp; cumulenes</h2>
-  <p>Any structural feature that prevents free rotation around an axis can generate geometric isomers:</p>
+  <h2><span class="num">3</span>Bicyclic rings: endo and exo diastereomers</h2>
+  <p>On a flat monocyclic ring, two groups are simply <i>cis</i> (same face) or <i>trans</i> (opposite faces — see <a href="/conformers/substituents.html">Conformers Ch. 5</a>). On a bridged bicyclic cage like <strong>norbornene</strong> (formed in Diels–Alder reactions), a <em>single</em> substituent on the main ring already comes in two distinct diastereomers depending on which bridge it leans toward:</p>
   <ul>
-    <li><b>Rings:</b> Two substituents on a cycloalkane sit either on the same face (<i>cis</i>) or opposite faces (<i>trans</i>). Even when a cyclohexane chair flips, up stays up and down stays down — so <i>cis</i> never turns into <i>trans</i>. (See <a href="/conformers/substituents.html">Conformers Ch. 5</a> for the full chair-flip energetics.)</li>
+    <li><span class="term"><i>endo</i></span> ("inside") — tucked <strong>under</strong> the cage, pointing towards the larger / unsaturated bridge (the <code>C=C</code> double bond in norbornene). Usually the faster <em>kinetic</em> Diels–Alder product thanks to secondary orbital overlap.</li>
+    <li><span class="term"><i>exo</i></span> ("outside") — pointing <strong>away</strong> from the larger bridge, up towards the shorter 1-carbon methano bridge (<code>C7</code>). Less sterically crowded, so usually the more stable <em>thermodynamic</em> product.</li>
+  </ul>
+
+  <div class="figure wide">
+    <div class="split">
+      <div class="stage" style="aspect-ratio: 1 / 0.82"><canvas id="endo3d" aria-label="3D norbornene showing endo vs exo substituent"></canvas><div class="tag" id="endoTag">endo-5-substituted norbornene</div><div class="hint">drag or arrow keys</div></div>
+      <div>
+        <div class="controls" style="margin-top:0">
+          <div class="seg" id="endoPick" role="group" aria-label="Endo or exo">
+            <button type="button" class="btn" data-e="endo" aria-pressed="true">endo (tucked under)</button>
+            <button type="button" class="btn" data-e="exo">exo (pointing out)</button>
+          </div>
+        </div>
+        <div class="readout" aria-live="polite">
+          <div class="chip"><small>Substituent X</small><span id="endoPos" style="font-size:16px">endo</span></div>
+          <div class="chip"><small>Typical Diels–Alder role</small><span id="endoRole" style="font-size:16px">kinetic major product</span></div>
+        </div>
+        <div class="tree-info" id="endoInfo" aria-live="polite"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2><span class="num">4</span>Imines &amp; cumulenes: the 90° twist</h2>
+  <p>Two more locked-axis families extend geometric isomerism:</p>
+  <ul>
     <li><b>Imines &amp; oximes (<code>C=N–R</code>):</b> Nitrogen's lone pair acts as the lowest-priority group (effectively <i>Z</i> = 0), so unsymmetrical oximes (<code>RR'C=N–OH</code>) and azo compounds (<code>R–N=N–R</code>) form <i>E</i>/<i>Z</i> isomers. Azobenzene switches cleanly between <i>E</i> and <i>Z</i> with UV light — the basis of molecular photoswitches.</li>
     <li><b>Cumulenes (<code>C=C=…=C</code>):</b> Stack double bonds back-to-back and something geometric and surprising happens. Each sp-hybridised middle carbon uses two perpendicular p orbitals, rotating the terminal plane by <strong>90° per double bond</strong>!</li>
   </ul>
 
   <div class="figure wide">
     <div class="split">
-      <div class="stage" style="aspect-ratio: 1 / 0.82"><canvas id="cum3d" aria-label="3D cumulene geometry for 1, 2 or 3 consecutive double bonds"></canvas><div class="tag" id="cumTag">alkene (1 double bond)</div><div class="hint">drag to turn</div></div>
+      <div class="stage" style="aspect-ratio: 1 / 0.82"><canvas id="cum3d" aria-label="3D cumulene geometry for 1, 2 or 3 consecutive double bonds"></canvas><div class="tag" id="cumTag">alkene (1 double bond)</div><div class="hint">drag or arrow keys</div></div>
       <div>
         <div class="controls" style="margin-top:0">
           <div class="seg" id="cumPick" role="group" aria-label="Number of consecutive double bonds">
-            <button class="btn" data-n="1" aria-pressed="true">1 (= alkene)</button>
-            <button class="btn" data-n="2">2 (= allene)</button>
-            <button class="btn" data-n="3">3 (= butatriene)</button>
+            <button type="button" class="btn" data-n="1" aria-pressed="true">1 (= alkene)</button>
+            <button type="button" class="btn" data-n="2">2 (= allene)</button>
+            <button type="button" class="btn" data-n="3">3 (= butatriene)</button>
           </div>
         </div>
-        <div class="readout">
+        <div class="readout" aria-live="polite">
           <div class="chip"><small>End planes</small><span id="cumPlanes">coplanar (0°)</span></div>
           <div class="chip"><small>Isomerism type</small><span id="cumType" style="font-size:16px">E / Z geometric</span></div>
         </div>
-        <div class="tree-info" id="cumInfo"></div>
+        <div class="tree-info" id="cumInfo" aria-live="polite"></div>
       </div>
     </div>
     <p class="cap">Spin the allene (2 double bonds) end-on and you'll see the two ends sit at 90° to each other — making it <strong>chiral</strong> (Chapter 6), not <i>E</i>/<i>Z</i>. Add a third double bond (butatriene) and the ends twist another 90° back into one plane, restoring <i>E</i>/<i>Z</i> isomerism!</p>
@@ -151,9 +178,9 @@
     <div class="qn">Question 1</div>
     <p class="q">Which alkene does <em>not</em> show <i>E</i>/<i>Z</i> geometric isomerism?</p>
     <div class="opts">
-      <button>pent-2-ene (<code>CH<sub>3</sub>CH=CHCH<sub>2</sub>CH<sub>3</sub></code>)</button>
-      <button data-ok>2-methylbut-2-ene (<code>(CH<sub>3</sub>)<sub>2</sub>C=CHCH<sub>3</sub></code>)</button>
-      <button>1-bromo-2-chloroethene (<code>CHBr=CHCl</code>)</button>
+      <button type="button">pent-2-ene (<code>CH<sub>3</sub>CH=CHCH<sub>2</sub>CH<sub>3</sub></code>)</button>
+      <button type="button" data-ok>2-methylbut-2-ene (<code>(CH<sub>3</sub>)<sub>2</sub>C=CHCH<sub>3</sub></code>)</button>
+      <button type="button">1-bromo-2-chloroethene (<code>CHBr=CHCl</code>)</button>
     </div>
     <p class="why">In 2-methylbut-2-ene, C2 carries two identical methyl groups. Swapping them gives the exact same molecule.</p>
   </div>
@@ -161,9 +188,9 @@
     <div class="qn">Question 2</div>
     <p class="q">Under the CIP rules, which substituent has the <em>highest</em> priority?</p>
     <div class="opts">
-      <button><code>–CH<sub>2</sub>CH<sub>2</sub>Br</code></button>
-      <button><code>–CF<sub>3</sub></code></button>
-      <button data-ok><code>–CH<sub>2</sub>Br</code></button>
+      <button type="button"><code>–CH<sub>2</sub>CH<sub>2</sub>Br</code></button>
+      <button type="button"><code>–CF<sub>3</sub></code></button>
+      <button type="button" data-ok><code>–CH<sub>2</sub>Br</code></button>
     </div>
     <p class="why">Compare shell by shell from the attachment carbon: <code>–CH<sub>2</sub>Br</code> is bonded to <code>(Br, H, H)</code>, <code>–CF<sub>3</sub></code> to <code>(F, F, F)</code>, and <code>–CH<sub>2</sub>CH<sub>2</sub>Br</code> to <code>(C, H, H)</code>. First point of difference: Br (<i>Z</i> = 35) beats F (9) and C (6).</p>
   </div>
@@ -171,9 +198,9 @@
     <div class="qn">Question 3</div>
     <p class="q">For an unsymmetrically substituted cumulene <code>abC=(C=)<sub>k</sub>Cab</code>, when does it have <i>E</i>/<i>Z</i> isomers vs axial chirality?</p>
     <div class="opts">
-      <button data-ok>Odd number of double bonds → E/Z; even number of double bonds → chiral</button>
-      <button>Even number of double bonds → E/Z; odd number → chiral</button>
-      <button>All cumulenes have E/Z isomers</button>
+      <button type="button" data-ok>Odd number of double bonds → E/Z; even number of double bonds → chiral</button>
+      <button type="button">Even number of double bonds → E/Z; odd number → chiral</button>
+      <button type="button">All cumulenes have E/Z isomers</button>
     </div>
     <p class="why">Each double bond twists the terminal substituents by 90°. An odd count leaves the ends coplanar (E/Z); an even count leaves them perpendicular (non-superimposable mirror images).</p>
   </div>
@@ -187,7 +214,7 @@
 </nav>
 
 <footer class="foot">
-  <p>Isomers — a comprehensive interactive guide to chemical isomerism. Every 3D model is generated live from real bond lengths and angles.</p>
+  <p>Isomers — a comprehensive interactive guide to chemical isomerism. Every 3D model is rendered live in your browser.</p>
 </footer>
 </main>
 <script src="kit.js"></script>

@@ -43,18 +43,18 @@
 <section>
   <h2><span class="num">1</span>The three-point chiral handshake</h2>
   <p>Why can your nose tell (<i>R</i>)-carvone (spearmint) from (<i>S</i>)-carvone (caraway seeds) in half a second, when both have the exact same formula, mass and vapour pressure?</p>
-  <p>Because binding to a chiral protein receptor requires at least <strong>three complementary contact points</strong> (say, a hydrogen-bond donor, an aromatic pocket and a lipophilic groove). Match the molecule to the receptor — one enantiomer drops into all three pockets; its mirror image can match at most two, no matter how you spin it!</p>
+  <p>Because binding to a chiral protein receptor requires at least <strong>three non-collinear complementary pockets</strong> arranged in a 2D/3D triangle (say, an H-bond site, an ionic pocket and a lipophilic groove). Spin both enantiomers above the triangular receptor below: the active enantiomer drops cleanly into all three pockets at once, whereas its mirror image has the reversed cyclic order — no rotation in space can ever line up all three!</p>
 
   <div class="figure wide">
     <div class="controls" style="margin-top:0">
       <div class="seg" id="dockEnant" role="group" aria-label="Enantiomer">
-        <button class="btn" data-e="active" aria-pressed="true">Active enantiomer (fits 3/3)</button>
-        <button class="btn" data-e="mirror">Mirror enantiomer (max 2/3)</button>
+        <button type="button" class="btn" data-e="active" aria-pressed="true">Active enantiomer (fits 3/3)</button>
+        <button type="button" class="btn" data-e="mirror">Mirror enantiomer (never 3/3)</button>
       </div>
       <label class="grow">Rotate molecule <input id="dockRot" type="range" min="0" max="360" value="0" step="1"></label>
     </div>
-    <svg id="dockSvg" class="plot" role="img" aria-label="Interactive three-point receptor docking model" style="margin-top:12px"></svg>
-    <div class="readout">
+    <svg id="dockSvg" class="plot" role="img" aria-label="Interactive three-point triangular chiral receptor docking model" style="margin-top:12px"></svg>
+    <div class="readout" aria-live="polite">
       <div class="chip"><small>Pockets matched</small><span id="dockMatch">3 / 3 — full activation</span></div>
       <div class="chip" style="flex:1 1 240px"><small>Binding chemistry</small><span id="dockNote" style="font-size:15px">—</span></div>
     </div>
@@ -86,20 +86,20 @@
   <div class="figure wide">
     <div class="controls" style="margin-top:0">
       <div class="seg" id="rxnPick" role="group" aria-label="Reaction mechanism">
-        <button class="btn" data-m="sn2" aria-pressed="true">S_N2: backside attack (100% inversion)</button>
-        <button class="btn" data-m="sn1">S_N1: planar carbocation (50:50 racemic)</button>
+        <button type="button" class="btn" data-m="sn2" aria-pressed="true">S<sub>N</sub>2: backside attack (100% inversion)</button>
+        <button type="button" class="btn" data-m="sn1">S<sub>N</sub>1: planar carbocation (50:50 racemic)</button>
       </div>
-      <button class="btn primary" id="rxnPlay">▶ Run reaction</button>
+      <button type="button" class="btn primary" id="rxnPlay">▶ Run reaction</button>
     </div>
     <div class="stage" style="aspect-ratio: 16 / 9; min-height: 290px; margin-top:14px">
       <canvas id="rxn3d" aria-label="3D animation of SN2 inversion and SN1 racemisation"></canvas>
       <div class="tag" id="rxnTag">Start: pure (R)-2-bromobutane-like centre</div>
-      <div class="hint">drag to turn</div>
+      <div class="hint">drag or arrow keys</div>
     </div>
     <div class="controls">
       <label class="grow">Reaction progress <input id="rxnS" type="range" min="0" max="100" value="0"></label>
     </div>
-    <div class="tree-info" id="rxnInfo"></div>
+    <div class="tree-info" id="rxnInfo" aria-live="polite"></div>
   </div>
 
   <details class="aside">
@@ -122,10 +122,10 @@
     <table class="data">
       <thead><tr><th>Technique</th><th>Constitutional</th><th>Diastereomers (incl. E/Z)</th><th>Enantiomers</th></tr></thead>
       <tbody>
-        <tr><td><b>Melting / boiling point</b></td><td>Different</td><td>Different</td><td><b class="c-muted">Identical</b></td></tr>
-        <tr><td><b>Ordinary chromatography / distillation</b></td><td>Separates</td><td>Separates</td><td><b class="c-muted">Cannot separate</b></td></tr>
-        <tr><td><b>IR &amp; Mass spec</b></td><td>Different</td><td>Subtle differences</td><td><b class="c-muted">Identical</b></td></tr>
-        <tr><td><b>Ordinary ¹H / ¹³C NMR</b></td><td>Different</td><td>Different (e.g. <i>J</i><sub>trans</sub> &gt; <i>J</i><sub>cis</sub>)</td><td><b class="c-muted">Identical</b> (unless chiral shift reagent added)</td></tr>
+        <tr><td><b>Melting / boiling point</b></td><td>Different</td><td>Different</td><td><b class="muted">Identical</b></td></tr>
+        <tr><td><b>Ordinary chromatography / distillation</b></td><td>Separates</td><td>Separates</td><td><b class="muted">Cannot separate</b></td></tr>
+        <tr><td><b>IR &amp; Mass spec</b></td><td>Different</td><td>Subtle differences</td><td><b class="muted">Identical</b></td></tr>
+        <tr><td><b>Ordinary ¹H / ¹³C NMR</b></td><td>Different</td><td>Different (e.g. <i>J</i><sub>trans</sub> &gt; <i>J</i><sub>cis</sub>)</td><td><b class="muted">Identical</b> (unless chiral shift reagent added)</td></tr>
         <tr><td><b>Polarimetry / Circular dichroism</b></td><td>N/A</td><td>Different</td><td><b class="c-teal">Equal &amp; opposite</b></td></tr>
         <tr><td><b>Chiral HPLC / X-ray anomalous dispersion</b></td><td>Separates / solves</td><td>Separates / solves</td><td><b class="c-teal">Separates / gives absolute R/S</b></td></tr>
       </tbody>
@@ -139,9 +139,9 @@
     <div class="qn">Question 1</div>
     <p class="q">Why couldn't the thalidomide tragedy have been prevented simply by administering pure (<i>R</i>)-thalidomide?</p>
     <div class="opts">
-      <button>Because (<i>R</i>)-thalidomide has no biological activity</button>
-      <button data-ok>Because its chiral centre sits next to a carbonyl and rapidly racemises in blood via keto–enol tautomerism, generating the teratogenic (<i>S</i>) form in vivo</button>
-      <button>Because enantiomers cannot be separated chemically</button>
+      <button type="button">Because (<i>R</i>)-thalidomide has no biological activity</button>
+      <button type="button" data-ok>Because its chiral centre sits next to a carbonyl and rapidly racemises in blood via keto–enol tautomerism, generating the teratogenic (<i>S</i>) form in vivo</button>
+      <button type="button">Because enantiomers cannot be separated chemically</button>
     </div>
     <p class="why">An acidic α-hydrogen next to a carbonyl lets the chiral carbon transiently flatten into an achiral enol and re-protonate from either face — converting pure (<i>R</i>) into a mixture containing (<i>S</i>) inside the patient.</p>
   </div>
@@ -149,9 +149,9 @@
     <div class="qn">Question 2</div>
     <p class="q">An optically pure (<i>R</i>)-alkyl bromide reacts with water exclusively by an S<sub>N</sub>1 mechanism. The alcohol product is…</p>
     <div class="opts">
-      <button>pure (<i>S</i>) (100% inversion)</button>
-      <button>pure (<i>R</i>) (100% retention)</button>
-      <button data-ok>an approximately 50:50 racemic mixture of (<i>R</i>) and (<i>S</i>)</button>
+      <button type="button">pure (<i>S</i>) (100% inversion)</button>
+      <button type="button">pure (<i>R</i>) (100% retention)</button>
+      <button type="button" data-ok>an approximately 50:50 racemic mixture of (<i>R</i>) and (<i>S</i>)</button>
     </div>
     <p class="why">S<sub>N</sub>1 proceeds through a flat, achiral carbocation intermediate, so the nucleophile attacks equally from both faces.</p>
   </div>
@@ -159,9 +159,9 @@
     <div class="qn">Question 3</div>
     <p class="q">Which routine lab technique <em>cannot</em> distinguish pure (<i>R</i>)-carvone from pure (<i>S</i>)-carvone on its own?</p>
     <div class="opts">
-      <button>Polarimetry</button>
-      <button data-ok>Ordinary ¹H NMR in CDCl₃</button>
-      <button>Chiral HPLC</button>
+      <button type="button">Polarimetry</button>
+      <button type="button" data-ok>Ordinary ¹H NMR in CDCl₃</button>
+      <button type="button">Chiral HPLC</button>
     </div>
     <p class="why">In an achiral solvent like CDCl₃, every chemical shift and coupling constant of two enantiomers is strictly identical. You need a chiral environment (polarised light, a chiral column, or a chiral shift reagent) to tell them apart.</p>
   </div>
@@ -175,7 +175,7 @@
 </nav>
 
 <footer class="foot">
-  <p>Isomers — a comprehensive interactive guide to chemical isomerism. Every 3D model is generated live from real bond lengths and angles.</p>
+  <p>Isomers — a comprehensive interactive guide to chemical isomerism. Every 3D model is rendered live in your browser.</p>
 </footer>
 </main>
 <script src="kit.js"></script>
