@@ -1,26 +1,25 @@
 # ALM-BUG-FLU-00020 — Camera can be moved below the ground at every station (no terrain clamp on the orbit controls)
 
-- **State:** Open
+- **State:** Fixed
 - **Priority:** Should
 - **Severity:** Medium
 - **Area:** kings-cross-src/web/main
 - **Raised:** 2026-11-13T15:10:43Z
 - **Discovery source:** Human
-- **Owner:** deltic:manual
-- **Owner role:** fix
-- **Owner run:** fix-20261211T180959Z-4c4696e2
-- **Owner host:** flux
-- **Owner branch:** task/bug-ALM-BUG-FLU-00020-run-fix-20261211T180959Z-4c4696e2
-- **Owner base:** 275a7d0e0f9b3daa3f38a52d794a9c6deb21eb8b
+- **Owner:** -
+- **Owner role:** -
+- **Owner run:** -
+- **Owner host:** -
+- **Owner branch:** -
+- **Owner base:** -
 - **Owner fingerprint:** -
-- **Owner since:** 2026-12-11T18:09:59Z
-- **Owner until:** 2026-12-11T22:09:59Z
-- **Owner session:** flux/5adfe8fa-0d29-4e41-bf1f-501997ac8df8 (run fix-20261211T180959Z-4c4696e2)
+- **Owner since:** -
+- **Owner until:** -
 - **Verify retry after:** -
 - **Held branch:** -
 - **Legacy fixed run:** -
 - **Attempts:** fix=0, doubt=0, indeterminate=0
-- **State history:** Open (2026-11-13T15:10:43Z, raised via `deltic bugs new --land` model=claude-opus-5-5@medium)
+- **State history:** Open (2026-11-13T15:10:43Z, raised via `deltic bugs new --land` model=claude-opus-5-5@medium) -> Fixed (2026-12-11T18:10:48Z, deltic:auto role=fix run=fix-20261211T180959Z-4c4696e2 branch=task/bug-ALM-BUG-FLU-00020-run-fix-20261211T180959Z-4c4696e2 code=8b00c96ff2c61dc66378d199b48c348beb16133f gate=manual)
 
 ## Observation
 
@@ -35,6 +34,20 @@ Evidence fingerprint: `manual:v1:camera-can-be-moved-below-the-ground-at-every-s
 
 ## Fix
 
-<unfixed — raised only>
+
+OrbitControls limited only the polar angle and zoom, so a pan or a rotate over a
+hill behind a low target carried the camera under the terrain (Arthur saw Perth
+from underneath). camera-ground.ts binds to the controls' start/change/end: while
+the reader drives them, each change lifts the target onto the ground at its x/z
+(carrying the camera with it) and the camera to 2 m over the ground at its x/z,
+never below the target. Two height lookups per changed frame of a gesture, none
+otherwise. Programmatic poses (landing views, station flights and hops, the
+evidence tools' close-ups) fire no 'start' and are left alone.
+
+Ground: London's drawn terrain (flat GROUND_Y without it), Waverley's model
+terrain, Perth's new groundAt (main drawn ground plus the east patch's DTM, which
+rises to ~194 m and lies outside the main terrain's extent).
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 
 ## Notes
