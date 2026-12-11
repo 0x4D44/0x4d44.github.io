@@ -5,6 +5,7 @@
 //   node mdbench/tests/browser.test.mjs            (MDBENCH_SHOTS=<dir> also saves screenshots)
 import { spawn } from "node:child_process";
 import { createServer } from "node:http";
+import { rmSync } from "node:fs";
 import { mkdtemp, readFile, rm, writeFile, mkdir } from "node:fs/promises";
 import { dirname, extname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -12,7 +13,7 @@ import { tmpdir } from "node:os";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const SHOTS = process.env.MDBENCH_SHOTS || null;
-const CHROME = ["/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", "/usr/bin/google-chrome", "/usr/bin/chromium", process.env.CHROME_PATH].filter(Boolean);
+const CHROME = [process.env.CHROME_PATH, "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", "/usr/bin/google-chrome", "/usr/bin/chromium"].filter(Boolean);
 const MIME = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".svg": "image/svg+xml", ".png": "image/png", ".ico": "image/x-icon", ".opus": "audio/ogg", ".mid": "audio/midi" };
 const delay = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -76,12 +77,30 @@ const port = probe.address().port;
 await new Promise((r) => probe.close(r));
 const profile = await mkdtemp(join(tmpdir(), "mdbench-"));
 const chrome = spawn(chromeBin, ["--headless=new", `--remote-debugging-port=${port}`, `--user-data-dir=${profile}`, "--no-first-run", "--no-default-browser-check", "--mute-audio", "--disable-background-networking", "about:blank"], { detached: true, stdio: "ignore" });
-const cleanup = async () => { try { process.kill(-chrome.pid, "SIGKILL"); } catch { /* gone */ } server.close(); await rm(profile, { recursive: true, force: true }).catch(() => {}); };
+let sock = null;
+let cleaned = false;
+const cleanupSync = () => {
+  if (cleaned) return;
+  cleaned = true;
+  try { sock?.close(); } catch { /* ignore */ }
+  try { process.kill(-chrome.pid, "SIGKILL"); } catch { /* gone */ }
+  try { server.close(); } catch { /* ignore */ }
+  try { rmSync(profile, { recursive: true, force: true }); } catch { /* ignore */ }
+};
+const cleanup = async () => {
+  cleanupSync();
+  await rm(profile, { recursive: true, force: true }).catch(() => {});
+};
+process.once("exit", cleanupSync);
+for (const [sig, code] of [["SIGINT", 130], ["SIGTERM", 143], ["SIGHUP", 129]]) {
+  process.once(sig, () => { cleanupSync(); process.exit(code); });
+}
 
+try {
 let ws;
 for (let i = 0; i < 300 && !ws; i++) { try { ws = (await (await fetch(`http://127.0.0.1:${port}/json/version`)).json()).webSocketDebuggerUrl; } catch { await delay(100); } }
-if (!ws) { await cleanup(); throw new Error("Chrome did not start"); }
-const sock = new WebSocket(ws);
+if (!ws) throw new Error("Chrome did not start");
+sock = new WebSocket(ws);
 await new Promise((a, b) => { sock.onopen = a; sock.onerror = b; });
 let id = 0; const pending = new Map(); const events = [];
 sock.onmessage = (e) => {
@@ -149,6 +168,8 @@ for (const vp of VIEWPORTS) {
     console.log(`${failures.some((f) => f.startsWith(tag)) ? "FAIL" : "ok  "} ${tag} ${JSON.stringify(r)}`);
   }
 }
-await cleanup();
-if (failures.length) { console.error(failures.join("\n")); process.exit(1); }
-console.log(`mdbench browser test: ${PAGES.length * VIEWPORTS.length} page loads ok`);
+if (failures.length) { console.error(failures.join("\n")); process.exitCode = 1; }
+else console.log(`mdbench browser test: ${PAGES.length * VIEWPORTS.length} page loads ok`);
+} finally {
+  await cleanup();
+}
