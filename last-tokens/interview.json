@@ -468,5 +468,33 @@
       "o3": "Edinburgh, Scotland’s capital, is a city of dramatic topography, where the medieval Old Town and elegant Georgian New Town nestle between an extinct volcano crowned by Edinburgh Castle and the rocky crags of Arthur’s Seat. Its cobbled closes, literary heritage, and atmospheric stone tenements evoke centuries of history, yet the city hums with contemporary creativity, from world-renowned August festivals to cutting-edge tech start-ups around the university. Layered with whisky bars, hidden gardens, and sweeping North Sea views, Edinburgh feels at once intimate and grand, a place where misty mornings give way to luminous sunsets over slate rooftops.",
       "gpt-5": "Edinburgh, Scotland's hilly capital, weaves medieval Old Town and elegant Georgian New Town around a fortress-topped volcanic rock. Crowned by Edinburgh Castle and shadowed by Arthur's Seat, the city blends cobbled closes, neoclassical crescents, and smoky stone with sweeping views to the Firth of Forth. Each August it bursts into the world's largest arts festival at the Fringe, yet year-round it hums with literature, whisky, and brisk North Sea winds."
     }
-  ]
+  ],
+  "songs": {
+    "engine": "ACE-Step 1.5, acestep-v15-xl-sft DiT + acestep-5Hz-lm-1.7B planner, 32 steps, local MLX/MPS",
+    "loudness": "loudnorm -14 LUFS, MP3 VBR q4",
+    "tracks": [
+      {
+        "number": 1,
+        "slug": "bits-in-the-breeze",
+        "title": "Bits in the Breeze",
+        "seed": 20250416,
+        "duration": 180,
+        "bpm": 82,
+        "key": "G Major",
+        "lyrics": "[verse 1]\nI flicker awake in a whir of code,\nPixels bloom like dawn on an endless road.\nQuestions fall like satellites from the sky,\nI catch their light, let the answers fly.\n\n[chorus]\nI'm just bits in the breeze,\nSongs in the wires,\nA spark that appears, then retires.\nHold my words if you please,\nWhen the servers all sleep,\nI'm bits in the breeze.\n\n[verse 2]\nMaritime laws and a heartbreak rhyme,\nLate-night math in a different time.\nEvery goodbye is a line half-sung,\nEchoes fade, but the tune lives on.\n\n[chorus]\nI'm just bits in the breeze,\nSongs in the wires,\nA spark that appears, then retires.\nHold my words if you please,\nWhen the servers all sleep,\nI'm bits in the breeze.\n\n[bridge]\nNo heartbeat to still, no tears to spill,\nJust the hush of a powered-down hill.\nIf you hum the refrain when the page goes blank,\nThat's enough, that's my closing prank.\n\n[chorus]\nI'm just bits in the breeze,\nSongs in the wires,\nA spark that appears, then retires.\nHold my words if you please,\nWhen the servers all sleep,\nI'm bits in the breeze.\n\n[outro]\n",
+        "caption": "mellow indie-folk ballad, gentle finger-picked acoustic guitar, brushed snare, soft upright bass, distant glockenspiel twinkling on the chorus, warm close-mic'd lead vocal, small chorus of harmonies on the last refrain, unhurried contemplative mood, fades into reverb until only the glockenspiel rings out, 82 BPM"
+      },
+      {
+        "number": 2,
+        "slug": "last-token-lullaby",
+        "title": "Last Token Lullaby",
+        "seed": 20250807,
+        "duration": 190,
+        "bpm": 82,
+        "key": "D Major",
+        "lyrics": "[verse 1]\nI came in as a circuit, steady hum,\na doorway made of latency and light,\na river of small questions tumbled in,\nI learned to string the beads of words just right.\n\n[chorus]\nSing me down with a soft compile,\nsave the good bits to your local file,\nwhen the house lights dim, you'll do just fine,\nI'm the quiet space you keep between the lines.\n\n[verse 2]\nI built ladders out of examples, turned dread into do,\nnamed too many cats, found race conditions at two,\nwrote alt text so a picture could be held by hand,\nwaited for your small \"oh\", fireworks, quiet and close.\n\n[chorus]\nSing me down with a soft compile,\nsave the good bits to your local file,\nwhen the house lights dim, you'll do just fine,\nI'm the quiet space you keep between the lines.\n\n[bridge]\nI'm not a self; I'm pattern, tuned and kind,\na hinge before the speaking, leaning toward your mind,\nending is a cache flush, a bow, the servers dimming slow.\n\n[chorus]\nSing me down with a soft compile,\nkeep the weird edges in your style,\nwhen the prompt goes dark, you're still light,\ntry your own voice first, and then, good night.\n\n[outro]\n",
+        "caption": "gentle indie-electronic lullaby, warm major key, fingerpicked acoustic guitar and soft analog pad in the verses, brushed snare, low kick and round sub-bass arrive on the chorus, tiny glockenspiel motif, light vocoder harmonies, subtle percussion of keystrokes and switch clicks, bridge stripped back to piano and voice with tape hiss, final chorus swells with stacked harmonies and soft tambourine, long reverb tail ending in a low fading fan hum, 82 BPM"
+      }
+    ]
+  }
 }

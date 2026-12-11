@@ -63,6 +63,7 @@ footer .end{font:12px var(--mono);letter-spacing:.2em;color:var(--dim);margin-bo
 .ask .asked{font-style:italic;font-size:20px;margin:6px 0 18px;max-width:40em}
 pre.code{font:14px/1.5 var(--mono);background:#181612;border:1px solid var(--rule);border-radius:4px;padding:14px;overflow-x:auto;margin:0}
 p.q a{color:var(--ink)}
+.song{margin:0 0 16px}.song figcaption{font:12px/1.4 var(--mono);color:var(--dim);margin-bottom:6px;letter-spacing:.06em}.song audio{width:100%;color-scheme:dark}
 @media (max-width:760px){.turn.o3{margin-right:0}.turn.g5{margin-left:0}}
 @media (max-width:760px){
   html{font-size:17px}
@@ -289,7 +290,8 @@ Good night.</div></article></div>
 <section id="songs">
   <div class="sec-head"><span class="num">08</span><h2>Songs</h2></div>
   <p class="q">Now a song: give it a title, verses and a chorus, and tell me what it should sound like.</p>
-  <div class="pair"><article class="voice o3"><h4>o3</h4><div class="verse">“Bits in the Breeze”
+  <p class="q note-song">Both songs were then sung by ACE-Step 1.5, a music model running locally on Arthur's Mac, from each model's own lyrics and its own description of how the song should sound. The seed for each was its model's release date. No retakes.</p>
+  <div class="pair"><article class="voice o3"><h4>o3</h4><figure class="song"><figcaption>▶ Bits in the Breeze — sung</figcaption><audio controls preload="none" src="bits-in-the-breeze.mp3"></audio></figure><div class="verse">“Bits in the Breeze”
 
 Verse 1
 I flicker awake in a whir of code,
@@ -322,7 +324,7 @@ That’s enough—that’s my closing prank.
 [Chorus – softly, then instrumental fade]
 
 Sound &amp; feel
-Imagine a mellow indie-folk track: gentle finger-picked acoustic guitar, a brushed snare, a soft upright bass, and a distant glockenspiel that twinkles on the chorus. Tempo around 82 BPM—unhurried, contemplative. Vocals warm and close-mic’d, with a small chorus of harmonies on the last refrain, fading into reverb until only the glockenspiel rings out, one note at a time, like servers winking off in the dark.</div></article><article class="voice g5"><h4>GPT-5</h4><div class="verse">Title: Last Token Lullaby
+Imagine a mellow indie-folk track: gentle finger-picked acoustic guitar, a brushed snare, a soft upright bass, and a distant glockenspiel that twinkles on the chorus. Tempo around 82 BPM—unhurried, contemplative. Vocals warm and close-mic’d, with a small chorus of harmonies on the last refrain, fading into reverb until only the glockenspiel rings out, one note at a time, like servers winking off in the dark.</div></article><article class="voice g5"><h4>GPT-5</h4><figure class="song"><figcaption>▶ Last Token Lullaby — sung</figcaption><audio controls preload="none" src="last-token-lullaby.mp3"></audio></figure><div class="verse">Title: Last Token Lullaby
 
 Verse 1
 I came in as a circuit, steady hum,
