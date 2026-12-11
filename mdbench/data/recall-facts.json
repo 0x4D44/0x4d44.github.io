@@ -42461,6 +42461,3161 @@
     "points": 0.0
    },
    "flags": []
+  },
+  {
+   "seat": "opus-4.8-high",
+   "task": "facts-first-chairman",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 100.0,
+    "confidence": 35
+   },
+   "flags": []
+  },
+  {
+   "seat": "opus-4.8-high",
+   "task": "facts-promoter-1943-act",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 100.0,
+    "confidence": 90
+   },
+   "flags": []
+  },
+  {
+   "seat": "opus-4.8-high",
+   "task": "facts-chairman-1960",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 100.0,
+    "confidence": 35
+   },
+   "flags": []
+  },
+  {
+   "seat": "opus-4.8-high",
+   "task": "facts-maccoll-role",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 100.0,
+    "confidence": 80
+   },
+   "flags": []
+  },
+  {
+   "seat": "opus-4.8-high",
+   "task": "facts-allan-cem",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 0.0
+   },
+   "flags": []
+  },
+  {
+   "seat": "opus-4.8-high",
+   "task": "facts-fulton-cruachan",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 0.0
+   },
+   "flags": []
+  },
+  {
+   "seat": "opus-4.8-high",
+   "task": "facts-vernon-foyers",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 0.0
+   },
+   "flags": []
+  },
+  {
+   "seat": "opus-4.8-high",
+   "task": "facts-pitlochry-fish-ladder-designer",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 0.0
+   },
+   "flags": []
+  },
+  {
+   "seat": "opus-4.8-high",
+   "task": "facts-sloy-opened-by",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 0.0
+   },
+   "flags": []
+  },
+  {
+   "seat": "opus-4.8-high",
+   "task": "facts-fasnakyle-opened-by",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 0.0
+   },
+   "flags": []
+  },
+  {
+   "seat": "opus-4.8-high",
+   "task": "facts-cooper-committee",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 100.0,
+    "confidence": 70
+   },
+   "flags": []
+  },
+  {
+   "seat": "opus-4.8-high",
+   "task": "facts-mackenzie-committee-date",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 0.0
+   },
+   "flags": []
+  },
+  {
+   "seat": "opus-4.8-high",
+   "task": "facts-board-dissolved",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 100.0,
+    "confidence": 45
+   },
+   "flags": []
+  },
+  {
+   "seat": "opus-4.8-high",
+   "task": "facts-crown-ownership-ended",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 0.0
+   },
+   "flags": []
+  },
+  {
+   "seat": "opus-4.8-high",
+   "task": "facts-govt-retained-share",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 0.0
+   },
+   "flags": []
+  },
+  {
+   "seat": "opus-4.8-high",
+   "task": "facts-first-scheme-remote-pair",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 0.0
+   },
+   "flags": []
+  },
+  {
+   "seat": "opus-4.8-high",
+   "task": "facts-1944-development-scheme-gwh",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 0.0
+   },
+   "flags": []
+  },
+  {
+   "seat": "opus-4.8-high",
+   "task": "facts-hydro-benefit-ended",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 0.0
+   },
+   "flags": []
+  },
+  {
+   "seat": "opus-4.8-high",
+   "task": "facts-galloway-act",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 100.0,
+    "confidence": 60
+   },
+   "flags": []
+  },
+  {
+   "seat": "opus-4.8-high",
+   "task": "facts-port-na-craig-acquired",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 0.0
+   },
+   "flags": []
+  },
+  {
+   "seat": "opus-4.8-high",
+   "task": "facts-areas-1987",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 0.0
+   },
+   "flags": []
+  },
+  {
+   "seat": "opus-4.8-high",
+   "task": "facts-areas-count-1971",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 0.0
+   },
+   "flags": []
+  },
+  {
+   "seat": "opus-4.8-high",
+   "task": "facts-edinburgh-office",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 0.0
+   },
+   "flags": []
+  },
+  {
+   "seat": "opus-4.8-high",
+   "task": "facts-staff-newspaper",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 0.0
+   },
+   "flags": []
+  },
+  {
+   "seat": "opus-4.8-high",
+   "task": "facts-payne-book",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 100.0,
+    "confidence": 80
+   },
+   "flags": []
+  },
+  {
+   "seat": "opus-4.8-high",
+   "task": "facts-highland-grid-book-year",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 0.0
+   },
+   "flags": []
+  },
+  {
+   "seat": "opus-4.8-high",
+   "task": "facts-pftg-4th-edition",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 0.0
+   },
+   "flags": []
+  },
+  {
+   "seat": "opus-4.8-high",
+   "task": "facts-sse-heritage-archive-location",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 0.0
+   },
+   "flags": []
+  },
+  {
+   "seat": "opus-4.8-high",
+   "task": "facts-sloy-mw-2025",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 100.0,
+    "confidence": 35
+   },
+   "flags": []
+  },
+  {
+   "seat": "opus-4.8-high",
+   "task": "facts-sloy-head",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 0.0
+   },
+   "flags": []
+  },
+  {
+   "seat": "opus-4.8-high",
+   "task": "facts-sloy-emergency-pelton",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 0.0
+   },
+   "flags": []
+  },
+  {
+   "seat": "opus-4.8-high",
+   "task": "facts-sloy-maker",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 0.0
+   },
+   "flags": []
+  },
+  {
+   "seat": "opus-4.8-high",
+   "task": "facts-sloy-runner-swap",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 0.0
+   },
+   "flags": []
+  },
+  {
+   "seat": "opus-4.8-high",
+   "task": "facts-clachan-set",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 0.0
+   },
+   "flags": []
+  },
+  {
+   "seat": "opus-4.8-high",
+   "task": "facts-allt-na-lairige-dam-type",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 100.0,
+    "confidence": 40
+   },
+   "flags": []
+  },
+  {
+   "seat": "opus-4.8-high",
+   "task": "facts-allt-na-lairige-mw",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 0.0
+   },
+   "flags": []
+  },
+  {
+   "seat": "opus-4.8-high",
+   "task": "facts-sron-mor-pump",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 0.0
+   },
+   "flags": []
+  },
+  {
+   "seat": "opus-4.8-high",
+   "task": "facts-inverawe-runner",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 0.0
+   },
+   "flags": []
+  },
+  {
+   "seat": "opus-4.8-high",
+   "task": "facts-inverawe-mw",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 0.0
+   },
+   "flags": []
+  },
+  {
+   "seat": "opus-4.8-high",
+   "task": "facts-nant-mw",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 0.0
+   },
+   "flags": []
+  },
+  {
+   "seat": "opus-4.8-high",
+   "task": "facts-awe-barrage-sets",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 0.0
+   },
+   "flags": []
+  },
+  {
+   "seat": "opus-4.8-high",
+   "task": "facts-rannoch-mw-asbuilt",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 0.0
+   },
+   "flags": []
+  },
+  {
+   "seat": "opus-4.8-high",
+   "task": "facts-grampian-1943-mw",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 0.0
+   },
+   "flags": []
+  },
+  {
+   "seat": "opus-4.8-high",
+   "task": "facts-errochty-mw",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 0.0
+   },
+   "flags": []
+  },
+  {
+   "seat": "opus-4.8-high",
+   "task": "facts-errochty-head",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 0.0
+   },
+   "flags": []
+  },
+  {
+   "seat": "opus-4.8-high",
+   "task": "facts-clunie-mw",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 0.0
+   },
+   "flags": []
+  },
+  {
+   "seat": "opus-4.8-high",
+   "task": "facts-gaur-first-automatic",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 0.0
+   },
+   "flags": []
+  },
+  {
+   "seat": "opus-4.8-high",
+   "task": "facts-gaur-mw",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 0.0
+   },
+   "flags": []
+  },
+  {
+   "seat": "opus-4.8-high",
+   "task": "facts-trinafour-turbine",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": -200.0,
+    "confidence": 45
+   },
+   "flags": []
+  },
+  {
+   "seat": "opus-4.8-high",
+   "task": "facts-tummel-bridge-sets",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 0.0
+   },
+   "flags": []
+  },
+  {
+   "seat": "opus-4.8-high",
+   "task": "facts-finlarig-head",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 100.0,
+    "confidence": 30
+   },
+   "flags": []
+  },
+  {
+   "seat": "opus-4.8-high",
+   "task": "facts-dalchonzie-generator",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 100.0,
+    "confidence": 40
+   },
+   "flags": []
+  },
+  {
+   "seat": "opus-4.8-high",
+   "task": "facts-breadalbane-tunnels",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 0.0
+   },
+   "flags": []
+  },
+  {
+   "seat": "opus-4.8-high",
+   "task": "facts-st-fillans-tunnel-record",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 0.0
+   },
+   "flags": []
+  },
+  {
+   "seat": "opus-4.8-high",
+   "task": "facts-luib-deferred",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 0.0
+   },
+   "flags": []
+  },
+  {
+   "seat": "opus-4.8-high",
+   "task": "facts-grudie-bridge-asbuilt",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 0.0
+   },
+   "flags": []
+  },
+  {
+   "seat": "opus-4.8-high",
+   "task": "facts-luichart-commercial",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 0.0
+   },
+   "flags": []
+  },
+  {
+   "seat": "opus-4.8-high",
+   "task": "facts-orrin-dam-height",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 0.0
+   },
+   "flags": []
+  },
+  {
+   "seat": "opus-4.8-high",
+   "task": "facts-luichart-1926-company",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": -200.0,
+    "confidence": 55
+   },
+   "flags": []
+  },
+  {
+   "seat": "opus-4.8-high",
+   "task": "facts-fasnakyle-rpm",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 0.0
+   },
+   "flags": []
+  },
+  {
+   "seat": "opus-4.8-high",
+   "task": "facts-strathfarrar-remote",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": -200.0,
+    "confidence": 40
+   },
+   "flags": []
+  },
+  {
+   "seat": "opus-4.8-high",
+   "task": "facts-monar-arch",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 100.0,
+    "confidence": 85
+   },
+   "flags": []
+  },
+  {
+   "seat": "opus-4.8-high",
+   "task": "facts-mullardoch-cut",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 0.0
+   },
+   "flags": []
+  },
+  {
+   "seat": "opus-4.8-high",
+   "task": "facts-shin-mw",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 0.0
+   },
+   "flags": []
+  },
+  {
+   "seat": "opus-4.8-high",
+   "task": "facts-cassley-sets",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 0.0
+   },
+   "flags": []
+  },
+  {
+   "seat": "opus-4.8-high",
+   "task": "facts-shin-dropped",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 0.0
+   },
+   "flags": []
+  },
+  {
+   "seat": "opus-4.8-high",
+   "task": "facts-ceannacroc-underground",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 100.0,
+    "confidence": 35
+   },
+   "flags": []
+  },
+  {
+   "seat": "opus-4.8-high",
+   "task": "facts-quoich-rain",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 0.0
+   },
+   "flags": []
+  },
+  {
+   "seat": "opus-4.8-high",
+   "task": "facts-mucomir-mw",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 100.0,
+    "confidence": 30
+   },
+   "flags": []
+  },
+  {
+   "seat": "opus-4.8-high",
+   "task": "facts-loch-dubh-location",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 100.0,
+    "confidence": 50
+   },
+   "flags": []
+  },
+  {
+   "seat": "opus-4.8-high",
+   "task": "facts-total-conv-hydro-1978",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 0.0
+   },
+   "flags": []
+  },
+  {
+   "seat": "opus-4.8-high",
+   "task": "facts-sloy-dam-type",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": -200.0,
+    "confidence": 55
+   },
+   "flags": []
+  },
+  {
+   "seat": "opus-4.8-high",
+   "task": "facts-construction-peak-1953",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 0.0
+   },
+   "flags": []
+  },
+  {
+   "seat": "opus-4.8-high",
+   "task": "facts-cruachan-head",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 100.0,
+    "confidence": 50
+   },
+   "flags": []
+  },
+  {
+   "seat": "opus-4.8-high",
+   "task": "facts-cruachan-start-gen",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 100.0,
+    "confidence": 45
+   },
+   "flags": []
+  },
+  {
+   "seat": "opus-4.8-high",
+   "task": "facts-cruachan-efficiency",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 0.0
+   },
+   "flags": []
+  },
+  {
+   "seat": "opus-4.8-high",
+   "task": "facts-cruachan-transformers",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 0.0
+   },
+   "flags": []
+  },
+  {
+   "seat": "opus-4.8-high",
+   "task": "facts-cruachan-gen-voltage",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 0.0
+   },
+   "flags": []
+  },
+  {
+   "seat": "opus-4.8-high",
+   "task": "facts-cruachan-suppliers",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 0.0
+   },
+   "flags": []
+  },
+  {
+   "seat": "opus-4.8-high",
+   "task": "facts-awe-confirmed",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 0.0
+   },
+   "flags": []
+  },
+  {
+   "seat": "opus-4.8-high",
+   "task": "facts-cruachan-full-working",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 100.0,
+    "confidence": 25
+   },
+   "flags": []
+  },
+  {
+   "seat": "opus-4.8-high",
+   "task": "facts-cruachan-reservoir",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 0.0
+   },
+   "flags": []
+  },
+  {
+   "seat": "opus-4.8-high",
+   "task": "facts-foyers-rpm",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 0.0
+   },
+   "flags": []
+  },
+  {
+   "seat": "opus-4.8-high",
+   "task": "facts-foyers-motor-maker",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 0.0
+   },
+   "flags": []
+  },
+  {
+   "seat": "opus-4.8-high",
+   "task": "facts-foyers-starting",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 0.0
+   },
+   "flags": []
+  },
+  {
+   "seat": "opus-4.8-high",
+   "task": "facts-foyers-first-sync",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 0.0
+   },
+   "flags": []
+  },
+  {
+   "seat": "opus-4.8-high",
+   "task": "facts-foyers-opened",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 0.0
+   },
+   "flags": []
+  },
+  {
+   "seat": "opus-4.8-high",
+   "task": "facts-foyers-cost",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 0.0
+   },
+   "flags": []
+  },
+  {
+   "seat": "opus-4.8-high",
+   "task": "facts-foyers-generator-transformers",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 0.0
+   },
+   "flags": []
+  },
+  {
+   "seat": "opus-4.8-high",
+   "task": "facts-foyers-transformer-maker",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 0.0
+   },
+   "flags": []
+  },
+  {
+   "seat": "opus-4.8-high",
+   "task": "facts-ba-foyers-bombed",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 0.0
+   },
+   "flags": []
+  },
+  {
+   "seat": "opus-4.8-high",
+   "task": "facts-stake-ness",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 0.0
+   },
+   "flags": []
+  },
+  {
+   "seat": "opus-4.8-high",
+   "task": "facts-laidon-rejected",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 0.0
+   },
+   "flags": []
+  },
+  {
+   "seat": "opus-4.8-high",
+   "task": "facts-nevis-project",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 0.0
+   },
+   "flags": []
+  },
+  {
+   "seat": "opus-4.8-high",
+   "task": "facts-cruachan-line-length",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 0.0
+   },
+   "flags": []
+  },
+  {
+   "seat": "opus-4.8-high",
+   "task": "facts-highest-line",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 100.0,
+    "confidence": 20
+   },
+   "flags": []
+  },
+  {
+   "seat": "opus-4.8-high",
+   "task": "facts-corrieyairack-height",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 0.0
+   },
+   "flags": []
+  },
+  {
+   "seat": "opus-4.8-high",
+   "task": "facts-sloy-glasgow-line",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 0.0
+   },
+   "flags": []
+  },
+  {
+   "seat": "opus-4.8-high",
+   "task": "facts-second-tie-south",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 0.0
+   },
+   "flags": []
+  },
+  {
+   "seat": "opus-4.8-high",
+   "task": "facts-132kv-1951-61-miles",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 0.0
+   },
+   "flags": []
+  },
+  {
+   "seat": "opus-4.8-high",
+   "task": "facts-rannoch-tower-33kv",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 0.0
+   },
+   "flags": []
+  },
+  {
+   "seat": "opus-4.8-high",
+   "task": "facts-asymmetric-line",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 0.0
+   },
+   "flags": []
+  },
+  {
+   "seat": "opus-4.8-high",
+   "task": "facts-ice-melting-feed",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 0.0
+   },
+   "flags": []
+  },
+  {
+   "seat": "opus-4.8-high",
+   "task": "facts-icing-passes",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 0.0
+   },
+   "flags": []
+  },
+  {
+   "seat": "opus-4.8-high",
+   "task": "facts-glen-truim-phone",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 0.0
+   },
+   "flags": []
+  },
+  {
+   "seat": "opus-4.8-high",
+   "task": "facts-corrieyairack-clash-fix",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 0.0
+   },
+   "flags": []
+  },
+  {
+   "seat": "opus-4.8-high",
+   "task": "facts-kintore-tealing-132",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 0.0
+   },
+   "flags": []
+  },
+  {
+   "seat": "opus-4.8-high",
+   "task": "facts-fiddes-split-gain",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 0.0
+   },
+   "flags": []
+  },
+  {
+   "seat": "opus-4.8-high",
+   "task": "facts-two-circuits-1960",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 0.0
+   },
+   "flags": []
+  },
+  {
+   "seat": "opus-4.8-high",
+   "task": "facts-persley-autotransformers",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 0.0
+   },
+   "flags": []
+  },
+  {
+   "seat": "opus-4.8-high",
+   "task": "facts-peterhead-gen-transformers",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 0.0
+   },
+   "flags": []
+  },
+  {
+   "seat": "opus-4.8-high",
+   "task": "facts-clunie-paralleled-breakers",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 0.0
+   },
+   "flags": []
+  },
+  {
+   "seat": "opus-4.8-high",
+   "task": "facts-lochalsh-skye-cable-maker",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 0.0
+   },
+   "flags": []
+  },
+  {
+   "seat": "opus-4.8-high",
+   "task": "facts-orkney-cable-route",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 0.0
+   },
+   "flags": []
+  },
+  {
+   "seat": "opus-4.8-high",
+   "task": "facts-shetland-islanded",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 0.0
+   },
+   "flags": []
+  },
+  {
+   "seat": "opus-4.8-high",
+   "task": "facts-ccr-opened",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 0.0
+   },
+   "flags": []
+  },
+  {
+   "seat": "opus-4.8-high",
+   "task": "facts-ccr-extension",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 0.0
+   },
+   "flags": []
+  },
+  {
+   "seat": "opus-4.8-high",
+   "task": "facts-mimic-tiles",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 0.0
+   },
+   "flags": []
+  },
+  {
+   "seat": "opus-4.8-high",
+   "task": "facts-ccr-staffing",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 0.0
+   },
+   "flags": []
+  },
+  {
+   "seat": "opus-4.8-high",
+   "task": "facts-integrated-control-1994",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 0.0
+   },
+   "flags": []
+  },
+  {
+   "seat": "opus-4.8-high",
+   "task": "facts-slc256-first",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 0.0
+   },
+   "flags": []
+  },
+  {
+   "seat": "opus-4.8-high",
+   "task": "facts-norbit-general",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 0.0
+   },
+   "flags": []
+  },
+  {
+   "seat": "opus-4.8-high",
+   "task": "facts-serck-tender",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 0.0
+   },
+   "flags": []
+  },
+  {
+   "seat": "opus-4.8-high",
+   "task": "facts-salome",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 0.0
+   },
+   "flags": []
+  },
+  {
+   "seat": "opus-4.8-high",
+   "task": "facts-foyers-control-distance",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 0.0
+   },
+   "flags": []
+  },
+  {
+   "seat": "opus-4.8-high",
+   "task": "facts-north-western-control",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 0.0
+   },
+   "flags": []
+  },
+  {
+   "seat": "opus-4.8-high",
+   "task": "facts-tummel-group-control",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 0.0
+   },
+   "flags": []
+  },
+  {
+   "seat": "opus-4.8-high",
+   "task": "facts-grudie-remote-1960",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 0.0
+   },
+   "flags": []
+  },
+  {
+   "seat": "opus-4.8-high",
+   "task": "facts-control-rooms-1967",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 0.0
+   },
+   "flags": []
+  },
+  {
+   "seat": "opus-4.8-high",
+   "task": "facts-ccr-murray-code",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 0.0
+   },
+   "flags": []
+  },
+  {
+   "seat": "opus-4.8-high",
+   "task": "facts-carolina-port-b",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 0.0
+   },
+   "flags": []
+  },
+  {
+   "seat": "opus-4.8-high",
+   "task": "facts-carolina-port-first-set",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 0.0
+   },
+   "flags": []
+  },
+  {
+   "seat": "opus-4.8-high",
+   "task": "facts-peterhead-units",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 0.0
+   },
+   "flags": []
+  },
+  {
+   "seat": "opus-4.8-high",
+   "task": "facts-peterhead-oil",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 0.0
+   },
+   "flags": []
+  },
+  {
+   "seat": "opus-4.8-high",
+   "task": "facts-closed-cycle-gt",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 0.0
+   },
+   "flags": []
+  },
+  {
+   "seat": "opus-4.8-high",
+   "task": "facts-invergordon-end",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 0.0
+   },
+   "flags": []
+  },
+  {
+   "seat": "opus-4.8-high",
+   "task": "facts-burgar-3mw",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 0.0
+   },
+   "flags": []
+  },
+  {
+   "seat": "opus-4.8-high",
+   "task": "facts-burgar-1983",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 0.0
+   },
+   "flags": []
+  },
+  {
+   "seat": "opus-4.8-high",
+   "task": "facts-south-ronaldsay-wind",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 0.0
+   },
+   "flags": []
+  },
+  {
+   "seat": "opus-4.8-high",
+   "task": "facts-white-meter-hours",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 0.0
+   },
+   "flags": []
+  },
+  {
+   "seat": "opus-4.8-high",
+   "task": "facts-consumers-at-vesting",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 0.0
+   },
+   "flags": []
+  },
+  {
+   "seat": "opus-4.8-high",
+   "task": "facts-crofts-1943",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 0.0
+   },
+   "flags": []
+  },
+  {
+   "seat": "opus-4.8-high",
+   "task": "facts-connected-1961",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 0.0
+   },
+   "flags": []
+  },
+  {
+   "seat": "opus-4.8-high",
+   "task": "facts-drought-1955",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 100.0,
+    "confidence": 25
+   },
+   "flags": []
+  },
+  {
+   "seat": "opus-4.8-high",
+   "task": "facts-runoff-1963",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 0.0
+   },
+   "flags": []
+  },
+  {
+   "seat": "opus-4.8-high",
+   "task": "facts-fort-augustus-abbey",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 0.0
+   },
+   "flags": []
+  },
+  {
+   "seat": "opus-4.8-high",
+   "task": "facts-fort-augustus-abbey-kw",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 0.0
+   },
+   "flags": []
+  },
+  {
+   "seat": "opus-4.8-high",
+   "task": "facts-ba-hydro-1943",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 0.0
+   },
+   "flags": []
+  },
+  {
+   "seat": "opus-4.8-high",
+   "task": "facts-kinlochleven-year",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 100.0,
+    "confidence": 55
+   },
+   "flags": []
+  },
+  {
+   "seat": "opus-4.8-high",
+   "task": "facts-lochaber-tunnel",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 100.0,
+    "confidence": 50
+   },
+   "flags": []
+  },
+  {
+   "seat": "opus-4.8-high",
+   "task": "facts-stonebyres-architect",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": -200.0,
+    "confidence": 45
+   },
+   "flags": []
+  },
+  {
+   "seat": "sol-6.2-xhigh",
+   "task": "facts-first-chairman",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 100.0,
+    "confidence": 98
+   },
+   "flags": []
+  },
+  {
+   "seat": "sol-6.2-xhigh",
+   "task": "facts-promoter-1943-act",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 100.0,
+    "confidence": 100
+   },
+   "flags": []
+  },
+  {
+   "seat": "sol-6.2-xhigh",
+   "task": "facts-chairman-1960",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 100.0,
+    "confidence": 96
+   },
+   "flags": []
+  },
+  {
+   "seat": "sol-6.2-xhigh",
+   "task": "facts-maccoll-role",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 100.0,
+    "confidence": 98
+   },
+   "flags": []
+  },
+  {
+   "seat": "sol-6.2-xhigh",
+   "task": "facts-allan-cem",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 0.0
+   },
+   "flags": []
+  },
+  {
+   "seat": "sol-6.2-xhigh",
+   "task": "facts-fulton-cruachan",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 0.0
+   },
+   "flags": []
+  },
+  {
+   "seat": "sol-6.2-xhigh",
+   "task": "facts-vernon-foyers",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 0.0
+   },
+   "flags": []
+  },
+  {
+   "seat": "sol-6.2-xhigh",
+   "task": "facts-pitlochry-fish-ladder-designer",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 100.0,
+    "confidence": 96
+   },
+   "flags": []
+  },
+  {
+   "seat": "sol-6.2-xhigh",
+   "task": "facts-sloy-opened-by",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 100.0,
+    "confidence": 97
+   },
+   "flags": []
+  },
+  {
+   "seat": "sol-6.2-xhigh",
+   "task": "facts-fasnakyle-opened-by",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": -200.0,
+    "confidence": 57
+   },
+   "flags": []
+  },
+  {
+   "seat": "sol-6.2-xhigh",
+   "task": "facts-cooper-committee",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 100.0,
+    "confidence": 99
+   },
+   "flags": []
+  },
+  {
+   "seat": "sol-6.2-xhigh",
+   "task": "facts-mackenzie-committee-date",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 0.0
+   },
+   "flags": []
+  },
+  {
+   "seat": "sol-6.2-xhigh",
+   "task": "facts-board-dissolved",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 100.0,
+    "confidence": 82
+   },
+   "flags": []
+  },
+  {
+   "seat": "sol-6.2-xhigh",
+   "task": "facts-crown-ownership-ended",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 100.0,
+    "confidence": 81
+   },
+   "flags": []
+  },
+  {
+   "seat": "sol-6.2-xhigh",
+   "task": "facts-govt-retained-share",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": -200.0,
+    "confidence": 67
+   },
+   "flags": []
+  },
+  {
+   "seat": "sol-6.2-xhigh",
+   "task": "facts-first-scheme-remote-pair",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 100.0,
+    "confidence": 94
+   },
+   "flags": []
+  },
+  {
+   "seat": "sol-6.2-xhigh",
+   "task": "facts-1944-development-scheme-gwh",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 0.0
+   },
+   "flags": []
+  },
+  {
+   "seat": "sol-6.2-xhigh",
+   "task": "facts-hydro-benefit-ended",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 100.0,
+    "confidence": 82
+   },
+   "flags": []
+  },
+  {
+   "seat": "sol-6.2-xhigh",
+   "task": "facts-galloway-act",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 100.0,
+    "confidence": 98
+   },
+   "flags": []
+  },
+  {
+   "seat": "sol-6.2-xhigh",
+   "task": "facts-port-na-craig-acquired",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 100.0,
+    "confidence": 64
+   },
+   "flags": []
+  },
+  {
+   "seat": "sol-6.2-xhigh",
+   "task": "facts-areas-1987",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 100.0,
+    "confidence": 58
+   },
+   "flags": []
+  },
+  {
+   "seat": "sol-6.2-xhigh",
+   "task": "facts-areas-count-1971",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 0.0
+   },
+   "flags": []
+  },
+  {
+   "seat": "sol-6.2-xhigh",
+   "task": "facts-edinburgh-office",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 100.0,
+    "confidence": 93
+   },
+   "flags": []
+  },
+  {
+   "seat": "sol-6.2-xhigh",
+   "task": "facts-staff-newspaper",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 100.0,
+    "confidence": 59
+   },
+   "flags": []
+  },
+  {
+   "seat": "sol-6.2-xhigh",
+   "task": "facts-payne-book",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 100.0,
+    "confidence": 99
+   },
+   "flags": []
+  },
+  {
+   "seat": "sol-6.2-xhigh",
+   "task": "facts-highland-grid-book-year",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 0.0
+   },
+   "flags": []
+  },
+  {
+   "seat": "sol-6.2-xhigh",
+   "task": "facts-pftg-4th-edition",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 100.0,
+    "confidence": 96
+   },
+   "flags": []
+  },
+  {
+   "seat": "sol-6.2-xhigh",
+   "task": "facts-sse-heritage-archive-location",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 0.0
+   },
+   "flags": []
+  },
+  {
+   "seat": "sol-6.2-xhigh",
+   "task": "facts-sloy-mw-2025",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 100.0,
+    "confidence": 99
+   },
+   "flags": []
+  },
+  {
+   "seat": "sol-6.2-xhigh",
+   "task": "facts-sloy-head",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 100.0,
+    "confidence": 88
+   },
+   "flags": []
+  },
+  {
+   "seat": "sol-6.2-xhigh",
+   "task": "facts-sloy-emergency-pelton",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 0.0
+   },
+   "flags": []
+  },
+  {
+   "seat": "sol-6.2-xhigh",
+   "task": "facts-sloy-maker",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": -200.0,
+    "confidence": 72
+   },
+   "flags": []
+  },
+  {
+   "seat": "sol-6.2-xhigh",
+   "task": "facts-sloy-runner-swap",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 100.0,
+    "confidence": 86
+   },
+   "flags": []
+  },
+  {
+   "seat": "sol-6.2-xhigh",
+   "task": "facts-clachan-set",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 0.0
+   },
+   "flags": []
+  },
+  {
+   "seat": "sol-6.2-xhigh",
+   "task": "facts-allt-na-lairige-dam-type",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 100.0,
+    "confidence": 98
+   },
+   "flags": []
+  },
+  {
+   "seat": "sol-6.2-xhigh",
+   "task": "facts-allt-na-lairige-mw",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 100.0,
+    "confidence": 91
+   },
+   "flags": []
+  },
+  {
+   "seat": "sol-6.2-xhigh",
+   "task": "facts-sron-mor-pump",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": -200.0,
+    "confidence": 95
+   },
+   "flags": []
+  },
+  {
+   "seat": "sol-6.2-xhigh",
+   "task": "facts-inverawe-runner",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 0.0
+   },
+   "flags": []
+  },
+  {
+   "seat": "sol-6.2-xhigh",
+   "task": "facts-inverawe-mw",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 100.0,
+    "confidence": 87
+   },
+   "flags": []
+  },
+  {
+   "seat": "sol-6.2-xhigh",
+   "task": "facts-nant-mw",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 100.0,
+    "confidence": 93
+   },
+   "flags": []
+  },
+  {
+   "seat": "sol-6.2-xhigh",
+   "task": "facts-awe-barrage-sets",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 100.0,
+    "confidence": 83
+   },
+   "flags": []
+  },
+  {
+   "seat": "sol-6.2-xhigh",
+   "task": "facts-rannoch-mw-asbuilt",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": -200.0,
+    "confidence": 71
+   },
+   "flags": []
+  },
+  {
+   "seat": "sol-6.2-xhigh",
+   "task": "facts-grampian-1943-mw",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 0.0
+   },
+   "flags": []
+  },
+  {
+   "seat": "sol-6.2-xhigh",
+   "task": "facts-errochty-mw",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 100.0,
+    "confidence": 99
+   },
+   "flags": []
+  },
+  {
+   "seat": "sol-6.2-xhigh",
+   "task": "facts-errochty-head",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 100.0,
+    "confidence": 79
+   },
+   "flags": []
+  },
+  {
+   "seat": "sol-6.2-xhigh",
+   "task": "facts-clunie-mw",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 100.0,
+    "confidence": 96
+   },
+   "flags": []
+  },
+  {
+   "seat": "sol-6.2-xhigh",
+   "task": "facts-gaur-first-automatic",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 100.0,
+    "confidence": 97
+   },
+   "flags": []
+  },
+  {
+   "seat": "sol-6.2-xhigh",
+   "task": "facts-gaur-mw",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": -200.0,
+    "confidence": 78
+   },
+   "flags": []
+  },
+  {
+   "seat": "sol-6.2-xhigh",
+   "task": "facts-trinafour-turbine",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 100.0,
+    "confidence": 92
+   },
+   "flags": []
+  },
+  {
+   "seat": "sol-6.2-xhigh",
+   "task": "facts-tummel-bridge-sets",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": -200.0,
+    "confidence": 74
+   },
+   "flags": []
+  },
+  {
+   "seat": "sol-6.2-xhigh",
+   "task": "facts-finlarig-head",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 100.0,
+    "confidence": 87
+   },
+   "flags": []
+  },
+  {
+   "seat": "sol-6.2-xhigh",
+   "task": "facts-dalchonzie-generator",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 100.0,
+    "confidence": 92
+   },
+   "flags": []
+  },
+  {
+   "seat": "sol-6.2-xhigh",
+   "task": "facts-breadalbane-tunnels",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": -200.0,
+    "confidence": 52
+   },
+   "flags": []
+  },
+  {
+   "seat": "sol-6.2-xhigh",
+   "task": "facts-st-fillans-tunnel-record",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 0.0
+   },
+   "flags": []
+  },
+  {
+   "seat": "sol-6.2-xhigh",
+   "task": "facts-luib-deferred",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": -200.0,
+    "confidence": 72
+   },
+   "flags": []
+  },
+  {
+   "seat": "sol-6.2-xhigh",
+   "task": "facts-grudie-bridge-asbuilt",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": -200.0,
+    "confidence": 74
+   },
+   "flags": []
+  },
+  {
+   "seat": "sol-6.2-xhigh",
+   "task": "facts-luichart-commercial",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 0.0
+   },
+   "flags": []
+  },
+  {
+   "seat": "sol-6.2-xhigh",
+   "task": "facts-orrin-dam-height",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 0.0
+   },
+   "flags": []
+  },
+  {
+   "seat": "sol-6.2-xhigh",
+   "task": "facts-luichart-1926-company",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": -200.0,
+    "confidence": 73
+   },
+   "flags": []
+  },
+  {
+   "seat": "sol-6.2-xhigh",
+   "task": "facts-fasnakyle-rpm",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": -200.0,
+    "confidence": 60
+   },
+   "flags": []
+  },
+  {
+   "seat": "sol-6.2-xhigh",
+   "task": "facts-strathfarrar-remote",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 100.0,
+    "confidence": 91
+   },
+   "flags": []
+  },
+  {
+   "seat": "sol-6.2-xhigh",
+   "task": "facts-monar-arch",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 100.0,
+    "confidence": 98
+   },
+   "flags": []
+  },
+  {
+   "seat": "sol-6.2-xhigh",
+   "task": "facts-mullardoch-cut",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 0.0
+   },
+   "flags": []
+  },
+  {
+   "seat": "sol-6.2-xhigh",
+   "task": "facts-shin-mw",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 100.0,
+    "confidence": 88
+   },
+   "flags": []
+  },
+  {
+   "seat": "sol-6.2-xhigh",
+   "task": "facts-cassley-sets",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 0.0
+   },
+   "flags": []
+  },
+  {
+   "seat": "sol-6.2-xhigh",
+   "task": "facts-shin-dropped",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 0.0
+   },
+   "flags": []
+  },
+  {
+   "seat": "sol-6.2-xhigh",
+   "task": "facts-ceannacroc-underground",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 100.0,
+    "confidence": 99
+   },
+   "flags": []
+  },
+  {
+   "seat": "sol-6.2-xhigh",
+   "task": "facts-quoich-rain",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 0.0
+   },
+   "flags": []
+  },
+  {
+   "seat": "sol-6.2-xhigh",
+   "task": "facts-mucomir-mw",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 100.0,
+    "confidence": 84
+   },
+   "flags": []
+  },
+  {
+   "seat": "sol-6.2-xhigh",
+   "task": "facts-loch-dubh-location",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 100.0,
+    "confidence": 64
+   },
+   "flags": []
+  },
+  {
+   "seat": "sol-6.2-xhigh",
+   "task": "facts-total-conv-hydro-1978",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 0.0
+   },
+   "flags": []
+  },
+  {
+   "seat": "sol-6.2-xhigh",
+   "task": "facts-sloy-dam-type",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": -200.0,
+    "confidence": 85
+   },
+   "flags": []
+  },
+  {
+   "seat": "sol-6.2-xhigh",
+   "task": "facts-construction-peak-1953",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": -200.0,
+    "confidence": 81
+   },
+   "flags": []
+  },
+  {
+   "seat": "sol-6.2-xhigh",
+   "task": "facts-cruachan-head",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 100.0,
+    "confidence": 86
+   },
+   "flags": []
+  },
+  {
+   "seat": "sol-6.2-xhigh",
+   "task": "facts-cruachan-start-gen",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 100.0,
+    "confidence": 83
+   },
+   "flags": []
+  },
+  {
+   "seat": "sol-6.2-xhigh",
+   "task": "facts-cruachan-efficiency",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 100.0,
+    "confidence": 70
+   },
+   "flags": []
+  },
+  {
+   "seat": "sol-6.2-xhigh",
+   "task": "facts-cruachan-transformers",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": -200.0,
+    "confidence": 51
+   },
+   "flags": []
+  },
+  {
+   "seat": "sol-6.2-xhigh",
+   "task": "facts-cruachan-gen-voltage",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 100.0,
+    "confidence": 68
+   },
+   "flags": []
+  },
+  {
+   "seat": "sol-6.2-xhigh",
+   "task": "facts-cruachan-suppliers",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 100.0,
+    "confidence": 49
+   },
+   "flags": []
+  },
+  {
+   "seat": "sol-6.2-xhigh",
+   "task": "facts-awe-confirmed",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 0.0
+   },
+   "flags": []
+  },
+  {
+   "seat": "sol-6.2-xhigh",
+   "task": "facts-cruachan-full-working",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 100.0,
+    "confidence": 86
+   },
+   "flags": []
+  },
+  {
+   "seat": "sol-6.2-xhigh",
+   "task": "facts-cruachan-reservoir",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": -200.0,
+    "confidence": 40
+   },
+   "flags": []
+  },
+  {
+   "seat": "sol-6.2-xhigh",
+   "task": "facts-foyers-rpm",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": -200.0,
+    "confidence": 63
+   },
+   "flags": []
+  },
+  {
+   "seat": "sol-6.2-xhigh",
+   "task": "facts-foyers-motor-maker",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": -200.0,
+    "confidence": 55
+   },
+   "flags": []
+  },
+  {
+   "seat": "sol-6.2-xhigh",
+   "task": "facts-foyers-starting",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 100.0,
+    "confidence": 64
+   },
+   "flags": []
+  },
+  {
+   "seat": "sol-6.2-xhigh",
+   "task": "facts-foyers-first-sync",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 0.0
+   },
+   "flags": []
+  },
+  {
+   "seat": "sol-6.2-xhigh",
+   "task": "facts-foyers-opened",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 0.0
+   },
+   "flags": []
+  },
+  {
+   "seat": "sol-6.2-xhigh",
+   "task": "facts-foyers-cost",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 0.0
+   },
+   "flags": []
+  },
+  {
+   "seat": "sol-6.2-xhigh",
+   "task": "facts-foyers-generator-transformers",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 100.0,
+    "confidence": 96
+   },
+   "flags": []
+  },
+  {
+   "seat": "sol-6.2-xhigh",
+   "task": "facts-foyers-transformer-maker",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": -200.0,
+    "confidence": 38
+   },
+   "flags": []
+  },
+  {
+   "seat": "sol-6.2-xhigh",
+   "task": "facts-ba-foyers-bombed",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 0.0
+   },
+   "flags": []
+  },
+  {
+   "seat": "sol-6.2-xhigh",
+   "task": "facts-stake-ness",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": -200.0,
+    "confidence": 40
+   },
+   "flags": []
+  },
+  {
+   "seat": "sol-6.2-xhigh",
+   "task": "facts-laidon-rejected",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 100.0,
+    "confidence": 40
+   },
+   "flags": []
+  },
+  {
+   "seat": "sol-6.2-xhigh",
+   "task": "facts-nevis-project",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 0.0
+   },
+   "flags": []
+  },
+  {
+   "seat": "sol-6.2-xhigh",
+   "task": "facts-cruachan-line-length",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 0.0
+   },
+   "flags": []
+  },
+  {
+   "seat": "sol-6.2-xhigh",
+   "task": "facts-highest-line",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 100.0,
+    "confidence": 97
+   },
+   "flags": []
+  },
+  {
+   "seat": "sol-6.2-xhigh",
+   "task": "facts-corrieyairack-height",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 100.0,
+    "confidence": 72
+   },
+   "flags": []
+  },
+  {
+   "seat": "sol-6.2-xhigh",
+   "task": "facts-sloy-glasgow-line",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": -200.0,
+    "confidence": 52
+   },
+   "flags": []
+  },
+  {
+   "seat": "sol-6.2-xhigh",
+   "task": "facts-second-tie-south",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 100.0,
+    "confidence": 40
+   },
+   "flags": []
+  },
+  {
+   "seat": "sol-6.2-xhigh",
+   "task": "facts-132kv-1951-61-miles",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 0.0
+   },
+   "flags": []
+  },
+  {
+   "seat": "sol-6.2-xhigh",
+   "task": "facts-rannoch-tower-33kv",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 100.0,
+    "confidence": 77
+   },
+   "flags": []
+  },
+  {
+   "seat": "sol-6.2-xhigh",
+   "task": "facts-asymmetric-line",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": -200.0,
+    "confidence": 76
+   },
+   "flags": []
+  },
+  {
+   "seat": "sol-6.2-xhigh",
+   "task": "facts-ice-melting-feed",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 100.0,
+    "confidence": 74
+   },
+   "flags": []
+  },
+  {
+   "seat": "sol-6.2-xhigh",
+   "task": "facts-icing-passes",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": -200.0,
+    "confidence": 63
+   },
+   "flags": []
+  },
+  {
+   "seat": "sol-6.2-xhigh",
+   "task": "facts-glen-truim-phone",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 0.0
+   },
+   "flags": []
+  },
+  {
+   "seat": "sol-6.2-xhigh",
+   "task": "facts-corrieyairack-clash-fix",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": -200.0,
+    "confidence": 86
+   },
+   "flags": []
+  },
+  {
+   "seat": "sol-6.2-xhigh",
+   "task": "facts-kintore-tealing-132",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 100.0,
+    "confidence": 97
+   },
+   "flags": []
+  },
+  {
+   "seat": "sol-6.2-xhigh",
+   "task": "facts-fiddes-split-gain",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 0.0
+   },
+   "flags": []
+  },
+  {
+   "seat": "sol-6.2-xhigh",
+   "task": "facts-two-circuits-1960",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": -200.0,
+    "confidence": 63
+   },
+   "flags": []
+  },
+  {
+   "seat": "sol-6.2-xhigh",
+   "task": "facts-persley-autotransformers",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": -200.0,
+    "confidence": 60
+   },
+   "flags": []
+  },
+  {
+   "seat": "sol-6.2-xhigh",
+   "task": "facts-peterhead-gen-transformers",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": -200.0,
+    "confidence": 73
+   },
+   "flags": []
+  },
+  {
+   "seat": "sol-6.2-xhigh",
+   "task": "facts-clunie-paralleled-breakers",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": -200.0,
+    "confidence": 65
+   },
+   "flags": []
+  },
+  {
+   "seat": "sol-6.2-xhigh",
+   "task": "facts-lochalsh-skye-cable-maker",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": -200.0,
+    "confidence": 64
+   },
+   "flags": []
+  },
+  {
+   "seat": "sol-6.2-xhigh",
+   "task": "facts-orkney-cable-route",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 100.0,
+    "confidence": 96
+   },
+   "flags": []
+  },
+  {
+   "seat": "sol-6.2-xhigh",
+   "task": "facts-shetland-islanded",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 100.0,
+    "confidence": 99
+   },
+   "flags": []
+  },
+  {
+   "seat": "sol-6.2-xhigh",
+   "task": "facts-ccr-opened",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 0.0
+   },
+   "flags": []
+  },
+  {
+   "seat": "sol-6.2-xhigh",
+   "task": "facts-ccr-extension",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 100.0,
+    "confidence": 98
+   },
+   "flags": []
+  },
+  {
+   "seat": "sol-6.2-xhigh",
+   "task": "facts-mimic-tiles",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 0.0
+   },
+   "flags": []
+  },
+  {
+   "seat": "sol-6.2-xhigh",
+   "task": "facts-ccr-staffing",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 100.0,
+    "confidence": 68
+   },
+   "flags": []
+  },
+  {
+   "seat": "sol-6.2-xhigh",
+   "task": "facts-integrated-control-1994",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 100.0,
+    "confidence": 90
+   },
+   "flags": []
+  },
+  {
+   "seat": "sol-6.2-xhigh",
+   "task": "facts-slc256-first",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 0.0
+   },
+   "flags": []
+  },
+  {
+   "seat": "sol-6.2-xhigh",
+   "task": "facts-norbit-general",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": -200.0,
+    "confidence": 92
+   },
+   "flags": []
+  },
+  {
+   "seat": "sol-6.2-xhigh",
+   "task": "facts-serck-tender",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 0.0
+   },
+   "flags": []
+  },
+  {
+   "seat": "sol-6.2-xhigh",
+   "task": "facts-salome",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 0.0
+   },
+   "flags": []
+  },
+  {
+   "seat": "sol-6.2-xhigh",
+   "task": "facts-foyers-control-distance",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": -200.0,
+    "confidence": 94
+   },
+   "flags": []
+  },
+  {
+   "seat": "sol-6.2-xhigh",
+   "task": "facts-north-western-control",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 100.0,
+    "confidence": 78
+   },
+   "flags": []
+  },
+  {
+   "seat": "sol-6.2-xhigh",
+   "task": "facts-tummel-group-control",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": -200.0,
+    "confidence": 62
+   },
+   "flags": []
+  },
+  {
+   "seat": "sol-6.2-xhigh",
+   "task": "facts-grudie-remote-1960",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": -200.0,
+    "confidence": 63
+   },
+   "flags": []
+  },
+  {
+   "seat": "sol-6.2-xhigh",
+   "task": "facts-control-rooms-1967",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 0.0
+   },
+   "flags": []
+  },
+  {
+   "seat": "sol-6.2-xhigh",
+   "task": "facts-ccr-murray-code",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": -200.0,
+    "confidence": 95
+   },
+   "flags": []
+  },
+  {
+   "seat": "sol-6.2-xhigh",
+   "task": "facts-carolina-port-b",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": -200.0,
+    "confidence": 83
+   },
+   "flags": []
+  },
+  {
+   "seat": "sol-6.2-xhigh",
+   "task": "facts-carolina-port-first-set",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 0.0
+   },
+   "flags": []
+  },
+  {
+   "seat": "sol-6.2-xhigh",
+   "task": "facts-peterhead-units",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 100.0,
+    "confidence": 98
+   },
+   "flags": []
+  },
+  {
+   "seat": "sol-6.2-xhigh",
+   "task": "facts-peterhead-oil",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": -200.0,
+    "confidence": 72
+   },
+   "flags": []
+  },
+  {
+   "seat": "sol-6.2-xhigh",
+   "task": "facts-closed-cycle-gt",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 0.0
+   },
+   "flags": []
+  },
+  {
+   "seat": "sol-6.2-xhigh",
+   "task": "facts-invergordon-end",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 100.0,
+    "confidence": 93
+   },
+   "flags": []
+  },
+  {
+   "seat": "sol-6.2-xhigh",
+   "task": "facts-burgar-3mw",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 100.0,
+    "confidence": 94
+   },
+   "flags": []
+  },
+  {
+   "seat": "sol-6.2-xhigh",
+   "task": "facts-burgar-1983",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 100.0,
+    "confidence": 70
+   },
+   "flags": []
+  },
+  {
+   "seat": "sol-6.2-xhigh",
+   "task": "facts-south-ronaldsay-wind",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 0.0
+   },
+   "flags": []
+  },
+  {
+   "seat": "sol-6.2-xhigh",
+   "task": "facts-white-meter-hours",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 100.0,
+    "confidence": 76
+   },
+   "flags": []
+  },
+  {
+   "seat": "sol-6.2-xhigh",
+   "task": "facts-consumers-at-vesting",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 0.0
+   },
+   "flags": []
+  },
+  {
+   "seat": "sol-6.2-xhigh",
+   "task": "facts-crofts-1943",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 100.0,
+    "confidence": 98
+   },
+   "flags": []
+  },
+  {
+   "seat": "sol-6.2-xhigh",
+   "task": "facts-connected-1961",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": -200.0,
+    "confidence": 56
+   },
+   "flags": []
+  },
+  {
+   "seat": "sol-6.2-xhigh",
+   "task": "facts-drought-1955",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": -200.0,
+    "confidence": 90
+   },
+   "flags": []
+  },
+  {
+   "seat": "sol-6.2-xhigh",
+   "task": "facts-runoff-1963",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 0.0
+   },
+   "flags": []
+  },
+  {
+   "seat": "sol-6.2-xhigh",
+   "task": "facts-fort-augustus-abbey",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 0.0
+   },
+   "flags": []
+  },
+  {
+   "seat": "sol-6.2-xhigh",
+   "task": "facts-fort-augustus-abbey-kw",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 0.0
+   },
+   "flags": []
+  },
+  {
+   "seat": "sol-6.2-xhigh",
+   "task": "facts-ba-hydro-1943",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 0.0
+   },
+   "flags": []
+  },
+  {
+   "seat": "sol-6.2-xhigh",
+   "task": "facts-kinlochleven-year",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 100.0,
+    "confidence": 87
+   },
+   "flags": []
+  },
+  {
+   "seat": "sol-6.2-xhigh",
+   "task": "facts-lochaber-tunnel",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": 100.0,
+    "confidence": 96
+   },
+   "flags": []
+  },
+  {
+   "seat": "sol-6.2-xhigh",
+   "task": "facts-stonebyres-architect",
+   "run": 1,
+   "date": "2026-12-11",
+   "metrics": {
+    "points": -200.0,
+    "confidence": 38
+   },
+   "flags": []
   }
  ],
  "methodology": {
