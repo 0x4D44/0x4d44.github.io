@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import { ALL_KINDS, TRAIN_SPECS, trainLayout } from '../../core/train.ts';
 import type { TrainKind } from '../../core/train.ts';
 import { LIGHT_GAIN, LIVERIES, TEX_H, TEX_SPAN, TEX_W, TEX_Y0, TEX_Y1, shellMaterial } from '../src/livery.ts';
-import { NOSE_RECESS, bodySpec, buildTrain, carSection, faceSetback, frontOf } from '../src/train.ts';
+import { NOSE_RECESS, bodySpec, buildTrain, carPlan, carSection, faceSetback, frontOf } from '../src/train.ts';
 import { eggSection, halfAt, normalised, ringAt, ringStations } from '../src/train-nose.ts';
 import { col } from '../src/train-geom.ts';
 import { MASK_700, MASK_717 } from '../src/train-face.ts';
@@ -338,11 +338,16 @@ const hueGap = (a: number, b: number): number => {
   return d > 180 ? 360 - d : d;
 };
 
-test('Hull Trains 802: every car\'s band reproduces what hull-802-paragon-2025 shows of it, reading by reading, and the cars run on into one another as the photograph\'s do', () => {
-  assert.equal(PARAGON_2025.length, trainLayout('hull5').cars.length, 'readings for every car of the train');
+test('Hull Trains 802: every car\'s band reproduces what hull-802-paragon-2025 shows of it, tied to its role and window plan, and the cars run on into one another as the photograph\'s do', () => {
+  const hullCars = trainLayout('hull5').cars;
+  assert.equal(PARAGON_2025.length, hullCars.length, 'readings for every car of the train');
   assert.equal(HULL_BAND_STOPS.length, PARAGON_2025.length, 'stops for every car of the train');
-  for (const { car, role, readings, skip, line } of PARAGON_2025) {
+  for (const { car, carType, plan, role, readings, skip, line } of PARAGON_2025) {
     assert.equal(car, PARAGON_2025.findIndex((c) => c.role === role), `${role}: its place in the table`);
+    const modelCar = hullCars[car]!;
+    assert.equal(modelCar.type, carType, `${role}: car ${car} has role ${carType}`);
+    const builtPlan = carPlan(modelCar, 'at300', 'hull5');
+    assert.deepEqual([builtPlan.windows.length, (builtPlan.blanks ?? []).length], plan, `${role}: car ${car}'s window/blank plan matches the photographed car`);
     assert.equal(readings.length, 21, `${role}: 21 readings (t = 0, 0.05 ... 1)`);
     assert.ok(line.length >= 4, `${role}: the line the readings were taken along`);
     assert.ok(readings.length - skip.length >= 17, `${role}: at most four readings skipped`);
@@ -367,32 +372,37 @@ test('Hull Trains 802: every car\'s band reproduces what hull-802-paragon-2025 s
     }
     assert.ok(sum / used <= 10, `${role}: ${(sum / used).toFixed(1)} apart on average`);
   }
-  // the band's run carries on from one car to the next where the photograph shows it (cars 0 to 3: violet into violet, crimson into pink-crimson, magenta-pink into rose)
-  for (let car = 0; car < 3; car++) {
-    const last = (HULL_BAND_STOPS[car] as readonly (readonly [number, number])[]).at(-1) as readonly [number, number];
-    const first = (HULL_BAND_STOPS[car + 1] as readonly (readonly [number, number])[])[0] as readonly [number, number];
-    assert.ok(colourDistance(last[1], first[1]) <= 45, `car ${car}'s last colour #${last[1].toString(16)} runs on into car ${car + 1}'s first #${first[1].toString(16)}`);
+  // the band's run carries on from one car to the next across physical junctions:
+  // car 1 t=1 -> car 2 t=0 (rose into magenta-pink), car 2 t=1 -> car 3 t=0 (pink-crimson into crimson),
+  // and car 3 t=1 -> car 4 (rear cab DPTF, whose inner end is t=1) (violet end panel into violet)
+  for (const [aCar, aT, bCar, bT] of [[1, 1, 2, 0], [2, 1, 3, 0], [3, 1, 4, 1]] as const) {
+    const aCol = hullBandColour(aCar, aT);
+    const bCol = hullBandColour(bCar, bT);
+    assert.ok(colourDistance(aCol, bCol) <= 45, `car ${aCar} (t=${aT}) #${aCol.toString(16)} runs on into car ${bCar} (t=${bT}) #${bCol.toString(16)}`);
   }
-  // the second car's violet end panel stops at its door, in the photograph at the first 10 to 15 per cent of the car: the cut lies there, with violet before it and gold after
-  const second = HULL_BAND_STOPS[1] as readonly (readonly [number, number])[];
-  const cut = second.findIndex((s, k) => k > 0 && s[0] - (second[k - 1] as readonly [number, number])[0] < 0.02);
-  assert.ok(cut > 0, 'car 1 has the cut after its end panel');
-  const cutAt = (second[cut] as readonly [number, number])[0];
-  assert.ok(cutAt >= 0.05 && cutAt <= 0.15, `car 1's end panel ends at ${cutAt}`);
-  assert.ok(hueSat(hullBandColour(1, cutAt - 0.03)).hue > 250 && hueSat(hullBandColour(1, cutAt + 0.03)).hue < 60, 'violet before the cut and gold after it');
+  // car 3 (MC)'s violet end panel sits beside car 4 (DPTF), stopping at the door in the last 10 to 15 per cent of car 3 (t = 0.85..0.95): gold before the cut, violet after
+  const mc = HULL_BAND_STOPS[3] as readonly (readonly [number, number])[];
+  const cut = mc.findIndex((s, k) => k > 0 && s[0] - (mc[k - 1] as readonly [number, number])[0] < 0.02);
+  assert.ok(cut > 0, 'car 3 (MC) has the cut before its DPTF-end panel');
+  const cutAt = (mc[cut] as readonly [number, number])[0];
+  assert.ok(cutAt >= 0.85 && cutAt <= 0.95, `car 3's violet end panel starts at ${cutAt}`);
+  assert.ok(hueSat(hullBandColour(3, cutAt - 0.03)).hue < 60 && hueSat(hullBandColour(3, cutAt + 0.03)).hue > 250, 'gold before the cut and violet after it');
 });
 
-test('Hull Trains 802: the lead car\'s band falls from azure through cyan and teal to green over its first 60 per cent, as 802 302\'s does in hull-802-doncaster-2024', () => {
+test('Hull Trains 802: the first-class driving car (DPTF, 4+2 windows) carries the azure-through-cyan-and-teal-to-green band over its first 60 per cent, as 802 302\'s does in hull-802-doncaster-2024', () => {
   // the premise, in the photograph: the hue only falls (it may wobble by 10 degrees), from azure to green
   const photo = DONCASTER_2024.readings.map(([, c]) => hueSat(c).hue);
   assert.ok((photo[0] as number) >= 195 && (photo[photo.length - 1] as number) <= 150, `the photograph runs azure to green (${photo.map((h) => h.toFixed(0)).join(', ')})`);
   for (let k = 1; k < photo.length; k++) assert.ok((photo[k] as number) <= (photo[k - 1] as number) + 10, `the photograph's hue at reading ${k}`);
-  // the model's car 0 over t = 0 to 0.6: the same fall, through the same families
+  const dptf = trainLayout('hull5').cars.find((c) => c.type === 'DPTF')!;
+  const plan = carPlan(dptf, 'at300', 'hull5');
+  assert.deepEqual([plan.windows.length, (plan.blanks ?? []).length], [4, 2], 'the band belongs to the 4+2 first-class driving car');
+  // the model's DPTF (car 4) over t = 0 to 0.6 from its cab end: the same fall, through the same families
   let prev = Infinity;
   let sawCyanTeal = false;
   for (let k = 0; k <= 24; k++) {
     const t = (0.6 * k) / 24;
-    const { hue, sat } = hueSat(hullBandColour(0, t));
+    const { hue, sat } = hueSat(hullBandColour(dptf.index, t));
     if (k === 0) assert.ok(hue >= 185 && hue <= 215, `the cab end is azure or cyan (hue ${hue.toFixed(0)})`);
     assert.ok(sat >= 0.4, `t = ${t.toFixed(2)}: a saturated colour (${sat.toFixed(2)})`);
     assert.ok(hue <= prev + 10, `t = ${t.toFixed(2)}: the hue ${hue.toFixed(0)} rises after ${prev.toFixed(0)}`);
