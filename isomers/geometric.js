@@ -65,8 +65,8 @@
         res.textContent = "No E/Z";
         res.style.color = "#93a7c4";
         tag.textContent = `identical groups on ${who} — no geometric isomers`;
-        w1.textContent = lTie ? "tie!" : CIP_GROUPS[L[m.lHi]].label;
-        w2.textContent = rTie ? "tie!" : CIP_GROUPS[R[m.rHi]].label;
+        w1.textContent = lTie ? "tie" : CIP_GROUPS[L[m.lHi]].label;
+        w2.textContent = rTie ? "tie" : CIP_GROUPS[R[m.rHi]].label;
         why.innerHTML =
           `<h4>Why there is no E/Z isomerism</h4>` +
           `<p>Two identical substituents sit on ${who}. Swapping them produces the exact same molecule.</p>`;

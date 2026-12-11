@@ -34,7 +34,7 @@
     <p class="lede">Single bonds spin freely, so putting two groups on the "same side" of ethane lasts a few picoseconds. Lock the bond — with a <strong>double bond</strong> or a <strong>ring</strong> — and "same side" vs "opposite sides" becomes permanent. Welcome to your first family of <strong>diastereomers</strong>.</p>
   </div>
   <div class="figure" style="margin:0">
-    <div class="stage" style="aspect-ratio: 1 / 0.86"><canvas id="heroGeo" aria-label="cis and trans 1,2-dichloroethene in 3D"></canvas><div class="tag" id="heroGeoTag">cis-1,2-dichloroethene</div><div class="hint">drag or arrow keys</div></div>
+    <div class="stage" style="aspect-ratio: 1 / 0.86"><canvas role="img" id="heroGeo" aria-label="cis and trans 1,2-dichloroethene in 3D"></canvas><div class="tag" id="heroGeoTag">cis-1,2-dichloroethene</div><div class="hint">drag or arrow keys</div></div>
     <div class="controls" style="justify-content:center">
       <div class="seg" id="heroGeoPick" role="group" aria-label="cis or trans">
         <button type="button" class="btn" data-g="cis" aria-pressed="true">cis (Z) · μ = 1.90 D</button>
@@ -76,8 +76,8 @@
   <p>To cover <em>every</em> alkene unambiguously, chemists use the <span class="term">Cahn–Ingold–Prelog (CIP)</span> sequence rules:</p>
   <ol>
     <li><b>Rank the two groups on each carbon separately</b> by the <strong>atomic number (<i>Z</i>)</strong> of the atom directly bonded to the C=C carbon. Higher <i>Z</i> wins (<code>I &gt; Br &gt; Cl &gt; S &gt; F &gt; O &gt; N &gt; C &gt; H</code>).</li>
-    <li><b>Tie? Move outward one shell</b> to the list of atoms bonded to each tied atom, sorted from highest <i>Z</i> to lowest. Compare at the <em>first point of difference</em> (not by sum!). For example, <code>–CH<sub>2</sub>Br</code> beats <code>–CF<sub>3</sub></code> because <code>(Br, H, H)</code> beats <code>(F, F, F)</code> on the single highest atom (35 &gt; 9).</li>
-    <li><b>Multiple bonds count as duplicate ("phantom") atoms.</b> A <code>C=O</code> carbon counts as bonded to <code>(O, O)</code>; a <code>C≡N</code> carbon counts as bonded to <code>(N, N, N)</code>.</li>
+    <li><b>Tie? Move outward one shell</b> to the list of atoms bonded to each tied atom, sorted from highest <i>Z</i> to lowest. Compare at the <em>first point of difference</em> (not by sum). For example, <code>–CH<sub>2</sub>Br</code> beats <code>–CF<sub>3</sub></code> because <code>(Br, H, H)</code> beats <code>(F, F, F)</code> on the single highest atom (35 &gt; 9).</li>
+    <li><b>Multiple bonds count as duplicate atoms.</b> A <code>C=O</code> carbon counts as bonded to <code>(O, O)</code>; a <code>C≡N</code> carbon counts as bonded to <code>(N, N, N)</code>.</li>
     <li><b>Compare the two winners</b> (one on C1, one on C2):
       <ul>
         <li>Same side of the double bond → <strong class="c-gold"><i>Z</i></strong> (German <i>zusammen</i>, "together" — mnemonic: <em>"ze zame zide"</em>).</li>
@@ -88,7 +88,7 @@
 
   <div class="figure wide">
     <div class="split">
-      <div class="stage" style="aspect-ratio: 1 / 0.84"><canvas id="ez3d" aria-label="Interactive E/Z alkene in 3D"></canvas><div class="tag" id="ezTag">Z — high-priority groups together</div><div class="hint">drag or arrow keys</div></div>
+      <div class="stage" style="aspect-ratio: 1 / 0.84"><canvas role="img" id="ez3d" aria-label="Interactive E/Z alkene in 3D"></canvas><div class="tag" id="ezTag">Z — high-priority groups together</div><div class="hint">drag or arrow keys</div></div>
       <div>
         <div class="controls" style="margin-top:0">
           <label>C1 top <select id="gL0" class="btn"></select></label>
@@ -103,14 +103,14 @@
           <button type="button" class="btn" id="ezRand">Try tricky example</button>
         </div>
         <div class="readout" aria-live="polite">
-          <div class="chip"><small>Assignment</small><span id="ezRes">Z</span></div>
+          <div class="chip"><small>Assignment</small><span id="ezRes">—</span></div>
           <div class="chip"><small>C1 winner</small><span id="ezW1" style="font-size:16px">—</span></div>
           <div class="chip"><small>C2 winner</small><span id="ezW2" style="font-size:16px">—</span></div>
         </div>
         <div class="tree-info" id="ezWhy" aria-live="polite"></div>
       </div>
     </div>
-    <p class="cap">Gold halos mark the higher-priority CIP substituent on each carbon. Notice that <i>cis</i> does <strong>not</strong> always mean <i>Z</i>: try C1 = (–Br, –CH₃) and C2 = (–H, –CH₃) — the two methyls are <i>cis</i> (same side), yet the alkene is <strong>E</strong> because –Br outranks –CH₃!</p>
+    <p class="cap">Gold halos mark the higher-priority CIP substituent on each carbon. Notice that <i>cis</i> does <strong>not</strong> always mean <i>Z</i>: try C1 = (–Br, –CH₃) and C2 = (–H, –CH₃) — the two methyls are <i>cis</i> (same side), yet the alkene is <strong>E</strong> because –Br outranks –CH₃.</p>
   </div>
 </section>
 
@@ -124,7 +124,7 @@
 
   <div class="figure wide">
     <div class="split">
-      <div class="stage" style="aspect-ratio: 1 / 0.82"><canvas id="endo3d" aria-label="3D norbornene showing endo vs exo substituent"></canvas><div class="tag" id="endoTag">endo-5-substituted norbornene</div><div class="hint">drag or arrow keys</div></div>
+      <div class="stage" style="aspect-ratio: 1 / 0.82"><canvas role="img" id="endo3d" aria-label="3D norbornene showing endo vs exo substituent"></canvas><div class="tag" id="endoTag">endo-5-substituted norbornene</div><div class="hint">drag or arrow keys</div></div>
       <div>
         <div class="controls" style="margin-top:0">
           <div class="seg" id="endoPick" role="group" aria-label="Endo or exo">
@@ -133,8 +133,8 @@
           </div>
         </div>
         <div class="readout" aria-live="polite">
-          <div class="chip"><small>Substituent X</small><span id="endoPos" style="font-size:16px">endo</span></div>
-          <div class="chip"><small>Typical Diels–Alder role</small><span id="endoRole" style="font-size:16px">kinetic major product</span></div>
+          <div class="chip"><small>Substituent X</small><span id="endoPos" style="font-size:16px">—</span></div>
+          <div class="chip"><small>Typical Diels–Alder role</small><span id="endoRole" style="font-size:16px">—</span></div>
         </div>
         <div class="tree-info" id="endoInfo" aria-live="polite"></div>
       </div>
@@ -147,12 +147,12 @@
   <p>Two more locked-axis families extend geometric isomerism:</p>
   <ul>
     <li><b>Imines &amp; oximes (<code>C=N–R</code>):</b> Nitrogen's lone pair acts as the lowest-priority group (effectively <i>Z</i> = 0), so unsymmetrical oximes (<code>RR'C=N–OH</code>) and azo compounds (<code>R–N=N–R</code>) form <i>E</i>/<i>Z</i> isomers. Azobenzene switches cleanly between <i>E</i> and <i>Z</i> with UV light — the basis of molecular photoswitches.</li>
-    <li><b>Cumulenes (<code>C=C=…=C</code>):</b> Stack double bonds back-to-back and something geometric and surprising happens. Each sp-hybridised middle carbon uses two perpendicular p orbitals, rotating the terminal plane by <strong>90° per double bond</strong>!</li>
+    <li><b>Cumulenes (<code>C=C=…=C</code>):</b> Stack double bonds back-to-back and something geometric happens. Each sp-hybridised middle carbon uses two perpendicular p orbitals, so each <em>additional</em> cumulated double bond rotates the terminal plane by 90°: <i>n</i> consecutive double bonds give an end-to-end twist of <strong>(<i>n</i> − 1) × 90°</strong>.</li>
   </ul>
 
   <div class="figure wide">
     <div class="split">
-      <div class="stage" style="aspect-ratio: 1 / 0.82"><canvas id="cum3d" aria-label="3D cumulene geometry for 1, 2 or 3 consecutive double bonds"></canvas><div class="tag" id="cumTag">alkene (1 double bond)</div><div class="hint">drag or arrow keys</div></div>
+      <div class="stage" style="aspect-ratio: 1 / 0.82"><canvas role="img" id="cum3d" aria-label="3D cumulene geometry for 1, 2 or 3 consecutive double bonds"></canvas><div class="tag" id="cumTag">alkene (1 double bond)</div><div class="hint">drag or arrow keys</div></div>
       <div>
         <div class="controls" style="margin-top:0">
           <div class="seg" id="cumPick" role="group" aria-label="Number of consecutive double bonds">
@@ -162,13 +162,13 @@
           </div>
         </div>
         <div class="readout" aria-live="polite">
-          <div class="chip"><small>End planes</small><span id="cumPlanes">coplanar (0°)</span></div>
-          <div class="chip"><small>Isomerism type</small><span id="cumType" style="font-size:16px">E / Z geometric</span></div>
+          <div class="chip"><small>End planes</small><span id="cumPlanes">—</span></div>
+          <div class="chip"><small>Isomerism type</small><span id="cumType" style="font-size:16px">—</span></div>
         </div>
         <div class="tree-info" id="cumInfo" aria-live="polite"></div>
       </div>
     </div>
-    <p class="cap">Spin the allene (2 double bonds) end-on and you'll see the two ends sit at 90° to each other — making it <strong>chiral</strong> (Chapter 6), not <i>E</i>/<i>Z</i>. Add a third double bond (butatriene) and the ends twist another 90° back into one plane, restoring <i>E</i>/<i>Z</i> isomerism!</p>
+    <p class="cap">Spin the allene (2 double bonds) end-on and you'll see the two ends sit at 90° to each other — making it <strong>chiral</strong> (Chapter 6), not <i>E</i>/<i>Z</i>. Add a third double bond (butatriene) and the ends twist another 90° back into one plane, restoring <i>E</i>/<i>Z</i> isomerism.</p>
   </div>
 </section>
 
@@ -181,18 +181,20 @@
       <button type="button">pent-2-ene (<code>CH<sub>3</sub>CH=CHCH<sub>2</sub>CH<sub>3</sub></code>)</button>
       <button type="button" data-ok>2-methylbut-2-ene (<code>(CH<sub>3</sub>)<sub>2</sub>C=CHCH<sub>3</sub></code>)</button>
       <button type="button">1-bromo-2-chloroethene (<code>CHBr=CHCl</code>)</button>
+      <button type="button">1-bromo-1-chloroprop-1-ene (<code>BrClC=CHCH<sub>3</sub></code>)</button>
     </div>
     <p class="why">In 2-methylbut-2-ene, C2 carries two identical methyl groups. Swapping them gives the exact same molecule.</p>
   </div>
   <div class="quiz">
     <div class="qn">Question 2</div>
-    <p class="q">Under the CIP rules, which substituent has the <em>highest</em> priority?</p>
+    <p class="q">Dial C1 = (<code>–Br</code>, <code>–CH<sub>3</sub></code>) and C2 = (<code>–H</code>, <code>–CH<sub>3</sub></code>) in the 3D builder above (or work it out by hand). The two methyls are <i>cis</i>, yet what is the CIP label?</p>
     <div class="opts">
-      <button type="button"><code>–CH<sub>2</sub>CH<sub>2</sub>Br</code></button>
-      <button type="button"><code>–CF<sub>3</sub></code></button>
-      <button type="button" data-ok><code>–CH<sub>2</sub>Br</code></button>
+      <button type="button"><i>Z</i>, because the two methyls are on the same side</button>
+      <button type="button" data-ok><i>E</i>, because <code>–Br</code> outranks <code>–CH<sub>3</sub></code> on C1 while <code>–CH<sub>3</sub></code> outranks <code>–H</code> on C2</button>
+      <button type="button">Neither — identical methyl groups eliminate <i>E</i>/<i>Z</i></button>
+      <button type="button"><i>Z</i>, because bromine and hydrogen are on the same side</button>
     </div>
-    <p class="why">Compare shell by shell from the attachment carbon: <code>–CH<sub>2</sub>Br</code> is bonded to <code>(Br, H, H)</code>, <code>–CF<sub>3</sub></code> to <code>(F, F, F)</code>, and <code>–CH<sub>2</sub>CH<sub>2</sub>Br</code> to <code>(C, H, H)</code>. First point of difference: Br (<i>Z</i> = 35) beats F (9) and C (6).</p>
+    <p class="why">Priority is decided independently at each carbon: on C1, Br (<i>Z</i> = 35) beats C (6); on C2, C (6) beats H (1). Because Br (top) and CH₃ (bottom) sit on opposite sides, the alkene is (<i>E</i>) despite having <i>cis</i> methyls.</p>
   </div>
   <div class="quiz">
     <div class="qn">Question 3</div>
@@ -201,8 +203,9 @@
       <button type="button" data-ok>Odd number of double bonds → E/Z; even number of double bonds → chiral</button>
       <button type="button">Even number of double bonds → E/Z; odd number → chiral</button>
       <button type="button">All cumulenes have E/Z isomers</button>
+      <button type="button">Only alkenes (1 double bond) have stereoisomers</button>
     </div>
-    <p class="why">Each double bond twists the terminal substituents by 90°. An odd count leaves the ends coplanar (E/Z); an even count leaves them perpendicular (non-superimposable mirror images).</p>
+    <p class="why">Each additional cumulated double bond twists the terminal plane by 90°, giving (<i>n</i> − 1) × 90° for <i>n</i> double bonds. An odd <i>n</i> leaves the ends coplanar (E/Z); an even <i>n</i> leaves them perpendicular (chiral allenes when each end carries two different groups).</p>
   </div>
 </section>
 

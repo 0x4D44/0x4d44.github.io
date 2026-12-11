@@ -18,7 +18,7 @@ window.ESSAYS = [
   {
     slug: "isomers",
     title: "Chemistry: Isomers",
-    tagline: "An eight-chapter interactive guide to everything about isomers: constitutional wiring, IHD and keto–enol tautomers, cis/trans and E/Z rules, chirality, R/S and polarimetry, meso compounds and Fischer projections, atropisomers and octahedral metal complexes, plus chiral drugs and reactions. Every 3D molecule can be spun, reflected and tested live. Canvas, SVG and vanilla JavaScript.",
+    tagline: "An eight-chapter interactive guide to chemical isomers — from simple connectivity swaps to mirror-image hands, sugar rings, helical spirals and chiral drugs. Spin, reflect and test every 3D molecule directly in the page. Plain HTML, Canvas, SVG and vanilla JavaScript.",
     url: "https://0x4d44.github.io/isomers/",
     illustration: "ill-isomers",
     date: "2026-12-11T16:25:00",

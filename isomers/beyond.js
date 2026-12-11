@@ -54,7 +54,7 @@
         extent: 3.6,
         tag: (m) => m ? "Chiral allene — mirror enantiomer" : "Chiral allene (axial chirality)",
         title: "Allene: two perpendicular double bonds",
-        text: "Zero tetrahedral stereocentres, yet completely chiral: reflecting it across a mirror produces a non-superimposable enantiomer (designated Rₐ / Sₐ or P / M). First resolved experimentally in 1935 — 60 years after van 't Hoff predicted it!",
+        text: "Zero tetrahedral stereocentres, yet completely chiral: reflecting it across a mirror produces a non-superimposable enantiomer (designated Rₐ / Sₐ or P / M). First resolved experimentally in 1935 — 60 years after van 't Hoff predicted it.",
       },
       biphenyl: {
         build: biphenyl,
@@ -68,14 +68,14 @@
         extent: 3.2,
         tag: (m) => m ? "trans-cyclooctene — mirror enantiomer (strap reversed)" : "trans-cyclooctene — planar chirality (gold C=C plane, teal strap)",
         title: "Planar chirality: trans-cyclooctene",
-        text: "The shortest cycloalkene that can hold a trans double bond (gold). The 6-carbon teal strap is too tight to swing around the double bond (racemisation barrier ~149 kJ/mol!), locking the strap permanently on one face of the alkene plane — two bottleable planar-chiral enantiomers with zero chiral carbons.",
+        text: "The smallest trans-cycloalkene stable at room temperature (trans-cycloheptene exists only transiently). The 6-carbon teal strap is too tight to swing around the gold double bond (racemisation barrier ~149 kJ/mol), locking the strap on one face of the alkene plane — two bottleable planar-chiral enantiomers with zero chiral carbons.",
       },
       helix: {
         build: helicene,
-        extent: 3.6,
+        extent: 4.35,
         tag: (m) => m ? "(M)-[6]helicene — left-handed spiral" : "(P)-[6]helicene — right-handed spiral",
         title: "[6]Helicene: six ortho-fused benzene rings in a spiral staircase",
-        text: "Six ortho-fused benzene rings run into their own tail and must climb into a corkscrew helix. Right-handed (P, plus — verified positive torsion) and left-handed (M, minus) helicenes have enormous optical rotations (often >3,600°) despite having not a single stereocentre.",
+        text: "Six ortho-fused benzene rings run into their own tail and must climb into a corkscrew helix. Right-handed (P, plus) and left-handed (M, minus) helicenes have enormous optical rotations (often >3,600°) despite having not a single stereocentre.",
       },
     };
 
@@ -114,17 +114,17 @@
       N: {
         el: "N", label: "N", groups: ["Et", "Me", "H"], barrierNum: 25, col: "#ff6f6f",
         bar: "~25 kJ/mol", res: "No (flips ~10⁸ times/s)",
-        note: "An sp³ amine zips through the flat transition state effortlessly at room temperature, racemising in nanoseconds. (Only if N is locked inside a rigid cage like Tröger's base can its enantiomers be separated!)",
+        note: "An sp³ amine zips through the flat transition state effortlessly at room temperature, racemising in nanoseconds. (Only if N is locked inside a rigid cage like Tröger's base can its enantiomers be separated.)",
       },
       P: {
         el: "P", label: "P", groups: ["Ph", "Et", "Me"], barrierNum: 135, col: "#44d1b6",
-        bar: "~135 kJ/mol", res: "Yes — bottleable!",
+        bar: "~135 kJ/mol", res: "Yes — bottleable",
         note: "Third-row phosphorus prefers high s-character in its lone pair and resists flattening. Chiral phosphines stay locked for years at room temperature and are workhorse ligands in asymmetric catalysis.",
       },
       S: {
         el: "S", label: "S", groups: ["O", "Ph", "Me"], barrierNum: 165, col: "#f4b942",
-        bar: "~165 kJ/mol", res: "Yes — bottleable!",
-        note: "A sulfoxide R¹–S(=O)–R² has three groups plus a lone pair on pyramidal sulfur. Esomeprazole (Nexium) is simply the pure (S)-sulfoxide enantiomer of omeprazole!",
+        bar: "~165 kJ/mol", res: "Yes — bottleable",
+        note: "A sulfoxide R¹–S(=O)–R² has three groups plus a lone pair on pyramidal sulfur. Esomeprazole (Nexium) is simply the pure (S)-sulfoxide enantiomer of omeprazole.",
       },
     };
 
@@ -181,7 +181,7 @@
       });
       view.setModel(atoms, bonds);
       if (plot) plot.setX(s);
-      const stateTxt = Math.abs(s) < 0.16 ? "Planar transition state!" : s < 0 ? "Original pyramid" : "Inverted pyramid (mirror image)";
+      const stateTxt = Math.abs(s) < 0.16 ? "Planar transition state" : s < 0 ? "Original pyramid" : "Inverted pyramid (mirror image)";
       tag.textContent = `${cfg.label} · ${stateTxt}`;
       barOut.textContent = cfg.bar;
       resOut.textContent = cfg.res;
@@ -273,7 +273,7 @@
       pt: {
         A: () => sqPlanar(true), B: () => sqPlanar(false),
         tagA: "cisplatin (cis) — potent anti-cancer drug",
-        tagB: "transplatin (trans) — biologically inactive",
+        tagB: "transplatin (trans) — clinically ineffective",
         title: "Square-planar geometric isomers: Pt(NH₃)₂Cl₂",
         text: "Cisplatin's two Cl ligands sit 90° apart — the exact spacing needed to cross-link two adjacent guanine bases on the same DNA strand, bending DNA and triggering cancer cell death. Transplatin's 180° Cl ligands cannot form that 1,2-intrastrand kink.",
       },
@@ -283,7 +283,7 @@
         tagA: "cis-[Co(NH₃)₄Cl₂]⁺ — deep violet (polar)",
         tagB: "trans-[Co(NH₃)₄Cl₂]⁺ — emerald green (centrosymmetric, μ = 0)",
         title: "Octahedral cis / trans diastereomers",
-        text: "In cis, the two Cl ligands sit 90° apart; in trans, they sit 180° opposite each other (zero dipole moment, centrosymmetric). Even the colour flips dramatically (violet vs green) because the altered symmetry shifts the d-orbital splitting!",
+        text: "In cis, the two Cl ligands sit 90° apart; in trans, they sit 180° opposite each other (zero dipole moment, centrosymmetric). Even the colour flips dramatically (violet vs green) because the altered symmetry shifts the d-orbital splitting.",
       },
       facmer: {
         A: () => oct(["Cl", "Cl", "Cl", "N", "N", "N"]),
@@ -331,8 +331,8 @@
     }
 
     c3Btn.addEventListener("click", () => {
-      // Sight directly down the C3 axis [1,1,1] (so [-1,-1,-1] points into screen -Z) for Δ, and [-1,1,1] for reflected Λ!
-      vA.autoSpin = 0; vB.autoSpin = 0;
+      // Sight directly down the C3 axis [1,1,1] (so [-1,-1,-1] points into screen -Z) for Δ, and [-1,1,1] for reflected Λ
+      vA.setPaused(true); vB.setPaused(true);
       vA.turnTo(q.lookAlong([-1, -1, -1], [0, 1, 0]), 950);
       vB.turnTo(q.lookAlong([1, -1, -1], [0, 1, 0]), 950);
     });

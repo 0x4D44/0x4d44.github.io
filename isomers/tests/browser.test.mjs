@@ -99,7 +99,16 @@ sock.onmessage = (e) => {
 const send = (method, params = {}, sessionId) =>
   new Promise((res, rej) => {
     const id = ++msgId;
-    pending.set(id, { res, rej });
+    const timer = setTimeout(() => {
+      if (pending.has(id)) {
+        pending.delete(id);
+        rej(new Error(`CDP timeout after 15s on ${method}`));
+      }
+    }, 15000);
+    pending.set(id, {
+      res: (v) => { clearTimeout(timer); res(v); },
+      rej: (e) => { clearTimeout(timer); rej(e); },
+    });
     sock.send(JSON.stringify({ id, method, params, sessionId }));
   });
 
@@ -313,24 +322,29 @@ for (const page of PAGES) {
           const qz = document.querySelector(".quiz");
           qz.querySelector("button[data-ok]").click();
           const scored = document.getElementById("score").textContent;
+          const drillBefore = document.getElementById("drillScore").textContent;
           document.getElementById("resetPractice").click();
           const resetTxt = document.getElementById("score").textContent;
-          return { scored, resetTxt, doneAfterReset: qz.classList.contains("done") };
+          const drillAfter = document.getElementById("drillScore").textContent;
+          return { scored, drillBefore, resetTxt, drillAfter, doneAfterReset: qz.classList.contains("done") };
         })()`);
-        if (!revOk.scored.startsWith("1 / 1") || !revOk.resetTxt.startsWith("0 / 0") || revOk.doneAfterReset) {
+        if (!revOk.scored.startsWith("1 / 1") || !revOk.drillBefore.includes("/ 1") || !revOk.resetTxt.startsWith("0 / 0") || !revOk.drillAfter.startsWith("0 / 0") || revOk.doneAfterReset) {
           failures.push(`review.html practice bench check failed: ${JSON.stringify(revOk)}`);
         }
       }
 
-      // General quiz click check on chapters 1-7
+      // General quiz click check on chapters 1-7 (verify wrong answer shows status + right answer reveals .why)
       if (page !== "isomers/review.html") {
         const quizOk = await evaluate(`(() => {
           const qz = document.querySelector(".quiz");
           if (!qz) return true;
+          const wrongBtn = qz.querySelector("button:not([data-ok])");
+          if (wrongBtn) wrongBtn.click();
+          const hasWrong = wrongBtn ? wrongBtn.classList.contains("wrong") && wrongBtn.getAttribute("aria-disabled") === "true" : true;
           qz.querySelector("button[data-ok]").click();
-          return qz.classList.contains("done");
+          return hasWrong && qz.classList.contains("done");
         })()`);
-        if (!quizOk) failures.push(`${page}: quiz click did not mark .done`);
+        if (!quizOk) failures.push(`${page}: quiz click check failed`);
       }
 
       if (SNAP_DIR) {
@@ -342,11 +356,68 @@ for (const page of PAGES) {
       }
     }
 
+    // Verify desktop-only sticky header behaviour on BOTH index ("isomers/") and a chapter page
+    if (page === "isomers/" || page === "isomers/chirality.html") {
+      const topAfterScroll = await evaluate(`(() => {
+        window.scrollTo(0, 500);
+        const y = Math.round(document.querySelector(".top").getBoundingClientRect().top);
+        window.scrollTo(0, 0);
+        return y;
+      })()`);
+      if (vp.label === "desktop" && topAfterScroll !== 0) {
+        failures.push(`${page} @ desktop: expected sticky .top at y=0 after scroll, got y=${topAfterScroll}`);
+      }
+      if (vp.label !== "desktop" && topAfterScroll >= 0) {
+        failures.push(`${page} @ ${vp.label}: expected static .top to scroll away (<0), got y=${topAfterScroll}`);
+      }
+    }
+
+    // Check SVG text overlaps on phone too!
+    if (vp.label === "phone") {
+      const phoneOverlaps = await evaluate(SVG_TEXT_OVERLAPS);
+      if (phoneOverlaps.length) failures.push(`${page} @ phone: SVG text overlap ${JSON.stringify(phoneOverlaps)}`);
+    }
+
+    // Test pause/play spin toggle and keyboard rotation on desktop structural page
+    if (vp.label === "desktop" && page === "isomers/structural.html") {
+      const spinCheck = await evaluate(`(() => {
+        const btn = document.querySelector(".stage .spin-toggle");
+        if (!btn) return { ok: false, why: "missing .spin-toggle" };
+        btn.click();
+        const paused = btn.getAttribute("aria-pressed") === "true";
+        const c = document.getElementById("heroConstit");
+        c.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
+        c.dispatchEvent(new KeyboardEvent("keydown", { key: "r", bubbles: true }));
+        return { ok: paused };
+      })()`);
+      if (!spinCheck.ok) failures.push(`structural.html spin/keyboard check failed: ${JSON.stringify(spinCheck)}`);
+    }
+
+    if (SNAP_DIR && vp.label === "phone") {
+      const slug = page.replace("isomers/", "").replace(".html", "") || "index";
+      await evaluate("window.scrollTo(0, 0)");
+      await delay(150);
+      const shot = await S("Page.captureScreenshot", { format: "png" });
+      await writeFile(join(SNAP_DIR, `${slug}-phone.png`), Buffer.from(shot.data, "base64"));
+    }
+
     if (pageErrors.length) {
       failures.push(`${page} @ ${vp.label}: JS errors: ${pageErrors.join(" | ")}`);
     }
   }
 }
+
+// Verify prefers-reduced-motion: reduce disables autoSpin toggle and respects motion preference
+await S("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] });
+await S("Emulation.setDeviceMetricsOverride", { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false });
+await S("Page.navigate", { url: `${base}/isomers/structural.html` });
+for (let i = 0; i < 60; i++) {
+  if (await evaluate('document.readyState === "complete"')) break;
+  await delay(100);
+}
+await delay(250);
+const reducedToggle = await evaluate('!!document.querySelector(".stage .spin-toggle")');
+if (reducedToggle) failures.push("prefers-reduced-motion: reduce should not inject active auto-spin toggle");
 
 await cleanup();
 

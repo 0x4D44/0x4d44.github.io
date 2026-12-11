@@ -4,7 +4,7 @@
    SN2 Walden inversion vs SN1 planar carbocation racemisation. */
 (function () {
   "use strict";
-  const { Viewer, dockEvaluate, q, DEG, el, svgText, ease, reduceMotion } = IK;
+  const { Viewer, dockEvaluate, assignRS, q, DEG, el, svgText, ease, reduceMotion } = IK;
 
   // ---------- Three-point triangular chiral receptor docking ----------
   (function () {
@@ -14,7 +14,7 @@
       C: { col: "#44d1b6", shape: "sq", site: "C · Lipophilic" },
     };
 
-    function drawSocket(g, x, y, k) {
+    function drawSocket(g, x, y, k, compact) {
       const m = META[k];
       if (m.shape === "tr") {
         el("polygon", { points: `${x},${y + 18} ${x - 20},${y - 12} ${x + 20},${y - 12}`, fill: m.col + "22", stroke: m.col, "stroke-width": 2.4, "stroke-dasharray": "4 3" }, g);
@@ -23,12 +23,14 @@
       } else {
         el("rect", { x: x - 18, y: y - 18, width: 36, height: 36, rx: 5, fill: m.col + "22", stroke: m.col, "stroke-width": 2.4, "stroke-dasharray": "4 3" }, g);
       }
+      const txt = compact ? k : m.site;
+      const fs = compact ? 17 : 12.5;
       if (k === "A") {
-        svgText(g, x - 26, y + 4, m.site, { "text-anchor": "end", fill: m.col, "font-size": 12, "font-weight": 800 });
+        svgText(g, x - 26, y + 6, txt, { "text-anchor": "end", fill: m.col, "font-size": fs, "font-weight": 900 });
       } else if (k === "C") {
-        svgText(g, x + 26, y + 4, m.site, { "text-anchor": "start", fill: m.col, "font-size": 12, "font-weight": 800 });
+        svgText(g, x + 26, y + 6, txt, { "text-anchor": "start", fill: m.col, "font-size": fs, "font-weight": 900 });
       } else {
-        svgText(g, x, y + 34, m.site, { "text-anchor": "middle", fill: m.col, "font-size": 12, "font-weight": 800 });
+        svgText(g, x, y + (compact ? 38 : 34), txt, { "text-anchor": "middle", fill: m.col, "font-size": fs, "font-weight": 900 });
       }
     }
 
@@ -46,11 +48,11 @@
 
     function renderTriDock(svg, isMirror, rotDeg, compact) {
       const W = 680, H = 290;
-      svg.setAttribute("viewBox", compact ? "78 4 524 304" : `0 0 ${W} ${H}`);
+      svg.setAttribute("viewBox", compact ? "104 4 472 308" : `0 0 ${W} ${H}`);
       svg.innerHTML = "";
       const g = el("g", {}, svg);
 
-      // Isometric chiral receptor slab (perspective trapezoid around the 3 non-collinear pockets!)
+      // Isometric chiral receptor slab (perspective trapezoid around the 3 non-collinear pockets)
       const res = dockEvaluate(isMirror, rotDeg);
       const { pockets, feet, matches } = res;
       el("polygon", {
@@ -60,7 +62,7 @@
 
       // Draw the 3 non-collinear receptor sockets on the slab
       const liftY = 66; // molecule hovers 66px above the receptor slab
-      ["A", "C", "B"].forEach((k) => drawSocket(g, pockets[k].x, pockets[k].y + 38, k));
+      ["A", "C", "B"].forEach((k) => drawSocket(g, pockets[k].x, pockets[k].y + 38, k, compact));
 
       // Draw ligand hovering above the slab: central C* at (340, 62), top H at (340, 22)
       const cx = 340, cy = 62;
@@ -94,7 +96,7 @@
         svgText(g, W - 18, 28, `${matches} / 3 sites matched`, { "text-anchor": "end", fill: col, "font-size": 15, "font-weight": 900 });
         svgText(g, 18, 28, isMirror ? "Mirror order: A → C → B" : "Active order: A → B → C", { "text-anchor": "start", fill: "#c2d1e8", "font-size": 13.5, "font-weight": 800 });
       } else {
-        svgText(g, 340, 296, "Chiral receptor slab (3 non-collinear pockets)", { "text-anchor": "middle", fill: "#93a7c4", "font-size": 12.5, "font-weight": 800 });
+        svgText(g, 340, 300, "Chiral receptor surface (3 pockets)", { "text-anchor": "middle", fill: "#c2d1e8", "font-size": 16, "font-weight": 800 });
       }
       return matches;
     }
@@ -112,10 +114,10 @@
     function update() {
       const matches = renderTriDock(svg, isMirror, +rotIn.value, false);
       const col = matches === 3 ? "#5bd6a2" : matches >= 1 ? "#f4b942" : "#ff6f6f";
-      mOut.textContent = matches === 3 ? "3 / 3 — full activation!" : `${matches} / 3 — incomplete fit`;
+      mOut.textContent = matches === 3 ? "3 / 3 — full activation" : `${matches} / 3 — incomplete fit`;
       mOut.style.color = col;
       nOut.textContent = isMirror
-        ? "Spin the mirror enantiomer through a full 360°: because A, B and C sit in a non-collinear triangle with reversed handedness, at most one pocket aligns concentrically (or two if slid sideways) — NEVER all three!"
+        ? "Approaching from above the surface, spinning through 360° matches at most one pocket concentrically (or two if slid sideways) — never all three, because flipping the ligand upside down would drive the fourth group (H) into the protein wall."
         : matches === 3
           ? "All three pharmacophore groups drop straight into their complementary non-collinear pockets."
           : "Rotate back towards 0° (or 360°) to lock all three sites simultaneously.";
@@ -153,6 +155,17 @@
       },
     });
 
+    // Compute start and product R/S directly from the 3D substituent coordinates (CIP order: Br/OH > Et > Me > H)
+    const subPos = (xTilt, rad) => [90, 210, 330].map((ang) => [
+      xTilt, rad * Math.sin(ang * DEG) * 0.9, rad * Math.cos(ang * DEG) * 0.9,
+    ]);
+    const r0 = Math.sqrt(Math.max(0.5, 1.54 * 1.54 - 0.52 * 0.52));
+    const startSubs = subPos(-0.52, r0);
+    const invSubs = subPos(0.52, r0);
+    const startCfg = assignRS([1.85, 0, 0], startSubs[0], startSubs[1], startSubs[2]);
+    const invCfg = assignRS([-1.65, 0, 0], invSubs[0], invSubs[1], invSubs[2]);
+    const retCfg = assignRS([1.85, 0, 0], startSubs[0], startSubs[1], startSubs[2]);
+
     function build() {
       const atoms = [{ el: "C", p: [0, 0, 0], label: "C*" }];
       const bonds = [];
@@ -175,12 +188,12 @@
         if (s > 0.15) bonds.push([0, 5, { dash: s < 0.75, alpha: Math.min(1, s * 1.1) }]);
 
         view.setModel(atoms, bonds);
-        tag.textContent = s < 0.15 ? "Start: (R) substrate · HO⁻ approaching from behind"
-          : s > 0.85 ? "Product: 100% inverted (S) alcohol! (Walden inversion)"
-            : "Pentacoordinate planar transition state — umbrella flipping!";
+        tag.textContent = s < 0.15 ? `Start: (${startCfg}) substrate · HO⁻ approaching from behind`
+          : s > 0.85 ? `Product: 100% inverted (${invCfg}) alcohol (Walden inversion)`
+            : "Pentacoordinate planar transition state — umbrella flipping";
         info.innerHTML =
           `<h4>S<sub>N</sub>2: concerted backside attack → 100% inversion</h4>` +
-          `<p>Because the nucleophile (HO⁻) enters strictly opposite the leaving group (Br⁻), the three remaining substituents swing through a flat transition state at 50% progress and snap to the opposite side. Start with pure (R) and you get pure (S).</p>`;
+          `<p>Because the nucleophile (HO⁻) enters strictly opposite the leaving group (Br⁻), the three remaining substituents swing through a flat transition state at 50% progress and snap to the opposite side. Start with pure (${startCfg}) and you get pure (${invCfg}).</p>`;
       } else {
         const flat = Math.min(1, s * 2);
         const xTilt = -0.52 * (1 - flat);
@@ -199,8 +212,8 @@
         if (s > 0.45) {
           const t2 = (s - 0.45) / 0.55;
           const dist = 3.35 - 1.5 * t2;
-          atoms.push({ el: "OH", p: [-dist, 0, 0], label: "50% S", alpha: 0.35 + 0.65 * t2 });
-          atoms.push({ el: "OH", p: [dist, 0, 0], label: "50% R", alpha: 0.35 + 0.65 * t2, fill: "#44d1b6", hi: "#a8f7e8" });
+          atoms.push({ el: "OH", p: [-dist, 0, 0], label: `~50% ${invCfg}`, alpha: 0.35 + 0.65 * t2 });
+          atoms.push({ el: "OH", p: [dist, 0, 0], label: `~50% ${retCfg}`, alpha: 0.35 + 0.65 * t2, fill: "#44d1b6", hi: "#a8f7e8" });
           bonds.push([0, 5, { dash: true, alpha: t2, color: "#ff6f6f" }]);
           bonds.push([0, 6, { dash: true, alpha: t2, color: "#44d1b6" }]);
         }
@@ -209,12 +222,12 @@
           fill: "rgba(244, 185, 66, 0.14)", stroke: "rgba(244, 185, 66, 0.6)", dash: [4, 4],
         }] : [];
         view.setModel(atoms, bonds, planes);
-        tag.textContent = s < 0.2 ? "Start: Br⁻ departing to form carbocation"
-          : s < 0.6 ? "Planar sp² carbocation — achiral! Both faces identical"
-            : "50% front attack (R) + 50% back attack (S) → racemic mixture";
+        tag.textContent = s < 0.2 ? `Start: (${startCfg}) bromide · Br⁻ departing to form carbocation`
+          : s < 0.6 ? "Planar sp² carbocation — achiral, both faces exposed"
+            : `Front attack (${retCfg}) + back attack (${invCfg}) → racemic mixture`;
         info.innerHTML =
           `<h4>S<sub>N</sub>1: stepwise via planar carbocation → racemisation</h4>` +
-          `<p>Once Br⁻ leaves, the sp² carbocation lies flat in a mirror plane (gold). All memory of the starting handedness is erased: the nucleophile attacks equally from both sides to produce a 50:50 racemate of (R) and (S).</p>`;
+          `<p>Once Br⁻ leaves, the sp² carbocation lies flat in a mirror plane (gold). For a fully free carbocation, the nucleophile attacks equally from both sides to produce a 50:50 racemate of (${retCfg}) and (${invCfg}). In practice, a lingering tight ion pair can partly shield the leaving-group face, giving slight net inversion.</p>`;
       }
       btn.textContent = s > 0.5 ? "◀ Reset reaction" : "▶ Run reaction";
     }

@@ -212,9 +212,9 @@
 
     const SUGARS = {
       beta: {
-        name: "β-D-glucopyranose (64% in water · all equatorial!)",
+        name: "β-D-glucopyranose (64% in water · all equatorial)",
         C1: "eq", C2: "eq", C3: "eq", C4: "eq", hi: null,
-        cap: "Projected from a true ⁴C₁ chair: C4, C2 and O pucker UP while C5, C3 and C1 pucker DOWN. Every non-H substituent — C1–OH (eq up), C2–OH (eq down), C3–OH (eq up), C4–OH (eq down) and C5–CH₂OH (eq up) — sits equatorial with zero 1,3-diaxial clashes!",
+        cap: "Projected from a ⁴C₁ chair: C4, C2 and O pucker UP while C5, C3 and C1 pucker DOWN. Every non-H substituent — C1–OH (eq up), C2–OH (eq down), C3–OH (eq up), C4–OH (eq down) and C5–CH₂OH (eq up) — sits equatorial with no 1,3-diaxial clashes.",
       },
       alpha: {
         name: "α-D-glucopyranose (36% in water · C1 anomer)",
@@ -224,7 +224,7 @@
       gal: {
         name: "β-D-galactopyranose (C4 epimer of glucose)",
         C1: "eq", C2: "eq", C3: "eq", C4: "ax", hi: "C4",
-        cap: "Flip just C4–OH from equatorial-down to axial-UP and glucose becomes galactose — a C4 epimer. That single stereocentre flip is the whole difference between milk sugar (lactose) and malt sugar (maltose).",
+        cap: "Flip just C4–OH from equatorial-down to axial-UP and glucose becomes galactose — a C4 epimer. That single stereocentre flip is the whole difference between lactose (Gal-β(1→4)-Glc) and cellobiose (Glc-β(1→4)-Glc).",
       },
       man: {
         name: "β-D-mannopyranose (C2 epimer of glucose)",

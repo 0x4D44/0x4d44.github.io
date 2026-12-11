@@ -104,6 +104,12 @@ test("Norbornene endo substituent sits closer to the alkene bridge than exo", ()
   const dExoTop = IK.v.dist(exo.xPos, exo.bridgeTop);
   assert.ok(dExoTop < dEndoTop, "exo X should sit closer to top C7 methano bridge");
   assert.ok(dEndoAlk < dExoAlk, "endo X should sit tucked closer under the C=C bridge");
+  const P = endo.atoms.map((a) => a.p);
+  assert.ok(Math.abs(IK.v.dist(P[1], P[2]) - 1.34) < 0.03, "norbornene C2=C3 must be ~1.34 Å");
+  for (const [i, j] of [[0, 1], [2, 3], [3, 4], [4, 5], [5, 0], [0, 6], [3, 6]]) {
+    const d = IK.v.dist(P[i], P[j]);
+    assert.ok(d >= 1.48 && d <= 1.58, `norbornene single bond ${i}-${j} should be ~1.53 Å (got ${d.toFixed(2)})`);
+  }
 });
 
 test("Tartaric acid & general twoCentre produce accurate CIP R/S, achiral detection, and meso symmetry", () => {
@@ -116,7 +122,7 @@ test("Tartaric acid & general twoCentre produce accurate CIP R/S, achiral detect
       assert.equal(m0.cfg2, m180.cfg2);
       assert.equal(m0.cfg3, m180.cfg3);
       seen.add(m0.cfg2 + m0.cfg3);
-      // Verify eclipsed meso (RS or SR) has exact x -> -x mirror symmetry!
+      // Verify eclipsed meso (RS or SR) has exact x -> -x mirror symmetry
       if (m0.cfg2 !== m0.cfg3) {
         const c2Subs = m0.atoms.slice(2, 5);
         const c3Subs = m0.atoms.slice(5, 8);
@@ -130,10 +136,18 @@ test("Tartaric acid & general twoCentre produce accurate CIP R/S, achiral detect
   }
   assert.deepEqual([...seen].sort(), ["RR", "RS", "SR", "SS"]);
 
-  // General non-tartaric CIP: CHO + OH + H on C2 vs Br + Me + H on C3
+  // Pin exact handedness on fixed substituent orders (fails if R/S sign is inverted!)
+  const pinnedRR = IK.twoCentre(["COOH", "OH", "H"], ["COOH", "H", "OH"], 180);
+  assert.equal(pinnedRR.cfg2, "R");
+  assert.equal(pinnedRR.cfg3, "R");
+  const pinnedSS = IK.twoCentre(["COOH", "H", "OH"], ["COOH", "OH", "H"], 180);
+  assert.equal(pinnedSS.cfg2, "S");
+  assert.equal(pinnedSS.cfg3, "S");
+
+  // General non-tartaric CIP: CHO + OH + H on C2 vs Br + Me + H on C3 (C3=[C(Br,C,H)] beats CHO=[C(O,O,H)] -> 2S,3S)
   const gen = IK.twoCentre(["CHO", "OH", "H"], ["Br", "Me", "H"], 180);
-  assert.ok(gen.cfg2 === "R" || gen.cfg2 === "S");
-  assert.ok(gen.cfg3 === "R" || gen.cfg3 === "S");
+  assert.equal(gen.cfg2, "S");
+  assert.equal(gen.cfg3, "S");
   // Duplicate group on a carbon must report achiral
   const dup = IK.twoCentre(["H", "H", "Me"], ["Cl", "Me", "H"], 180);
   assert.equal(dup.cfg2, "achiral");
@@ -154,27 +168,44 @@ test("Fischer projection legal vs illegal moves match exact 3D stereochemistry",
   assert.equal(IK.fischerRS([init[0], init[3], init[1], init[2]], RANKS), "R");
 });
 
-test("Pyranose 4C1 chair has authentic alternating up/down puckers and C3 equatorial UP", () => {
+test("Pyranose 4C1 chair has D-series clockwise ring numbering, tetrahedral angles, ~1.5 Å bonds, and C3 equatorial UP", () => {
   const verts = IK.pyranoseChair();
   const byId = Object.fromEntries(verts.map((vt) => [vt.id, vt]));
-  assert.equal(byId.O.up, true);
-  assert.equal(byId.C1.up, false);
-  assert.equal(byId.C2.up, true);
-  assert.equal(byId.C3.up, false);
-  assert.equal(byId.C4.up, true);
-  assert.equal(byId.C5.up, false);
+  // Verify actual 3D y-pucker (not just flags): O, C2, C4 > 0; C1, C3, C5 < 0
+  assert.ok(byId.O.p[1] > 0 && byId.C2.p[1] > 0 && byId.C4.p[1] > 0, "O, C2, C4 must pucker UP");
+  assert.ok(byId.C1.p[1] < 0 && byId.C3.p[1] < 0 && byId.C5.p[1] < 0, "C1, C3, C5 must pucker DOWN");
+  // Ring bond lengths (~1.55 Å) and interior chair angles (~110°)
+  for (let i = 0; i < 6; i++) {
+    const a = verts[(i + 5) % 6].p, b = verts[i].p, c = verts[(i + 1) % 6].p;
+    const d = IK.v.dist(b, c);
+    const ang = IK.angle(a, b, c);
+    assert.ok(d >= 1.45 && d <= 1.62, `chair ring bond ${i} should be ~1.55 Å (got ${d.toFixed(2)})`);
+    assert.ok(ang >= 104 && ang <= 116, `chair ring angle ${i} should be ~110° (got ${ang.toFixed(1)}°)`);
+  }
+  // Ring numbering O -> C1 -> C2 -> C3 -> C4 -> C5 must run CLOCKWISE viewed from +y above (D-pyranose, not L!)
+  // In right-handed coords (x right, y up, z out toward viewer), clockwise from +y has (v_i x v_{i+1}) · (+y) < 0
+  let signedAreaY = 0;
+  for (let i = 0; i < 6; i++) {
+    const a = verts[i].p, b = verts[(i + 1) % 6].p;
+    signedAreaY += a[2] * b[0] - a[0] * b[2]; // (a x b)_y
+  }
+  assert.ok(signedAreaY < 0, "D-pyranose ring numbering must run clockwise when viewed from +y above");
+  // 1,3-diaxial spacing symmetry (C1-C3, C3-C5, C5-C1 equal)
+  const d13 = IK.v.dist(byId.C1.p, byId.C3.p);
+  const d35 = IK.v.dist(byId.C3.p, byId.C5.p);
+  const d51 = IK.v.dist(byId.C5.p, byId.C1.p);
+  assert.ok(Math.abs(d13 - d35) < 1e-4 && Math.abs(d35 - d51) < 1e-4, "1,3-diaxial ring distances must match");
   // In β-D-glucose (all equatorial), C1, C3, C5 eq point UP (+y); C2, C4 eq point DOWN (-y)
   assert.ok(byId.C1.eqDir[1] > 0, "β-C1 eq must point UP");
   assert.ok(byId.C2.eqDir[1] < 0, "C2 eq must point DOWN");
-  assert.ok(byId.C3.eqDir[1] > 0, "C3 eq must point UP (glucose, not allose!)");
+  assert.ok(byId.C3.eqDir[1] > 0, "C3 eq must point UP (glucose, not allose)");
   assert.ok(byId.C4.eqDir[1] < 0, "C4 eq must point DOWN");
   assert.ok(byId.C5.eqDir[1] > 0, "C5-CH2OH eq must point UP");
 });
 
-test("[6]Helicene (P) has positive right-handed twist and (M) has negative left-handed twist", () => {
+test("[6]Helicene (P) has positive right-handed twist, (M) has negative twist, and realistic ~1.4 Å aromatic bonds", () => {
   const pHel = IK.helicene(false);
   const mHel = IK.helicene(true);
-  // Check right-handed helicity around +y axis: (r x tangent) · (+y) > 0 for (P), < 0 for (M)
   const helicity = (spine) => {
     let sum = 0;
     for (let i = 0; i < spine.length - 1; i++) {
@@ -186,8 +217,11 @@ test("[6]Helicene (P) has positive right-handed twist and (M) has negative left-
   };
   assert.ok(helicity(pHel.spine) > 0, "(P)-helicene must be right-handed (+helicity)");
   assert.ok(helicity(mHel.spine) < 0, "(M)-helicene must be left-handed (-helicity)");
-  // Authentic [6]helicene has 26 carbons (6 ortho-fused hexagons)
   assert.equal(pHel.atoms.length, 26);
+  for (const [i, j] of pHel.bonds) {
+    const d = IK.v.dist(pHel.atoms[i].p, pHel.atoms[j].p);
+    assert.ok(d >= 1.32 && d <= 1.48, `[6]helicene bond ${i}-${j} should be ~1.40 Å (got ${d.toFixed(2)})`);
+  }
 });
 
 test("Octahedral propeller Δ twists clockwise receding down C3=[1,1,1] and Λ twists anticlockwise", () => {
@@ -258,9 +292,11 @@ test("All 8 chapter HTML files satisfy static, accessibility, link, and markup h
     assert.ok(!html.includes("c-muted"), `${page} uses undefined class c-muted`);
     assert.ok(!/S_N[12]/.test(html), `${page} contains raw S_N1/S_N2 underscores`);
     assert.ok(!/K_enol|\$[^$]+\$|\\text\{|\\approx|\\times/.test(html), `${page} contains raw unrendered LaTeX or K_enol underscore`);
-    // Every <button> must explicitly specify type="button"
+    // Every <button> must explicitly specify type="button", and every <canvas> must specify role="img"
     const bareButtons = [...html.matchAll(/<button(?![^>]*\btype=)/g)];
     assert.equal(bareButtons.length, 0, `${page} has ${bareButtons.length} <button> without type="button"`);
+    const bareCanvas = [...html.matchAll(/<canvas(?![^>]*\brole="img")/g)];
+    assert.equal(bareCanvas.length, 0, `${page} has ${bareCanvas.length} <canvas> without role="img"`);
     // Every local href and #anchor must resolve
     for (const m of html.matchAll(/href="([a-z0-9-]+\.html)(?:#([a-z0-9-]+))?"/g)) {
       const [, targetPage, anchor] = m;
@@ -274,4 +310,6 @@ test("All 8 chapter HTML files satisfy static, accessibility, link, and markup h
     const js = await readFile(join(DIR, jsFile), "utf8");
     assert.ok(!/K_enol|\\text\{|\\approx/.test(js), `${jsFile} contains raw unrendered LaTeX or K_enol underscore`);
   }
+  const rwJs = await readFile(join(DIR, "real-world.js"), "utf8");
+  assert.ok(rwJs.includes("assignRS("), "real-world.js must compute SN2/SN1 R/S from coordinates via assignRS");
 });

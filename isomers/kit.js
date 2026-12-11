@@ -18,7 +18,6 @@
     len: (a) => Math.hypot(a[0], a[1], a[2]),
     dist: (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]),
     norm: (a) => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; },
-    lerp: (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t],
   };
 
   function perp(a) {
@@ -129,7 +128,7 @@
     window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   // ---------- chemistry constants & element styles ----------
-  const CC = 1.54, CDB = 1.34, CTB = 1.20, CH = 1.09, CO = 1.43, CN = 1.47, CF = 1.35, CCL = 1.77, CBR = 1.94, CI = 2.14, TET = 109.4712;
+  const CC = 1.54, CDB = 1.34, CH = 1.09, CO = 1.43, CN = 1.47, CF = 1.35, CCL = 1.77, CBR = 1.94, CI = 2.14, TET = 109.4712;
 
   const ELEMENTS = {
     C:   { r: 0.37, fill: "#4d618a", hi: "#7f96c4", text: "#eef4ff" },
@@ -191,10 +190,10 @@
     CHO:  { label: "–CHO",     short: "CHO",   el: "SubC", Z: 6,  shell2: [8, 8, 1],  shell3: [0, 0, 0],  bond: CC,   why: "C bonded to (O, O, H) — C=O counts O twice" },
     CH2OH:{ label: "–CH₂OH",   short: "CH₂OH", el: "SubC", Z: 6,  shell2: [8, 1, 1],  shell3: [1, 0, 0],  bond: CC,   why: "C bonded to (O, H, H)" },
     CN:   { label: "–C≡N",     short: "CN",    el: "SubC", Z: 6,  shell2: [7, 7, 7],  shell3: [0, 0, 0],  bond: 1.46, why: "C bonded to (N, N, N) — triple bond counts N thrice" },
-    Ph:   { label: "–C₆H₅",    short: "Ph",    el: "Ph",   Z: 6,  shell2: [6, 6, 6],  shell3: [6, 6, 1],  bond: 1.51, why: "Phenyl C bonded to (C, C, C) via aromatic double bond" },
-    tBu:  { label: "–C(CH₃)₃", short: "t-Bu",  el: "SubC", Z: 6,  shell2: [6, 6, 6],  shell3: [1, 1, 1],  bond: CC,   why: "C bonded to (C, C, C)" },
-    vinyl:{ label: "–CH=CH₂",  short: "CH=CH₂",el: "SubC", Z: 6,  shell2: [6, 6, 1],  shell3: [6, 1, 1],  bond: 1.50, why: "C bonded to (C, C, H) — C=C counts C twice (phantom C)" },
-    iPr:  { label: "–CH(CH₃)₂",short: "i-Pr",  el: "SubC", Z: 6,  shell2: [6, 6, 1],  shell3: [1, 1, 1],  bond: CC,   why: "C bonded to (C, C, H)" },
+    Ph:   { label: "–C₆H₅",    short: "Ph",    el: "Ph",   Z: 6,  shell2: [6, 6, 6],  shell3: [6, 6, 1],  bond: 1.51, why: "Phenyl C bonded to (C, C, C); next sphere on aromatic C is (C, C, H)" },
+    tBu:  { label: "–C(CH₃)₃", short: "t-Bu",  el: "SubC", Z: 6,  shell2: [6, 6, 6],  shell3: [1, 1, 1],  bond: CC,   why: "C bonded to (C, C, C); next sphere on methyl C is (H, H, H)" },
+    vinyl:{ label: "–CH=CH₂",  short: "CH=CH₂",el: "SubC", Z: 6,  shell2: [6, 6, 1],  shell3: [6, 1, 1],  bond: 1.50, why: "C bonded to (C, C, H) via C=C duplicate C; next sphere is (C, H, H)" },
+    iPr:  { label: "–CH(CH₃)₂",short: "i-Pr",  el: "SubC", Z: 6,  shell2: [6, 6, 1],  shell3: [1, 1, 1],  bond: CC,   why: "C bonded to (C, C, H); next sphere on methyl C is (H, H, H)" },
     Et:   { label: "–CH₂CH₃",  short: "Et",    el: "Et",   Z: 6,  shell2: [6, 1, 1],  shell3: [1, 1, 1],  bond: CC,   why: "C bonded to (C, H, H)" },
     Me:   { label: "–CH₃",     short: "CH₃",   el: "Me",   Z: 6,  shell2: [1, 1, 1],  shell3: [0, 0, 0],  bond: CC,   why: "C bonded to (H, H, H)" },
     D:    { label: "–D (²H)",  short: "D",     el: "D",    Z: 1,  shell2: [0, 0, 0],  shell3: [0, 0, 0],  mass: 2, bond: CH, why: "Deuterium (Z = 1, mass 2 beats ¹H)" },
@@ -356,17 +355,16 @@
     return { atoms, bonds };
   }
 
-  // Build a genuine 3D substituted norbornene showing endo vs exo stereochemistry!
-  // 6-membered boat (C1..C6) with C2=C3 double bond, C7 methano bridge above, substituent on C5 (endo = tucked down toward C2=C3, exo = pointing out/up toward C7).
+  // 3D substituted norbornene (bicyclo[2.2.1]hept-2-ene) with C2=C3 (1.34 Å) and C–C single bonds (1.52–1.54 Å).
   function norbornene(isEndo) {
     const P = [
-      [-1.12, 0.0, 0.0],    // 0: C1 bridgehead
-      [-0.67, -0.58, 1.15], // 1: C2 (=C3 alkene front)
-      [ 0.67, -0.58, 1.15], // 2: C3 (=C2 alkene front)
-      [ 1.12, 0.0, 0.0],    // 3: C4 bridgehead
-      [ 0.77, -0.58, -1.18],// 4: C5 (substituted carbon)
-      [-0.77, -0.58, -1.18],// 5: C6
-      [ 0.0,  0.96, 0.0],   // 6: C7 methano bridge (top!)
+      [-1.12,  0.00,  0.00], // 0: C1 bridgehead
+      [-0.67, -0.56,  1.34], // 1: C2 (=C3 alkene front)
+      [ 0.67, -0.56,  1.34], // 2: C3 (=C2 alkene front)
+      [ 1.12,  0.00,  0.00], // 3: C4 bridgehead
+      [ 0.77, -0.56, -1.38], // 4: C5 (substituted carbon)
+      [-0.77, -0.56, -1.38], // 5: C6
+      [ 0.00,  1.04,  0.00], // 6: C7 methano bridge
     ];
     const atoms = P.map((p, i) => ({ el: "C", p, label: i === 6 ? "C7" : (i === 4 ? "C5" : undefined), r: 0.34 }));
     const bonds = [
@@ -377,16 +375,15 @@
     // exo points upward/outward (toward C7 side, +y, -z); endo points downward/inward (under the ring toward C2=C3, -y, +z)
     const exoDir = v.norm([0.34, 0.56, -0.75]);
     const endoDir = v.norm([0.28, -0.94, 0.18]);
-    const xPos = v.add(P[4], v.mul(isEndo ? endoDir : exoDir, 1.55));
+    const xPos = v.add(P[4], v.mul(isEndo ? endoDir : exoDir, 1.54));
     const hPos = v.add(P[4], v.mul(isEndo ? exoDir : endoDir, 1.09));
     atoms.push({ el: "COOH", p: xPos, label: "X", glow: isEndo ? "#ff8fc744" : "#44d1b644" });
     atoms.push({ el: "H", p: hPos, label: "H" });
     bonds.push([4, 7, { color: isEndo ? "#ff8fc7" : "#44d1b6" }], [4, 8]);
-    // Also put hydrogens on C7 to show the 1-carbon bridge clearly
-    atoms.push({ el: "H", p: v.add(P[6], [0, 0.72, 0.68]), r: 0.21 });
-    atoms.push({ el: "H", p: v.add(P[6], [0, 0.72, -0.68]), r: 0.21 });
+    atoms.push({ el: "H", p: v.add(P[6], [0, 0.78, 0.76]), r: 0.21 });
+    atoms.push({ el: "H", p: v.add(P[6], [0, 0.78, -0.76]), r: 0.21 });
     bonds.push([6, 9], [6, 10]);
-    return { atoms, bonds, xPos, alkeneMid: [0, -0.58, 1.15], bridgeTop: P[6] };
+    return { atoms, bonds, xPos, alkeneMid: [0, -0.56, 1.34], bridgeTop: P[6] };
   }
 
   // Real CIP-aware two-stereocentre ethane derivative along x (C2 at -CC/2, C3 at +CC/2).
@@ -476,42 +473,37 @@
     return verts;
   }
 
-  // True right-handed (P) [6]helicene built from 6 ortho-fused 6-membered benzene rings!
-  // Using [r * cos(th), y, -r * sin(th)] guarantees positive Frenet torsion (r x t) · (+y) > 0 for (P)!
+  // Right-handed (P) [6]helicene built from 6 ortho-fused benzene rings (26 carbons, C–C ~1.37–1.44 Å).
+  // Using [r * cos(th), y, -r * sin(th)] gives positive Frenet torsion (r x t) · (+y) > 0 for (P).
   function helicene(mirror) {
     const atoms = [], bonds = [];
     const nRings = 6;
-    const dTh = 62 * DEG;
-    const pitch = 0.56; // vertical rise per ring so ends clear sterically by ~3.3 Å
-    const rIn = 1.15, rMid = 2.08, rOut = 2.65;
+    const dTh = 60 * DEG;
+    const pitch = 0.58; // vertical rise per ring (~3.48 Å over 6 rings)
+    const rIn = 1.28, rMid = 2.68, rOut = 3.60;
     const pt = (r, th, y) => [r * Math.cos(th), y, -r * Math.sin(th)];
 
-    // Build shared inner & outer vertices for 6 fused hexagons (26 carbons total, authentic [6]helicene!)
-    // Each ring i spans [th0, th0 + dTh] with:
-    //   inner-left (shared with i-1), inner-right (shared with i+1),
-    //   mid-left (shared with i-1), mid-right (shared with i+1),
-    //   outer-1, outer-2 (forming the 6-membered benzene ring!)
     const inner = [], mid = [];
     for (let i = 0; i <= nRings; i++) {
       const th = i * dTh - (nRings * dTh) / 2;
       const y = (i - nRings / 2) * pitch;
       const col = i < nRings / 2 ? "#44d1b6" : "#f4b942";
       inner.push(atoms.length);
-      atoms.push({ el: "C", p: pt(rIn, th, y), r: 0.25, fill: col, hi: "#ffffff" });
+      atoms.push({ el: "C", p: pt(rIn, th, y), r: 0.28, fill: col, hi: "#ffffff" });
       mid.push(atoms.length);
-      atoms.push({ el: "C", p: pt(rMid, th, y), r: 0.27, fill: col, hi: "#ffffff" });
+      atoms.push({ el: "C", p: pt(rMid, th, y), r: 0.30, fill: col, hi: "#ffffff" });
       bonds.push([inner[i], mid[i], { color: col }]);
     }
     for (let i = 0; i < nRings; i++) {
       const thA = i * dTh - (nRings * dTh) / 2;
-      const th1 = thA + dTh * 0.34, th2 = thA + dTh * 0.66;
+      const th1 = thA + dTh * 0.31, th2 = thA + dTh * 0.69;
       const yA = (i - nRings / 2) * pitch;
-      const y1 = yA + pitch * 0.34, y2 = yA + pitch * 0.66;
+      const y1 = yA + pitch * 0.31, y2 = yA + pitch * 0.69;
       const col = i < nRings / 2 ? "#44d1b6" : "#f4b942";
       const o1 = atoms.length;
-      atoms.push({ el: "C", p: pt(rOut, th1, y1), r: 0.27, fill: col, hi: "#ffffff" });
+      atoms.push({ el: "C", p: pt(rOut, th1, y1), r: 0.30, fill: col, hi: "#ffffff" });
       const o2 = atoms.length;
-      atoms.push({ el: "C", p: pt(rOut, th2, y2), r: 0.27, fill: col, hi: "#ffffff" });
+      atoms.push({ el: "C", p: pt(rOut, th2, y2), r: 0.30, fill: col, hi: "#ffffff" });
       bonds.push(
         [inner[i], inner[i + 1], { color: col }],
         [mid[i], o1, { color: col }],
@@ -647,9 +639,13 @@
       this._dirty = true;
       this._raf = null;
       this._visible = true;
+      this.isPaused = false;
+      this._spinBtn = null;
+      this._hasTag = !!(canvas.parentElement && canvas.parentElement.querySelector(".tag"));
       this._loop = this._loop.bind(this);
       this._setupSize();
       if (this.interactive) this._setupInput();
+      if (this.autoSpin && !reduceMotion()) this._setupSpinToggle();
       if (typeof IntersectionObserver !== "undefined") {
         new IntersectionObserver((es) => {
           this._visible = es[0].isIntersecting;
@@ -658,10 +654,30 @@
       }
       this.requestRender();
     }
-    get dirty() { return this._dirty; }
-    set dirty(val) {
-      this._dirty = !!val;
-      if (this._dirty) this.requestRender();
+    isIdle() {
+      return this._visible && !this._dragging && !this.isPaused && !this._anim;
+    }
+    setPaused(paused) {
+      this.isPaused = !!paused;
+      if (this._spinBtn) {
+        this._spinBtn.setAttribute("aria-pressed", this.isPaused ? "true" : "false");
+        this._spinBtn.setAttribute("aria-label", this.isPaused ? "Resume rotation" : "Pause rotation");
+        this._spinBtn.textContent = this.isPaused ? "▶\uFE0E" : "⏸\uFE0E";
+      }
+      if (!this.isPaused && this.autoSpin && !reduceMotion()) this.requestRender();
+    }
+    _setupSpinToggle() {
+      const stage = this.canvas.parentElement;
+      if (!stage || !stage.classList.contains("stage") || stage.querySelector(".spin-toggle")) return;
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "spin-toggle";
+      btn.setAttribute("aria-pressed", "false");
+      btn.setAttribute("aria-label", "Pause rotation");
+      btn.textContent = "⏸\uFE0E";
+      btn.addEventListener("click", () => this.setPaused(!this.isPaused));
+      stage.appendChild(btn);
+      this._spinBtn = btn;
     }
     requestRender() {
       this._dirty = true;
@@ -671,6 +687,7 @@
       }
     }
     _setupSize() {
+      let dprMql = null;
       const fit = () => {
         const r = this.canvas.getBoundingClientRect();
         const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -685,6 +702,11 @@
         } else {
           this.requestRender();
         }
+        if (typeof window !== "undefined" && window.matchMedia) {
+          if (dprMql) dprMql.removeEventListener("change", fit);
+          dprMql = window.matchMedia(`(resolution: ${window.devicePixelRatio || 1}dppx)`);
+          dprMql.addEventListener("change", fit, { once: true });
+        }
       };
       fit();
       if (typeof ResizeObserver !== "undefined") new ResizeObserver(fit).observe(this.canvas);
@@ -694,7 +716,12 @@
       const c = this.canvas;
       if (!c.hasAttribute("tabindex")) c.setAttribute("tabindex", "0");
       c.setAttribute("role", "img");
-      c.setAttribute("aria-roledescription", "interactive 3D molecule — drag or use arrow keys to rotate, R to reset");
+      c.setAttribute("aria-roledescription", "3D model");
+      const hint = c.parentElement && c.parentElement.querySelector(".hint");
+      if (hint) {
+        if (!hint.id) hint.id = (c.id || "stage") + "-hint";
+        c.setAttribute("aria-describedby", hint.id);
+      }
       let lx = 0, ly = 0, id = null;
       c.addEventListener("pointerdown", (e) => {
         id = e.pointerId; lx = e.clientX; ly = e.clientY;
@@ -702,7 +729,6 @@
         this._dragDist = 0;
         this._anim = null;
         c.setPointerCapture(id);
-        this.userMoved = true;
       });
       c.addEventListener("pointermove", (e) => {
         if (!this._dragging || e.pointerId !== id) return;
@@ -712,14 +738,16 @@
         const k = 0.01;
         this.orient = q.norm(q.mul(q.axis([0, 1, 0], dx * k), this.orient));
         this.orient = q.norm(q.mul(q.axis([1, 0, 0], dy * k), this.orient));
-        if (this.onUserDrag && this._dragDist > 4) this.onUserDrag();
+        if (this._dragDist > 4) {
+          if (this.autoSpin && !this.isPaused) this.setPaused(true);
+          if (this.onUserDrag) this.onUserDrag();
+        }
         this.requestRender();
       });
       const end = (e) => {
         if (e.pointerId === id) {
           this._dragging = false;
           id = null;
-          if (this.autoSpin && !reduceMotion()) this.requestRender();
         }
       };
       c.addEventListener("pointerup", end);
@@ -732,6 +760,7 @@
         else if (e.key === "ArrowDown") { e.preventDefault(); this._anim = null; this.orient = q.norm(q.mul(q.axis([1, 0, 0], step), this.orient)); }
         else if (e.key === "r" || e.key === "R") { this._anim = null; this.orient = [...this.initialOrient]; }
         else return;
+        if (this.autoSpin && !this.isPaused) this.setPaused(true);
         if (this.onUserDrag) this.onUserDrag();
         this.requestRender();
       });
@@ -756,10 +785,12 @@
       const x = m[0][0] * p[0] + m[0][1] * p[1] + m[0][2] * p[2];
       const y = m[1][0] * p[0] + m[1][1] * p[1] + m[1][2] * p[2];
       const z = m[2][0] * p[0] + m[2][1] * p[1] + m[2][2] * p[2];
-      const s = (Math.min(this.w, this.h) / (2 * this.extent)) * this.zoom;
+      const topPad = this._hasTag ? (this.w < 480 ? 44 : 30) : 0;
+      const availH = Math.max(40, this.h - topPad);
+      const s = (Math.min(this.w, availH) / (2 * this.extent)) * this.zoom;
       const D = 15;
       const f = D / Math.max(2, D - z);
-      return { x: this.w / 2 + x * s * f, y: this.h / 2 - y * s * f, z, f, s: s * f };
+      return { x: this.w / 2 + x * s * f, y: topPad + availH / 2 - y * s * f, z, f, s: s * f };
     }
     _loop(now) {
       this._raf = null;
@@ -775,11 +806,11 @@
         this.orient = q.slerp(a.from, a.to, ease(t));
         if (t >= 1) {
           this._anim = null;
-          if (this.autoSpin && !this._dragging && !reduceMotion()) keepAlive = true;
+          if (this.autoSpin && !this._dragging && !this.isPaused && !reduceMotion()) keepAlive = true;
         }
         else keepAlive = true;
         this._dirty = true;
-      } else if (this.autoSpin && !this._dragging && !reduceMotion()) {
+      } else if (this.autoSpin && !this._dragging && !this.isPaused && !reduceMotion()) {
         if (this._visible) {
           this.orient = q.norm(q.mul(q.axis(this.spinAxis, this.autoSpin * dt), this.orient));
           this._dirty = true;
@@ -1004,17 +1035,29 @@
     d.querySelectorAll(".quiz").forEach((qz) => {
       const why = qz.querySelector(".why");
       if (why) why.setAttribute("aria-live", "polite");
+      let status = qz.querySelector(".quiz-status");
+      if (!status && why) {
+        status = document.createElement("div");
+        status.className = "quiz-status";
+        status.setAttribute("aria-live", "polite");
+        why.parentNode.insertBefore(status, why);
+      }
       qz.querySelectorAll(".opts button").forEach((b) => {
         b.type = "button";
         b.addEventListener("click", () => {
           if (b.hasAttribute("data-ok")) {
             b.classList.add("right");
             qz.classList.add("done");
+            if (status) status.textContent = "";
             qz.querySelectorAll(".opts button").forEach((o) => {
               o.disabled = o !== b && !o.classList.contains("wrong");
             });
           } else {
             b.classList.add("wrong");
+            b.setAttribute("aria-disabled", "true");
+            if (status && !qz.classList.contains("done")) {
+              status.textContent = "Not quite — try another option.";
+            }
           }
         });
       });
@@ -1038,7 +1081,7 @@
 
   root.IK = {
     DEG, v, q, perp, angle, dihedral, ease, reduceMotion,
-    CC, CDB, CTB, CH, CO, CN, CF, CCL, CBR, CI, TET, TET_DIRS,
+    CC, CDB, CH, CO, CN, CF, CCL, CBR, CI, TET, TET_DIRS,
     ELEMENTS, CIP_GROUPS,
     ihd, assignRS, assignEZ, compareCIP, rankCIP, fischerRS,
     tetraCentre, reflectX, shiftModel, mergeModels,

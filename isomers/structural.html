@@ -34,7 +34,7 @@
     <p class="lede">Rearrange the same box of Lego bricks and you can build a bridge, a house or a lorry. <strong>Constitutional isomers</strong> (also called <em>structural isomers</em>) have the exact same atoms wired together in a different order — and because connectivity sets polarity, hydrogen bonding and shape, they often behave like total strangers.</p>
   </div>
   <div class="figure" style="margin:0">
-    <div class="stage" style="aspect-ratio: 1 / 0.86"><canvas id="heroConstit" aria-label="3D isomer gallery of C4H10O"></canvas><div class="tag" id="heroCTag">butan-1-ol</div><div class="hint">drag or arrow keys</div></div>
+    <div class="stage" style="aspect-ratio: 1 / 0.86"><canvas role="img" id="heroConstit" aria-label="3D isomer gallery of C4H10O"></canvas><div class="tag" id="heroCTag">butan-1-ol</div><div class="hint">drag or arrow keys</div></div>
     <div class="controls" style="justify-content:center">
       <button type="button" class="btn" id="heroNext">Next C₄H₁₀O isomer →</button>
     </div>
@@ -58,7 +58,7 @@
       </tbody>
     </table>
   </div>
-  <p>Explore one formula at a time below (heavy-atom skeletons + polar O–H hydrogens shown for clarity). Notice how branching drops boiling points (compact spheres have less surface area for London dispersion forces) and how removing an <code>–OH</code> hydrogen bond slashes the boiling point by nearly 100&nbsp;°C.</p>
+  <p>Explore one formula at a time below (heavy-atom skeletons + polar O–H hydrogens shown for clarity). Notice how branching drops boiling points (compact spheres have less surface area for London dispersion forces) and how removing an <code>–OH</code> hydrogen bond drops the boiling point by 83&nbsp;°C (from 118&nbsp;°C to 35&nbsp;°C). Twisting a single chain without breaking bonds gives <a href="/conformers/newman.html">conformers</a>, not constitutional isomers.</p>
 
   <div class="figure wide">
     <div class="controls" style="margin-top:0">
@@ -70,7 +70,7 @@
     </div>
     <div class="controls" id="galPicks"></div>
     <div class="split" style="margin-top:14px">
-      <div class="stage" style="aspect-ratio: 1 / 0.84"><canvas id="gal3d" aria-label="Selected constitutional isomer in 3D"></canvas><div class="tag" id="galTag"></div><div class="hint">drag or arrow keys</div></div>
+      <div class="stage" style="aspect-ratio: 1 / 0.84"><canvas role="img" id="gal3d" aria-label="Selected constitutional isomer in 3D"></canvas><div class="tag" id="galTag"></div><div class="hint">drag or arrow keys</div></div>
       <div class="stage" style="aspect-ratio: 1 / 0.84; display:grid; place-items:center; padding:12px"><svg id="gal2d" class="plot" role="img" aria-label="Skeletal formula of selected isomer"></svg><div class="tag">2D skeletal structure</div></div>
     </div>
     <div class="readout" aria-live="polite">
@@ -91,8 +91,8 @@
   <div class="figure">
     <div class="num-grid" id="ihdGrid"></div>
     <div class="readout" style="margin-top:14px" aria-live="polite">
-      <div class="chip"><small>Formula</small><span id="ihdFormula">C₄H₆O</span></div>
-      <div class="chip"><small>IHD (rings + π)</small><span id="ihdVal">2</span></div>
+      <div class="chip"><small>Formula</small><span id="ihdFormula">—</span></div>
+      <div class="chip"><small>IHD (rings + π)</small><span id="ihdVal">—</span></div>
       <div class="chip" style="flex:1 1 260px"><small>Possible structural budgets</small><span id="ihdBudget" style="font-size:15px">—</span></div>
     </div>
     <p class="cap" id="ihdNote" aria-live="polite"></p>
@@ -100,14 +100,14 @@
 
   <details class="aside">
     <summary>Why is a benzene ring worth IHD = 4 — and what are valence isomers?</summary>
-    <p>One ring (= 1) plus three formal double bonds (= 3) gives IHD = 4. Whenever you spot a formula with <code>C ≥ 6</code> and <code>IHD ≥ 4</code> (such as <code>C<sub>7</sub>H<sub>8</sub>O</code>), suspect a benzene ring first. Even <code>C<sub>6</sub>H<sub>6</sub></code> itself has startling strained constitutional cousins called <span class="term">valence isomers</span> — reached formally by reorganising valence electrons into new σ bonds: <strong>Dewar benzene</strong> (two fused 4-rings), <strong>benzvalene</strong>, and <strong>prismane</strong> (a triangular prism of carbons). Take that idea to the extreme and you get <span class="term">fluxional molecules</span> like <strong>bullvalene</strong> (<code>C<sub>10</sub>H<sub>10</sub></code>), which undergoes rapid, degenerate Cope rearrangements across 1,209,600 equivalent valence-isomer structures so fast at 100&nbsp;°C that all 10 carbons merge into a single NMR peak!</p>
+    <p>One ring (= 1) plus three formal double bonds (= 3) gives IHD = 4. Whenever you spot a formula with <code>C ≥ 6</code> and <code>IHD ≥ 4</code> (such as <code>C<sub>7</sub>H<sub>8</sub>O</code>), suspect a benzene ring first. Even <code>C<sub>6</sub>H<sub>6</sub></code> itself has strained constitutional cousins called <span class="term">valence isomers</span> — reached formally by reorganising valence electrons into new σ bonds: <strong>Dewar benzene</strong> (two fused 4-rings), <strong>benzvalene</strong>, and <strong>prismane</strong> (a triangular prism of carbons). Take that idea to the extreme and you get <span class="term">fluxional molecules</span> like <strong>bullvalene</strong> (<code>C<sub>10</sub>H<sub>10</sub></code>), which undergoes rapid, degenerate Cope rearrangements across 1,209,600 equivalent valence-isomer structures so fast at 100&nbsp;°C that all 10 carbons merge into a single NMR peak.</p>
   </details>
 </section>
 
 <section id="tautomers">
   <h2><span class="num">3</span>Tautomers: constitutional isomers on the move</h2>
   <p>Most constitutional isomers never turn into each other on the shelf — ethanol never spontaneously rearranges into dimethyl ether. <span class="term">Tautomers</span> are the dramatic exception: constitutional isomers that sit in rapid equilibrium in solution, interconverting by moving a proton (<code>H<sup>+</sup></code>) and shifting a π bond.</p>
-  <p>The most famous pair is <span class="term">keto–enol tautomerism</span>. In simple ketones like acetone, the C=O bond is so much stronger than a C=C bond that the keto form dominates by roughly <strong>200 million to 1</strong> (<i>K</i><sub>enol</sub> ≈ 5 × 10<sup>−9</sup> in water). Put a <code>CH<sub>2</sub></code> between <em>two</em> carbonyls (acetylacetone), and enolising that central carbon creates a conjugated <code>O=C–CH=C–OH</code> system locked by a 6-membered intramolecular hydrogen bond — flipping the winner to ~80% enol. Put the enol inside an aromatic ring (phenol) and aromaticity drives it to ~100% enol.</p>
+  <p>The most famous pair is <span class="term">keto–enol tautomerism</span>. In simple ketones like acetone, the keto bond balance (C=O + C–H vs C=C + O–H) favours the keto form by roughly <strong>200 million to 1</strong> (<i>K</i><sub>enol</sub> ≈ 5 × 10<sup>−9</sup> in water). Put a <code>CH<sub>2</sub></code> between <em>two</em> carbonyls (acetylacetone), and enolising that central carbon creates a conjugated <code>O=C–CH=C–OH</code> system closed by a 6-membered intramolecular hydrogen bond — flipping the winner to ~80% enol in nonpolar solvents. Put the enol inside an aromatic ring (phenol) and aromaticity drives it to ~100% enol.</p>
 
   <div class="figure wide">
     <div class="controls" style="margin-top:0">
@@ -132,7 +132,7 @@
 
   <details class="aside">
     <summary>Tautomerism in DNA — Watson and Crick's breakthrough</summary>
-    <p>DNA bases (guanine, thymine, cytosine, adenine) can undergo <em>lactam–lactim</em> and <em>amine–imine</em> tautomerism. Watson and Crick initially couldn't get base pairs to fit until chemist Jerry Donohue told them textbooks had drawn guanine and thymine in the wrong (minor) enol/lactim tautomer! Switching to the real keto/lactam form immediately unlocked A–T and G–C hydrogen bonding — and rare spontaneous tautomeric shifts during replication are still a real mechanism for point mutations.</p>
+    <p>DNA bases (guanine, thymine, cytosine, adenine) can undergo <em>lactam–lactim</em> and <em>amine–imine</em> tautomerism. Watson and Crick initially couldn't get base pairs to fit until chemist Jerry Donohue told them textbooks had drawn guanine and thymine in the wrong (minor) enol/lactim tautomer. Switching to the real keto/lactam form immediately unlocked A–T and G–C hydrogen bonding — and rare spontaneous tautomeric shifts during replication remain a mechanism for point mutations.</p>
   </details>
 </section>
 
@@ -140,8 +140,9 @@
   <h2><span class="num">✓</span>Quick check</h2>
   <div class="quiz">
     <div class="qn">Question 1</div>
-    <p class="q">What is the Index of Hydrogen Deficiency (IHD) of pyridine, <code>C<sub>5</sub>H<sub>5</sub>N</code>?</p>
+    <p class="q">Dial <code>C<sub>5</sub>H<sub>5</sub>N</code> (pyridine) in the IHD calculator above — or work it out by hand. What is its Index of Hydrogen Deficiency?</p>
     <div class="opts">
+      <button type="button">2</button>
       <button type="button">3</button>
       <button type="button" data-ok>4</button>
       <button type="button">5</button>
@@ -155,6 +156,7 @@
       <button type="button" data-ok>constitutional (ring–chain) isomers</button>
       <button type="button">geometric (cis/trans) isomers</button>
       <button type="button">tautomers</button>
+      <button type="button">enantiomers</button>
     </div>
     <p class="why">They have different atom-to-atom connectivity — one is a closed ring of four carbons, the other is an open chain with a double bond. Same IHD (1), different wiring.</p>
   </div>
@@ -165,6 +167,7 @@
       <button type="button">Because acetone has a higher boiling point</button>
       <button type="button" data-ok>Because a hydrogen atom physically changes which atom it is bonded to (C vs O)</button>
       <button type="button">Because both forms are equally stable</button>
+      <button type="button">Because they have different molecular formulas</button>
     </div>
     <p class="why">Resonance never moves nuclei. Moving a proton from α-carbon to oxygen changes connectivity, making them constitutional isomers in dynamic equilibrium.</p>
   </div>

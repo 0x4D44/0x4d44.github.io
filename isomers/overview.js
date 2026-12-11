@@ -266,7 +266,7 @@
       sup: {
         tag: "Superimposable?",
         q: "Step 3: Can you superimpose one on the other — either directly or by free single-bond rotation at room temperature?",
-        yes: { res: "Identical (homomers) — or conformers", why: "If they align with no twist (including a meso compound rotated 180°), they are identical. If they interconvert freely via single-bond rotation (< ~80 kJ/mol), they are conformers (see the Conformers guide)." },
+        yes: { res: "Identical (homomers) — or conformers", why: "If they align with no twist (including a meso compound rotated 180°), they are identical. If they interconvert freely via single-bond rotation (< ~100 kJ/mol), they are conformers (see the Conformers guide)." },
         no: "mirror",
       },
       mirror: {

@@ -36,7 +36,7 @@
   </div>
   <div class="figure" style="margin:0">
     <div class="stage" style="aspect-ratio: 1 / 0.86">
-      <canvas id="hero3d" aria-label="Two mirror-image chiral molecules across a mirror plane"></canvas>
+      <canvas role="img" id="hero3d" aria-label="Two mirror-image chiral molecules across a mirror plane"></canvas>
       <div class="tag" id="heroTag">mirror-image enantiomers</div>
       <div class="hint">drag or arrow keys</div>
     </div>
@@ -125,7 +125,7 @@
       <tbody>
         <tr><td><b>Resonance structures</b></td><td>Only electrons move on paper; the real molecule is a single hybrid, not two interconverting species.</td><td>The two Kekulé drawings of benzene, or the carboxylate anion <code>RCO<sub>2</sub><sup>−</sup></code>.</td></tr>
         <tr><td><b>Homomers (identical drawings)</b></td><td>The exact same molecule turned upside down, rotated in space, or drawn in a different projection.</td><td>Drawing ethanol as <code>CH<sub>3</sub>CH<sub>2</sub>OH</code> vs <code>HOCH<sub>2</sub>CH<sub>3</sub></code>.</td></tr>
-        <tr><td><b>Isotopologues</b></td><td>Different isotopes (different mass), so they don't share the same isotopic composition. (<i>Isotopomers</i> share the exact same isotopes in different places — e.g. <code>(R)-</code> vs <code>(S)-CH<sub>3</sub>CHDOH</code> are genuine chiral enantiomers!)</td><td><code>H<sub>2</sub>O</code> vs heavy water <code>D<sub>2</sub>O</code>.</td></tr>
+        <tr><td><b>Isotopologues</b></td><td>Different isotopes (different mass), so they don't share the same isotopic composition. (<i>Isotopomers</i> share the exact same isotopes in different places — e.g. <code>(R)-</code> vs <code>(S)-CH<sub>3</sub>CHDOH</code> are chiral enantiomers.)</td><td><code>H<sub>2</sub>O</code> vs heavy water <code>D<sub>2</sub>O</code>.</td></tr>
       </tbody>
     </table>
   </div>
@@ -137,7 +137,7 @@
 
   <details class="aside">
     <summary>Quantum edge case: nuclear spin isomers (ortho- and para-hydrogen)</summary>
-    <p>Even molecular hydrogen (<code>H<sub>2</sub></code>) has two physical forms! Because both protons are spin-½ fermions, their nuclear spins can align parallel (<strong><i>ortho</i>-H<sub>2</sub></strong>, total nuclear spin <i>I</i> = 1, odd rotational levels) or antiparallel (<strong><i>para</i>-H<sub>2</sub></strong>, <i>I</i> = 0, even rotational levels). At room temperature hydrogen is 75% <i>ortho</i> / 25% <i>para</i>, while liquid hydrogen at 20&nbsp;K settles to 99.8% <i>para</i> — and the slow exothermic <i>ortho → para</i> conversion actually boils off rocket fuel tanks unless catalysed first! Water (<code>H<sub>2</sub>O</code>) has <i>ortho</i> and <i>para</i> spin isomers too.</p>
+    <p>Even molecular hydrogen (<code>H<sub>2</sub></code>) has two physical forms. Because both protons are spin-½ fermions, their nuclear spins can align parallel (<strong><i>ortho</i>-H<sub>2</sub></strong>, total nuclear spin <i>I</i> = 1, odd rotational levels) or antiparallel (<strong><i>para</i>-H<sub>2</sub></strong>, <i>I</i> = 0, even rotational levels). At room temperature hydrogen is 75% <i>ortho</i> / 25% <i>para</i>, while liquid hydrogen at 20&nbsp;K settles to 99.8% <i>para</i> — and the slow exothermic <i>ortho → para</i> conversion boils off rocket fuel tanks unless catalysed first. Water (<code>H<sub>2</sub>O</code>) has <i>ortho</i> and <i>para</i> spin isomers too.</p>
   </details>
 </section>
 
@@ -188,6 +188,7 @@
       <button type="button">constitutional isomers</button>
       <button type="button">enantiomers</button>
       <button type="button" data-ok>diastereomers</button>
+      <button type="button">conformers</button>
     </div>
     <p class="why">Same connectivity means stereoisomers. Non-mirror-image stereoisomers are diastereomers by definition — whether they're <i>cis</i>/<i>trans</i> alkenes or multi-centre molecules like (2<i>R</i>,3<i>R</i>) vs (2<i>R</i>,3<i>S</i>).</p>
   </div>
@@ -198,6 +199,7 @@
       <button type="button">ethanol (<code>CH<sub>3</sub>CH<sub>2</sub>OH</code>) and dimethyl ether (<code>CH<sub>3</sub>OCH<sub>3</sub></code>)</button>
       <button type="button" data-ok>the two Kekulé drawings of benzene</button>
       <button type="button">acetone and its enol form, prop-1-en-2-ol</button>
+      <button type="button">cis- and trans-1,2-dichloroethene</button>
     </div>
     <p class="why">Kekulé drawings are resonance contributors of a single real molecule (no atom moves). Acetone and its enol are real constitutional isomers (tautomers) — a hydrogen physically moves from C to O.</p>
   </div>

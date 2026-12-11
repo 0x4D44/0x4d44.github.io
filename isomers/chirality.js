@@ -37,8 +37,8 @@
       },
       achiral: {
         keys: ["Br", "H", "H", "Cl"],
-        res: "Superimposable! (achiral — same molecule)",
-        why: "Because the two H's are identical, an internal mirror plane bisects Br–C–Cl: every atom overlaps 100%.",
+        res: "Superimposable (achiral — same molecule)",
+        why: "Because the two H's are identical, an internal mirror plane contains Br–C–Cl and bisects H–C–H: every atom overlaps 100%.",
       },
     };
 

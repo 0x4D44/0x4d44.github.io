@@ -140,7 +140,11 @@
     const tag = document.getElementById("heroCTag");
     const list = GALLERY.C4H10O;
     let i = 0;
-    const view = new Viewer(document.getElementById("heroConstit"), { orient: q.view(-15, 18), autoSpin: 0.4, extent: 3.4 });
+    let autoCycle = !reduceMotion();
+    const view = new Viewer(document.getElementById("heroConstit"), {
+      orient: q.view(-15, 18), autoSpin: 0.4, extent: 3.4,
+      onUserDrag: () => { autoCycle = false; },
+    });
     const show = () => {
       const it = list[i];
       view.setModel(it.m.atoms, it.m.bonds);
@@ -148,12 +152,15 @@
     };
     show();
     const advance = () => { i = (i + 1) % list.length; show(); };
-    if (!reduceMotion()) {
+    if (autoCycle) {
       setInterval(() => {
-        if (view._visible && !view._dragging && !document.hidden) advance();
+        if (autoCycle && view.isIdle() && !document.hidden) advance();
       }, 3600);
     }
-    document.getElementById("heroNext").addEventListener("click", advance);
+    document.getElementById("heroNext").addEventListener("click", () => {
+      autoCycle = false;
+      advance();
+    });
   })();
 
   // ---------- interactive isomer gallery ----------
@@ -284,12 +291,12 @@
       acetone: {
         leftLabel: "Keto (acetone) · >99.9999%",
         rightLabel: "Enol (prop-1-en-2-ol) · ~5×10⁻⁷%",
-        cap: "A C=O double bond is ~75 kJ/mol stronger than a C=C bond, so in water acetone has <i>K</i><sub>enol</sub> ≈ 5 × 10<sup>−9</sup> (~1 enol molecule per 200 million keto molecules) — still enough to drive α-halogenation and racemisation.",
+        cap: "The keto bond balance (C=O + C–H) beats the enol balance (C=C + O–H) by roughly 50–75 kJ/mol, so in water acetone has <i>K</i><sub>enol</sub> ≈ 5 × 10<sup>−9</sup> (~1 enol molecule per 200 million keto molecules) — still enough to drive α-halogenation and racemisation.",
       },
       acac: {
         leftLabel: "β-Diketone (acetylacetone) · ~20%",
         rightLabel: "Conjugated chelated enol · ~80%",
-        cap: "Enolising the CENTRAL α-CH₂ between both carbonyls gives a conjugated O=C–CH=C–OH system closed by a snug 6-membered intramolecular hydrogen bond — tipping equilibrium to ~80% enol in nonpolar solvents.",
+        cap: "Enolising the central α-CH₂ between both carbonyls gives a conjugated O=C–CH=C–OH system closed by a 6-membered intramolecular hydrogen bond — tipping equilibrium to ~80% enol in nonpolar solvents.",
       },
       phenol: {
         leftLabel: "Cyclohexa-2,4-dienone · ~0%",

@@ -42,16 +42,16 @@
   <p>Most confusion in stereochemistry comes from mixing up labels that measure completely different things. Keep these ten pairs in separate boxes:</p>
   <div class="tablewrap">
     <table class="data">
-      <thead><tr><th>Label pair</th><th>What it describes</th><th>How you get it</th><th>Watch out!</th></tr></thead>
+      <thead><tr><th>Label pair</th><th>What it describes</th><th>How you get it</th><th>Watch out</th></tr></thead>
       <tbody>
         <tr><td><b class="c-gold"><i>R</i> / <i>S</i></b></td><td>Absolute 3D configuration at a stereocentre</td><td>CIP atomic-number rules + #4 in back</td><td>No fixed link to (+)/(−) or D/L</td></tr>
-        <tr><td><b class="c-gold"><i>r</i> / <i>s</i></b></td><td>Pseudoasymmetric centre (between <i>R</i> and <i>S</i> halves)</td><td>CIP rules with <i>R</i> &gt; <i>S</i></td><td>Lower-case! Unchanged by mirror reflection</td></tr>
-        <tr><td><b class="c-teal"><i>E</i> / <i>Z</i></b></td><td>Alkene / imine / odd-cumulene geometry</td><td>CIP top-priority groups opposite (<i>E</i>) or same side (<i>Z</i>)</td><td><i>cis</i> does not always mean <i>Z</i>!</td></tr>
+        <tr><td><b class="c-gold"><i>r</i> / <i>s</i></b></td><td>Pseudoasymmetric centre (between <i>R</i> and <i>S</i> halves)</td><td>CIP rules with <i>R</i> &gt; <i>S</i></td><td>Lower-case; unchanged by mirror reflection</td></tr>
+        <tr><td><b class="c-teal"><i>E</i> / <i>Z</i></b></td><td>Alkene / imine / odd-cumulene geometry</td><td>CIP top-priority groups opposite (<i>E</i>) or same side (<i>Z</i>)</td><td><i>cis</i> does not always mean <i>Z</i></td></tr>
         <tr><td><b><i>cis</i> / <i>trans</i></b></td><td>Relative side on a ring, simple alkene, or metal complex</td><td>Same side/face (<i>cis</i>) vs opposite (<i>trans</i>)</td><td>Ambiguous for tri/tetrasubstituted alkenes</td></tr>
         <tr><td><b><i>endo</i> / <i>exo</i></b></td><td>Substituent on a bridged bicyclic cage (e.g. norbornene)</td><td>Tucked under toward main bridge (<i>endo</i>) vs out (<i>exo</i>)</td><td>Kinetic vs thermodynamic Diels–Alder products</td></tr>
         <tr><td><b><i>erythro</i> / <i>threo</i> &amp; <i>syn</i> / <i>anti</i></b></td><td>Relative config of two acyclic stereocentres</td><td>Same/opposite side in Fischer (<i>erythro/threo</i>) or zig-zag (<i>syn/anti</i>)</td><td>Relative only — each describes a pair of enantiomers</td></tr>
         <tr><td><b class="c-violet">(+) / (−)</b> (or <i>d</i> / <i>l</i>)</td><td>Direction of optical rotation of polarised light</td><td>Measured experimentally in a polarimeter</td><td>Cannot be read off a drawing; avoid lower-case <i>d</i>/<i>l</i></td></tr>
-        <tr><td><b>D / L</b></td><td>Relative configuration of sugars &amp; amino acids</td><td>Highest-numbered chiral centre in Fischer projection vs D-glyceraldehyde</td><td>Small caps D/L ≠ (+)/(−); among the 20 standard proteinogenic amino acids, glycine is achiral and L-cysteine is (<i>R</i>)!</td></tr>
+        <tr><td><b>D / L</b></td><td>Relative configuration of sugars &amp; amino acids</td><td>Highest-numbered chiral centre in Fischer projection vs D-glyceraldehyde</td><td>Small caps D/L ≠ (+)/(−); among the 20 standard proteinogenic amino acids, glycine is achiral and L-cysteine is (<i>R</i>)</td></tr>
         <tr><td><b>α / β</b></td><td>Anomeric carbon (C1) of cyclic sugars</td><td>OH <i>trans</i> (α) vs <i>cis</i> (β) to C5–CH₂OH in D-sugars</td><td>Anomers interconvert in water (mutarotation)</td></tr>
         <tr><td><b class="c-coral"><i>fac</i> / <i>mer</i></b> &amp; <b>Δ / Λ, <i>P</i> / <i>M</i></b></td><td>Octahedral <code>MA<sub>3</sub>B<sub>3</sub></code> &amp; propeller / helical chirality</td><td>Face vs meridian; right-handed (Δ, <i>P</i>) vs left-handed (Λ, <i>M</i>)</td><td>Δ/Λ and <i>P</i>/<i>M</i> are chiral with zero chiral carbons</td></tr>
       </tbody>
@@ -66,7 +66,7 @@
   <ol>
     <li><b>Atomic number <i>Z</i></b> of directly attached atom (<code>I &gt; Br &gt; Cl &gt; S &gt; F &gt; O &gt; N &gt; C &gt; H &gt; lone pair</code>).</li>
     <li><b>Isotopes</b> break ties if connectivity matches (<code>T &gt; D &gt; H</code>; <code><sup>13</sup>C &gt; <sup>12</sup>C</code>).</li>
-    <li><b>First point of difference</b> moving outward shell by shell, comparing the single highest-<i>Z</i> atom first (never sum atomic numbers!).</li>
+    <li><b>First point of difference</b> moving outward shell by shell, comparing the single highest-<i>Z</i> atom first (never sum atomic numbers).</li>
     <li><b>Multiple bonds</b> duplicate the bonded atoms: <code>C=O</code> → <code>C(O,O)</code>, <code>C≡N</code> → <code>C(N,N,N)</code>.</li>
   </ol>
   <h3>Five-step check for any pair of molecules</h3>
@@ -86,7 +86,7 @@
   <div class="figure wide" id="practiceBench">
     <div class="split">
       <div class="stage" style="aspect-ratio: 1 / 0.84">
-        <canvas id="drill3d" aria-label="Interactive 3D stereochemistry drill molecule"></canvas>
+        <canvas role="img" id="drill3d" aria-label="Interactive 3D stereochemistry drill molecule"></canvas>
         <div class="tag" id="drillTag">Drill 1 / 6</div>
         <div class="hint">drag or arrow keys</div>
       </div>
@@ -181,7 +181,7 @@
       <button type="button" data-ok>(<i>E</i>), because –Br outranks –CH<sub>3</sub> on C1, putting –Br opposite C2's –CH<sub>3</sub></button>
       <button type="button">Neither — it has no geometric isomers</button>
     </div>
-    <p class="why">Classic trap! On C1, Br (<i>Z</i>=35) beats C (6). On C2, C (6) beats H (1). Since the two methyls are on the same side, Br and C2's methyl sit on <em>opposite</em> sides → (<i>E</i>).</p>
+    <p class="why">Classic trap: on C1, Br (<i>Z</i>=35) beats C (6). On C2, C (6) beats H (1). Since the two methyls are on the same side, Br and C2's methyl sit on <em>opposite</em> sides → (<i>E</i>).</p>
   </div>
 
   <div class="quiz">
@@ -192,7 +192,7 @@
       <button type="button">–CHO &gt; –COOH &gt; –CH<sub>2</sub>OH</button>
       <button type="button">–CH<sub>2</sub>OH &gt; –CHO &gt; –COOH</button>
     </div>
-    <p class="why">Using phantom atoms for C=O: <code>–COOH</code> is C(O,O,O), <code>–CHO</code> is C(O,O,H), and <code>–CH<sub>2</sub>OH</code> is C(O,H,H).</p>
+    <p class="why">Using duplicate atoms for C=O: <code>–COOH</code> is C(O,O,O), <code>–CHO</code> is C(O,O,H), and <code>–CH<sub>2</sub>OH</code> is C(O,H,H).</p>
   </div>
 
   <div class="quiz">
@@ -214,7 +214,7 @@
       <button type="button">It is a 50:50 mixture of (2<i>R</i>,3<i>R</i>) and (2<i>S</i>,3<i>S</i>) tartaric acid</button>
       <button type="button" data-ok>It is a single achiral compound with two stereocentres and an internal plane of symmetry</button>
     </div>
-    <p class="why">Don't confuse a <i>meso</i> compound (one pure achiral molecule) with a racemate (a 50:50 mixture of two chiral enantiomers). Both give <i>α</i> = 0°, for completely different reasons!</p>
+    <p class="why">Don't confuse a <i>meso</i> compound (one pure achiral molecule) with a racemate (a 50:50 mixture of two chiral enantiomers). Both give <i>α</i> = 0°, for completely different reasons.</p>
   </div>
 
   <div class="quiz">
@@ -269,7 +269,7 @@
       <button type="button" data-ok>Because sulfur (<i>Z</i> = 16) in its <code>–CH<sub>2</sub>SH</code> side chain outranks <code>–COOH</code> under CIP rules, reversing the priority numbering without changing the 3D backbone shape</button>
       <button type="button">Because cysteine is achiral</button>
     </div>
-    <p class="why">L-cysteine has the exact same 3D L-amino-acid backbone geometry as L-alanine or L-serine (and the 21st amino acid, L-selenocysteine, is also (<i>R</i>) for the exact same Se &gt; O reason!). Only the CIP numbering swaps #2 and #3.</p>
+    <p class="why">L-cysteine has the exact same 3D L-amino-acid backbone geometry as L-alanine or L-serine (and the 21st amino acid, L-selenocysteine, is also (<i>R</i>) for the same Se &gt; O reason). Only the CIP numbering swaps #2 and #3.</p>
   </div>
 </section>
 

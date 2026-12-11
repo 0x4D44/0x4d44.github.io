@@ -43,7 +43,7 @@
 <section>
   <h2><span class="num">1</span>The three-point chiral handshake</h2>
   <p>Why can your nose tell (<i>R</i>)-carvone (spearmint) from (<i>S</i>)-carvone (caraway seeds) in half a second, when both have the exact same formula, mass and vapour pressure?</p>
-  <p>Because binding to a chiral protein receptor requires at least <strong>three non-collinear complementary pockets</strong> arranged in a 2D/3D triangle (say, an H-bond site, an ionic pocket and a lipophilic groove). Spin both enantiomers above the triangular receptor below: the active enantiomer drops cleanly into all three pockets at once, whereas its mirror image has the reversed cyclic order — no rotation in space can ever line up all three!</p>
+  <p>Because binding to a chiral protein receptor requires at least <strong>three non-collinear complementary pockets</strong> on a surface (say, an H-bond site, an ionic pocket and a lipophilic groove). Approaching from above the receptor surface, the active enantiomer drops cleanly into all three pockets at once, whereas its mirror image has the reversed cyclic order — no rotation in that half-space can align all three (flipping it upside down would match the triangle, but would bury the fourth group, H, straight into the protein wall).</p>
 
   <div class="figure wide">
     <div class="controls" style="margin-top:0">
@@ -55,7 +55,7 @@
     </div>
     <svg id="dockSvg" class="plot" role="img" aria-label="Interactive three-point triangular chiral receptor docking model" style="margin-top:12px"></svg>
     <div class="readout" aria-live="polite">
-      <div class="chip"><small>Pockets matched</small><span id="dockMatch">3 / 3 — full activation</span></div>
+      <div class="chip"><small>Pockets matched</small><span id="dockMatch">—</span></div>
       <div class="chip" style="flex:1 1 240px"><small>Binding chemistry</small><span id="dockNote" style="font-size:15px">—</span></div>
     </div>
   </div>
@@ -66,10 +66,10 @@
       <tbody>
         <tr><td><b>Carvone</b></td><td>(<i>R</i>)-(−): crisp <b>spearmint</b></td><td>(<i>S</i>)-(+): savoury <b>caraway / dill</b></td></tr>
         <tr><td><b>Limonene</b></td><td>(<i>R</i>)-(+): sweet <b>orange peel</b></td><td>(<i>S</i>)-(−): piney <b>lemon / turpentine</b></td></tr>
-        <tr><td><b>Ibuprofen</b></td><td>(<i>S</i>): active painkiller</td><td>(<i>R</i>): inactive — but human enzymes slowly invert it to (<i>S</i>) in vivo!</td></tr>
-        <tr><td><b>Naproxen</b></td><td>(<i>S</i>): anti-inflammatory (sold pure)</td><td>(<i>R</i>): <b>liver toxin</b>, no pain relief</td></tr>
-        <tr><td><b>Ethambutol</b></td><td>(<i>S,S</i>): tuberculosis antibiotic</td><td>(<i>R,R</i>): causes <b>blindness</b> (optic neuritis)</td></tr>
-        <tr><td><b>Thalidomide</b></td><td>(<i>R</i>): sedative (morning sickness)</td><td>(<i>S</i>): severe teratogen — <em>and</em> the α-H next to the carbonyl racemises in blood via keto–enol tautomerism, so even pure (<i>R</i>) converts to (<i>S</i>) in the body!</td></tr>
+        <tr><td><b>Ibuprofen</b></td><td>(<i>S</i>): active painkiller</td><td>(<i>R</i>): inactive — human enzymes slowly invert it to (<i>S</i>) in vivo</td></tr>
+        <tr><td><b>Naproxen</b></td><td>(<i>S</i>): active anti-inflammatory (~28× more potent, sold pure)</td><td>(<i>R</i>): largely inactive and excluded from single-enantiomer formulations</td></tr>
+        <tr><td><b>Ethambutol</b></td><td>(<i>S,S</i>): active tuberculosis antibiotic</td><td>(<i>R,R</i>): lacks useful antibacterial activity while retaining optic-neuropathy risk</td></tr>
+        <tr><td><b>Thalidomide</b></td><td>(<i>R</i>): sedative (morning sickness)</td><td>(<i>S</i>): severe teratogen — and the α-H next to the carbonyl racemises in blood via keto–enol tautomerism, so even pure (<i>R</i>) converts to (<i>S</i>) in the body</td></tr>
       </tbody>
     </table>
   </div>
@@ -80,7 +80,7 @@
   <p>Chemical reactions don't just change functional groups — they leave stereochemical fingerprints that tell chemists <em>how</em> the reaction happened:</p>
   <ul>
     <li><span class="term">S<sub>N</sub>2 — Walden inversion (stereospecific)</span>: The nucleophile must attack from 180° behind the leaving group. As the new bond forms and the old one leaves, the three remaining groups flip through a flat pentacoordinate transition state like an umbrella in a gale — giving <strong>100% inversion of configuration</strong>.</li>
-    <li><span class="term">S<sub>N</sub>1 — Racemisation</span>: The leaving group departs first, leaving a <strong>flat, trigonal planar sp² carbocation</strong>. Because the intermediate is achiral, the nucleophile attacks equally from the top and bottom faces — yielding a roughly <strong>50:50 racemic mixture</strong> of both enantiomers.</li>
+    <li><span class="term">S<sub>N</sub>1 — Racemisation</span>: The leaving group departs first, leaving a <strong>flat, trigonal planar sp² carbocation</strong>. Because the free intermediate is achiral, the nucleophile attacks from both the top and bottom faces — yielding a roughly <strong>50:50 racemic mixture</strong> (in practice, tight ion pairs often give slight net inversion).</li>
   </ul>
 
   <div class="figure wide">
@@ -92,7 +92,7 @@
       <button type="button" class="btn primary" id="rxnPlay">▶ Run reaction</button>
     </div>
     <div class="stage" style="aspect-ratio: 16 / 9; min-height: 290px; margin-top:14px">
-      <canvas id="rxn3d" aria-label="3D animation of SN2 inversion and SN1 racemisation"></canvas>
+      <canvas role="img" id="rxn3d" aria-label="3D animation of SN2 inversion and SN1 racemisation"></canvas>
       <div class="tag" id="rxnTag">Start: pure (R)-2-bromobutane-like centre</div>
       <div class="hint">drag or arrow keys</div>
     </div>
@@ -104,7 +104,7 @@
 
   <details class="aside">
     <summary>Stereospecific alkene additions: cis vs trans → meso vs racemic</summary>
-    <p>Add <code>Br<sub>2</sub></code> across a double bond (strictly <em>anti</em> addition via a bromonium ion): <strong><i>trans</i>-but-2-ene</strong> yields 100% <strong><i>meso</i>-2,3-dibromobutane</strong>, while <strong><i>cis</i>-but-2-ene</strong> yields a 50:50 <strong>racemic pair</strong> of (2<i>R</i>,3<i>R</i>) and (2<i>S</i>,3<i>S</i>)! Conversely, a <em>syn</em> dihydroxylation (<code>OsO<sub>4</sub></code>) turns <i>cis</i>-but-2-ene into the <i>meso</i> diol and <i>trans</i>-but-2-ene into the racemic pair. One mechanism, opposite starting diastereomers → completely different stereochemical products.</p>
+    <p>Add <code>Br<sub>2</sub></code> across a double bond (strictly <em>anti</em> addition via a bromonium ion): <strong><i>trans</i>-but-2-ene</strong> yields 100% <strong><i>meso</i>-2,3-dibromobutane</strong> (rotate the new C–C single bond into an eclipsed pose — see <a href="/conformers/newman.html">Conformers Ch. 2</a> — to spot the mirror plane), while <strong><i>cis</i>-but-2-ene</strong> yields a 50:50 <strong>racemic pair</strong> of (2<i>R</i>,3<i>R</i>) and (2<i>S</i>,3<i>S</i>). Conversely, a <em>syn</em> dihydroxylation (<code>OsO<sub>4</sub></code>) turns <i>cis</i>-but-2-ene into the <i>meso</i> diol and <i>trans</i>-but-2-ene into the racemic pair.</p>
   </details>
 </section>
 
@@ -112,8 +112,8 @@
   <h2><span class="num">3</span>Prochirality &amp; how chemists tell isomers apart</h2>
   <p>Even an <em>achiral</em> molecule can have hidden stereochemical sides — a property called <span class="term">prochirality</span>:</p>
   <ul>
-    <li><b>Enantiotopic groups:</b> In ethanol (<code>CH<sub>3</sub>CH<sub>2</sub>OH</code>), replacing one of the two <code>CH<sub>2</sub></code> hydrogens with deuterium gives (<i>R</i>)-1-deuteroethanol; replacing the other gives (<i>S</i>). They look identical to ordinary NMR, yet liver alcohol dehydrogenase removes <em>exclusively</em> the <i>pro-R</i> hydrogen every single time!</li>
-    <li><b>Diastereotopic groups:</b> If a molecule <em>already</em> contains a stereocentre (or a double bond), the two hydrogens on a neighbouring <code>CH<sub>2</sub></code> sit in genuinely different 3D environments. Replacing each one gives diastereomers — so they show up as <strong>two separate peaks in ordinary ¹H NMR</strong>!</li>
+    <li><b>Enantiotopic groups:</b> In ethanol (<code>CH<sub>3</sub>CH<sub>2</sub>OH</code>), replacing one of the two <code>CH<sub>2</sub></code> hydrogens with deuterium gives (<i>R</i>)-1-deuteroethanol; replacing the other gives (<i>S</i>). They look identical to ordinary NMR, yet liver alcohol dehydrogenase removes <em>exclusively</em> the <i>pro-R</i> hydrogen every time.</li>
+    <li><b>Diastereotopic groups:</b> If a molecule <em>already</em> contains a stereocentre (or a double bond), the two hydrogens on a neighbouring <code>CH<sub>2</sub></code> sit in genuinely different 3D environments. Replacing each one gives diastereomers — so they show up as <strong>two separate peaks in ordinary ¹H NMR</strong>.</li>
     <li><b><i>Re</i> and <i>Si</i> faces:</b> A flat carbonyl carbon with two different groups (like acetaldehyde, <code>CH<sub>3</sub>CHO</code>) has two distinct faces. Look at the face and rank O(1) &gt; C(2) &gt; H(3): clockwise is the <strong><i>Re</i></strong> face, anticlockwise is the <strong><i>Si</i></strong> face.</li>
   </ul>
 
@@ -142,18 +142,20 @@
       <button type="button">Because (<i>R</i>)-thalidomide has no biological activity</button>
       <button type="button" data-ok>Because its chiral centre sits next to a carbonyl and rapidly racemises in blood via keto–enol tautomerism, generating the teratogenic (<i>S</i>) form in vivo</button>
       <button type="button">Because enantiomers cannot be separated chemically</button>
+      <button type="button">Because both enantiomers are identical meso compounds</button>
     </div>
     <p class="why">An acidic α-hydrogen next to a carbonyl lets the chiral carbon transiently flatten into an achiral enol and re-protonate from either face — converting pure (<i>R</i>) into a mixture containing (<i>S</i>) inside the patient.</p>
   </div>
   <div class="quiz">
     <div class="qn">Question 2</div>
-    <p class="q">An optically pure (<i>R</i>)-alkyl bromide reacts with water exclusively by an S<sub>N</sub>1 mechanism. The alcohol product is…</p>
+    <p class="q">Run the S<sub>N</sub>1 reaction in the 3D lab above. When an optically pure (<i>R</i>)-alkyl bromide reacts with water via a free S<sub>N</sub>1 carbocation, the alcohol product is…</p>
     <div class="opts">
       <button type="button">pure (<i>S</i>) (100% inversion)</button>
       <button type="button">pure (<i>R</i>) (100% retention)</button>
       <button type="button" data-ok>an approximately 50:50 racemic mixture of (<i>R</i>) and (<i>S</i>)</button>
+      <button type="button">a meso compound</button>
     </div>
-    <p class="why">S<sub>N</sub>1 proceeds through a flat, achiral carbocation intermediate, so the nucleophile attacks equally from both faces.</p>
+    <p class="why">S<sub>N</sub>1 proceeds through a flat, achiral carbocation intermediate, so the nucleophile attacks from both faces (often with slight net inversion if an ion pair shields the leaving-group side).</p>
   </div>
   <div class="quiz">
     <div class="qn">Question 3</div>
@@ -162,6 +164,7 @@
       <button type="button">Polarimetry</button>
       <button type="button" data-ok>Ordinary ¹H NMR in CDCl₃</button>
       <button type="button">Chiral HPLC</button>
+      <button type="button">Circular dichroism spectroscopy</button>
     </div>
     <p class="why">In an achiral solvent like CDCl₃, every chemical shift and coupling constant of two enantiomers is strictly identical. You need a chiral environment (polarised light, a chiral column, or a chiral shift reagent) to tell them apart.</p>
   </div>
