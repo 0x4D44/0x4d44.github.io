@@ -81,7 +81,7 @@ function trianglePieces(T, p, q, r, focus, radius, out) {
 function bodySamples(T, group, camera, detail) {
   const samples = [], maxY = trainBounds(T, group).max.y, bounded = detail?.focus ? detail : null;
   group.traverseVisible(o => {
-    if (!o.isMesh || !/^(body-shell|body-detail|cab-glass)$/.test(o.name)) return;
+    if (!o.isMesh || !/^(body-shell|body-detail|cab-glass|car-far)$/.test(o.name)) return;
     const a = o.geometry.attributes.position, index = o.geometry.index;
     if (!a) return;
     const n = index ? index.count : a.count;
@@ -119,6 +119,7 @@ function bodySamples(T, group, camera, detail) {
 /** Uses the drawn terrain and external scene geometry, with named obstruction diagnostics. */
 export function inspectTrainFrame(T, scene, camera, group, ground, { detail, minScreenSpan = .15, minVerticalSpan=0 } = {}) {
   scene.updateMatrixWorld(true); camera.updateMatrixWorld(true);
+  group.traverse(o => { if (o.isLOD) o.update(camera); });
   const groundY = ground?.heightAt(camera.position.x, camera.position.z);
   if (groundY !== undefined && (!Number.isFinite(groundY) || camera.position.y < groundY + .25))
     return { clear: false, reason: 'camera below scene ground clearance', groundY };
@@ -210,7 +211,7 @@ export function portalTrainCamera(T,camera,controls,group,leading,ground,portal,
   group.updateWorldMatrix(true,true);
   const {origin,axis,across,bore}=portal,bounds=new T.Box3(),points=[];
   group.traverseVisible(o=>{
-    if(!o.isMesh||!/^(body-shell|body-detail|cab-glass)$/.test(o.name))return;
+    if(!o.isMesh||!/^(body-shell|body-detail|cab-glass|car-far)$/.test(o.name))return;
     const a=o.geometry.attributes.position;if(!a)return;
     for(let i=0;i<a.count;i++){
       const point=o.localToWorld(new T.Vector3().fromBufferAttribute(a,i));
@@ -245,7 +246,8 @@ function portalBodySamples(T,group,camera,portal) {
   for(const coach of coaches.length?coaches:[group]) {
     const triangles=[];let lo=Infinity,hi=-Infinity;
     coach.traverse(o=>{
-      if(!o.isMesh||!/^(body-shell|body-detail|cab-glass)$/.test(o.name))return;
+      if(!o.isMesh||!/^(body-shell|body-detail|cab-glass|car-far)$/.test(o.name))return;
+      for(let p=o;p&&p!==coach;p=p.parent)if(!p.visible&&p.parent?.isLOD)return;
       const a=o.geometry.attributes.position,index=o.geometry.index;if(!a)return;
       const point=i=>o.localToWorld(new T.Vector3().fromBufferAttribute(a,index?index.getX(i):i));
       let visible=camera.layers.test(o.layers)&&(Array.isArray(o.material)?o.material:[o.material]).some(m=>m?.visible!==false&&m?.opacity!==0);
@@ -280,6 +282,7 @@ function portalBodySamples(T,group,camera,portal) {
 /** Body visibility during physical entry: exterior stays visible, the deep interior must disappear. */
 export function inspectPortalEntryFrame(T,scene,camera,group,ground,portal,{initial=false}={}) {
   scene.updateMatrixWorld(true);camera.updateMatrixWorld(true);
+  group.traverse(o=>{if(o.isLOD)o.update(camera);});
   const groundY=ground?.heightAt(camera.position.x,camera.position.z);
   const result={clear:false,reason:null,visibleLengthM:0,outsideLengthM:0,buriedVisibleLengthM:0,
     checkedSamples:0,groundY:groundY??null,track:null};
@@ -1499,6 +1502,7 @@ export function readBogieLods(T, group, camera) {
   const eye = new T.Vector3().setFromMatrixPosition(camera.matrixWorld), p = new T.Vector3(), ndc = new T.Vector3(), out = [];
   group.traverseVisible(o => {
     if (!o.isLOD) return;
+    if (o.name !== 'bogie-lod') return;
     const name = o.parent?.name ?? '', m = /^bogie-(\d+)-(\d+)$/.exec(name), level = o.getCurrentLevel(), shown = o.levels.map(l => l.object.visible);
     p.setFromMatrixPosition(o.matrixWorld);
     ndc.copy(p).project(camera);
@@ -1506,6 +1510,20 @@ export function readBogieLods(T, group, camera) {
       consistent: shown.filter(Boolean).length === 1 && shown[level] === true,
       levels: o.levels.map(l => ({ lod: l.object.userData?.lod ?? null, fromM: l.distance, visible: l.object.visible, ...objectCost(l.object) })),
       inFrame: ndc.z > -1 && ndc.z < 1 && Math.abs(ndc.x) <= 1 && Math.abs(ndc.y) <= 1 });
+  });
+  return out;
+}
+/** Per-car body LOD readings (`car-lod`), parallel to `readBogieLods`, so M01 accounts for both bogie and body LOD swaps. */
+export function readBodyLods(T, group, camera) {
+  group.updateMatrixWorld(true); camera.updateMatrixWorld(true);
+  const eye = new T.Vector3().setFromMatrixPosition(camera.matrixWorld), p = new T.Vector3(), out = [];
+  group.traverseVisible(o => {
+    if (!o.isLOD || o.name !== 'car-lod') return;
+    const name = o.parent?.name ?? '', m = /^car-(\d+)$/.exec(name), level = o.getCurrentLevel(), shown = o.levels.map(l => l.object.visible);
+    p.setFromMatrixPosition(o.matrixWorld);
+    out.push({ name, car: m ? Number(m[1]) : null, level, distanceM: eye.distanceTo(p) / camera.zoom, world: p.toArray(),
+      consistent: shown.filter(Boolean).length === 1 && shown[level] === true,
+      levels: o.levels.map(l => ({ lod: l.object.userData?.lod ?? null, fromM: l.distance, visible: l.object.visible, ...objectCost(l.object) })) });
   });
   return out;
 }
@@ -1558,7 +1576,15 @@ export function judgeMotionFrame(plan, index, read, applied = null, { toleranceM
   const cabErrorM = Math.abs(read.cabDistanceM - plan.frames[index].cabDistanceM);
   if (!(cabErrorM <= toleranceM)) mismatches.push({ frame: index, bogie: null, why: 'cab distance', predicted: { distanceM: plan.frames[index].cabDistanceM }, read: { distanceM: read.cabDistanceM } });
   if (applied) problems.push(...appliedCarProblems(applied, read.cars ?? []));
-  const baseTriangles = rows.length === plan.bogies.length && rows.every(w => w.triangles !== null) ? read.costs.triangles - rows.reduce((n, w) => n + w.triangles, 0) : null;
+  const rawBase = rows.length === plan.bogies.length && rows.every(w => w.triangles !== null) ? read.costs.triangles - rows.reduce((n, w) => n + w.triangles, 0) : null;
+  let bodyTriangles = 0;
+  if (Array.isArray(read.bodies)) {
+    for (const b of read.bodies) {
+      if (!b.consistent) mismatches.push({ frame: index, bogie: b.name, why: 'body meshes shown', predicted: { level: b.level }, read: { level: b.level, shown: b.levels.map(l => l.visible) } });
+      bodyTriangles += b.levels[b.level]?.triangles ?? 0;
+    }
+  }
+  const baseTriangles = rawBase === null ? null : rawBase - bodyTriangles;
   return { gap: read.clearance.ok ? null : read.clearance.reason, mismatches, problems, rows, maxDistanceErrorM, cabErrorM, baseTriangles };
 }
 /**
@@ -1584,6 +1610,7 @@ export function judgeMotionClip(plan, frames) {
   const head = frames[0], tail = frames.at(-1), every = (f, level) => !!f && f.judged.rows.length > 0 && f.judged.rows.every(w => w.level === level);
   const costs = { baseTriangles: baseEqual ? bases[0] : null, baseTrianglesEqual: baseEqual,
     perBogie: head ? head.read.bogies.map(b => ({ name: b.name, near: { triangles: b.levels[0]?.triangles ?? null, drawCalls: b.levels[0]?.drawCalls ?? null }, far: { triangles: b.levels[1]?.triangles ?? null, drawCalls: b.levels[1]?.drawCalls ?? null } })) : [],
+    ...(head?.read.bodies?.length ? { perBody: head.read.bodies.map(b => ({ name: b.name, near: { triangles: b.levels[0]?.triangles ?? null, drawCalls: b.levels[0]?.drawCalls ?? null }, far: { triangles: b.levels[1]?.triangles ?? null, drawCalls: b.levels[1]?.drawCalls ?? null } })) } : {}),
     allNear: every(head, 0) ? { index: 0, ...head.read.costs } : null, allBare: every(tail, 1) ? { index: frames.length - 1, ...tail.read.costs } : null,
     perFrame: frames.map(f => ({ index: f.index, triangles: f.read.costs.triangles, drawCalls: f.read.costs.drawCalls, rendererInfo: f.read.info, baseTriangles: f.judged.baseTriangles })) };
   costs.savedTriangles = costs.allNear && costs.allBare ? costs.allNear.triangles - costs.allBare.triangles : null;

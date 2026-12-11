@@ -26,6 +26,7 @@ import { bp10Frame, bt10Frame, cylinder, voyager220Discs, voyager221Frame } from
 import type { BogieStyle, CouplerStyle, PodBox, PodForm } from './train-parts.ts';
 import type { CaptureFormation } from './edinburgh-fleet.ts';
 import { lensLook } from './train.ts';
+import { attachCarBodyLod } from './train-lod.ts';
 import type { LensRole, TrainLampMode } from './train.ts';
 
 const GAP = INTERCITY_END_GAP;
@@ -998,12 +999,48 @@ function buildCar(car: IntercityCar, layout: IntercityLayout): THREE.Group {
   detailMesh.name = 'body-detail';
   // the lamps, as train.ts records them, so its setTrainLampState sets these lenses too
   if (car.cab) detailMesh.userData.lamps = { end: car.cab, interior: false, lenses };
-  group.add(shellMesh, detailMesh);
+  const nearMeshes: THREE.Object3D[] = [shellMesh, detailMesh];
   if (glass.pos.length) {
     const m = new THREE.Mesh(glass.build(), glassMaterial());
     m.name = 'cab-glass';
-    group.add(m);
+    nearMeshes.push(m);
   }
+  const isVoyager = car.body === 'voyager';
+  const isClass43 = car.body === 'class43';
+  attachCarBodyLod(group, nearMeshes, {
+    start: car.start,
+    end: car.end,
+    endGap: GAP,
+    half: W,
+    floor: b.floor,
+    crown: b.crown,
+    cab: car.cab,
+    noseLength: b.nose.length,
+    skirt: b.underColour,
+    lower: isVoyager ? (car.cab ? XC.plum : XC.silver) : isClass43 ? SR.navy : SR.grey,
+    upper: isVoyager ? XC.silver : isClass43 ? SR.navy : SR.grey,
+    roof: isVoyager ? XC.roof : SR.roof,
+    cabFace: isVoyager ? XC.yellow : SR.yellow,
+    cabGlass: PANE,
+    zStops: isClass43
+      ? (car.cab === 'front'
+        ? [{ t0: 0, t1: 0.55, colour: SR.navy }, { t0: 0.55, t1: 1, colour: SR.grey }]
+        : [{ t0: 0, t1: 0.45, colour: SR.grey }, { t0: 0.45, t1: 1, colour: SR.navy }])
+      : isVoyager && car.cab
+        ? (car.cab === 'front'
+          ? [{ t0: 0, t1: 0.3, colour: XC.plum }, { t0: 0.3, t1: 1, colour: XC.silver }]
+          : [{ t0: 0, t1: 0.7, colour: XC.silver }, { t0: 0.7, t1: 1, colour: XC.plum }])
+        : undefined,
+    // Class 43 power cars have no saloon windows; Voyager & Mk3 coaches have lit saloon windows
+    windowBand: isClass43
+      ? undefined
+      : {
+        y0: b.windowY[0],
+        y1: b.windowY[1],
+        colour: isVoyager ? XC.band : SR.navyBand,
+        emit: 1,
+      },
+  });
   return group;
 }
 

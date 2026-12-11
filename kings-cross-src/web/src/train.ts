@@ -33,6 +33,7 @@ import type { Car, EmuFamily, Family, TrainKind, TrainLayout } from '../../core/
 import { atlasRect, BAND_Y, decalMaterial, TEX_SPAN, TEX_Y0, TEX_Y1, texU, textEms, WINDOW_Y } from './livery.ts';
 import type { DecalItem } from './livery.ts';
 import { HULL_BEAK, liveryFor, LNER_YELLOW, shellMaterialFor, sideColourAt } from './train-livery.ts';
+import { attachCarBodyLod } from './train-lod.ts';
 import type { TrainLivery } from './train-livery.ts';
 import { clamp01, clipConvex, col, glassMaterial, gridNormals, lerp, plain, roundedRect, smoothstep, Soup, sub, trainNight, unit } from './train-geom.ts';
 import type { V3 } from './train-geom.ts';
@@ -258,7 +259,7 @@ const builtLampGeometry = new WeakMap<THREE.Mesh, THREE.BufferGeometry>();
 export function setTrainLampState(train: THREE.Object3D, state: TrainLampState): void {
   train.traverse((o) => {
     const mesh = o as THREE.Mesh;
-    const lamps = mesh.isMesh && mesh.name === 'body-detail' ? (mesh.userData.lamps as LampRecord | undefined) : undefined;
+    const lamps = mesh.isMesh && (mesh.name === 'body-detail' || mesh.name === 'car-far') ? (mesh.userData.lamps as LampRecord | undefined) : undefined;
     if (!lamps || lamps.interior) return;
     const looks = lamps.lenses.map((l) => lensLook(l.role, state[lamps.end]));
     // a family may hang a glow round its lenses as `lamp-halo` children (userData.role): shown only while that role is lit
@@ -2836,17 +2837,52 @@ function buildCar(car: Car, ctx: CarContext): THREE.Group {
   const detailMesh = new THREE.Mesh(detail.build(), plain());
   detailMesh.name = 'body-detail';
   if (car.cab) detailMesh.userData.lamps = { end: car.cab, interior: interiorCab, lenses: lampLenses } satisfies LampRecord;
-  group.add(shellMesh, detailMesh);
+  const nearMeshes: THREE.Object3D[] = [shellMesh, detailMesh];
   if (decals.pos.length) {
     const m = new THREE.Mesh(decals.build(), decalMaterial());
     m.name = 'livery-decals';
-    group.add(m);
+    nearMeshes.push(m);
   }
   if (glass.pos.length) {
     const m = new THREE.Mesh(glass.build(), glassMaterial());
     m.name = 'cab-glass';
-    group.add(m);
+    nearMeshes.push(m);
   }
+  const farBodyAt = (t: number): number => {
+    const zWorld = car.start + t * car.length;
+    const s = car.cab === 'rear' ? car.end - zWorld : zWorld - car.start;
+    return sideColourAt(def, spec.nose.length, Math.max(0, s), 1.55);
+  };
+  const farCabFace = car.cab
+    ? (isLner(ctx.kind) ? LNER_YELLOW : def.noseTop ?? farBodyAt(car.cab === 'front' ? 0.05 : 0.95))
+    : undefined;
+  attachCarBodyLod(group, nearMeshes, {
+    start: car.start,
+    end: car.end,
+    endGap: END_GAP,
+    half: W,
+    floor: spec.floor,
+    crown: spec.crown,
+    cab: car.cab,
+    noseLength: spec.nose.length,
+    interiorCab,
+    skirt: def.skirt,
+    lower: farBodyAt(0.5),
+    upper: sideColourAt(def, spec.nose.length, car.length * 0.5, spec.crown - 0.35),
+    roof: def.roof,
+    cabFace: farCabFace,
+    zStops: [
+      { t0: 0, t1: 0.25, colour: farBodyAt(0.12) },
+      { t0: 0.25, t1: 0.75, colour: farBodyAt(0.5) },
+      { t0: 0.75, t1: 1, colour: farBodyAt(0.88) },
+    ],
+    windowBand: {
+      y0: WINDOW_Y[0],
+      y1: WINDOW_Y[1],
+      colour: def.window,
+      emit: 1,
+    },
+  });
 
   const fig = spec.family === 'at300' ? null : EMU_FIGURES[spec.family as EmuFamily];
   car.bogies.forEach((z, k) => {

@@ -9,6 +9,7 @@ import type { V3 } from './train-geom.ts';
 import { eggSection, halfAt, loopFromHalf, normalised, ringAt, ringStations, xAtY, yAtX } from './train-nose.ts';
 import type { NoseSpec, Section } from './train-nose.ts';
 import { LENS, carSection, lensLook } from './train.ts';
+import { attachCarBodyLod } from './train-lod.ts';
 import { buildBogie, buildPantograph, couplerHalf } from './train-parts.ts';
 import type { CaptureFormation, EdinburghFleetRow } from './edinburgh-fleet.ts';
 
@@ -85,6 +86,7 @@ function carModel(car: Sr385Car, layout: Sr385Layout): THREE.Group {
   const out = cab === 'rear' ? 1 : -1; // the z direction a cab faces (out of the train)
   const shell = new Soup();
   const detail = new Soup();
+  const nearMeshes: THREE.Object3D[] = [];
   // body stations along s (from the car's own reference end)
   const sBody0 = cab ? TIP : b0 - car.start, sBody1 = cab ? car.length - (F.interCarInterval.value / 2) : b1 - car.start;
   const stations = cab ? [...ringStations(SR385_NOSE).map(u => TIP + u), sBody1] : [sBody0, sBody1];
@@ -234,7 +236,7 @@ function carModel(car: Sr385Car, layout: Sr385Layout): THREE.Group {
         const p = [at(i, j), at(i, j + 1), at(i + 1, j + 1), at(i + 1, j)] as [V3, V3, V3, V3];
         soup.face(p, [0, 0, zAt(TIP + 3)], col(colour));
       }
-      const mesh = new THREE.Mesh(soup.build(), plain()); mesh.name = name; group.add(mesh);
+      const mesh = new THREE.Mesh(soup.build(), plain()); mesh.name = name; nearMeshes.push(mesh);
     };
     for (const sx of [-1, 1]) {
       pane(sx * (SCREEN.xIn - 0.05), sx * (SCREEN.xOut + 0.06), 0, SCREEN.s1 + 0.07, 0.012, C.frame, 'windscreen-frame');
@@ -265,7 +267,7 @@ function carModel(car: Sr385Car, layout: Sr385Layout): THREE.Group {
         return world([x, y, TIP + sAtY(x, y) - lift]);
       };
       for (let i = 0; i < 8; i++) soup.face([at(i, 0), at(i + 1, 0), at(i + 1, 1), at(i, 1)], [0, 0, zAt(TIP + 3)], col(colour));
-      const mesh = new THREE.Mesh(soup.build(), plain()); mesh.name = name; group.add(mesh);
+      const mesh = new THREE.Mesh(soup.build(), plain()); mesh.name = name; nearMeshes.push(mesh);
     };
     band(dsx * (SCREEN.xIn + 0.06), dsx * (SCREEN.xOut - 0.06), bandTop - 0.13, bandTop, 0.03, C.frame, 'destination-surround');
     band(dsx * (SCREEN.xIn + 0.1), dsx * (SCREEN.xOut - 0.1), bandTop - 0.11, bandTop - 0.02, 0.036, 0xf09a2a, 'destination-display', 2);
@@ -434,7 +436,29 @@ function carModel(car: Sr385Car, layout: Sr385Layout): THREE.Group {
     // the halo round each lit lens after dark: children of the detail mesh, so setTrainLampState shows only the lit role's
     for (const role of ['head', 'tail'] as const) details.add(lampHalo(role, lampHalos[role], lensLook(role, cab === 'front' ? 'head' : 'tail').glow === 2));
   }
-  group.add(shellMesh, details);
+  nearMeshes.unshift(shellMesh, details);
+  attachCarBodyLod(group, nearMeshes, {
+    start: car.start,
+    end: car.end,
+    endGap: F.interCarInterval.value / 2,
+    half: HALF,
+    floor: FLOOR,
+    crown: CROWN,
+    cab,
+    noseLength: SR385_NOSE.length,
+    skirt: C.underframe,
+    lower: C.body,
+    upper: C.body,
+    roof: C.roof,
+    cabFace: C.yellow,
+    cabGlass: C.glass,
+    windowBand: {
+      y0: WIN.y0,
+      y1: WIN.y1,
+      colour: C.glass,
+      emit: 1,
+    },
+  });
   return group;
 }
 

@@ -202,29 +202,36 @@ test('LNER upper marker has its own lens at each cab, white leading and dark tra
   }
 });
 
-test('LNER triangle and draw budgets hold with either bogie LOD', () => {
+test('LNER triangle and draw budgets hold across every body and bogie LOD combination', () => {
   for (const [kind, train] of models) {
-    for (const level of [0, 1]) {
-      train.traverse(o => {
-        if (o instanceof THREE.LOD) o.levels.forEach((entry, i) => { entry.object.visible = i === level; });
-      });
-      let trainTriangles = 0;
-      let trainDraws = 0;
-      train.children.forEach(car => {
-        let triangles = 0;
-        let draws = 0;
-        car.traverseVisible(o => {
-          if (!(o instanceof THREE.Mesh)) return;
-          triangles += (o.geometry.index?.count ?? o.geometry.getAttribute('position').count) / 3;
-          draws++;
+    for (const bodyLevel of [0, 1]) {
+      for (const bogieLevel of [0, 1]) {
+        train.traverse(o => {
+          if (o instanceof THREE.LOD) {
+            const level = o.name === 'car-lod' ? bodyLevel : bogieLevel;
+            o.levels.forEach((entry, i) => { entry.object.visible = i === level; });
+          }
         });
-        assert.ok(triangles <= 40_000, `${kind} ${car.name}: ${triangles} triangles`);
-        assert.ok(draws <= 7, `${kind} ${car.name}: ${draws} draws`);
-        trainTriangles += triangles;
-        trainDraws += draws;
-      });
-      assert.ok(trainTriangles <= 2_000_000 && trainDraws <= 1_000, kind);
+        let trainTriangles = 0;
+        let trainDraws = 0;
+        train.children.forEach(car => {
+          let triangles = 0;
+          let draws = 0;
+          car.traverseVisible(o => {
+            if (!(o instanceof THREE.Mesh)) return;
+            triangles += (o.geometry.index?.count ?? o.geometry.getAttribute('position').count) / 3;
+            draws++;
+          });
+          assert.ok(triangles <= 40_000, `${kind} ${car.name} (body=${bodyLevel}, bogie=${bogieLevel}): ${triangles} triangles`);
+          assert.ok(draws <= 7, `${kind} ${car.name} (body=${bodyLevel}, bogie=${bogieLevel}): ${draws} draws`);
+          trainTriangles += triangles;
+          trainDraws += draws;
+        });
+        assert.ok(trainTriangles <= 2_000_000 && trainDraws <= 1_000, `${kind} (body=${bodyLevel}, bogie=${bogieLevel})`);
+      }
     }
+    // Restore near levels for any subsequent test sharing `models`
+    train.traverse(o => { if (o instanceof THREE.LOD) o.levels.forEach((entry, i) => { entry.object.visible = i === 0; }); });
   }
 });
 

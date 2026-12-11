@@ -163,6 +163,13 @@ const shown = (o: THREE.Object3D): boolean => {
   for (let n: THREE.Object3D | null = o; n; n = n.parent) if (!n.visible) return false;
   return true;
 };
+/** Whether the car itself is visible (ignoring an inactive THREE.LOD branch so far-LOD cars keep pools, halos, and spotlights). */
+const carShown = (o: THREE.Object3D): boolean => {
+  for (let n: THREE.Object3D | null = o; n; n = n.parent) {
+    if (!n.visible && !(n.parent as THREE.LOD | null)?.isLOD) return false;
+  }
+  return true;
+};
 
 /**
  * The cab ends of a train that can show lamps: the outer ends of its cars that are drawn (a hidden car, as trains-live hides one with no track under it, or a hidden train has none).
@@ -173,10 +180,10 @@ export function lampEnds(train: THREE.Object3D): LampEnd[] {
   const ends: LampEnd[] = [];
   for (const mesh of lampMeshes(train)) {
     const lamps = mesh.userData.lamps as LampRecord, car = mesh.parent;
-    if (lamps.interior || !car || !shown(mesh)) continue;
+    if (lamps.interior || !car || !carShown(mesh)) continue;
     const dir = lamps.end === 'front' ? -1 : 1;
     const { z, sites } = sitesOf(mesh, lamps, dir);
-    ends.push({ end: lamps.end, mode: state[lamps.end], car, z, dir, sites, ownHalo: mesh.children.some((c) => c.name === 'lamp-halo') });
+    ends.push({ end: lamps.end, mode: state[lamps.end], car, z, dir, sites, ownHalo: mesh.children.some((c) => c.name === 'lamp-halo') && shown(mesh) });
   }
   return ends;
 }

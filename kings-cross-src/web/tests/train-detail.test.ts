@@ -2241,6 +2241,9 @@ test('bogies: a train far from the camera draws the same calls and far fewer tri
     });
     return { calls, triangles };
   };
+  const gLod = globalThis as { __kxBodyLodDistance?: unknown };
+  gLod.__kxBodyLodDistance = Infinity;
+  try {
   for (const kind of ['lner9', 'gn387x4', 'gc180x5'] as TrainKind[]) {
     const g = built(kind);
     const layout = trainLayout(kind);
@@ -2265,6 +2268,9 @@ test('bogies: a train far from the camera draws the same calls and far fewer tri
       }
     });
     near(closeBy.triangles - faraway.triangles, bogies - farBogies, 1e-9, `${kind}: the saving is the near bogies less the far ones`);
+  }
+  } finally {
+    delete gLod.__kxBodyLodDistance;
   }
   // a long train swaps bogie by bogie: the ones past 150 m of the camera are bare, the near ones are full
   const long = built('tl700x12');
@@ -4868,7 +4874,7 @@ test('trains: every kind draws in at most 80 calls, four materials and a bounded
       }
     });
     assert.ok(meshes <= 80, `${kind} has ${meshes} meshes`);
-    assert.equal(far, 2 * layout.cars.length, `${kind}: one far bogie mesh for each of its ${2 * layout.cars.length} bogies`);
+    assert.equal(far, 3 * layout.cars.length, `${kind}: two far bogie meshes plus one far car hull for each of its ${layout.cars.length} cars`);
     assert.ok(materials.size <= 4, `${kind} has ${materials.size} materials`);
     // 40,000 near triangles a car, by the budget ruling of 2026-11-09 (train-rubric/budget-ruling-2026-11-09.md; it was 10,000): the busy scene's frame rate is the guard that matters
     const perCar = triCount(g) / layout.cars.length;

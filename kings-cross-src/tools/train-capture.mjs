@@ -646,7 +646,12 @@ export function catalogueDriver() {
     }
     // T01: the lamps a fresh specimen has (V01's), put back because the V09 views before it leave the trailing state on the specimen; no other view is touched
     else if(view.lamps&&typeof k.setTrainLampState==='function'){lampState={...view.lamps};k.setTrainLampState(s.group,{...lampState});}
-    return {...settle(view,text,pose),lampState};
+    // Narrower Option 2 (ALM-BUG-FLU-00023 HLD): force near body detail for scored V05 whole-side-* and V06 roof-plan so long trains are not simplified or split across LOD levels.
+    const forceNear=view.id==='V05'||(view.id==='V06'&&view.suffix==='roof-plan');
+    const saved=[];
+    if(forceNear)s.group.traverse(o=>{if(o.isLOD&&o.name==='car-lod'&&o.levels[1]){saved.push([o.levels[1],o.levels[1].distance]);o.levels[1].distance=Infinity;}});
+    try{return {...settle(view,text,pose),lampState,...(forceNear?{bodyLodForcedNear:true}:{})};}
+    finally{for(const [lvl,d] of saved)lvl.distance=d;}
   };
   /** V10: a camera given in world metres, the specimen stood where the placement says; the sidecar also gets the pose in the train's own frame. */
   cat.stationView=(view,text)=>{
@@ -678,7 +683,7 @@ export function catalogueDriver() {
     const moved=Math.max(...k.camera.position.toArray().map((v,i)=>Math.abs(v-pose.position[i])),...k.controls.target.toArray().map((v,i)=>Math.abs(v-pose.target[i])));
     if(moved>1e-6)throw new Error(`the page moved the camera by ${moved} m while rendering the frame`);
     const clearance=F.checkNearClearance(F.vertexBoxes(T,s.group),pose.position,{near:pose.near,fov:pose.fov,aspect:pose.aspect,marginM:spec.clearanceMarginM});
-    return {pose,info:drawn,costs:F.trainCosts(s.group),bogies:F.readBogieLods(T,s.group,k.camera),clearance,cabDistanceM:F.leadingCabPoint(T,s.group).distanceTo(k.camera.position),cars:F.readCars(s.group),
+    return {pose,info:drawn,costs:F.trainCosts(s.group),bogies:F.readBogieLods(T,s.group,k.camera),clearance,bodies:F.readBodyLods(T,s.group,k.camera),cabDistanceM:F.leadingCabPoint(T,s.group).distanceTo(k.camera.position),cars:F.readCars(s.group),
       placement:{position:s.group.position.toArray(),rotationY:s.group.rotation.y},labelText:text,chrome,atmosphere:atmosphereOf(),trainNight:readTrainNight(s.group)};
   };
   /**
@@ -804,7 +809,7 @@ export function catalogueSidecar({kind,view,file,formation,session,host,build,st
     // the trains' windows and lenses (web/src/atmosphere.ts apply: trainNight.value = rig.lampLevel)
     renderState:{toneMapping:session.toneMapping,toneMappingExposure:session.toneMappingExposure,outputColorSpace:session.outputColorSpace,background:session.background,fog:session.fog,lights:session.lights,
       exposure:exposure.id,urlQuery:exposure.urlQuery,rig:exposure.rig,pinnedTime:exposure.pinnedTime,pinnedWeather:exposure.pinnedWeather,
-      atmosphere:live.atmosphere??null,...trainNightOf(exposure,live.atmosphere??null,live.trainNight??null),lampApi:session.lampApi===true,lampState:live.lampState??null},
+      atmosphere:live.atmosphere??null,...trainNightOf(exposure,live.atmosphere??null,live.trainNight??null),lampApi:session.lampApi===true,lampState:live.lampState??null,...(live.bodyLodForcedNear?{bodyLodForcedNear:true}:{})},
     // V01-V09 are planned in the train's own frame; a V10 view is planned in world metres (the station fixes the specimen), so the page reports its train-local pose
     pose:{trainLocal:{eye:live.local?.eye??view.eye,target:live.local?.target??view.target,fov:view.fov,up:view.up,near:view.near,region:view.region,...(view.extents?{extents:view.extents}:{})},
       world:{position:live.pose.position,target:live.pose.target,fov:live.pose.fov,aspect:live.pose.aspect,near:live.pose.near,far:live.pose.far,up:live.pose.up,positionErrorM:live.pose.positionErrorM}},
@@ -1022,7 +1027,7 @@ export function motionReport({kind,plan,formation,clip,frames,poses,sheet,sessio
     formation:{kind,family:formation.family,classes:formation.classes,classNote:formation.classNote,lengthM:formation.length,cars:formation.cars.map(({index,type,length,start,end,cab,bogies:b,motor,pantograph})=>({index,type,length,start,end,cab,bogies:b,motor,pantograph}))},
     flips:{bogies:bogies.length,allEqual:clip.flips.every(x=>x.equal),minBoundaryMarginM:plan.checks.minBoundaryMarginM,maxDistanceErrorM:clip.maxDistanceErrorM,mismatches:clip.mismatches},bogies,
     costs:{note:'triangles and draw calls from the static counter (visible meshes, independent of the frustum), read after each frame was rendered',baseTriangles:clip.costs.baseTriangles,baseTrianglesEqual:clip.costs.baseTrianglesEqual,
-      allNear:clip.costs.allNear,allBare:clip.costs.allBare,savedTriangles:clip.costs.savedTriangles,savedDrawCalls:clip.costs.savedDrawCalls,perFrame:clip.costs.perFrame},
+      allNear:clip.costs.allNear,allBare:clip.costs.allBare,savedTriangles:clip.costs.savedTriangles,savedDrawCalls:clip.costs.savedDrawCalls,...(clip.costs.perBody?{perBody:clip.costs.perBody}:{}),perFrame:clip.costs.perFrame},
     frames:frames.map(f=>({index:f.index,number:f.number,file:f.file,status:f.status,reason:f.reason,...plan.frames[f.index],cabDistanceReadM:f.read.cabDistanceM,maxDistanceErrorM:f.judged.maxDistanceErrorM,
       bogieLevels:f.judged.rows.map(w=>w.level),clearance:f.read.clearance,pixels:f.pixels,rendererInfo:f.read.info,trainStatic:f.read.costs,baseTriangles:f.judged.baseTriangles,problems:f.judged.problems})),
     checks:{...plan.checks,clearance:plan.clearance,poses:{maxErrorM:poses.maxErrorM,route:poses.route}},

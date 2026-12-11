@@ -365,14 +365,18 @@ test('a live King\'s Cross train standing at T-5 shows white at its leaving end 
   const group = layer.trains().find((t) => t.id === 1)!.group;
   assert.deepEqual(group.userData.lampState, { front: 'tail', rear: 'head' }, 'white at the leaving end (rear), red at the buffer end');
   const lastCar = `car-${trainLayout('lner9').cars.length - 1}`;
+  const carNameOf = (m: THREE.Object3D): string => {
+    for (let o: THREE.Object3D | null = m.parent; o; o = o.parent) if (/^car-\d+$/.test(o.name)) return o.name;
+    return m.parent?.name ?? '';
+  };
   const lit = (): THREE.Mesh[] => cabGlass(group).filter(({ mesh }) => (mesh.material as THREE.Material).name === 'cab-light').map(({ mesh }) => mesh);
-  assert.deepEqual(lit().map((m) => m.parent!.name), [lastCar], 'the rear cab is lit, and only it');
+  assert.deepEqual(lit().map(carNameOf), [lastCar], 'the rear cab is lit, and only it');
   const litCopy = lit()[0]!.material as THREE.MeshStandardMaterial;
   differ(litCopy, cabLightMaterial(), 'drawn with the palette\'s copy of the lit glass, not the shared original');
   assert.equal(litCopy.opacity, 1);
   // the same train fading into another palette (the other train holds the opaque one): the copy in the new palette is lit too
   layer.update([{ ...view, opacity: 0.5 }, other]);
-  assert.deepEqual(lit().map((m) => m.parent!.name), [lastCar], 'the cab stays lit through the rebind');
+  assert.deepEqual(lit().map(carNameOf), [lastCar], 'the cab stays lit through the rebind');
   const rebound = lit()[0]!.material as THREE.MeshStandardMaterial;
   differ(rebound, litCopy, 'a new copy for the new palette');
   assert.equal(rebound.opacity, 0.5);
@@ -381,7 +385,7 @@ test('a live King\'s Cross train standing at T-5 shows white at its leaving end 
   now = DEP - 60_000;
   layer.update([{ ...view, opacity: 0.5 }, other]);
   assert.deepEqual(lit(), [], 'T-1: no cab lit');
-  assert.equal((cabGlass(group).find(({ mesh }) => mesh.parent!.name === lastCar)!.mesh.material as THREE.Material).name, (cabGlass(group).find(({ mesh }) => mesh.parent!.name === 'car-0')!.mesh.material as THREE.Material).name, 'back to the glass');
+  assert.equal((cabGlass(group).find(({ mesh }) => carNameOf(mesh) === lastCar)!.mesh.material as THREE.Material).name, (cabGlass(group).find(({ mesh }) => carNameOf(mesh) === 'car-0')!.mesh.material as THREE.Material).name, 'back to the glass');
   // remove(): the lamp geometry this train was given is disposed, without its shared position buffer; the template's is not
   const owned = cabs(group).filter(({ rec }) => !rec.interior).map(({ mesh }) => ({ mesh, own: mesh.geometry, position: mesh.geometry.getAttribute('position') }));
   const disposed = new Map<THREE.BufferGeometry, string[]>();

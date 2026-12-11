@@ -11,6 +11,7 @@ import { WV_EMU_FIGURES, WV_EMU_SPECS, wvEmuLayout } from '../../core/train-wv-e
 import type { WvEmuCar, WvEmuFamily, WvEmuKind, WvEmuLayout } from '../../core/train-wv-emu.ts';
 import type { CaptureFormation } from './edinburgh-fleet.ts';
 import { lensLook, SERVICE_LAMPS } from './train.ts';
+import { attachCarBodyLod } from './train-lod.ts';
 import type { LensRole } from './train.ts';
 import { BEZEL, boxOutline, discOutline, barOutline, PANE_SEAL, PANE_SKY_HI, PANE_SKY_MID, RECESS, WIPER } from './train-face.ts';
 import { clipConvex, col, cross, glassMaterial, gridNormals, lerp, plain, roundedRect, Soup, sub, unit } from './train-geom.ts';
@@ -1044,12 +1045,40 @@ function buildCar(car: WvEmuCar, layout: WvEmuLayout, b: Body): THREE.Group {
   const detailMesh = new THREE.Mesh(detail.build(), plain());
   detailMesh.name = 'body-detail';
   if (car.cab) detailMesh.userData.lamps = { end: car.cab, interior: false, lenses };
-  group.add(shellMesh, detailMesh);
+  const nearMeshes: THREE.Object3D[] = [shellMesh, detailMesh];
   if (glass.pos.length) {
     const m = new THREE.Mesh(glass.build(), glassMaterial());
     m.name = 'cab-glass';
-    group.add(m);
+    nearMeshes.push(m);
   }
+  const isTpe = family === 'civity';
+  attachCarBodyLod(group, nearMeshes, {
+    start: car.start,
+    end: car.end,
+    endGap: WV_END_GAP,
+    half: W,
+    floor: b.floor,
+    crown: b.crown,
+    cab: car.cab,
+    noseLength: noseLen,
+    skirt: UNDER,
+    lower: isTpe ? (car.cab ? TPE_CYAN : TPE_SILVER) : SR_BLUE,
+    upper: isTpe ? TPE_SILVER : SR_BLUE,
+    roof: isTpe ? TPE_ROOF : SR_ROOF,
+    cabFace: isTpe ? TPE_CYAN : SR_YELLOW,
+    cabGlass: b.window,
+    zStops: isTpe && car.cab
+      ? (car.cab === 'front'
+        ? [{ t0: 0, t1: 0.35, colour: TPE_CYAN }, { t0: 0.35, t1: 1, colour: TPE_SILVER }]
+        : [{ t0: 0, t1: 0.65, colour: TPE_SILVER }, { t0: 0.65, t1: 1, colour: TPE_CYAN }])
+      : undefined,
+    windowBand: {
+      y0: b.windowY[0],
+      y1: b.windowY[1],
+      colour: b.window,
+      emit: 1,
+    },
+  });
   return group;
 }
 

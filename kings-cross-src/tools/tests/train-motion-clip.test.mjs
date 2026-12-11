@@ -147,7 +147,7 @@ check('the in-page driver can be given a run for the stage, and one motion frame
   vec(r.pose.position,[-3.3,2.6,0],1e-9);vec(r.pose.target,[-3.3,2.6,-100],1e-9);assert.deepEqual([r.pose.fov,r.pose.near],[50,1]);near(r.pose.positionErrorM,0,1e-9);vec(page.controls.target.toArray(),[-3.3,2.6,-100],1e-9);
   assert.equal(r.bogies.length,8);for(const b of r.bogies){const t=plan.bogies.find(x=>x.name===b.name);assert.equal(b.level,t.level[6],b.name);near(b.distanceM,t.distanceM[6],1e-9,b.name);assert.equal(b.consistent,true);}
   near(r.cabDistanceM,plan.frames[6].cabDistanceM,1e-9);assert.deepEqual([r.clearance.ok,r.clearance.marginM,r.clearance.nearM],[true,.25,1]);
-  let meshes=0;group.traverseVisible(o=>{if(o.isMesh&&o.geometry.attributes.position?.count)meshes++;});assert.equal(r.clearance.boxes,meshes,'a box for every mesh shown');assert.ok(meshes>20);
+  let meshes=0;group.traverseVisible(o=>{if(o.isMesh&&o.geometry.attributes.position?.count)meshes++;});assert.equal(r.clearance.boxes,meshes,'a box for every mesh shown');assert.ok(meshes>=12);
   assert.ok(r.clearance.minDistanceM>70,'in the seventh frame the tail is 78 m from the camera');
   const abreast=frame(0,undefined,'first');assert.equal(abreast.clearance.ok,true);assert.ok(abreast.clearance.minDistanceM>1.58&&abreast.clearance.minDistanceM<3.3,`abreast of the camera the nearest part is the side of the train, ${abreast.clearance.minDistanceM} m`);near(abreast.clearance.minDistanceM,3.3-f.half,.3);
   assert.equal(r.atmosphere,null);assert.deepEqual(r.chrome.visible,[]);assert.deepEqual(r.chrome.hidden.map(h=>h.name),page.chromeNames,'the chrome hidden so far');assert.ok(r.chrome.hidden.every(h=>h.drawn&&h.box.length===4));assert.equal(typeof r.trainNight,'number','the lamp level is read from the train material');
@@ -226,8 +226,13 @@ check('a clip on the stand-in page is 16 pictures with a sidecar each, a contact
  }
  assert.equal(report.costs.baseTrianglesEqual,true);assert.equal(typeof report.costs.baseTriangles,'number');
  assert.deepEqual([report.costs.allNear.index,report.costs.allBare.index],[0,15]);
- assert.equal(report.costs.savedTriangles,report.bogies.reduce((n,b)=>n+b.near.triangles-b.far.triangles,0),'the saving is the near and far cost of each bogie');assert.equal(report.costs.savedDrawCalls,0);
- assert.equal(report.costs.allNear.triangles,report.costs.baseTriangles+report.bogies.reduce((n,b)=>n+b.near.triangles,0),'every bogie full, plus the rest of the train');assert.equal(report.costs.allBare.triangles,report.costs.baseTriangles+report.bogies.reduce((n,b)=>n+b.far.triangles,0));
+ const bogieSaved=report.bogies.reduce((n,b)=>n+b.near.triangles-b.far.triangles,0);
+ const bodySaved=(report.costs.perBody??[]).reduce((n,b)=>n+b.near.triangles-b.far.triangles,0);
+ const bodyNear=(report.costs.perBody??[]).reduce((n,b)=>n+b.near.triangles,0);
+ const bodyFar=(report.costs.perBody??[]).reduce((n,b)=>n+b.far.triangles,0);
+ const bodyDrawSaved=(report.costs.perBody??[]).reduce((n,b)=>n+b.near.drawCalls-b.far.drawCalls,0);
+ assert.equal(report.costs.savedTriangles,bogieSaved+bodySaved,'the saving is the near and far cost of each bogie and car body');assert.equal(report.costs.savedDrawCalls,bodyDrawSaved);
+ assert.equal(report.costs.allNear.triangles,report.costs.baseTriangles+report.bogies.reduce((n,b)=>n+b.near.triangles,0)+bodyNear,'every bogie and body full, plus the rest of the train');assert.equal(report.costs.allBare.triangles,report.costs.baseTriangles+report.bogies.reduce((n,b)=>n+b.far.triangles,0)+bodyFar);
  assert.equal(report.costs.perFrame.length,16);assert.match(report.costs.note,/static counter/);
  assert.equal(report.frames.length,16);report.frames.forEach((x,i)=>{assert.deepEqual([x.index,x.number,x.file,x.status,x.reason,x.problems],[i,i+1,frameFile(KIND,i+1),'OK',null,[]]);assert.equal(x.noseZ,plan.frames[i].noseZ);assert.equal(x.travelM,plan.frames[i].travelM);assert.deepEqual(x.bogieLevels,plan.bogies.map(b=>b.level[i]));assert.equal(x.clearance.ok,true);assert.equal(x.pixels.ok,true);near(x.cabDistanceReadM,plan.frames[i].cabDistanceM,1e-9);});
  assert.deepEqual(report.checks.poses.route,{points:15,edges:14,lengthM:700});assert.ok(report.checks.poses.maxErrorM<1e-9);assert.deepEqual(report.checks.clearance,plan.clearance);assert.equal(report.checks.stageSlackM,plan.checks.stageSlackM);

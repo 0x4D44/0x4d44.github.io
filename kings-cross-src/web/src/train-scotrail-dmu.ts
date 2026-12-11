@@ -19,6 +19,7 @@ import { eggSection, halfAt, loopFromHalf, normalised, rakeSet, ringAt, ringStat
 import type { NoseSpec } from './train-nose.ts';
 import { atlasRect, decalMaterial, registerAtlasTexts, textEms } from './livery.ts';
 import { carSection, lensLook, SERVICE_LAMPS } from './train.ts';
+import { attachCarBodyLod } from './train-lod.ts';
 import type { LensRole } from './train.ts';
 import { couplerHalf, underfloorPod } from './train-parts.ts';
 import { buildDmuBogie } from './train-scotrail-dmu-bogie.ts';
@@ -1143,9 +1144,30 @@ function carModel(car: ScotrailDmuCar, layout: ScotrailDmuLayout, look: Look): T
   // alone here, so no cab is a coupled unit's inner end.
   if (car.cab) detailMesh.userData.lamps = { end: car.cab, interior: false, lenses: lampLenses };
   const glassMesh = new THREE.Mesh(glass.build(), glassMaterial()); glassMesh.name = 'cab-glass';
-  group.add(shellMesh, detailMesh, glassMesh);
   const decalMesh = new THREE.Mesh(decals.build(), decalMaterial()); decalMesh.name = 'livery-decals';
-  group.add(decalMesh);
+  attachCarBodyLod(group, [shellMesh, detailMesh, glassMesh, decalMesh], {
+    start: car.start,
+    end: car.end,
+    endGap: END_GAP,
+    half: W,
+    floor,
+    crown,
+    cab: car.cab,
+    noseLength: look.nose.length,
+    skirt: UNDERFRAME,
+    lower: SALTIRE_BLUE,
+    upper: SALTIRE_BLUE,
+    roof: look.roof,
+    cabFace: SR_YELLOW,
+    cabGlass: FRAME,
+    // 158/170 near passenger panes use reflective glass without the warm aGlow=1 tag
+    windowBand: {
+      y0: look.windowY[0],
+      y1: look.windowY[1],
+      colour: FRAME,
+      emit: 0,
+    },
+  });
   return group;
 }
 

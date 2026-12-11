@@ -133,13 +133,15 @@ export function buildEdinburghTrain(choice: { readonly kind: string; readonly un
       car.traverse(o => { const m = /^bogie-(\d+)-(\d+)$/.exec(o.name); if (m) o.name = `bogie-${base + Number(m[1])}-${m[2]}`; });
       for (const part of car.children) part.position.z += unit.offset;
       car.userData = { ...car.userData, unit: u, unitKind: unit.kind };
-      // a unit's cab that meets another unit is an inner cab end: dark, and left alone by setTrainLampState
-      for (const mesh of car.children) {
-        const lamps = mesh.name === 'body-detail' ? mesh.userData.lamps as { end: 'front' | 'rear'; interior: boolean } | undefined : undefined;
-        if (!lamps || lamps.interior || !((lamps.end === 'front' && u > 0) || (lamps.end === 'rear' && u < choice.units.length - 1))) continue;
+      // a unit's cab that meets another unit is an inner cab end: dark, and left alone by setTrainLampState (both near body-detail and car-far)
+      car.traverse((mesh) => {
+        const lamps = (mesh.name === 'body-detail' || mesh.name === 'car-far')
+          ? mesh.userData.lamps as { end: 'front' | 'rear'; interior: boolean } | undefined
+          : undefined;
+        if (!lamps || lamps.interior || !((lamps.end === 'front' && u > 0) || (lamps.end === 'rear' && u < choice.units.length - 1))) return;
         setTrainLampState(mesh, { front: 'off', rear: 'off' });
         lamps.interior = true;
-      }
+      });
       root.add(car);
     }
     base += unit.cars;

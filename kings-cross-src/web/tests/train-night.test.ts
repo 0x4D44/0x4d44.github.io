@@ -44,13 +44,15 @@ test('every kind of train has lit passenger windows and glowing lamp lenses afte
       meshes++;
       const glow = mesh.geometry.getAttribute('aGlow');
       if (!glow) return;
-      assert.equal(mesh.name, 'body-detail', `${kind}: only the detail mesh carries the tag`);
+      assert.ok(mesh.name === 'body-detail' || mesh.name === 'car-far', `${kind}: only the detail mesh or far car hull carries the tag (got ${mesh.name})`);
       assert.equal(mesh.material, plain(), `${kind}: and it uses the shared material that lights it`);
       for (let i = 0; i < glow.count; i++) {
         const v = glow.getX(i);
         assert.ok(v === 0 || v === 1 || v === 2, `${kind}: tag ${v}`);
-        if (v === 1) windows++;
-        if (v === 2) lenses++;
+        if (mesh.name === 'body-detail') {
+          if (v === 1) windows++;
+          if (v === 2) lenses++;
+        }
       }
     });
     assert.ok(windows >= 30, `${kind}: ${windows} lit window vertices`);

@@ -29,7 +29,7 @@ test('the builder names its cars car-<index> and their bogies bogie-<index>-<k>,
       cars: root.children.map((c) => c.name),
       bogies: l.cars.map((c) => c.bogies.map((z, k) => +((root.getObjectByName(`bogie-${c.index}-${k}`) as THREE.Object3D).position.z - z).toFixed(6))),
       pantographs: l.cars.map((c) => (root.getObjectByName(`car-${c.index}`) as THREE.Object3D).children.filter((o) => o.name === 'pantograph').length),
-      glass: root.children.map((c) => c.children.filter((o) => o.name === 'cab-glass').length),
+      glass: root.children.map((c) => { let n = 0; c.traverse((o) => { if (o.name === 'cab-glass') n++; }); return n; }),
     };
   }), [
     { name: 'train-sr334x3', cars: ['car-0', 'car-1', 'car-2'], bogies: [[0, 0], [0, 0], [0, 0]], pantographs: [0, 1, 0], glass: [1, 0, 1] },
@@ -57,10 +57,10 @@ test('each car stays inside the round-5 budget: 40,000 triangles, and a fixed ha
   for (const kind of WV_EMU_KINDS) {
     const root = buildWvEmuTrain(kind);
     for (const g of root.children) {
-      const ms = meshes(g);
+      const ms = meshes(g).filter((m) => m.userData.lod !== 'far');
       const tris = ms.reduce((a, m) => a + triangles(m), 0);
       assert.ok(tris <= 40_000, `${kind} ${g.name}: ${tris} triangles`);
-      assert.ok(ms.length <= 8, `${kind} ${g.name}: ${ms.length} meshes`);
+      assert.ok(ms.length <= 8, `${kind} ${g.name}: ${ms.length} near meshes`);
     }
   }
 });

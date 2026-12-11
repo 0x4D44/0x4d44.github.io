@@ -66,3 +66,22 @@ test('camera clearance is measured from actual terrain and invalid terrain fails
  assert.throws(()=>portalTrainCamera(T,f.camera,f.controls,f.group,[0,-8],{heightAt:()=>NaN},portal),/terrain/);
  f.camera.position.y=-1;assert.match(inspect(f).reason,/ground clearance/);
 });
+test('portal verifier handles one near-LOD car and one far-LOD car while still failing a genuinely hidden car',()=>{
+ const f=fixture({advance:200,frame:false});
+ // Replace car-8 (exterior) with a car-lod that switches to car-far beyond 10 m, and car-7 with a car-lod that stays near
+ for(const [idx,farDist] of [[8,10],[7,500]]){
+  const coach=f.group.getObjectByName(`car-${idx}`),shell=coach.getObjectByName('body-shell');
+  coach.remove(shell);
+  const lod=new T.LOD();lod.name='car-lod';
+  const near=new T.Group();near.name='car-near';near.add(shell);
+  const far=new T.Mesh(new T.BoxGeometry(3,3.6,25.5),new T.MeshBasicMaterial());far.name='car-far';far.position.y=2;far.visible=false;
+  lod.addLevel(near,0);lod.addLevel(far,farDist);coach.add(lod);
+ }
+ portalTrainCamera(T,f.camera,f.controls,f.group,[0,192],f.ground,portal,2);
+ const v=inspect(f,{initial:true});assert.equal(v.clear,true,JSON.stringify(v));
+ assert.equal(f.group.getObjectByName('car-8').getObjectByName('car-lod').getCurrentLevel(),1,'car-8 rendered as car-far');
+ assert.equal(f.group.getObjectByName('car-7').getObjectByName('car-lod').getCurrentLevel(),0,'car-7 rendered as car-near');
+ // Genuinely hiding car-8 must still fail as hidden
+ f.group.getObjectByName('car-8').visible=false;
+ assert.match(inspect(f).reason,/hidden/);
+});

@@ -57,12 +57,14 @@ test('intercity cars stay within the 40k-triangle and draw budgets, and a power 
       const g = root.getObjectByName(`car-${car.index}`) as THREE.Group;
       assert.ok(ownedTriangles(g) < 40000, `${kind} car ${car.index}: ${ownedTriangles(g)} triangles`);
       let draws = 0;
-      g.traverse((o) => { if (o instanceof THREE.Mesh && o.name !== 'bogie-mesh') draws++; });
+      g.traverseVisible((o) => { if (o instanceof THREE.Mesh && o.name !== 'bogie-mesh') draws++; });
       assert.ok(draws <= 3, `${kind} car ${car.index}: ${draws} owned draws`);
       const gangways = g.children.filter((o) => o.name === 'gangway').length;
       const want = car.body === 'class43' ? 0 : car.cab ? 1 : 2;
       assert.equal(gangways, want, `${kind} car ${car.index} gangways`);
-      assert.equal(g.children.filter((o) => o.name === 'cab-glass').length, car.cab ? 1 : 0, `${kind} car ${car.index} cab glass`);
+      let glassCount = 0;
+      g.traverse((o) => { if (o.name === 'cab-glass') glassCount++; });
+      assert.equal(glassCount, car.cab ? 1 : 0, `${kind} car ${car.index} cab glass`);
       assert.equal(g.children.filter((o) => o.name === 'nose-coupler').length, car.cab && car.body === 'voyager' ? 1 : 0, `${kind} car ${car.index} nose coupler`);
     }
   }
