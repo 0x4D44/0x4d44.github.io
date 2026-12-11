@@ -1,26 +1,25 @@
 # ALM-BUG-FLU-00018 — Waverley track graph splits at tunnel portals: approach signals dropped, trains may not pass
 
-- **State:** Open
+- **State:** Fixed
 - **Priority:** Should
 - **Severity:** Medium
 - **Area:** kings-cross-src/core/waverley-anchors
 - **Raised:** 2026-11-13T08:54:32Z
 - **Discovery source:** Agent
-- **Owner:** deltic:manual
-- **Owner role:** fix
-- **Owner run:** fix-20261211T180913Z-a50e09c7
-- **Owner host:** flux
-- **Owner branch:** task/bug-ALM-BUG-FLU-00018-run-fix-20261211T180913Z-a50e09c7
-- **Owner base:** f058efd7546073794bfa5ad09223f52a0dd3096f
+- **Owner:** -
+- **Owner role:** -
+- **Owner run:** -
+- **Owner host:** -
+- **Owner branch:** -
+- **Owner base:** -
 - **Owner fingerprint:** -
-- **Owner since:** 2026-12-11T18:09:13Z
-- **Owner until:** 2026-12-11T22:09:13Z
-- **Owner session:** flux/5adfe8fa-0d29-4e41-bf1f-501997ac8df8 (run fix-20261211T180913Z-a50e09c7)
+- **Owner since:** -
+- **Owner until:** -
 - **Verify retry after:** -
 - **Held branch:** -
 - **Legacy fixed run:** -
 - **Attempts:** fix=0, doubt=0, indeterminate=0
-- **State history:** Open (2026-11-13T08:54:32Z, raised via `deltic bugs new --land` model=claude-opus-5-5@medium)
+- **State history:** Open (2026-11-13T08:54:32Z, raised via `deltic bugs new --land` model=claude-opus-5-5@medium) -> Fixed (2026-12-11T18:09:17Z, deltic:auto role=fix run=fix-20261211T180913Z-a50e09c7 branch=task/bug-ALM-BUG-FLU-00018-run-fix-20261211T180913Z-a50e09c7 code=b3baca2e21a6d6de2bb1a1272c655c3bc1c8d1c2 gate=manual)
 
 ## Observation
 
@@ -37,6 +36,21 @@ Evidence fingerprint: `manual:v1:waverley-track-graph-splits-at-tunnel-portals-a
 
 ## Fix
 
-<unfixed — raised only>
+
+waverleyTrackData keyed a node by coordinate and OSM layer, so ways meeting
+at a portal (layer -1 inside, 0 outside) ended at two nodes 0 m apart with
+no edge. A coordinate now joins across layers only at a structure end: every
+tunnel/bridge way there ends at it, and every layer present has a way ending
+there. A bridge or tunnel passing over track keeps its own layer even on a
+shared coordinate. Node ids stay as before for every unjoined vertex, so
+stored EB berth anchors still name valid edges.
+
+Committed scene: 28 cross-layer coincident vertices, all way-end portals or
+abutments; components 22 -> 1. Synthetic tests: portal + abutment join
+(and ids stable), crossings stay apart, an EB train steps through a tunnel
+and enters from the open end of the approach rather than the tunnel mouth.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Deltic-Lane-Tip: a7cb7e5e9f9222db372dc9c8aeb1766f9edd33c2
 
 ## Notes
