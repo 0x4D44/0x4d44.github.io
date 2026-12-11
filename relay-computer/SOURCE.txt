@@ -1,2 +1,2 @@
-Made by viewer/publish.py in the mdrelay repository (private), at commit b165058.
+Made by viewer/publish.py in the mdrelay repository (private), at commit bbf826d.
 Do not edit here: change it there and publish again.

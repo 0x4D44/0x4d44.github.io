@@ -23,7 +23,8 @@
   button:hover { background: #364253; }
   label { display: block; margin: 2px 0 6px; }
   input[type=range] { width: 150px; vertical-align: middle; }
-  #nixie { display: flex; gap: 4px; }
+  #nixie, #chars { display: flex; gap: 4px; }
+  #chars span { flex: 1; height: 40px; text-align: center; font: 26px/40px Menlo, monospace; color: #ff3b30; text-shadow: 0 0 6px #d00; background: #170d0d; border: 1px solid #3a2020; border-radius: 3px; white-space: pre; }
   #nixie span { flex: 1; height: 46px; line-height: 46px; text-align: center; font: 30px/46px Georgia, serif; color: #ff9a3c; text-shadow: 0 0 6px #ff6a00, 0 0 16px #ff4a00; background: #1b1512; border: 1px solid #3a2a20; border-radius: 6px; }
   table { border-collapse: collapse; font: 12px/1.5 Menlo, monospace; }
   td { padding: 0 5px; text-align: right; color: #c9d1da; }
@@ -58,6 +59,8 @@
   <label><input type="checkbox" id="debug"> Debug board plugged in</label>
   <label><input type="checkbox" id="cases" checked> Light the relay cases too (the real LEDs sit beside them)</label>
   <label><input type="checkbox" id="sound"> Sound: a click as each relay lands</label>
+  <h2>The display, words 56 to 63</h2>
+  <div id="chars"></div>
   <h2>OUT, as the debug board shows it</h2>
   <div id="nixie"></div>
   <h2>Machine</h2>
@@ -78,10 +81,10 @@ const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 const BOARD = 1.6;  // mm of board; the processor board stands 16 mm above the memory board
 // Back to front. The card lies in the plane of the memory board and the debug board in the processor board's.
-const LEVELS = [["MEM", "memory, display, program"], ["CPU", "processor"]];
+const LEVELS = [["MEM", "memory, program"], ["CPU", "processor, display"]];
 const HOME = {MEM: 0, CARD: 0, CPU: 1, DEBUG: 1};
 const CX = LAYOUT.MEM.size[0] / 2, CY = LAYOUT.MEM.size[1] / 2;
-const LED = {red: [1, .13, .08], yellow: [1, .78, .1], green: [.15, 1, .32], blue: [.22, .48, 1], white: [.92, .95, 1], orange: [1, .45, .05]};
+const LED = {warm: [1, .7, .32], red: [1, .13, .08], yellow: [1, .78, .1], green: [.15, 1, .32], blue: [.22, .48, 1], white: [.92, .95, 1], orange: [1, .45, .05]};
 const STEPS = "M1 M2 M3 E1 E2 E3 E4 E5 E6 E7 E8 E9 N1 N2 P1 P2 P3".split(" ");
 // small parts: height in mm and colour. A height below 0 is a post that reaches the board in front.
 const PART = {D: [1, [.12, .12, .13]], R: [.5, [.3, .3, .32]], RP: [.6, [.3, .3, .32]], C: [.9, [.55, .45, .3]], CE: [11, [.1, .12, .3]],
@@ -92,7 +95,11 @@ const PART = {D: [1, [.12, .12, .13]], R: [.5, [.3, .3, .32]], RP: [.6, [.3, .3,
 // ---- the scene: boxes, 11 numbers each: centre, half size, colour, glow, level. x to the right, y up the wall, z towards you.
 const N = 11, byName = new Map(MACHINE.relays.map((r, i) => [r[0], i]));
 const placed = [];  // per relay: its board, level, box of the case, box of the LED, LED colour
-const lamps = LAYOUT.CPU.lamps.map(l => ({box: l, colour: LED[l[4]], relay: MACHINE.lamps[l[5]]}));  // the panel: each lit with a relay's coil
+// the panel: each lamp lit with a relay's coil. A 5 mm lamp stands up from the board, and warms and cools like a bulb.
+const lamps = LAYOUT.CPU.lamps.map(l => ({box: l, colour: LED[l[4]], relay: MACHINE.lamps[l[5]], high: l[2] - l[0] > 3 ? 8.6 : 0.9, level: 0}));
+// the display: for each character, a box for each piece of each segment. [character, segment (16: the point)]
+const DISPLAY = MACHINE.display, pieces = [];
+LAYOUT.CPU.characters.forEach((box, c) => DISPLAY.segments.forEach((list, s) => list.forEach(piece => pieces.push([c, s, piece]))));
 function put(list, level, x0, y0, x1, y1, low, high, colour, glow) {
   list.push((x0 + x1) / 2 - CX, CY - (y0 + y1) / 2, (low + high) / 2, (x1 - x0) / 2, (y1 - y0) / 2, (high - low) / 2,
             colour[0], colour[1], colour[2], glow || 0, level);
@@ -114,6 +121,7 @@ function scene(words, debug) {
       if (height > 0) put(list, level, x0, y0, x1, y1, 0, height, colour);
       else if (name === "MEM") list.push((x0 + x1) / 2 - CX, CY - (y0 + y1) / 2, 0, (x1 - x0) / 2, (y1 - y0) / 2, -1, colour[0], colour[1], colour[2], 0, 0);
     }
+    for (const [x0, y0, x1, y1] of b.lines) put(list, level, x0, y0, x1, y1, 0, .03, [.85, .87, .84]);  // printed round each part of the machine
     for (const [x0, y0, x1, y1, jumper] of b.jumpers) {
       put(list, level, x0, y0, x1, y1, 0, 6, [.08, .08, .09]);
       if (MACHINE.switches[jumper][2]) put(list, level, x0 - .2, y0 - .2, x1 + .2, y1 + .2, 2.5, 8, [.85, .1, .1]);
@@ -201,8 +209,8 @@ function boxArray(instances) {
 const fixedBuffer = gl.createBuffer(), fixedArray = boxArray(fixedBuffer);
 let fixedCount = 0;
 // what changes colour: each relay's case and its LED, then the panel's lamps
-const R = MACHINE.relays.length, L = lamps.length;
-const moving = new Float32Array((R * 2 + L) * N), movingBuffer = buffer(moving), movingArray = boxArray(movingBuffer);
+const R = MACHINE.relays.length, L = lamps.length, S = pieces.length;
+const moving = new Float32Array((R * 2 + L + S) * N), movingBuffer = buffer(moving), movingArray = boxArray(movingBuffer);
 const glow = new Float32Array((R + L) * 8), glowBuffer = buffer(glow), glowArray = gl.createVertexArray();
 gl.bindVertexArray(glowArray);
 attributes(glows, quadBuffer, [["corner", 2]], false);
@@ -236,9 +244,15 @@ function power(name) {  // power off and on, with this program's card in the soc
   });
   lamps.forEach((lamp, i) => {
     const list = [];
-    put(list, 1, lamp.box[0], lamp.box[1], lamp.box[2], lamp.box[3], 0, 0.9, [0, 0, 0]);
+    put(list, 1, lamp.box[0], lamp.box[1], lamp.box[2], lamp.box[3], 0, lamp.high, [0, 0, 0]);
     moving.set(list, (R * 2 + i) * N);
-    glow.set([list[0], list[1], 1.6, 1], (R + i) * 8);
+    glow.set([list[0], list[1], lamp.high + 0.7, 1], (R + i) * 8);
+    lamp.level = 0;
+  });
+  pieces.forEach(([c, s, piece], i) => {  // on the character's face: 11.4 mm across and 20.3 mm high, as the part's
+    const box = LAYOUT.CPU.characters[c], x = (box[0] + box[2]) / 2 - 6.3, y = (box[1] + box[3]) / 2 - 10.16, list = [];
+    put(list, 1, x + piece[0] * 11.4, y + piece[1] * 20.32, x + piece[2] * 11.4, y + piece[3] * 20.32, PART.DS[0], PART.DS[0] + 0.15, [0, 0, 0]);
+    moving.set(list, (R * 2 + L + i) * N);
   });
   cache.clear();
 }
@@ -342,6 +356,8 @@ function panel() {
   STEPS.forEach(s => { if (k.rel["S" + s].pos === 1) step = s; });
   // as the diagnostics board shows it: 0-9, then 10-35 as A to Z, 36 a blank, anything more a dash
   const glyph = v => v === undefined ? "" : v < 36 ? "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ"[v] : v === 36 ? "&nbsp;" : "-";
+  const text = what => what === "all" ? "#" : what.replace("&", "&amp;").replace("<", "&lt;");
+  show("chars", LAYOUT.CPU.characters.map((_, c) => "<span>" + text(DISPLAY.glyphs[k.ram(DISPLAY.first + c)][2]) + "</span>").join(""));
   show("nixie", Array.from({length: 8}, (_, i) => "<span>" + glyph(k.out[k.out.length - 8 + i]) + "</span>").join(""));
   show("reg", "PC " + String(k.pc()).padStart(3) + "  " + bits(k.pc(), 7) + "<br>A  " + String(k.a()).padStart(3) + "   " + bits(k.a(), 6) +
        "   C " + k.carry() + "<br>IR " + bits(word, 10) + "  " + disassemble(word) + "<br>step " + step + " &nbsp; " + (k.running() ? "running" : "stopped"));
@@ -381,9 +397,19 @@ function frame(now) {
     glow.set([c[0], c[1], c[2], level], i * 8 + 4);
   });
   lamps.forEach((lamp, i) => {
-    const c = lamp.colour, level = shown[lamp.relay], o = (R * 2 + i) * N + 6;
+    let level = shown[lamp.relay];
+    if (lamp.high > 1) {  // 12 ms to warm and 25 ms to cool (flat.py: FADE)
+      const target = passed > 0 ? level : k.sim.relays[lamp.relay].want ? 1 : 0;
+      level = lamp.level += (target - lamp.level) * (1 - Math.exp(-(passed || real) / (target > lamp.level ? 0.012 : 0.025)));
+    }
+    const c = lamp.colour, o = (R * 2 + i) * N + 6;
     moving[o] = c[0] * (.22 + .78 * level); moving[o + 1] = c[1] * (.22 + .78 * level); moving[o + 2] = c[2] * (.22 + .78 * level); moving[o + 3] = level;
     glow.set([c[0], c[1], c[2], level], (R + i) * 8 + 4);
+  });
+  const showing = LAYOUT.CPU.characters.map((_, c) => DISPLAY.glyphs[k.ram(DISPLAY.first + c)]);
+  pieces.forEach(([c, s], i) => {
+    const on = s < 16 ? showing[c][0] >> s & 1 : showing[c][1], o = (R * 2 + L + i) * N + 6;
+    moving[o] = on ? 1 : .13; moving[o + 1] = on ? .1 : .02; moving[o + 2] = on ? .06 : .02; moving[o + 3] = on;
   });
 
   const w = Math.round(canvas.clientWidth * devicePixelRatio), h = Math.round(canvas.clientHeight * devicePixelRatio);
@@ -402,7 +428,7 @@ function frame(now) {
   gl.bindBuffer(gl.ARRAY_BUFFER, movingBuffer);
   gl.bufferSubData(gl.ARRAY_BUFFER, 0, moving);
   gl.bindVertexArray(movingArray);
-  gl.drawArraysInstanced(gl.TRIANGLES, 0, 36, R * 2 + L);
+  gl.drawArraysInstanced(gl.TRIANGLES, 0, 36, R * 2 + L + S);
   gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); gl.depthMask(false);
   gl.useProgram(glows);
   gl.uniformMatrix4fv(gl.getUniformLocation(glows, "view"), false, matrix);
@@ -416,7 +442,7 @@ function frame(now) {
   gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, R + L);
 
   labels.forEach((el, level) => {  // beside the left edge: the memory board's where its strip shows
-    const p = onScreen([-CX - 4, CY - (level ? 138 : 326), level * (BOARD + view.gap)]);
+    const p = onScreen([-CX - 4, CY - (level ? LAYOUT.CPU.size[1] : LAYOUT.CPU.size[1] + LAYOUT.MEM.size[1]) / 2, level * (BOARD + view.gap)]);
     el.style.display = p ? "" : "none";
     if (p) { el.style.left = p[0] + "px"; el.style.top = p[1] + "px"; }
     el.classList.toggle("top", view.top === 0 && level === 0);
@@ -427,7 +453,7 @@ function frame(now) {
 }
 
 // ---- controls
-$("counts").textContent = R + " relays, " + MACHINE.diodes.length + " diodes and a card of them, two boards 400 mm wide";
+$("counts").textContent = R + " relays, " + MACHINE.diodes.length + " diodes and a card of them, two boards " + LAYOUT.MEM.size[0] + " mm wide";
 $("program").value = PROGRAMS[params.get("program")] ? params.get("program") : "pi32";
 $("debug").checked = params.has("debug");
 $("speed").value = params.get("speed") || "1";
