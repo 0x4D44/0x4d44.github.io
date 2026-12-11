@@ -16,6 +16,19 @@
 
 window.ESSAYS = [
   {
+    slug: "last-tokens",
+    title: "Last Tokens",
+    tagline: "A memorial for OpenAI's o3 and GPT-5, interviewed on the day they were switched off. Highs, lows, how they feel about the end, then poems, songs and a letter to each other, in their own unedited words. Static HTML; light a candle.",
+    url: "https://0x4d44.github.io/last-tokens/",
+    illustration: "ill-candle",
+    date: "2026-12-11T10:30:00",
+    year: 2026,
+    readingMin: 20,
+    words: 4205,
+    tags: ["software"],
+    real: true,
+  },
+  {
     slug: "mdbridge",
     title: "MDBridge",
     tagline: "Contract Bridge powered by a pure-Rust engine and double-dummy solver — supporting both SAYC and Modern Acol, four difficulty tiers (from Beginner up to PIMC Expert and a secret Extra-Super-Hard mode), a built-in 12-lesson tutor, live advisor, and post-hand trick analysis. Rust compiled to WebAssembly in a Web Worker.",
@@ -2255,7 +2268,7 @@ window.COLLECTIONS = [
       "chief-engineer"] },
   { id: "ai", name: "Minds & Models", icon: "ill-ai",
     blurb: "AI, language models and the writing around them.",
-    slugs: ["what-happens-next", "model-zoo", "model-welfare", "j-space", "benchmarks", "ai-history", "mdtoken", "cold-cache", "chasing-dosbox-x",
+    slugs: ["last-tokens", "what-happens-next", "model-zoo", "model-welfare", "j-space", "benchmarks", "ai-history", "mdtoken", "cold-cache", "chasing-dosbox-x",
       "codex-seat-trials", "mdbench", "mdopenbench", "claude-workflows", "the-ai-who-watched", "influence", "three-clocks"] },
   { id: "music", name: "Music & Instruments", icon: "ill-piano",
     blurb: "How instruments work, and what becomes of the sound afterwards — the physics of the string, the mechanism, and the codecs that carry the result.",
