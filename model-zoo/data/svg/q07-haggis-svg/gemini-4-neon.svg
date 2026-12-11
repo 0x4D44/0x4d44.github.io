@@ -1,0 +1,778 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" width="800" height="600">
+  <defs>
+    <linearGradient id="skyGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#2b3a67"/>
+      <stop offset="38%" stop-color="#5a6b96"/>
+      <stop offset="72%" stop-color="#a889ad"/>
+      <stop offset="92%" stop-color="#e4a988"/>
+      <stop offset="100%" stop-color="#f6d6a6"/>
+    </linearGradient>
+
+    <radialGradient id="sunGlow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#fff4cc" stop-opacity="0.95"/>
+      <stop offset="35%" stop-color="#f7c88a" stop-opacity="0.55"/>
+      <stop offset="100%" stop-color="#f7c88a" stop-opacity="0"/>
+    </radialGradient>
+
+    <linearGradient id="farMtnGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#5b5c82"/>
+      <stop offset="100%" stop-color="#7c7396"/>
+    </linearGradient>
+
+    <linearGradient id="midMtnGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#4c4a6b"/>
+      <stop offset="100%" stop-color="#695c78"/>
+    </linearGradient>
+
+    <linearGradient id="midHillGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#536345"/>
+      <stop offset="65%" stop-color="#424f38"/>
+      <stop offset="100%" stop-color="#35402d"/>
+    </linearGradient>
+
+    <linearGradient id="groundGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#5a6e43"/>
+      <stop offset="35%" stop-color="#445433"/>
+      <stop offset="75%" stop-color="#313d24"/>
+      <stop offset="100%" stop-color="#222b18"/>
+    </linearGradient>
+
+    <linearGradient id="pathGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#7c624b"/>
+      <stop offset="50%" stop-color="#6b523d"/>
+      <stop offset="100%" stop-color="#56412f"/>
+    </linearGradient>
+
+    <linearGradient id="mistGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#e8d6df" stop-opacity="0"/>
+      <stop offset="50%" stop-color="#e8d6df" stop-opacity="0.32"/>
+      <stop offset="100%" stop-color="#e8d6df" stop-opacity="0"/>
+    </linearGradient>
+
+    <linearGradient id="haggisFur" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#b46534"/>
+      <stop offset="55%" stop-color="#8b4721"/>
+      <stop offset="100%" stop-color="#5c2c12"/>
+    </linearGradient>
+
+    <linearGradient id="haggisBelly" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#e2c59c"/>
+      <stop offset="100%" stop-color="#b89364"/>
+    </linearGradient>
+
+    <pattern id="tartan" width="16" height="16" patternUnits="userSpaceOnUse">
+      <rect width="16" height="16" fill="#9e1f24"/>
+      <rect x="0" y="0" width="16" height="5" fill="#1e4d35" fill-opacity="0.8"/>
+      <rect x="0" y="0" width="5" height="16" fill="#1e4d35" fill-opacity="0.8"/>
+      <rect x="8" y="0" width="2" height="16" fill="#1b2645" fill-opacity="0.85"/>
+      <rect x="0" y="8" width="16" height="2" fill="#1b2645" fill-opacity="0.85"/>
+      <rect x="12" y="0" width="1.2" height="16" fill="#e8c34a" fill-opacity="0.85"/>
+      <rect x="0" y="12" width="16" height="1.2" fill="#e8c34a" fill-opacity="0.85"/>
+    </pattern>
+
+    <pattern id="tweed" width="8" height="8" patternUnits="userSpaceOnUse">
+      <rect width="8" height="8" fill="#5e6143"/>
+      <path d="M0 0 L4 4 M4 0 L8 4 M0 4 L4 8 M4 4 L8 8" stroke="#474a32" stroke-width="1"/>
+      <path d="M4 0 L0 4 M8 0 L4 4 M4 4 L0 8 M8 4 L4 8" stroke="#757855" stroke-width="0.7"/>
+      <rect x="3" y="3" width="1.5" height="1.5" fill="#8b5a2b" fill-opacity="0.45"/>
+    </pattern>
+
+    <g id="heatherClump">
+      <path d="M-24 6 Q-18 -8 -10 -2 Q-4 -14 4 -4 Q12 -15 18 -3 Q26 -9 28 6 Z" fill="#324227"/>
+      <circle cx="-16" cy="-5" r="5" fill="#7c2f82"/>
+      <circle cx="-11" cy="-10" r="4.5" fill="#a248aa"/>
+      <circle cx="-5" cy="-4" r="5.2" fill="#8e3796"/>
+      <circle cx="0" cy="-12" r="5" fill="#bc63c4"/>
+      <circle cx="6" cy="-7" r="5.5" fill="#9c42a3"/>
+      <circle cx="12" cy="-11" r="4.8" fill="#d184d9"/>
+      <circle cx="17" cy="-5" r="5" fill="#85318c"/>
+      <circle cx="22" cy="-1" r="4" fill="#b359ba"/>
+      <circle cx="-8" cy="-14" r="2.5" fill="#e3a6e8"/>
+      <circle cx="4" cy="-15" r="2.8" fill="#e3a6e8"/>
+      <circle cx="15" cy="-14" r="2.3" fill="#e3a6e8"/>
+    </g>
+
+    <g id="heatherSmall">
+      <path d="M-13 4 Q-8 -6 0 -3 Q8 -8 14 4 Z" fill="#2d3b22"/>
+      <circle cx="-7" cy="-3" r="3.6" fill="#8b3494"/>
+      <circle cx="-1" cy="-6" r="4" fill="#b85ec0"/>
+      <circle cx="5" cy="-4" r="3.8" fill="#9a40a1"/>
+      <circle cx="9" cy="-1" r="3" fill="#d387db"/>
+      <circle cx="1" cy="-9" r="2" fill="#e8b0ed"/>
+    </g>
+
+    <g id="cloudTile">
+      <g fill="#f7e8e4" fill-opacity="0.55">
+        <ellipse cx="110" cy="85" rx="52" ry="18"/>
+        <ellipse cx="145" cy="78" rx="38" ry="20"/>
+        <ellipse cx="82" cy="88" rx="30" ry="13"/>
+      </g>
+      <g fill="#f2dce0" fill-opacity="0.45">
+        <ellipse cx="385" cy="60" rx="68" ry="19"/>
+        <ellipse cx="425" cy="52" rx="45" ry="22"/>
+        <ellipse cx="345" cy="64" rx="36" ry="14"/>
+      </g>
+      <g fill="#f8e3dc" fill-opacity="0.5">
+        <ellipse cx="660" cy="108" rx="58" ry="16"/>
+        <ellipse cx="695" cy="100" rx="40" ry="18"/>
+        <ellipse cx="628" cy="112" rx="32" ry="12"/>
+      </g>
+    </g>
+
+    <g id="midMoorTile">
+      <path d="M0 325 Q90 278 190 302 Q300 328 410 282 Q520 245 635 288 Q725 318 800 325 L800 410 L0 410 Z" fill="url(#midHillGrad)"/>
+      <!-- Sweeping purple heather bands on distant moor -->
+      <path d="M25 322 Q105 292 185 312 Q135 330 45 332 Z" fill="#813987" fill-opacity="0.72"/>
+      <path d="M125 315 Q215 305 295 328 Q230 342 145 332 Z" fill="#9c4ba3" fill-opacity="0.65"/>
+      <path d="M355 302 Q435 268 535 282 Q485 312 375 316 Z" fill="#7c3382" fill-opacity="0.7"/>
+      <path d="M475 298 Q565 275 655 302 Q585 322 490 315 Z" fill="#ab5cb2" fill-opacity="0.62"/>
+      <path d="M645 318 Q725 305 790 326 Q735 340 655 334 Z" fill="#893e90" fill-opacity="0.68"/>
+      <!-- Distant Scots pine silhouette -->
+      <g transform="translate(495, 268)">
+        <rect x="-3" y="-22" width="6" height="24" fill="#3a2f2a"/>
+        <ellipse cx="0" cy="-26" rx="18" ry="8" fill="#2e3f2b"/>
+        <ellipse cx="-8" cy="-21" rx="12" ry="6" fill="#263623"/>
+        <ellipse cx="10" cy="-22" rx="13" ry="6" fill="#354730"/>
+      </g>
+      <!-- Highland stone cairn -->
+      <g transform="translate(175, 303)">
+        <ellipse cx="0" cy="4" rx="15" ry="6" fill="#5b5c58"/>
+        <ellipse cx="-6" cy="0" rx="8" ry="5" fill="#72736e"/>
+        <ellipse cx="6" cy="0" rx="8" ry="5" fill="#676863"/>
+        <ellipse cx="0" cy="-5" rx="9" ry="5" fill="#7e807a"/>
+        <ellipse cx="-2" cy="-10" rx="6" ry="4" fill="#6d6f6a"/>
+        <ellipse cx="0" cy="-14" rx="4" ry="3" fill="#878983"/>
+      </g>
+      <!-- Weathered wooden fence posts -->
+      <g fill="#4c3d31">
+        <rect x="618" y="294" width="4" height="22" transform="rotate(-4 618 294)"/>
+        <rect x="652" y="302" width="4" height="20" transform="rotate(3 652 302)"/>
+        <rect x="686" y="310" width="4" height="19" transform="rotate(-2 686 310)"/>
+        <path d="M620 301 L654 309 L688 316" stroke="#5b4a3c" stroke-width="1.5" fill="none"/>
+      </g>
+    </g>
+
+    <g id="groundScrollTile">
+      <!-- Moorland path texture -->
+      <path d="M0 462 Q140 450 280 464 Q440 478 600 460 Q710 450 800 462 L800 508 Q680 498 560 508 Q390 520 220 506 Q110 496 0 508 Z" fill="url(#pathGrad)" fill-opacity="0.88"/>
+      <!-- Path pebbles & ruts -->
+      <g fill="#8c7159" fill-opacity="0.65">
+        <ellipse cx="75" cy="482" rx="18" ry="3"/>
+        <ellipse cx="215" cy="488" rx="24" ry="3.5"/>
+        <ellipse cx="380" cy="492" rx="16" ry="2.5"/>
+        <ellipse cx="520" cy="484" rx="22" ry="3"/>
+        <ellipse cx="695" cy="480" rx="19" ry="3"/>
+      </g>
+      <g fill="#4d3b2c" fill-opacity="0.6">
+        <circle cx="132" cy="476" r="2.5"/>
+        <circle cx="290" cy="495" r="3"/>
+        <circle cx="455" cy="478" r="2.2"/>
+        <circle cx="620" cy="492" r="2.8"/>
+        <circle cx="755" cy="475" r="2.4"/>
+      </g>
+
+      <!-- Mossy granite boulders above the path -->
+      <g transform="translate(115, 428)">
+        <path d="M-24 8 Q-26 -10 -6 -14 Q14 -16 24 -2 Q28 6 20 10 L-20 10 Z" fill="#6f736d"/>
+        <path d="M-18 -6 Q-6 -15 10 -11 Q4 -4 -14 -3 Z" fill="#596e3f"/>
+      </g>
+      <g transform="translate(595, 422)">
+        <path d="M-18 6 Q-19 -8 -2 -11 Q13 -11 19 0 Q20 6 14 8 L-15 8 Z" fill="#686c66"/>
+        <path d="M-13 -4 Q-2 -11 9 -7 Q3 -2 -10 -1 Z" fill="#55693c"/>
+      </g>
+
+      <!-- Lush purple heather bushes above the path -->
+      <use href="#heatherClump" transform="translate(55, 412) scale(1.05)"/>
+      <use href="#heatherSmall" transform="translate(168, 434) scale(1.1)"/>
+      <use href="#heatherClump" transform="translate(245, 404) scale(0.95)"/>
+      <use href="#heatherClump" transform="translate(335, 428) scale(1.15)"/>
+      <use href="#heatherSmall" transform="translate(425, 405) scale(1.1)"/>
+      <use href="#heatherClump" transform="translate(495, 430) scale(1.05)"/>
+      <use href="#heatherSmall" transform="translate(650, 412) scale(1.2)"/>
+      <use href="#heatherClump" transform="translate(735, 426) scale(1.12)"/>
+
+      <!-- Grass tufts along the moor -->
+      <g stroke="#394a29" stroke-width="2.2" stroke-linecap="round" fill="none">
+        <path d="M195 452 L191 440 M198 452 L200 438 M201 452 L207 442"/>
+        <path d="M402 456 L397 444 M405 456 L407 442 M408 456 L414 446"/>
+        <path d="M675 450 L670 438 M678 450 L680 437 M681 450 L687 441"/>
+      </g>
+
+      <!-- Lower heather patches below the path -->
+      <use href="#heatherClump" transform="translate(95, 535) scale(1.25)"/>
+      <use href="#heatherSmall" transform="translate(250, 528) scale(1.3)"/>
+      <use href="#heatherClump" transform="translate(410, 542) scale(1.3)"/>
+      <use href="#heatherSmall" transform="translate(565, 530) scale(1.25)"/>
+      <use href="#heatherClump" transform="translate(710, 538) scale(1.28)"/>
+    </g>
+
+    <g id="foregroundTile">
+      <!-- Deep silhouette heather & moor grass rushing past at bottom -->
+      <path d="M0 600 L0 568 Q35 552 65 568 Q95 546 130 566 Q165 550 205 570 Q255 548 295 568 Q340 554 385 572 Q435 546 485 568 Q535 550 585 570 Q635 546 685 566 Q735 550 775 568 L800 568 L800 600 Z" fill="#1a2213"/>
+      <g fill="#5b2261">
+        <circle cx="52" cy="562" r="8"/>
+        <circle cx="65" cy="556" r="7"/>
+        <circle cx="112" cy="558" r="9"/>
+        <circle cx="126" cy="553" r="7"/>
+        <circle cx="268" cy="558" r="9"/>
+        <circle cx="282" cy="552" r="7"/>
+        <circle cx="458" cy="557" r="9"/>
+        <circle cx="472" cy="552" r="7"/>
+        <circle cx="655" cy="556" r="9"/>
+        <circle cx="670" cy="551" r="7"/>
+      </g>
+      <g fill="#7d3285">
+        <circle cx="58" cy="553" r="4.5"/>
+        <circle cx="118" cy="550" r="5"/>
+        <circle cx="275" cy="549" r="5"/>
+        <circle cx="465" cy="548" r="5"/>
+        <circle cx="662" cy="547" r="5"/>
+      </g>
+    </g>
+  </defs>
+
+  <style>
+    .scroll-clouds {
+      animation: scroll800 38s linear infinite;
+    }
+    .scroll-mid {
+      animation: scroll800 11s linear infinite;
+    }
+    .scroll-ground {
+      animation: scroll800 3.2s linear infinite;
+    }
+    .scroll-fg {
+      animation: scroll800 1.75s linear infinite;
+    }
+    @keyframes scroll800 {
+      0% { transform: translateX(0px); }
+      100% { transform: translateX(-800px); }
+    }
+
+    .bird-flight {
+      animation: birdFly 15s linear infinite;
+    }
+    @keyframes birdFly {
+      0% { transform: translate(840px, 0px); }
+      100% { transform: translate(-120px, -25px); }
+    }
+    .wing-flap {
+      animation: wingFlap 0.65s ease-in-out infinite alternate;
+    }
+    @keyframes wingFlap {
+      0% { transform: scaleY(1); }
+      100% { transform: scaleY(-0.65); }
+    }
+
+    /* Gamekeeper Animations */
+    .gk-bob {
+      animation: gkBob 0.25s ease-in-out infinite alternate;
+    }
+    @keyframes gkBob {
+      0% { transform: translateY(0px) rotate(8deg); }
+      100% { transform: translateY(-10px) rotate(13deg); }
+    }
+
+    .gk-leg-front {
+      animation: gkLegA 0.5s ease-in-out infinite;
+    }
+    .gk-leg-back {
+      animation: gkLegA 0.5s ease-in-out -0.25s infinite;
+    }
+    @keyframes gkLegA {
+      0% { transform: rotate(-48deg); }
+      50% { transform: rotate(46deg); }
+      100% { transform: rotate(-48deg); }
+    }
+
+    .gk-shin-front {
+      animation: gkShin 0.5s ease-in-out infinite;
+    }
+    .gk-shin-back {
+      animation: gkShin 0.5s ease-in-out -0.25s infinite;
+    }
+    @keyframes gkShin {
+      0% { transform: rotate(15deg); }
+      35% { transform: rotate(62deg); }
+      75% { transform: rotate(5deg); }
+      100% { transform: rotate(15deg); }
+    }
+
+    .gk-arm-front {
+      animation: gkArm 0.5s ease-in-out -0.25s infinite;
+    }
+    .gk-arm-back {
+      animation: gkArmBack 0.5s ease-in-out infinite;
+    }
+    @keyframes gkArm {
+      0% { transform: rotate(-52deg); }
+      50% { transform: rotate(44deg); }
+      100% { transform: rotate(-52deg); }
+    }
+    @keyframes gkArmBack {
+      0% { transform: rotate(-68deg); }
+      50% { transform: rotate(-32deg); }
+      100% { transform: rotate(-68deg); }
+    }
+
+    .gk-kilt-sway {
+      animation: kiltSway 0.25s ease-in-out infinite alternate;
+    }
+    @keyframes kiltSway {
+      0% { transform: skewX(-5deg) rotate(-2deg); }
+      100% { transform: skewX(6deg) rotate(3deg); }
+    }
+
+    .gk-tie-flutter {
+      animation: tieFlutter 0.22s ease-in-out infinite alternate;
+    }
+    @keyframes tieFlutter {
+      0% { transform: rotate(-10deg); }
+      100% { transform: rotate(12deg); }
+    }
+
+    .gk-head-panic {
+      animation: headPanic 0.25s ease-in-out infinite alternate;
+    }
+    @keyframes headPanic {
+      0% { transform: rotate(-6deg); }
+      100% { transform: rotate(3deg); }
+    }
+
+    .sweat-1 {
+      animation: sweatPop 0.7s ease-out infinite;
+    }
+    .sweat-2 {
+      animation: sweatPop 0.7s ease-out -0.35s infinite;
+    }
+    @keyframes sweatPop {
+      0% { transform: translate(0px, 0px) scale(0.5); opacity: 0; }
+      25% { opacity: 1; }
+      100% { transform: translate(-22px, -16px) scale(1.1); opacity: 0; }
+    }
+
+    /* Haggis Animations */
+    .haggis-surge {
+      animation: haggisSurge 2.8s ease-in-out infinite;
+    }
+    @keyframes haggisSurge {
+      0% { transform: translateX(0px); }
+      45% { transform: translateX(48px); }
+      65% { transform: translateX(36px); }
+      100% { transform: translateX(0px); }
+    }
+
+    .haggis-bounce {
+      animation: haggisBounce 0.22s ease-in-out infinite alternate;
+    }
+    @keyframes haggisBounce {
+      0% { transform: translateY(0px) rotate(-3deg); }
+      100% { transform: translateY(-9px) rotate(5deg); }
+    }
+
+    .haggis-leg-a {
+      animation: haggisLeg 0.32s linear infinite;
+    }
+    .haggis-leg-b {
+      animation: haggisLeg 0.32s linear -0.16s infinite;
+    }
+    @keyframes haggisLeg {
+      0% { transform: rotate(-42deg); }
+      50% { transform: rotate(45deg); }
+      100% { transform: rotate(-42deg); }
+    }
+
+    .haggis-jaw {
+      animation: haggisChomp 0.28s ease-in-out infinite alternate;
+    }
+    @keyframes haggisChomp {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(24deg); }
+    }
+
+    .haggis-ear {
+      animation: earFlap 0.22s ease-in-out infinite alternate;
+    }
+    @keyframes earFlap {
+      0% { transform: rotate(-12deg); }
+      100% { transform: rotate(10deg); }
+    }
+
+    .dust-1 {
+      animation: dustPuff 0.55s ease-out infinite;
+    }
+    .dust-2 {
+      animation: dustPuff 0.55s ease-out -0.27s infinite;
+    }
+    .dust-3 {
+      animation: dustPuff 0.42s ease-out infinite;
+    }
+    .dust-4 {
+      animation: dustPuff 0.42s ease-out -0.21s infinite;
+    }
+    @keyframes dustPuff {
+      0% { transform: translate(0px, 0px) scale(0.4); opacity: 0.85; }
+      100% { transform: translate(-55px, -14px) scale(1.6); opacity: 0; }
+    }
+
+    .petal-fly-1 {
+      animation: petalFly 2.1s linear infinite;
+    }
+    .petal-fly-2 {
+      animation: petalFly 2.6s linear -1.1s infinite;
+    }
+    .petal-fly-3 {
+      animation: petalFly 1.9s linear -0.6s infinite;
+    }
+    @keyframes petalFly {
+      0% { transform: translate(820px, 0px) rotate(0deg); opacity: 0; }
+      10% { opacity: 0.9; }
+      90% { opacity: 0.9; }
+      100% { transform: translate(-40px, 38px) rotate(-360deg); opacity: 0; }
+    }
+
+    .speed-line {
+      animation: speedStreak 0.38s linear infinite;
+    }
+    .speed-line-2 {
+      animation: speedStreak 0.38s linear -0.19s infinite;
+    }
+    @keyframes speedStreak {
+      0% { transform: translateX(12px); opacity: 0; }
+      30% { opacity: 0.75; }
+      100% { transform: translateX(-48px); opacity: 0; }
+    }
+  </style>
+
+  <!-- 1. SKY & SUN -->
+  <rect width="800" height="360" fill="url(#skyGrad)"/>
+  <circle cx="620" cy="245" r="145" fill="url(#sunGlow)"/>
+  <circle cx="620" cy="245" r="34" fill="#fff3c4" fill-opacity="0.72"/>
+
+  <!-- Drifting Highland Clouds -->
+  <g class="scroll-clouds">
+    <use href="#cloudTile" x="0" y="0"/>
+    <use href="#cloudTile" x="800" y="0"/>
+  </g>
+
+  <!-- Distant Birds -->
+  <g class="bird-flight">
+    <g transform="translate(0, 125)">
+      <path class="wing-flap" d="M-10 2 Q-5 -6 0 0 Q5 -6 10 2" stroke="#3c3a57" stroke-width="2" fill="none" stroke-linecap="round"/>
+    </g>
+    <g transform="translate(32, 142) scale(0.8)">
+      <path class="wing-flap" d="M-10 2 Q-5 -6 0 0 Q5 -6 10 2" stroke="#3c3a57" stroke-width="2" fill="none" stroke-linecap="round"/>
+    </g>
+  </g>
+
+  <!-- 2. DISTANT HIGHLAND MOUNTAINS -->
+  <path d="M0 285 L85 215 L155 248 L255 178 L355 242 L455 198 L555 245 L665 186 L745 230 L800 205 L800 350 L0 350 Z" fill="url(#farMtnGrad)"/>
+  <!-- Snow/mist highlights on distant peaks -->
+  <path d="M255 178 L272 204 L258 198 L242 206 Z" fill="#dcd4e6" fill-opacity="0.35"/>
+  <path d="M665 186 L682 210 L664 204 L650 212 Z" fill="#f3dfc8" fill-opacity="0.35"/>
+
+  <path d="M0 310 Q70 250 145 274 Q230 220 325 272 Q415 232 505 276 Q605 228 700 278 Q755 262 800 280 L800 365 L0 365 Z" fill="url(#midMtnGrad)"/>
+
+  <!-- Highland Valley Mist -->
+  <rect x="0" y="255" width="800" height="80" fill="url(#mistGrad)"/>
+
+  <!-- 3. MIDGROUND HEATHER MOORLAND (PARALLAX) -->
+  <g class="scroll-mid">
+    <use href="#midMoorTile" x="0" y="0"/>
+    <use href="#midMoorTile" x="800" y="0"/>
+  </g>
+
+  <!-- 4. MAIN GROUND MOORLAND -->
+  <rect x="0" y="385" width="800" height="215" fill="url(#groundGrad)"/>
+  <g class="scroll-ground">
+    <use href="#groundScrollTile" x="0" y="0"/>
+    <use href="#groundScrollTile" x="800" y="0"/>
+  </g>
+
+  <!-- 5. GROUND SHADOWS UNDER CHARACTERS -->
+  <g class="haggis-surge">
+    <ellipse cx="242" cy="494" rx="52" ry="11" fill="#1f2617" fill-opacity="0.45"/>
+  </g>
+  <ellipse cx="536" cy="496" rx="46" ry="11" fill="#1f2617" fill-opacity="0.45"/>
+
+  <!-- Kicked-up dust puffs behind Gamekeeper -->
+  <g transform="translate(505, 488)">
+    <circle class="dust-1" cx="0" cy="0" r="9" fill="#d9c6b0" fill-opacity="0.7"/>
+    <circle class="dust-2" cx="-10" cy="3" r="7" fill="#c7b299" fill-opacity="0.65"/>
+  </g>
+
+  <!-- 6. THE RED-HEADED SCOTTISH GAMEKEEPER -->
+  <g transform="translate(538, 392)">
+    <g class="gk-bob">
+      <!-- Back Arm holding wooden gamekeeper's crook -->
+      <g transform="translate(6, -34)">
+        <g class="gk-arm-back">
+          <!-- Tweed sleeve -->
+          <path d="M-4 -4 L26 -16 L32 -4 L2 8 Z" fill="url(#tweed)" stroke="#3b3d28" stroke-width="1.5"/>
+          <!-- Hand -->
+          <circle cx="32" cy="-12" r="7" fill="#f3c2a2" stroke="#b57d5e" stroke-width="1.2"/>
+          <!-- Wooden Shepherd's / Gamekeeper's Crook -->
+          <g transform="translate(32, -12) rotate(22)">
+            <path d="M0 32 L0 -54 Q0 -68 12 -68 Q22 -68 22 -56 Q22 -47 13 -47" fill="none" stroke="#6b4423" stroke-width="5.5" stroke-linecap="round"/>
+            <path d="M0 32 L0 -54 Q0 -68 12 -68 Q22 -68 22 -56" fill="none" stroke="#8c5c32" stroke-width="1.8" stroke-linecap="round"/>
+          </g>
+        </g>
+      </g>
+
+      <!-- Back Leg -->
+      <g transform="translate(-4, 24)">
+        <g class="gk-leg-back">
+          <!-- Thigh & knee -->
+          <path d="M-9 0 L9 0 L7 36 L-7 36 Z" fill="#e8b494"/>
+          <!-- Lower leg (shin, sock, boot) -->
+          <g transform="translate(0, 34)">
+            <g class="gk-shin-back">
+              <!-- Woollen Highland sock -->
+              <path d="M-7 0 L7 0 L6 34 L-6 34 Z" fill="#d8d4c5" stroke="#9e9989" stroke-width="1"/>
+              <!-- Red sock garter flash -->
+              <rect x="-8" y="2" width="16" height="5" rx="1.5" fill="#c22929"/>
+              <path d="M-7 7 L-10 15 L-5 13 Z" fill="#c22929"/>
+              <!-- Sturdy leather brogue boot -->
+              <path d="M-8 31 L8 31 L16 37 Q21 41 14 44 L-10 44 Q-12 38 -8 31 Z" fill="#4a2e1b" stroke="#2c1a0e" stroke-width="1.4"/>
+            </g>
+          </g>
+        </g>
+      </g>
+
+      <!-- Flying Red Necktie -->
+      <g transform="translate(2, -34)">
+        <g class="gk-tie-flutter">
+          <path d="M0 0 L-32 -8 L-44 -2 L-30 5 Z" fill="#c92828" stroke="#851717" stroke-width="1"/>
+        </g>
+      </g>
+
+      <!-- Tartan Kilt (swaying) -->
+      <g transform="translate(0, 12)">
+        <g class="gk-kilt-sway">
+          <path d="M-19 -4 L18 -4 L28 32 Q0 38 -30 31 Z" fill="url(#tartan)" stroke="#4d1416" stroke-width="1.4"/>
+          <!-- Kilt pleats -->
+          <path d="M-12 -3 L-18 32 M-3 -3 L-6 34 M6 -3 L7 34 M14 -3 L19 32" stroke="#2b1214" stroke-width="1.1" stroke-opacity="0.55"/>
+          <!-- Sporran bouncing at front -->
+          <ellipse cx="14" cy="14" rx="8" ry="11" fill="#3a281d" stroke="#241811" stroke-width="1.2"/>
+          <path d="M9 12 L9 21 M14 13 L14 23 M19 12 L19 21" stroke="#d9c6a3" stroke-width="2" stroke-linecap="round"/>
+        </g>
+      </g>
+
+      <!-- Tweed Jacket Torso -->
+      <path d="M-20 -42 Q0 -48 20 -40 L22 14 Q0 19 -20 14 Z" fill="url(#tweed)" stroke="#3b3d28" stroke-width="1.6"/>
+      <!-- Shirt collar & waistcoat peek -->
+      <path d="M2 -43 L15 -40 L10 -24 Z" fill="#f5efe4"/>
+      <!-- Jacket lapel & buttons -->
+      <path d="M12 -40 L19 -22 L12 -10" fill="none" stroke="#3b3d28" stroke-width="1.8"/>
+      <circle cx="11" cy="-8" r="2.3" fill="#b8984c"/>
+      <circle cx="11" cy="3" r="2.3" fill="#b8984c"/>
+      <!-- Leather belt -->
+      <rect x="-21" y="9" width="43" height="6" rx="1.5" fill="#3f2718"/>
+      <rect x="6" y="8" width="8" height="8" rx="1" fill="#d4af37" stroke="#7d651a" stroke-width="1"/>
+
+      <!-- Front Leg -->
+      <g transform="translate(4, 24)">
+        <g class="gk-leg-front">
+          <path d="M-9 0 L9 0 L7 36 L-7 36 Z" fill="#f3c2a2"/>
+          <g transform="translate(0, 34)">
+            <g class="gk-shin-front">
+              <path d="M-7 0 L7 0 L6 34 L-6 34 Z" fill="#e6e1d3" stroke="#9e9989" stroke-width="1"/>
+              <rect x="-8" y="2" width="16" height="5" rx="1.5" fill="#d42c2c"/>
+              <path d="M-7 7 L-10 15 L-5 13 Z" fill="#d42c2c"/>
+              <path d="M-8 31 L8 31 L16 37 Q21 41 14 44 L-10 44 Q-12 38 -8 31 Z" fill="#593720" stroke="#2c1a0e" stroke-width="1.4"/>
+            </g>
+          </g>
+        </g>
+      </g>
+
+      <!-- Front Arm pumping -->
+      <g transform="translate(-8, -32)">
+        <g class="gk-arm-front">
+          <path d="M-7 -3 L7 -3 L10 24 L-5 24 Z" fill="url(#tweed)" stroke="#3b3d28" stroke-width="1.5"/>
+          <!-- Bent forearm pumping forward -->
+          <path d="M-4 22 L10 18 L24 30 L16 38 L0 29 Z" fill="url(#tweed)" stroke="#3b3d28" stroke-width="1.5"/>
+          <circle cx="23" cy="34" r="6.5" fill="#f3c2a2" stroke="#b57d5e" stroke-width="1.2"/>
+        </g>
+      </g>
+
+      <!-- Head (Red-Headed & Looking Back in Terror!) -->
+      <g transform="translate(4, -46)">
+        <g class="gk-head-panic">
+          <!-- Neck -->
+          <rect x="-7" y="-8" width="14" height="14" rx="4" fill="#e8b494"/>
+          <!-- Wild Red Hair streaming backward -->
+          <path d="M-12 -26 Q-28 -28 -36 -18 Q-26 -16 -32 -8 Q-20 -8 -16 -2 Z" fill="#d94e1f"/>
+          <path d="M-10 -22 Q-24 -22 -30 -14 Q-20 -13 -24 -6 Z" fill="#f06c24"/>
+          <!-- Face shape (turned slightly back over shoulder) -->
+          <ellipse cx="0" cy="-22" rx="17" ry="19" fill="#f5c6a8" stroke="#c28967" stroke-width="1.2"/>
+          <!-- Rosy Highland cheek -->
+          <ellipse cx="-8" cy="-17" rx="4.5" ry="3" fill="#e87a7a" fill-opacity="0.45"/>
+          <!-- Ear -->
+          <circle cx="15" cy="-21" r="4.5" fill="#f0bc9c" stroke="#c28967" stroke-width="1"/>
+          <!-- Bushy Red Beard & Sideburns -->
+          <path d="M13 -24 Q16 -10 8 -2 Q-4 4 -14 -4 Q-19 -12 -14 -20 Q-10 -12 -2 -10 Q6 -11 10 -18 Z" fill="#d94e1f"/>
+          <path d="M9 -12 Q2 -5 -9 -8 Q-4 -1 6 -4 Z" fill="#b33912"/>
+          <!-- Open Panicked Shouting Mouth -->
+          <ellipse cx="-6" cy="-10" rx="5.5" ry="6.5" fill="#5e1616"/>
+          <path d="M-10 -13 Q-6 -15 -2 -13" stroke="#ffffff" stroke-width="2" fill="none" stroke-linecap="round"/>
+          <!-- Bushy Ginger Mustache -->
+          <path d="M-14 -15 Q-6 -20 2 -14 Q-6 -15 -14 -15 Z" fill="#e65c22"/>
+          <!-- Wide Terrified Eyes looking BACK (left) toward the Haggis -->
+          <ellipse cx="-9" cy="-25" rx="4.8" ry="5.5" fill="#ffffff" stroke="#523729" stroke-width="1"/>
+          <circle cx="-11.5" cy="-25" r="2" fill="#1a1a1a"/>
+          <ellipse cx="1" cy="-25" rx="4.8" ry="5.5" fill="#ffffff" stroke="#523729" stroke-width="1"/>
+          <circle cx="-1.5" cy="-25" r="2" fill="#1a1a1a"/>
+          <!-- Raised alarmed ginger eyebrows -->
+          <path d="M-14 -33 Q-9 -37 -4 -33" stroke="#c74318" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+          <path d="M-3 -33 Q2 -37 7 -32" stroke="#c74318" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+          <!-- Red hair fringe peeking under cap -->
+          <path d="M-14 -34 Q-4 -39 8 -34 Q14 -31 15 -25 L10 -29 Q2 -33 -12 -30 Z" fill="#e85b22"/>
+
+          <!-- Classic Tweed Deerstalker Cap -->
+          <g transform="translate(0, -34) rotate(-6)">
+            <!-- Front & back peaks -->
+            <path d="M-24 2 Q-14 -4 -8 0 Z" fill="#4b4e34"/>
+            <path d="M24 2 Q14 -4 8 0 Z" fill="#4b4e34"/>
+            <!-- Crown -->
+            <path d="M-18 1 Q-16 -17 0 -18 Q16 -17 18 1 Z" fill="url(#tweed)" stroke="#3b3d28" stroke-width="1.4"/>
+            <!-- Ear flap ribbon -->
+            <path d="M-4 -17 Q0 -13 4 -17" stroke="#3b3d28" stroke-width="2" fill="none"/>
+            <!-- Grouse feather tucked in cap -->
+            <path d="M8 -8 Q18 -24 26 -25 Q20 -14 10 -5 Z" fill="#b8482a"/>
+            <path d="M10 -7 L24 -23" stroke="#f0d5a8" stroke-width="1"/>
+          </g>
+
+          <!-- Flying Panic Sweat Drops -->
+          <path class="sweat-1" d="M-22 -30 Q-26 -24 -22 -21 Q-18 -24 -22 -30 Z" fill="#aee3ff"/>
+          <path class="sweat-2" d="M-18 -40 Q-21 -35 -18 -33 Q-15 -35 -18 -40 Z" fill="#aee3ff"/>
+        </g>
+      </g>
+    </g>
+  </g>
+
+  <!-- 7. THE WILD SCOTTISH HAGGIS IN FIERCE PURSUIT -->
+  <g class="haggis-surge">
+    <!-- Speed lines & dust puffs behind the Haggis -->
+    <g transform="translate(185, 488)">
+      <circle class="dust-3" cx="0" cy="0" r="10" fill="#d9c6b0" fill-opacity="0.72"/>
+      <circle class="dust-4" cx="-14" cy="2" r="8" fill="#c7b299" fill-opacity="0.65"/>
+    </g>
+    <g stroke="#f5ebdc" stroke-width="2.5" stroke-linecap="round">
+      <line class="speed-line" x1="158" y1="422" x2="188" y2="422"/>
+      <line class="speed-line-2" x1="145" y1="442" x2="182" y2="442"/>
+      <line class="speed-line" x1="155" y1="460" x2="185" y2="460"/>
+    </g>
+
+    <g transform="translate(242, 444)">
+      <g class="haggis-bounce">
+        <!-- Far-side churning legs (playfully slightly shorter for hillside running!) -->
+        <g transform="translate(-22, 22)">
+          <g class="haggis-leg-b">
+            <path d="M-6 0 L6 0 L8 22 L-4 22 Z" fill="#5c2c12"/>
+            <path d="M-4 20 L11 22 L12 26 L-5 25 Z" fill="#2d170b"/>
+          </g>
+        </g>
+        <g transform="translate(24, 22)">
+          <g class="haggis-leg-a">
+            <path d="M-6 0 L6 0 L8 21 L-4 21 Z" fill="#5c2c12"/>
+            <path d="M-4 19 L11 21 L12 25 L-5 24 Z" fill="#2d170b"/>
+          </g>
+        </g>
+
+        <!-- Bushy Little Tail -->
+        <path d="M-50 2 Q-64 -6 -62 -16 Q-52 -14 -45 -6 Z" fill="#733919"/>
+
+        <!-- Plump Shaggy Haggis Body -->
+        <path d="M-52 8
+                 Q-56 -12 -42 -24
+                 L-46 -28 L-32 -30
+                 Q-20 -42 -2 -40
+                 L4 -45 L12 -39
+                 Q32 -40 46 -26
+                 Q58 -14 56 6
+                 Q54 26 32 32
+                 Q0 38 -32 30
+                 Q-50 24 -52 8 Z"
+              fill="url(#haggisFur)" stroke="#47210d" stroke-width="2"/>
+
+        <!-- Shaggy fur tufts across body -->
+        <path d="M-34 -14 L-26 -8 L-30 -2 M-12 -24 L-4 -18 L-9 -12 M10 -22 L18 -16 L13 -10 M-22 6 L-12 10 L-18 16 M8 6 L18 10 L12 16"
+              stroke="#5c2c12" stroke-width="2.2" stroke-linecap="round" fill="none"/>
+
+        <!-- Cream/oatmeal fuzzy belly -->
+        <path d="M-32 24 Q0 34 34 25 Q22 14 -2 15 Q-22 15 -32 24 Z" fill="url(#haggisBelly)"/>
+
+        <!-- Sprig of purple heather stuck in its shaggy back -->
+        <g transform="translate(-14, -40) rotate(-18)">
+          <path d="M0 4 L-4 -10 M0 4 L5 -9" stroke="#2f4224" stroke-width="2" stroke-linecap="round"/>
+          <circle cx="-5" cy="-11" r="3.5" fill="#a84cb0"/>
+          <circle cx="0" cy="-14" r="3.5" fill="#cc74d4"/>
+          <circle cx="5" cy="-10" r="3.5" fill="#923699"/>
+        </g>
+
+        <!-- Tufted Flapping Ears -->
+        <g transform="translate(18, -32)">
+          <g class="haggis-ear">
+            <path d="M0 0 Q-10 -18 -20 -14 Q-12 -4 -6 4 Z" fill="#8b4721" stroke="#47210d" stroke-width="1.6"/>
+            <path d="M-4 -2 Q-10 -11 -15 -10" stroke="#d9a57c" stroke-width="2" fill="none" stroke-linecap="round"/>
+          </g>
+        </g>
+
+        <!-- Haggis Fierce Chomping Lower Jaw -->
+        <g transform="translate(36, 4)">
+          <g class="haggis-jaw">
+            <path d="M-4 0 L20 2 Q18 14 2 14 Q-6 12 -4 0 Z" fill="#6b3416" stroke="#47210d" stroke-width="1.6"/>
+            <path d="M0 2 L16 3 Q13 10 3 10 Z" fill="#a82c38"/>
+            <!-- Cute fierce little bottom fangs -->
+            <polygon points="4,2 7,-4 10,2" fill="#fffdf7"/>
+            <polygon points="12,3 15,-2 17,3" fill="#fffdf7"/>
+          </g>
+        </g>
+
+        <!-- Upper Snout & Top Fangs -->
+        <path d="M34 -14 Q56 -16 62 -4 Q58 6 36 5 Z" fill="#9c5429" stroke="#47210d" stroke-width="1.6"/>
+        <!-- Top fangs -->
+        <polygon points="44,4 47,11 50,4" fill="#fffdf7"/>
+        <polygon points="53,3 56,9 58,2" fill="#fffdf7"/>
+        <!-- Twitching dark snout nose -->
+        <ellipse cx="60" cy="-6" rx="5.5" ry="4.5" fill="#2b1710"/>
+        <ellipse cx="61" cy="-7.5" rx="1.8" ry="1.2" fill="#7d5e52"/>
+
+        <!-- Gleaming Determined Eyes -->
+        <ellipse cx="38" cy="-15" rx="6.5" ry="7" fill="#ffe169" stroke="#47210d" stroke-width="1.4"/>
+        <circle cx="40.5" cy="-15" r="3" fill="#1a0e08"/>
+        <circle cx="41.5" cy="-16.5" r="1.1" fill="#ffffff"/>
+
+        <!-- Fierce Angled Eyebrow -->
+        <path d="M29 -24 L48 -19" stroke="#3b1b0a" stroke-width="4" stroke-linecap="round"/>
+
+        <!-- Near-side sturdy churning legs -->
+        <g transform="translate(-26, 20)">
+          <g class="haggis-leg-a">
+            <path d="M-7 0 L7 0 L9 27 L-5 27 Z" fill="#8b4721" stroke="#47210d" stroke-width="1.5"/>
+            <path d="M-6 25 L12 27 L14 32 L-7 31 Z" fill="#3a1e0e"/>
+          </g>
+        </g>
+        <g transform="translate(18, 21)">
+          <g class="haggis-leg-b">
+            <path d="M-7 0 L7 0 L9 26 L-5 26 Z" fill="#8b4721" stroke="#47210d" stroke-width="1.5"/>
+            <path d="M-6 24 L12 26 L14 31 L-7 30 Z" fill="#3a1e0e"/>
+          </g>
+        </g>
+      </g>
+    </g>
+  </g>
+
+  <!-- 8. WIND-BLOWN HEATHER PETALS -->
+  <g>
+    <ellipse class="petal-fly-1" cx="0" cy="410" rx="4" ry="2.2" fill="#d98ee0"/>
+    <ellipse class="petal-fly-2" cx="0" cy="465" rx="3.5" ry="2" fill="#b755bf"/>
+    <ellipse class="petal-fly-3" cx="0" cy="365" rx="3.2" ry="1.8" fill="#e8b2ed"/>
+  </g>
+
+  <!-- 9. FOREGROUND SILHOUETTE HEATHER (FAST PARALLAX) -->
+  <g class="scroll-fg">
+    <use href="#foregroundTile" x="0" y="0"/>
+    <use href="#foregroundTile" x="800" y="0"/>
+  </g>
+</svg>

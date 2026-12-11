@@ -90,6 +90,21 @@
   "created": "2023-08-21",
   "provider": "openai"
  },
+ "gemini-4-carbon": {
+  "created": "2026-11-10",
+  "display_name": "Gemini 4 Carbon",
+  "provider": "google"
+ },
+ "gemini-4-hydrogen": {
+  "created": "2026-11-12",
+  "display_name": "Gemini 4 Hydrogen",
+  "provider": "google"
+ },
+ "gemini-4-neon": {
+  "created": "2026-11-18",
+  "display_name": "Gemini 4 Neon",
+  "provider": "google"
+ },
  "gpt-3.5-turbo": {
   "created": "2023-02-28",
   "provider": "openai"

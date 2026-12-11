@@ -335,5 +335,23 @@
   "sample": 0,
   "status": "valid",
   "unsafe": false
+ },
+ "gemini-4-hydrogen": {
+  "model": "gemini-4-hydrogen",
+  "sample": 0,
+  "status": "valid",
+  "unsafe": false
+ },
+ "gemini-4-neon": {
+  "model": "gemini-4-neon",
+  "sample": 0,
+  "status": "valid",
+  "unsafe": false
+ },
+ "gemini-4-carbon": {
+  "model": "gemini-4-carbon",
+  "sample": 0,
+  "status": "valid",
+  "unsafe": false
  }
 }
