@@ -33,7 +33,7 @@
     <h1>Why handedness <span>changes everything</span></h1>
     <p class="lede">In an empty glass flask, two enantiomers behave identically. Inside a living body — built almost exclusively from <strong>L-amino acids</strong> and <strong>D-sugars</strong> — every enzyme and receptor is itself chiral. Hand an enzyme the wrong mirror image and the drug stops working, smells completely different, or causes harm.</p>
   </div>
-  <div class="figure" style="margin:0">
+  <div class="figure m0">
     <svg id="heroDock" class="plot" role="img" aria-label="Chiral three-point receptor binding illustration"></svg>
   </div>
 </div>
@@ -46,17 +46,17 @@
   <p>Because binding to a chiral protein receptor requires at least <strong>three non-collinear complementary pockets</strong> on a surface (say, an H-bond site, an ionic pocket and a lipophilic groove). Approaching from above the receptor surface, the active enantiomer drops cleanly into all three pockets at once, whereas its mirror image has the reversed cyclic order — no rotation in that half-space can align all three (flipping it upside down would match the triangle, but would bury the fourth group, H, straight into the protein wall).</p>
 
   <div class="figure wide">
-    <div class="controls" style="margin-top:0">
+    <div class="controls mt0">
       <div class="seg" id="dockEnant" role="group" aria-label="Enantiomer">
         <button type="button" class="btn" data-e="active" aria-pressed="true">Active enantiomer (fits 3/3)</button>
         <button type="button" class="btn" data-e="mirror">Mirror enantiomer (never 3/3)</button>
       </div>
       <label class="grow">Rotate molecule <input id="dockRot" type="range" min="0" max="360" value="0" step="1"></label>
     </div>
-    <svg id="dockSvg" class="plot" role="img" aria-label="Interactive three-point triangular chiral receptor docking model" style="margin-top:12px"></svg>
+    <svg id="dockSvg" class="plot mt12" role="img" aria-label="Interactive three-point triangular chiral receptor docking model"></svg>
     <div class="readout" aria-live="polite">
       <div class="chip"><small>Pockets matched</small><span id="dockMatch">—</span></div>
-      <div class="chip" style="flex:1 1 240px"><small>Binding chemistry</small><span id="dockNote" style="font-size:15px">—</span></div>
+      <div class="chip chip-grow"><small>Binding chemistry</small><span id="dockNote" class="fs-sm">—</span></div>
     </div>
   </div>
 
@@ -84,14 +84,14 @@
   </ul>
 
   <div class="figure wide">
-    <div class="controls" style="margin-top:0">
+    <div class="controls mt0">
       <div class="seg" id="rxnPick" role="group" aria-label="Reaction mechanism">
         <button type="button" class="btn" data-m="sn2" aria-pressed="true">S<sub>N</sub>2: backside attack (100% inversion)</button>
         <button type="button" class="btn" data-m="sn1">S<sub>N</sub>1: planar carbocation (50:50 racemic)</button>
       </div>
       <button type="button" class="btn primary" id="rxnPlay">▶ Run reaction</button>
     </div>
-    <div class="stage" style="aspect-ratio: 16 / 9; min-height: 290px; margin-top:14px">
+    <div class="stage stage-wide">
       <canvas role="img" id="rxn3d" aria-label="3D animation of SN2 inversion and SN1 racemisation"></canvas>
       <div class="tag" id="rxnTag">Start: pure (R)-2-bromobutane-like centre</div>
       <div class="hint">drag or arrow keys</div>

@@ -37,7 +37,6 @@ body {
     var(--bg);
   color: var(--ink);
   font: 400 18px/1.68 "Nunito Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
-  overflow-x: hidden;
 }
 
 h1, h2, h3, h4 {
@@ -111,6 +110,17 @@ em { color: var(--ink); }
 }
 .chapters a[aria-current="page"] b { background: var(--gold); color: #241a00; }
 
+@media (min-width: 901px) {
+  html { scroll-padding-top: 76px; }
+  .top {
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    background: rgba(14, 17, 36, 0.88);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+  }
+}
 @media (max-width: 900px) {
   .chapters { margin-left: 0; width: 100%; }
 }
@@ -120,10 +130,12 @@ em { color: var(--ink); }
   .chapters {
     margin: 4px -12px 0 -120px;
     width: calc(100% + 132px);
-    padding: 0 12px 4px;
+    padding: 0 36px 4px 16px;
     flex-wrap: nowrap;
     overflow-x: auto;
     scrollbar-width: none;
+    -webkit-mask-image: linear-gradient(to right, transparent, #000 14px, #000 calc(100% - 40px), transparent);
+    mask-image: linear-gradient(to right, transparent, #000 14px, #000 calc(100% - 40px), transparent);
   }
   .chapters::-webkit-scrollbar { display: none; }
   .chapters a { flex: none; }

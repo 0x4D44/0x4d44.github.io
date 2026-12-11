@@ -27,7 +27,7 @@
   (function () {
     const [o2, o3] = TART_MAP.RS;
     const m = twoCentre(o2, o3, 0);
-    const view = new Viewer(document.getElementById("heroMeso"), { orient: q.view(-28, 18), autoSpin: 0.35, extent: 3.1 });
+    const view = new Viewer(document.getElementById("heroMeso"), { orient: q.view(-20, 16), autoSpin: 0.35, extent: 3.1 });
     view.setModel(m.atoms, m.bonds, [MID_PLANE]);
   })();
 
@@ -61,7 +61,7 @@
           rel: "Identical (homomers)",
           col: "#5bd6a2",
           why: isMeso(a)
-            ? "(2R,3S) and (2S,3R) are the EXACT same achiral meso compound — rotate one 180° end-for-end and every atom matches!"
+            ? "(2R,3S) and (2S,3R) are the exact same achiral meso compound — rotate one 180° end-for-end and every atom matches."
             : "Same configuration at both stereocentres: identical molecules.",
         };
       }
@@ -86,8 +86,8 @@
       const showPlane = phi < 15;
       vA.setModel(mA.atoms, mA.bonds, showPlane && isMeso(kA) ? [MID_PLANE] : []);
       vB.setModel(mB.atoms, mB.bonds, showPlane && isMeso(kB) ? [MID_PLANE] : []);
-      tagA.textContent = `A: (2${mA.cfg2},3${mA.cfg3})${isMeso(kA) ? " · meso" : ""}${showPlane && isMeso(kA) ? " · σ plane!" : ""}`;
-      tagB.textContent = `B: (2${mB.cfg2},3${mB.cfg3})${isMeso(kB) ? " · meso" : ""}${showPlane && isMeso(kB) ? " · σ plane!" : ""}`;
+      tagA.textContent = `A: (2${mA.cfg2},3${mA.cfg3})${isMeso(kA) ? " · meso" : ""}${showPlane && isMeso(kA) ? " · σ plane" : ""}`;
+      tagB.textContent = `B: (2${mB.cfg2},3${mB.cfg3})${isMeso(kB) ? " · meso" : ""}${showPlane && isMeso(kB) ? " · σ plane" : ""}`;
       const c = classify(kA, kB);
       relOut.textContent = c.rel;
       relOut.style.color = c.col;
@@ -160,7 +160,7 @@
       const same = cfg === START_CFG;
       cfgOut.textContent = `(${cfg})`;
       cfgOut.style.color = cfg === "R" ? "#f4b942" : "#44d1b6";
-      statOut.textContent = same ? "Same molecule (legal)" : "Inverted! (enantiomer)";
+      statOut.textContent = same ? "Same molecule (legal)" : "Inverted (enantiomer)";
       statOut.style.color = same ? "#5bd6a2" : "#ff6f6f";
       tag.textContent = `Current: (${cfg})-lactic acid`;
       note.innerHTML = `<h4>What just happened</h4><p>${lastMsg}</p>`;
@@ -168,7 +168,7 @@
 
     document.getElementById("fRot90").addEventListener("click", () => {
       slots = [slots[3], slots[0], slots[1], slots[2]];
-      lastMsg = "Rotated 90° clockwise in the plane: vertical dashes turned into horizontal wedges, which physically inverted the 3D centre!";
+      lastMsg = "Rotated 90° clockwise in the plane: vertical dashes turned into horizontal wedges, which physically inverted the 3D centre.";
       draw();
     });
     document.getElementById("fRot180").addEventListener("click", () => {
@@ -183,7 +183,7 @@
     });
     document.getElementById("fCycle").addEventListener("click", () => {
       slots = [slots[0], slots[3], slots[1], slots[2]];
-      lastMsg = "Held top fixed and rotated the other three groups (equivalent to 2 swaps, an even permutation) → preserves the exact same molecule!";
+      lastMsg = "Held top fixed and rotated the other three groups (equivalent to 2 swaps, an even permutation) → preserves the exact same molecule.";
       draw();
     });
     document.getElementById("fReset").addEventListener("click", () => {

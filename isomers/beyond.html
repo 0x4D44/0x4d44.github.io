@@ -33,8 +33,8 @@
     <h1>Chirality without a <span>chiral carbon</span></h1>
     <p class="lede">A carbon with four different groups is only the <em>most common</em> source of chirality — not the only one. Chirality is a property of the whole 3D shape. Twisted axes, strapped planes, spiral rings, locked heteroatoms and octahedral metal complexes all build isomers of their own — including some of the most important catalysts and cancer drugs ever made.</p>
   </div>
-  <div class="figure" style="margin:0">
-    <div class="stage" style="aspect-ratio: 1 / 0.86"><canvas role="img" id="heroProp" aria-label="Delta octahedral propeller complex"></canvas><div class="tag">Δ-[Co(en)₃]³⁺ · propeller chirality</div><div class="hint">drag or arrow keys</div></div>
+  <div class="figure m0">
+    <div class="stage stage-sq"><canvas role="img" id="heroProp" aria-label="Delta octahedral propeller complex"></canvas><div class="tag">Δ-[Co(en)₃]³⁺ · propeller chirality</div><div class="hint">drag or arrow keys</div></div>
   </div>
 </div>
 
@@ -50,7 +50,7 @@
   </ul>
 
   <div class="figure wide">
-    <div class="controls" style="margin-top:0">
+    <div class="controls mt0">
       <div class="seg" id="exoPick" role="group" aria-label="Exotic chiral molecule">
         <button type="button" class="btn" data-e="allene" aria-pressed="true">Chiral allene</button>
         <button type="button" class="btn" data-e="biphenyl">Atropisomer (biphenyl)</button>
@@ -59,7 +59,7 @@
       </div>
       <button type="button" class="btn primary" id="exoMirror">Show mirror enantiomer</button>
     </div>
-    <div class="stage" style="aspect-ratio: 16 / 9; min-height: 290px; margin-top:14px">
+    <div class="stage stage-wide">
       <canvas role="img" id="exo3d" aria-label="3D view of axial, planar or helical chiral molecule"></canvas>
       <div class="tag" id="exoTag"></div>
       <div class="hint">drag or arrow keys</div>
@@ -76,7 +76,7 @@
 
   <div class="figure wide">
     <div class="split">
-      <div class="stage" style="aspect-ratio: 1 / 0.84"><canvas role="img" id="inv3d" aria-label="Pyramidal inversion animation"></canvas><div class="tag" id="invTag">Amine (N): barrier ≈ 25 kJ/mol</div><div class="hint">drag or arrow keys</div></div>
+      <div class="stage stage-sq"><canvas role="img" id="inv3d" aria-label="Pyramidal inversion animation"></canvas><div class="tag" id="invTag">Amine (N): barrier ≈ 25 kJ/mol</div><div class="hint">drag or arrow keys</div></div>
       <div>
         <svg id="invPlot" class="plot" role="img" aria-label="Pyramidal inversion energy barrier profile"></svg>
         <div class="controls">
@@ -92,7 +92,7 @@
         </div>
         <div class="readout" aria-live="polite">
           <div class="chip"><small>Barrier</small><span id="invBar">~25 kJ/mol</span></div>
-          <div class="chip"><small>Resolvable at 25 °C?</small><span id="invRes" style="font-size:16px">No (flips 10⁸ s⁻¹)</span></div>
+          <div class="chip"><small>Resolvable at 25 °C?</small><span id="invRes" class="fs-md">No (flips 10⁸ s⁻¹)</span></div>
         </div>
       </div>
     </div>
@@ -105,7 +105,7 @@
   <p>Transition-metal complexes don't stop at four tetrahedral bonds — they commonly form <strong>square-planar</strong> (4-coordinate) and <strong>octahedral</strong> (6-coordinate) geometries, opening up an entire second world of stereoisomers and structural isomers.</p>
 
   <div class="figure wide">
-    <div class="controls" style="margin-top:0">
+    <div class="controls mt0">
       <div class="seg" id="coordPick" role="group" aria-label="Coordination isomer pair">
         <button type="button" class="btn" data-c="pt" aria-pressed="true">Square-planar: cisplatin vs transplatin</button>
         <button type="button" class="btn" data-c="co4">Octahedral: cis vs trans</button>
@@ -113,11 +113,11 @@
         <button type="button" class="btn" data-c="coen2">Mixed: cis (chiral) vs trans-[Co(en)₂Cl₂]⁺</button>
         <button type="button" class="btn" data-c="prop">Optical: Δ vs Λ propeller</button>
       </div>
-      <button type="button" class="btn primary" id="coordC3" style="display:none">Look down C₃ axis (see Δ vs Λ twist)</button>
+      <button type="button" class="btn primary hidden" id="coordC3">Look down C₃ axis (see Δ vs Λ twist)</button>
     </div>
-    <div class="split" style="margin-top:14px">
-      <div class="stage" style="aspect-ratio: 1 / 0.84"><canvas role="img" id="coordA" aria-label="Coordination isomer A in 3D"></canvas><div class="tag" id="coordATag"></div><div class="hint">drag or arrow keys</div></div>
-      <div class="stage" style="aspect-ratio: 1 / 0.84"><canvas role="img" id="coordB" aria-label="Coordination isomer B in 3D"></canvas><div class="tag" id="coordBTag"></div><div class="hint">drag or arrow keys</div></div>
+    <div class="split mt14">
+      <div class="stage stage-sq"><canvas role="img" id="coordA" aria-label="Coordination isomer A in 3D"></canvas><div class="tag" id="coordATag"></div><div class="hint">drag or arrow keys</div></div>
+      <div class="stage stage-sq"><canvas role="img" id="coordB" aria-label="Coordination isomer B in 3D"></canvas><div class="tag" id="coordBTag"></div><div class="hint">drag or arrow keys</div></div>
     </div>
     <div class="tree-info" id="coordInfo" aria-live="polite"></div>
   </div>

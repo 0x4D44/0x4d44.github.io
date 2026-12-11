@@ -378,7 +378,7 @@ for (const page of PAGES) {
       if (phoneOverlaps.length) failures.push(`${page} @ phone: SVG text overlap ${JSON.stringify(phoneOverlaps)}`);
     }
 
-    // Test pause/play spin toggle and keyboard rotation on desktop structural page
+    // Test pause/play spin toggle and REAL keyboard rotation delta + reset on desktop structural page
     if (vp.label === "desktop" && page === "isomers/structural.html") {
       const spinCheck = await evaluate(`(() => {
         const btn = document.querySelector(".stage .spin-toggle");
@@ -386,9 +386,19 @@ for (const page of PAGES) {
         btn.click();
         const paused = btn.getAttribute("aria-pressed") === "true";
         const c = document.getElementById("heroConstit");
+        const vw = c.__viewer;
+        const qDist = (a, b) => Math.hypot(a[0]-b[0], a[1]-b[1], a[2]-b[2], a[3]-b[3]);
+        const before = [...vw.orient];
         c.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
+        const afterRight = [...vw.orient];
         c.dispatchEvent(new KeyboardEvent("keydown", { key: "r", bubbles: true }));
-        return { ok: paused };
+        const afterReset = [...vw.orient];
+        return {
+          ok: paused && qDist(before, afterRight) > 0.05 && qDist(afterReset, vw.initialOrient) < 1e-4,
+          paused,
+          rotDelta: qDist(before, afterRight),
+          resetErr: qDist(afterReset, vw.initialOrient),
+        };
       })()`);
       if (!spinCheck.ok) failures.push(`structural.html spin/keyboard check failed: ${JSON.stringify(spinCheck)}`);
     }
@@ -407,7 +417,7 @@ for (const page of PAGES) {
   }
 }
 
-// Verify prefers-reduced-motion: reduce disables autoSpin toggle and respects motion preference
+// Verify prefers-reduced-motion: reduce disables autoSpin toggle AND keeps orientation completely still
 await S("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] });
 await S("Emulation.setDeviceMetricsOverride", { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false });
 await S("Page.navigate", { url: `${base}/isomers/structural.html` });
@@ -415,9 +425,41 @@ for (let i = 0; i < 60; i++) {
   if (await evaluate('document.readyState === "complete"')) break;
   await delay(100);
 }
-await delay(250);
-const reducedToggle = await evaluate('!!document.querySelector(".stage .spin-toggle")');
-if (reducedToggle) failures.push("prefers-reduced-motion: reduce should not inject active auto-spin toggle");
+await delay(200);
+const beforeReduced = await evaluate('({ toggle: !!document.querySelector(".stage .spin-toggle"), orient: [...document.getElementById("heroConstit").__viewer.orient] })');
+await delay(450);
+const afterReduced = await evaluate('[...document.getElementById("heroConstit").__viewer.orient]');
+const driftReduced = Math.hypot(
+  beforeReduced.orient[0] - afterReduced[0],
+  beforeReduced.orient[1] - afterReduced[1],
+  beforeReduced.orient[2] - afterReduced[2],
+  beforeReduced.orient[3] - afterReduced[3],
+);
+if (beforeReduced.toggle || driftReduced > 1e-6) {
+  failures.push(`prefers-reduced-motion check failed: toggle=${beforeReduced.toggle}, drift=${driftReduced}`);
+}
+
+// Also verify sibling /conformers/ desktop sticky header & zero overflow at 390px and 1280px
+await S("Emulation.setEmulatedMedia", { features: [] });
+for (const vp of [{ label: "desktop", width: 1280, height: 900 }, { label: "phone", width: 390, height: 844 }]) {
+  await S("Emulation.setDeviceMetricsOverride", { width: vp.width, height: vp.height, deviceScaleFactor: 1, mobile: vp.width < 500 });
+  await S("Page.navigate", { url: `${base}/conformers/` });
+  for (let i = 0; i < 60; i++) {
+    if (await evaluate('document.readyState === "complete"')) break;
+    await delay(100);
+  }
+  await delay(250);
+  const confCheck = await evaluate(`(() => {
+    const over = document.documentElement.scrollWidth - document.documentElement.clientWidth;
+    window.scrollTo(0, 500);
+    const topY = Math.round(document.querySelector(".top").getBoundingClientRect().top);
+    window.scrollTo(0, 0);
+    return { over, topY };
+  })()`);
+  if (confCheck.over > 1) failures.push(`conformers/ @ ${vp.label}: horizontal overflow ${confCheck.over}px`);
+  if (vp.label === "desktop" && confCheck.topY !== 0) failures.push(`conformers/ @ desktop: expected sticky .top at y=0, got ${confCheck.topY}`);
+  if (vp.label === "phone" && confCheck.topY >= 0) failures.push(`conformers/ @ phone: expected static .top < 0, got ${confCheck.topY}`);
+}
 
 await cleanup();
 

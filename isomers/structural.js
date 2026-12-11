@@ -25,8 +25,8 @@
         tags: [[274, 146, "OH", "#ff6f6f"]],
       },
       {
-        name: "butan-2-ol", kind: "2° alcohol (positional; also chiral!)", bp: "100 °C",
-        why: "Move –OH from C1 to C2: slightly more compact, lower bp — and C2 now has 4 different groups (chiral!).",
+        name: "butan-2-ol", kind: "2° alcohol (positional; also chiral)", bp: "100 °C",
+        why: "Move –OH from C1 to C2: slightly more compact, lower bp — and C2 now has 4 different groups (chiral).",
         m: chainModel([[-2.0, -0.4, 0], [-0.7, 0.4, 0.15], [0.6, -0.4, -0.15], [1.9, 0.4, 0.1], [-0.7, 1.55, -0.55], [-0.1, 2.15, -0.2]],
           [[0, 1], [1, 2], [2, 3], [1, 4], [4, 5]], ["C", "C", "C", "C", "O", "H"]),
         lines: [[55, 150, 115, 110], [115, 110, 175, 150], [175, 150, 235, 110], [115, 110, 115, 58]],
@@ -50,7 +50,7 @@
       },
       {
         name: "diethyl ether", kind: "ether (functional-group isomer)", bp: "35 °C",
-        why: "No O–H bond → no H-bond donor! Boils 83 °C below butan-1-ol despite identical formula and mass.",
+        why: "No O–H bond → no H-bond donor. Boils 83 °C below butan-1-ol despite identical formula and mass.",
         m: chainModel([[-2.5, -0.4, 0], [-1.2, 0.4, 0.15], [0, -0.35, 0], [1.2, 0.4, -0.15], [2.5, -0.4, 0]],
           [[0, 1], [1, 2], [2, 3], [3, 4]], ["C", "C", "O", "C", "C"]),
         lines: [[45, 145, 95, 105], [95, 105, 136, 134], [164, 134, 205, 105], [205, 105, 255, 145]],
@@ -92,7 +92,7 @@
       },
       {
         name: "2,2-dimethylpropane (neopentane)", kind: "doubly branched (tetrahedral)", bp: "10 °C",
-        why: "A tight ball of four methyls around one central carbon: a gas on a mild afternoon!",
+        why: "A tight ball of four methyls around one central carbon: a gas on a mild afternoon.",
         m: chainModel([[0, 0, 0], [0, 1.54, 0], [1.45, -0.51, 0], [-0.73, -0.51, 1.26], [-0.73, -0.51, -1.26]],
           [[0, 1], [0, 2], [0, 3], [0, 4]], ["C", "C", "C", "C", "C"]),
         lines: [[150, 120, 150, 58], [150, 120, 150, 182], [150, 120, 88, 120], [150, 120, 212, 120]],
@@ -118,7 +118,7 @@
       },
       {
         name: "oxetane", kind: "4-membered cyclic ether (ring–chain)", bp: "48 °C",
-        why: "No double bond at all! The single IHD unit goes into closing a 4-membered ring.",
+        why: "No double bond at all: the single IHD unit goes into closing a 4-membered ring.",
         m: chainModel([[-0.76, -0.76, 0.1], [0.76, -0.76, -0.1], [0.74, 0.74, 0.1], [-0.74, 0.74, -0.1]],
           [[0, 1], [1, 2], [2, 3], [3, 0]], ["C", "C", "C", "O"]),
         lines: [[110, 158, 190, 158], [190, 158, 190, 82], [190, 82, 128, 82], [110, 158, 110, 100]],

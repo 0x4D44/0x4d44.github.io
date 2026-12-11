@@ -316,16 +316,16 @@
       1: "methane — only one way",
       2: "ethane — only one way",
       3: "propane — still only one way",
-      4: "butane & isobutane — first split!",
+      4: "butane & isobutane — first split",
       5: "pentane, isopentane, neopentane",
       6: "5 hexanes — every organic student draws these",
-      7: "9 heptanes (includes the first chiral alkane: 3-methylhexane!)",
+      7: "9 heptanes (includes the first chiral alkane: 3-methylhexane)",
       8: "18 octanes (2,2,4-trimethylpentane is 100-octane petrol)",
       9: "35 nonanes",
       10: "75 decanes",
       12: "355 dodecanes",
       15: "4,347 pentadecanes",
-      20: "366,319 eicosanes — before stereoisomers!",
+      20: "366,319 eicosanes — before stereoisomers",
     };
     const svg = document.getElementById("countPlot");
     const slider = document.getElementById("alkN");

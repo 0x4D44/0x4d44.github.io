@@ -144,12 +144,12 @@ code {
   .chapters {
     margin: 4px -12px 0 -120px;
     width: calc(100% + 132px);
-    padding: 0 28px 4px 16px;
+    padding: 0 36px 4px 16px;
     flex-wrap: nowrap;
     overflow-x: auto;
     scrollbar-width: none;
-    -webkit-mask-image: linear-gradient(to right, transparent, #000 14px, #000 calc(100% - 28px), transparent);
-    mask-image: linear-gradient(to right, transparent, #000 14px, #000 calc(100% - 28px), transparent);
+    -webkit-mask-image: linear-gradient(to right, transparent, #000 14px, #000 calc(100% - 40px), transparent);
+    mask-image: linear-gradient(to right, transparent, #000 14px, #000 calc(100% - 40px), transparent);
   }
   .chapters::-webkit-scrollbar { display: none; }
   .chapters a { flex: none; }
@@ -735,6 +735,26 @@ footer.foot {
   .key { padding: 18px 16px 18px 56px; }
   .key::before, .key::after { left: 14px; }
 }
+
+/* ---------- layout utility classes ---------- */
+.m0 { margin: 0; }
+.mt0 { margin-top: 0; }
+.mt12 { margin-top: 12px; }
+.mt14 { margin-top: 14px; }
+.center { justify-content: center; }
+.hidden { display: none; }
+.fs-md { font-size: 16px; }
+.fs-sm { font-size: 15px; }
+.chip.chip-grow { flex: 1 1 220px; }
+.stage.stage-sq { aspect-ratio: 1 / 0.85; }
+.stage.stage-wide { aspect-ratio: 16 / 9; min-height: 290px; margin-top: 14px; }
+.stage.stage-grid { display: grid; place-items: center; padding: 12px; }
+.stage.stage-fisch { padding: 40px 10px 10px; display: grid; place-items: center; }
+.plot.plot-sm { max-width: 340px; }
+.plot.plot-md { max-width: 660px; margin: 12px auto 0; }
+.range-sm { width: 110px; }
+.split.split-one { grid-template-columns: minmax(0, 1fr); }
+.drill-prompt { font-weight: 800; color: #fff; margin-bottom: 12px; }
 
 @media (prefers-reduced-motion: reduce) {
   * { scroll-behavior: auto !important; transition: none !important; }

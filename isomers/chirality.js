@@ -108,7 +108,7 @@
       res.style.color = kind === "chiral" ? "#ff6f6f" : "#5bd6a2";
       why.textContent = cfg.why;
       if (s < 0.05) tag.textContent = "Original (left) · Mirror image (right)";
-      else if (s > 0.95) tag.textContent = kind === "chiral" ? "Overlaid: Br & Cl match — F and H clash on both sides!" : "Overlaid: 100% exact match — internal mirror plane σ shown";
+      else if (s > 0.95) tag.textContent = kind === "chiral" ? "Overlaid: Br & Cl match — F and H clash on both sides" : "Overlaid: 100% exact match — internal mirror plane σ shown";
       else tag.textContent = "Sliding mirror image across…";
       btn.textContent = s > 0.5 ? "◀ Pull apart" : "▶ Slide & test overlap";
     }
@@ -228,7 +228,7 @@
       const i2 = rks.indexOf(2), i3 = rks.indexOf(3);
       const tmp = keys[i2]; keys[i2] = keys[i3]; keys[i3] = tmp;
       build();
-      if (showArc) rsTag.textContent = `Swapped #2 & #3 → inverted to (${curModel.config})!`;
+      if (showArc) rsTag.textContent = `Swapped #2 & #3 → inverted to (${curModel.config})`;
     });
 
     const rankBtn = document.getElementById("rsRanks");

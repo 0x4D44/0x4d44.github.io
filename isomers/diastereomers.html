@@ -33,8 +33,8 @@
     <h1>When symmetry <span>cancels chirality</span></h1>
     <p class="lede">One stereocentre gives two isomers: (<i>R</i>) and (<i>S</i>). Two stereocentres can give up to four: (<i>R,R</i>), (<i>S,S</i>), (<i>R,S</i>) and (<i>S,R</i>). Suddenly most pairs are no longer mirror images — they're <strong>diastereomers</strong>. And if both halves of the molecule match, two of those four collapse into one surprisingly achiral compound: a <strong>meso</strong> isomer.</p>
   </div>
-  <div class="figure" style="margin:0">
-    <div class="stage" style="aspect-ratio: 1 / 0.86"><canvas role="img" id="heroMeso" aria-label="meso-tartaric acid with its internal mirror plane"></canvas><div class="tag">meso-tartaric acid: two chiral centres, yet achiral</div><div class="hint">drag or arrow keys</div></div>
+  <div class="figure m0">
+    <div class="stage stage-sq"><canvas role="img" id="heroMeso" aria-label="meso-tartaric acid with its internal mirror plane"></canvas><div class="tag">meso-tartaric acid · achiral</div><div class="hint">drag or arrow keys</div></div>
   </div>
 </div>
 
@@ -64,8 +64,8 @@
 
   <div class="figure wide">
     <div class="split">
-      <div class="stage" style="aspect-ratio: 1 / 0.84"><canvas role="img" id="tartA" aria-label="Tartaric acid isomer A in 3D"></canvas><div class="tag" id="tartATag">A: (2R,3R)</div><div class="hint">drag or arrow keys</div></div>
-      <div class="stage" style="aspect-ratio: 1 / 0.84"><canvas role="img" id="tartB" aria-label="Tartaric acid isomer B in 3D"></canvas><div class="tag" id="tartBTag">B: (2R,3S) meso</div><div class="hint">drag or arrow keys</div></div>
+      <div class="stage stage-sq"><canvas role="img" id="tartA" aria-label="Tartaric acid isomer A in 3D"></canvas><div class="tag" id="tartATag">A: (2R,3R)</div><div class="hint">drag or arrow keys</div></div>
+      <div class="stage stage-sq"><canvas role="img" id="tartB" aria-label="Tartaric acid isomer B in 3D"></canvas><div class="tag" id="tartBTag">B: (2R,3S) meso</div><div class="hint">drag or arrow keys</div></div>
     </div>
     <div class="controls">
       <label>Molecule A:
@@ -87,8 +87,8 @@
       <button type="button" class="btn primary" id="tartFold">Fold to eclipsed (check σ plane)</button>
     </div>
     <div class="readout" aria-live="polite">
-      <div class="chip"><small>Relationship (A vs B)</small><span id="tartRel" style="font-size:16px">—</span></div>
-      <div class="chip" style="flex:1 1 240px"><small>Why</small><span id="tartWhy" style="font-size:15px">—</span></div>
+      <div class="chip"><small>Relationship (A vs B)</small><span id="tartRel" class="fs-md">—</span></div>
+      <div class="chip chip-grow"><small>Why</small><span id="tartWhy" class="fs-sm">—</span></div>
     </div>
   </div>
 
@@ -125,12 +125,12 @@
 
   <div class="figure wide">
     <div class="split">
-      <div class="stage" style="padding:40px 10px 10px; display:grid; place-items:center">
-        <svg id="fischSvg" class="plot" style="max-width:340px" role="img" aria-label="Interactive Fischer projection"></svg>
+      <div class="stage stage-fisch">
+        <svg id="fischSvg" class="plot plot-sm" role="img" aria-label="Interactive Fischer projection"></svg>
         <div class="tag" id="fischTag">Current: (R)-lactic acid</div>
       </div>
       <div>
-        <div class="controls" style="margin-top:0">
+        <div class="controls mt0">
           <button type="button" class="btn primary" id="fRot90">Rotate 90° (illegal)</button>
           <button type="button" class="btn primary" id="fRot180">Rotate 180° (legal)</button>
           <button type="button" class="btn" id="fSwap">Swap 2 groups (1 swap)</button>
@@ -139,7 +139,7 @@
         </div>
         <div class="readout" aria-live="polite">
           <div class="chip"><small>Current config</small><span id="fCfg">—</span></div>
-          <div class="chip"><small>Status vs start</small><span id="fStat" style="font-size:16px">—</span></div>
+          <div class="chip"><small>Status vs start</small><span id="fStat" class="fs-md">—</span></div>
         </div>
         <div class="tree-info" id="fNote" aria-live="polite"></div>
       </div>
@@ -157,7 +157,7 @@
   </ul>
 
   <div class="figure wide">
-    <div class="controls" style="margin-top:0">
+    <div class="controls mt0">
       <div class="seg" id="sugPick" role="group" aria-label="Choose sugar diastereomer">
         <button type="button" class="btn" data-s="beta" aria-pressed="true">β-D-glucose (all eq)</button>
         <button type="button" class="btn" data-s="alpha">α-D-glucose (C1 anomer)</button>
@@ -165,7 +165,7 @@
         <button type="button" class="btn" data-s="man">β-D-mannose (C2 epimer)</button>
       </div>
     </div>
-    <svg id="sugSvg" class="plot" role="img" aria-label="4C1 pyranose chair drawings of glucose anomers and epimers" style="max-width:660px;margin:12px auto 0"></svg>
+    <svg id="sugSvg" class="plot plot-md" role="img" aria-label="4C1 pyranose chair drawings of glucose anomers and epimers"></svg>
     <p class="cap" id="sugCap" aria-live="polite"></p>
   </div>
 

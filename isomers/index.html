@@ -34,13 +34,13 @@
     <p class="lede">Hand a chemist two carbons, six hydrogens and one oxygen — <code>C<sub>2</sub>H<sub>6</sub>O</code> — and you haven't named a substance. You've named two: ethanol, the liquid in wine, and dimethyl ether, a propellant gas that boils at −24&nbsp;°C. Compounds that share a molecular formula but differ in structure or 3D arrangement are called <strong>isomers</strong>.</p>
     <p class="meta">Eight interactive chapters · organic, biological and inorganic chemistry · every 3D model can be dragged or turned with arrow keys.</p>
   </div>
-  <div class="figure" style="margin:0">
-    <div class="stage" style="aspect-ratio: 1 / 0.86">
+  <div class="figure m0">
+    <div class="stage stage-sq">
       <canvas role="img" id="hero3d" aria-label="Two mirror-image chiral molecules across a mirror plane"></canvas>
       <div class="tag" id="heroTag">mirror-image enantiomers</div>
       <div class="hint">drag or arrow keys</div>
     </div>
-    <div class="controls" style="justify-content:center">
+    <div class="controls center">
       <div class="seg" id="heroMode" role="group" aria-label="Isomer pair">
         <button type="button" class="btn" data-m="enantiomers" aria-pressed="true">Enantiomers</button>
         <button type="button" class="btn" data-m="ez">E / Z alkenes</button>
@@ -49,7 +49,7 @@
     </div>
     <div class="readout" aria-live="polite">
       <div class="chip"><small>Formula</small><span id="heroFormula">CHBrClF</span></div>
-      <div class="chip" style="flex:1 1 170px"><small>Difference</small><span id="heroDiff" style="font-size:15px">non-superimposable mirror images</span></div>
+      <div class="chip chip-grow"><small>Difference</small><span id="heroDiff" class="fs-sm">non-superimposable mirror images</span></div>
     </div>
   </div>
 </div>
@@ -100,7 +100,7 @@
     <div class="readout" aria-live="polite">
       <div class="chip"><small>Formula</small><span id="alkF">C₈H₁₈</span></div>
       <div class="chip"><small>Constitutional isomers</small><span id="alkCount">18</span></div>
-      <div class="chip" style="flex:1 1 200px"><small>Scale</small><span id="alkNote" style="font-size:15px">octane — 18 distinct skeletons</span></div>
+      <div class="chip chip-grow"><small>Scale</small><span id="alkNote" class="fs-sm">octane — 18 distinct skeletons</span></div>
     </div>
     <p class="cap">Plotted on a logarithmic scale. At <code>C<sub>40</sub>H<sub>82</sub></code> there are over 62 trillion constitutional isomers — more than the number of red blood cells in your body.</p>
   </div>

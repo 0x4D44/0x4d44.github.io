@@ -295,17 +295,17 @@
       },
       coen2: {
         A: () => coEn2Cl2(true), B: () => coEn2Cl2(false),
-        tagA: "cis-[Co(en)₂Cl₂]⁺ — violet AND CHIRAL (Δ / Λ pair!)",
+        tagA: "cis-[Co(en)₂Cl₂]⁺ — violet and chiral (Δ / Λ pair)",
         tagB: "trans-[Co(en)₂Cl₂]⁺ — green and achiral (mirror plane σ)",
         title: "Geometric + optical isomerism together: [Co(en)₂Cl₂]⁺",
-        text: "The trans isomer has an equatorial mirror plane slicing through both chelate rings and is achiral. Move the two Cl ligands cis (90° apart) and every mirror plane vanishes — so the cis isomer splits into a pair of resolvable Δ and Λ enantiomers (3 stereoisomers in total)!",
+        text: "The trans isomer has an equatorial mirror plane slicing through both chelate rings and is achiral. Move the two Cl ligands cis (90° apart) and every mirror plane vanishes — so the cis isomer splits into a pair of resolvable Δ and Λ enantiomers (3 stereoisomers in total).",
       },
       prop: {
         A: () => propeller(false), B: () => propeller(true),
         tagA: "Δ-[Co(en)₃]³⁺ · right-handed (CW)",
         tagB: "Λ-[Co(en)₃]³⁺ · left-handed (CCW)",
         title: "Octahedral optical isomers: Δ (delta) vs Λ (lambda)",
-        text: "Wrap three bidentate ethylenediamine ('en') ligands around cobalt and the complex twists like a 3-bladed propeller. Click 'Look down C₃ axis' above to see the three chelate bridges twist clockwise receding away (Δ) vs anticlockwise (Λ)!",
+        text: "Wrap three bidentate ethylenediamine ('en') ligands around cobalt and the complex twists like a 3-bladed propeller. Click 'Look down C₃ axis' above to see the three chelate bridges twist clockwise receding away (Δ) vs anticlockwise (Λ).",
       },
     };
 
@@ -327,7 +327,7 @@
       tagA.textContent = p.tagA;
       tagB.textContent = p.tagB;
       info.innerHTML = `<h4>${p.title}</h4><p>${p.text}</p>`;
-      c3Btn.style.display = key === "prop" ? "inline-block" : "none";
+      c3Btn.classList.toggle("hidden", key !== "prop");
     }
 
     c3Btn.addEventListener("click", () => {

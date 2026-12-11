@@ -27,8 +27,8 @@
   </nav>
 </header>
 <main>
-<div class="hero" style="grid-template-columns:minmax(0,1fr)">
-  <div class="wrap" style="margin:0">
+<div class="hero split-one">
+  <div class="wrap m0">
     <div class="kicker">Chapter 8 · Toolkit &amp; practice</div>
     <h1>Everything on <span>one page</span></h1>
     <p class="lede">Every stereochemical naming system untangled side by side, a live 3D visual drill bench, a step-by-step method for classifying any pair of molecules, a complete glossary, and twelve exam-style problems spanning the whole guide.</p>
@@ -85,14 +85,14 @@
 
   <div class="figure wide" id="practiceBench">
     <div class="split">
-      <div class="stage" style="aspect-ratio: 1 / 0.84">
+      <div class="stage stage-sq">
         <canvas role="img" id="drill3d" aria-label="Interactive 3D stereochemistry drill molecule"></canvas>
         <div class="tag" id="drillTag">Drill 1 / 6</div>
         <div class="hint">drag or arrow keys</div>
       </div>
       <div>
-        <p id="drillPrompt" style="font-weight:800;color:#fff;margin-bottom:12px"></p>
-        <div class="controls" id="drillChoices" style="margin-top:0"></div>
+        <p id="drillPrompt" class="drill-prompt"></p>
+        <div class="controls mt0" id="drillChoices"></div>
         <div class="controls">
           <button type="button" class="btn" id="drillHint">Hint: align view</button>
           <button type="button" class="btn primary" id="drillNext">Next drill →</button>

@@ -196,12 +196,16 @@
           `<p>Because the nucleophile (HO⁻) enters strictly opposite the leaving group (Br⁻), the three remaining substituents swing through a flat transition state at 50% progress and snap to the opposite side. Start with pure (${startCfg}) and you get pure (${invCfg}).</p>`;
       } else {
         const flat = Math.min(1, s * 2);
-        const xTilt = -0.52 * (1 - flat);
-        const rad = 1.48;
+        const t2 = s > 0.5 ? (s - 0.5) / 0.5 : 0;
+        // Before 50%: tetrahedral substrate flattens to sp² carbocation (xTilt: -0.52 -> 0).
+        // After 50%: two competing attack pathways re-pyramidalise C* in opposite directions:
+        //   back attack (solid) tilts to +0.52 (inverted S); front attack (translucent teal) tilts to -0.52 (retained R).
+        const xTiltMain = s <= 0.5 ? -0.52 * (1 - flat) : 0.52 * t2;
+        const radMain = Math.sqrt(Math.max(0.5, 1.54 * 1.54 - xTiltMain * xTiltMain));
         const subs = [["Et", 90], ["Me", 210], ["H", 330]];
         subs.forEach(([k, ang], i) => {
           const g = IK.CIP_GROUPS[k];
-          const p = [xTilt, rad * Math.sin(ang * DEG) * 0.9, rad * Math.cos(ang * DEG) * 0.9];
+          const p = [xTiltMain, radMain * Math.sin(ang * DEG) * 0.9, radMain * Math.cos(ang * DEG) * 0.9];
           atoms.push({ el: g.el, p, label: g.short });
           bonds.push([0, i + 1]);
         });
@@ -210,24 +214,38 @@
         if (flat < 0.8) bonds.push([0, 4, { dash: flat > 0.2, alpha: 1 - flat }]);
 
         if (s > 0.45) {
-          const t2 = (s - 0.45) / 0.55;
-          const dist = 3.35 - 1.5 * t2;
-          atoms.push({ el: "OH", p: [-dist, 0, 0], label: `~50% ${invCfg}`, alpha: 0.35 + 0.65 * t2 });
-          atoms.push({ el: "OH", p: [dist, 0, 0], label: `~50% ${retCfg}`, alpha: 0.35 + 0.65 * t2, fill: "#44d1b6", hi: "#a8f7e8" });
-          bonds.push([0, 5, { dash: true, alpha: t2, color: "#ff6f6f" }]);
-          bonds.push([0, 6, { dash: true, alpha: t2, color: "#44d1b6" }]);
+          const att = (s - 0.45) / 0.55;
+          const dist = 3.35 - 1.55 * att;
+          const ohBackIdx = atoms.length;
+          atoms.push({ el: "OH", p: [-dist, 0, 0], label: `~50% ${invCfg}`, alpha: 0.35 + 0.65 * att });
+          bonds.push([0, ohBackIdx, { dash: att < 0.75, alpha: att, color: "#ff6f6f" }]);
+          const ohFrontIdx = atoms.length;
+          atoms.push({ el: "OH", p: [dist, 0, 0], label: `~50% ${retCfg}`, alpha: 0.25 + 0.45 * att, fill: "#44d1b6", hi: "#a8f7e8" });
+          bonds.push([0, ohFrontIdx, { dash: true, alpha: 0.65 * att, color: "#44d1b6" }]);
+          // Translucent twin pyramid showing the competing 50% retained tetrahedral product
+          if (t2 > 0.15) {
+            const xTiltRet = -0.52 * t2;
+            const radRet = Math.sqrt(Math.max(0.5, 1.54 * 1.54 - xTiltRet * xTiltRet));
+            subs.forEach(([k, ang]) => {
+              const g = IK.CIP_GROUPS[k];
+              const idx = atoms.length;
+              const p = [xTiltRet, radRet * Math.sin(ang * DEG) * 0.9, radRet * Math.cos(ang * DEG) * 0.9];
+              atoms.push({ el: g.el, p, alpha: 0.32 * t2, r: 0.26 });
+              bonds.push([0, idx, { dash: true, alpha: 0.35 * t2, color: "#44d1b6" }]);
+            });
+          }
         }
-        const planes = flat > 0.7 ? [{
+        const planes = flat > 0.7 && t2 < 0.45 ? [{
           pts: [[0, -1.7, -1.7], [0, 1.7, -1.7], [0, 1.7, 1.7], [0, -1.7, 1.7]],
           fill: "rgba(244, 185, 66, 0.14)", stroke: "rgba(244, 185, 66, 0.6)", dash: [4, 4],
         }] : [];
         view.setModel(atoms, bonds, planes);
         tag.textContent = s < 0.2 ? `Start: (${startCfg}) bromide · Br⁻ departing to form carbocation`
-          : s < 0.6 ? "Planar sp² carbocation — achiral, both faces exposed"
-            : `Front attack (${retCfg}) + back attack (${invCfg}) → racemic mixture`;
+          : s < 0.58 ? "Planar sp² carbocation — achiral, both faces exposed"
+            : `Re-pyramidalised: (${invCfg}) back attack + (${retCfg}) front attack → racemate`;
         info.innerHTML =
           `<h4>S<sub>N</sub>1: stepwise via planar carbocation → racemisation</h4>` +
-          `<p>Once Br⁻ leaves, the sp² carbocation lies flat in a mirror plane (gold). For a fully free carbocation, the nucleophile attacks equally from both sides to produce a 50:50 racemate of (${retCfg}) and (${invCfg}). In practice, a lingering tight ion pair can partly shield the leaving-group face, giving slight net inversion.</p>`;
+          `<p>Once Br⁻ leaves, the sp² carbocation lies flat in a mirror plane (gold). As the nucleophile bonds from either face, C* re-pyramidalises into two mirror-image tetrahedra — (${invCfg}) and (${retCfg}). In practice, a lingering tight ion pair can partly shield the leaving-group face, giving slight net inversion.</p>`;
       }
       btn.textContent = s > 0.5 ? "◀ Reset reaction" : "▶ Run reaction";
     }

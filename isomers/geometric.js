@@ -159,9 +159,9 @@
       2: {
         tag: "allene (2 consecutive double bonds) · C₃H₂Cl₂",
         planes: "perpendicular (90°)",
-        type: "Axial chirality (no E/Z!)",
-        title: "2 double bonds — twisted by 90°!",
-        text: "The central sp carbon uses two orthogonal p orbitals (one vertical, one horizontal) to bond left and right. That forces the two end planes to sit at 90°. An unsymmetrical allene has NO mirror plane and is chiral — even with zero chiral carbons!",
+        type: "Axial chirality (no E/Z)",
+        title: "2 double bonds — twisted by 90°",
+        text: "The central sp carbon uses two orthogonal p orbitals (one vertical, one horizontal) to bond left and right. That forces the two end planes to sit at 90°. An unsymmetrical allene has no mirror plane and is chiral — even with zero chiral carbons.",
       },
       3: {
         tag: "butatriene (3 consecutive double bonds) · C₄H₂Cl₂",

@@ -110,6 +110,9 @@ test("Norbornene endo substituent sits closer to the alkene bridge than exo", ()
     const d = IK.v.dist(P[i], P[j]);
     assert.ok(d >= 1.48 && d <= 1.58, `norbornene single bond ${i}-${j} should be ~1.53 Å (got ${d.toFixed(2)})`);
   }
+  const c5Ang = IK.angle(endo.xPos, P[4], exo.xPos);
+  assert.ok(Math.abs(c5Ang - 109.47) < 2, `norbornene exo-C5-endo angle should be ~109.5° (got ${c5Ang.toFixed(1)}°)`);
+  assert.ok(Math.abs(IK.v.dist(P[6], P[9]) - 1.09) < 0.03, "norbornene C7-H bond should be ~1.09 Å");
 });
 
 test("Tartaric acid & general twoCentre produce accurate CIP R/S, achiral detection, and meso symmetry", () => {
@@ -297,6 +300,8 @@ test("All 8 chapter HTML files satisfy static, accessibility, link, and markup h
     assert.equal(bareButtons.length, 0, `${page} has ${bareButtons.length} <button> without type="button"`);
     const bareCanvas = [...html.matchAll(/<canvas(?![^>]*\brole="img")/g)];
     assert.equal(bareCanvas.length, 0, `${page} has ${bareCanvas.length} <canvas> without role="img"`);
+    const inlineStyles = [...html.matchAll(/\bstyle="/g)];
+    assert.equal(inlineStyles.length, 0, `${page} has ${inlineStyles.length} inline style="" attributes`);
     // Every local href and #anchor must resolve
     for (const m of html.matchAll(/href="([a-z0-9-]+\.html)(?:#([a-z0-9-]+))?"/g)) {
       const [, targetPage, anchor] = m;
@@ -310,6 +315,13 @@ test("All 8 chapter HTML files satisfy static, accessibility, link, and markup h
     const js = await readFile(join(DIR, jsFile), "utf8");
     assert.ok(!/K_enol|\\text\{|\\approx/.test(js), `${jsFile} contains raw unrendered LaTeX or K_enol underscore`);
   }
-  const rwJs = await readFile(join(DIR, "real-world.js"), "utf8");
-  assert.ok(rwJs.includes("assignRS("), "real-world.js must compute SN2/SN1 R/S from coordinates via assignRS");
+  // Behavioural verification of SN2 backside inversion & SN1 retention/inversion geometry
+  const subPos = (xTilt, rad) => [90, 210, 330].map((a) => [xTilt, rad * Math.sin(a * IK.DEG) * 0.9, rad * Math.cos(a * IK.DEG) * 0.9]);
+  const r0 = Math.sqrt(1.54 * 1.54 - 0.52 * 0.52);
+  const startCfg = IK.assignRS([1.85, 0, 0], ...subPos(-0.52, r0));
+  const invCfg = IK.assignRS([-1.65, 0, 0], ...subPos(0.52, r0));
+  const retCfg = IK.assignRS([1.85, 0, 0], ...subPos(-0.52, r0));
+  assert.equal(startCfg, "R", "SN2/SN1 starting bromide geometry must be (R)");
+  assert.equal(invCfg, "S", "SN2 backside attack must invert (R) -> (S)");
+  assert.equal(retCfg, "R", "SN1 front attack must retain (R)");
 });

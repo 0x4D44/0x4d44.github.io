@@ -33,9 +33,9 @@
     <h1>Locked <span>on either side</span></h1>
     <p class="lede">Single bonds spin freely, so putting two groups on the "same side" of ethane lasts a few picoseconds. Lock the bond — with a <strong>double bond</strong> or a <strong>ring</strong> — and "same side" vs "opposite sides" becomes permanent. Welcome to your first family of <strong>diastereomers</strong>.</p>
   </div>
-  <div class="figure" style="margin:0">
-    <div class="stage" style="aspect-ratio: 1 / 0.86"><canvas role="img" id="heroGeo" aria-label="cis and trans 1,2-dichloroethene in 3D"></canvas><div class="tag" id="heroGeoTag">cis-1,2-dichloroethene</div><div class="hint">drag or arrow keys</div></div>
-    <div class="controls" style="justify-content:center">
+  <div class="figure m0">
+    <div class="stage stage-sq"><canvas role="img" id="heroGeo" aria-label="cis and trans 1,2-dichloroethene in 3D"></canvas><div class="tag" id="heroGeoTag">cis-1,2-dichloroethene</div><div class="hint">drag or arrow keys</div></div>
+    <div class="controls center">
       <div class="seg" id="heroGeoPick" role="group" aria-label="cis or trans">
         <button type="button" class="btn" data-g="cis" aria-pressed="true">cis (Z) · μ = 1.90 D</button>
         <button type="button" class="btn" data-g="trans">trans (E) · μ = 0 D</button>
@@ -88,9 +88,9 @@
 
   <div class="figure wide">
     <div class="split">
-      <div class="stage" style="aspect-ratio: 1 / 0.84"><canvas role="img" id="ez3d" aria-label="Interactive E/Z alkene in 3D"></canvas><div class="tag" id="ezTag">Z — high-priority groups together</div><div class="hint">drag or arrow keys</div></div>
+      <div class="stage stage-sq"><canvas role="img" id="ez3d" aria-label="Interactive E/Z alkene in 3D"></canvas><div class="tag" id="ezTag">Z — high-priority groups together</div><div class="hint">drag or arrow keys</div></div>
       <div>
-        <div class="controls" style="margin-top:0">
+        <div class="controls mt0">
           <label>C1 top <select id="gL0" class="btn"></select></label>
           <label>C1 bottom <select id="gL1" class="btn"></select></label>
         </div>
@@ -104,8 +104,8 @@
         </div>
         <div class="readout" aria-live="polite">
           <div class="chip"><small>Assignment</small><span id="ezRes">—</span></div>
-          <div class="chip"><small>C1 winner</small><span id="ezW1" style="font-size:16px">—</span></div>
-          <div class="chip"><small>C2 winner</small><span id="ezW2" style="font-size:16px">—</span></div>
+          <div class="chip"><small>C1 winner</small><span id="ezW1" class="fs-md">—</span></div>
+          <div class="chip"><small>C2 winner</small><span id="ezW2" class="fs-md">—</span></div>
         </div>
         <div class="tree-info" id="ezWhy" aria-live="polite"></div>
       </div>
@@ -124,17 +124,17 @@
 
   <div class="figure wide">
     <div class="split">
-      <div class="stage" style="aspect-ratio: 1 / 0.82"><canvas role="img" id="endo3d" aria-label="3D norbornene showing endo vs exo substituent"></canvas><div class="tag" id="endoTag">endo-5-substituted norbornene</div><div class="hint">drag or arrow keys</div></div>
+      <div class="stage stage-sq"><canvas role="img" id="endo3d" aria-label="3D norbornene showing endo vs exo substituent"></canvas><div class="tag" id="endoTag">endo-5-substituted norbornene</div><div class="hint">drag or arrow keys</div></div>
       <div>
-        <div class="controls" style="margin-top:0">
+        <div class="controls mt0">
           <div class="seg" id="endoPick" role="group" aria-label="Endo or exo">
             <button type="button" class="btn" data-e="endo" aria-pressed="true">endo (tucked under)</button>
             <button type="button" class="btn" data-e="exo">exo (pointing out)</button>
           </div>
         </div>
         <div class="readout" aria-live="polite">
-          <div class="chip"><small>Substituent X</small><span id="endoPos" style="font-size:16px">—</span></div>
-          <div class="chip"><small>Typical Diels–Alder role</small><span id="endoRole" style="font-size:16px">—</span></div>
+          <div class="chip"><small>Substituent X</small><span id="endoPos" class="fs-md">—</span></div>
+          <div class="chip"><small>Typical Diels–Alder role</small><span id="endoRole" class="fs-md">—</span></div>
         </div>
         <div class="tree-info" id="endoInfo" aria-live="polite"></div>
       </div>
@@ -152,9 +152,9 @@
 
   <div class="figure wide">
     <div class="split">
-      <div class="stage" style="aspect-ratio: 1 / 0.82"><canvas role="img" id="cum3d" aria-label="3D cumulene geometry for 1, 2 or 3 consecutive double bonds"></canvas><div class="tag" id="cumTag">alkene (1 double bond)</div><div class="hint">drag or arrow keys</div></div>
+      <div class="stage stage-sq"><canvas role="img" id="cum3d" aria-label="3D cumulene geometry for 1, 2 or 3 consecutive double bonds"></canvas><div class="tag" id="cumTag">alkene (1 double bond)</div><div class="hint">drag or arrow keys</div></div>
       <div>
-        <div class="controls" style="margin-top:0">
+        <div class="controls mt0">
           <div class="seg" id="cumPick" role="group" aria-label="Number of consecutive double bonds">
             <button type="button" class="btn" data-n="1" aria-pressed="true">1 (= alkene)</button>
             <button type="button" class="btn" data-n="2">2 (= allene)</button>
@@ -163,7 +163,7 @@
         </div>
         <div class="readout" aria-live="polite">
           <div class="chip"><small>End planes</small><span id="cumPlanes">—</span></div>
-          <div class="chip"><small>Isomerism type</small><span id="cumType" style="font-size:16px">—</span></div>
+          <div class="chip"><small>Isomerism type</small><span id="cumType" class="fs-md">—</span></div>
         </div>
         <div class="tree-info" id="cumInfo" aria-live="polite"></div>
       </div>

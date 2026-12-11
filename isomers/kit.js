@@ -371,10 +371,10 @@
       [0, 1], [1, 2, { order: 2, color: "#44d1b6" }], [2, 3], [3, 4], [4, 5], [5, 0],
       [0, 6, { color: "#f4b942" }], [3, 6, { color: "#f4b942" }],
     ];
-    // Substituent directions on C5 (index 4):
-    // exo points upward/outward (toward C7 side, +y, -z); endo points downward/inward (under the ring toward C2=C3, -y, +z)
-    const exoDir = v.norm([0.34, 0.56, -0.75]);
-    const endoDir = v.norm([0.28, -0.94, 0.18]);
+    // Exact tetrahedral (109.47°) substituent directions on C5 (index 4):
+    // exo points upward/outward (toward C7 side); endo points downward/inward (under the ring toward C2=C3)
+    const exoDir = [0.3585, 0.5864, -0.7263];
+    const endoDir = [0.3585, -0.9267, -0.1123];
     const xPos = v.add(P[4], v.mul(isEndo ? endoDir : exoDir, 1.54));
     const hPos = v.add(P[4], v.mul(isEndo ? exoDir : endoDir, 1.09));
     atoms.push({ el: "COOH", p: xPos, label: "X", glow: isEndo ? "#ff8fc744" : "#44d1b644" });
@@ -618,6 +618,7 @@
   class Viewer {
     constructor(canvas, opts = {}) {
       this.canvas = canvas;
+      this.canvas.__viewer = this;
       this.ctx = canvas.getContext("2d");
       this.atoms = [];
       this.bonds = [];
