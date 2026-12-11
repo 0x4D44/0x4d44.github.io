@@ -1,26 +1,25 @@
 # ALM-BUG-NMI-00001 — plan-to-build: the camera whips 4.9 m from the living room to the kitchen in 0.45 s
 
-- **State:** Open
+- **State:** Fixed
 - **Priority:** Could
 - **Severity:** Low
 - **Area:** plan-to-build
 - **Raised:** 2026-10-29T22:07:15Z
 - **Discovery source:** Agent
-- **Owner:** deltic:manual
-- **Owner role:** fix
-- **Owner run:** fix-20261211T182733Z-f534a0f3
-- **Owner host:** flux
-- **Owner branch:** task/bug-ALM-BUG-NMI-00001-run-fix-20261211T182733Z-f534a0f3
-- **Owner base:** f07a2ae8d48a867a3114e40b3f0f7c234c2e7129
+- **Owner:** -
+- **Owner role:** -
+- **Owner run:** -
+- **Owner host:** -
+- **Owner branch:** -
+- **Owner base:** -
 - **Owner fingerprint:** -
-- **Owner since:** 2026-12-11T18:27:33Z
-- **Owner until:** 2026-12-11T22:27:33Z
-- **Owner session:** flux/5adfe8fa-0d29-4e41-bf1f-501997ac8df8 (run fix-20261211T182733Z-f534a0f3)
+- **Owner since:** -
+- **Owner until:** -
 - **Verify retry after:** -
 - **Held branch:** -
 - **Legacy fixed run:** -
 - **Attempts:** fix=0, doubt=0, indeterminate=0
-- **State history:** Open (2026-10-29T22:07:15Z, raised via `deltic bugs new --land` model=claude-sonnet-5-5)
+- **State history:** Open (2026-10-29T22:07:15Z, raised via `deltic bugs new --land` model=claude-sonnet-5-5) -> Fixed (2026-12-11T18:31:55Z, deltic:auto role=fix run=fix-20261211T182733Z-f534a0f3 branch=task/bug-ALM-BUG-NMI-00001-run-fix-20261211T182733Z-f534a0f3 code=ac4bcd4036857f0465f178bf585663aacf7a6148 gate=manual)
 
 ## Observation
 
@@ -49,6 +48,24 @@ Evidence fingerprint: `manual:v1:plan-to-build-the-camera-whips-4-9-m-from-the-l
 
 ## Fix
 
-<unfixed — raised only>
+
+In film3D(), the second living-room camera key sat at (rt.LIVING[1] - S) - 0.6
+(S+64.626), only 0.459 s before the kitchen key at (rt.KITCHEN[0] - S) + 0.5
+(S+65.085), whipping the orbit target 5.17 m across the plan in 0.5 s (~11 m/s).
+
+Fix:
+- Pull the living-room end key to (rt.LIVING[1] - S) - 2.3 (S+62.926), giving
+  the hand-off to the kitchen 2.16 s of travel instead of 0.46 s.
+- Add a furniture-phase orbit target speed regression check in
+  plan-to-build/tests/tour.test.mjs (cap TOUR.maxFurnStep05 = 2.6 m per 0.5 s
+  in expect.mjs) and a matching mutant `furn-camera-whip` in lib/mutants.mjs.
+
+Tests:
+- Observed tour.test.mjs fail before fix (5.17 m at S+64.60).
+- After fix: player (33/33), facade (33/33), tour (43/43) — 109/109 pass.
+- mutations.test.mjs furn-camera-whip: 2/2 pass (mutant caught by tour.test.mjs).
+
+Co-Authored-By: Gemini 4 Neon <noreply@google.com>
+Deltic-Lane-Tip: 90e12d5df16da7463f0605f1031884c98c08adb5
 
 ## Notes
