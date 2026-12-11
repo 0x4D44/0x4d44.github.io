@@ -426,14 +426,14 @@ export class TrainView {
     for (let i = 0; i < 900; i++) { const v = rnd() < 0.5 ? 0 : 255; g.fillStyle = `rgba(${v},${v},${v},0.03)`; g.fillRect(rnd() * W, rnd() * H, 2 + rnd() * 5, 2 + rnd() * 4); }
     const sub = (x0, x1, u0, u1, fill) => { g.fillStyle = fill || '#28282b'; g.fillRect(X(x0), V(u0), X(x1) - X(x0), V(u1) - V(u0)); g.strokeStyle = '#5f5f62'; g.lineWidth = 2; g.strokeRect(X(x0), V(u0), X(x1) - X(x0), V(u1) - V(u0));
       g.fillStyle = '#8c9198'; for (const [x, u] of [[x0, u0], [x1, u0], [x0, u1], [x1, u1]]) { g.beginPath(); g.arc(X(x) + (x === x0 ? 6 : -6), V(u) + (u === u0 ? 6 : -6), 2.6, 0, 7); g.fill(); } };
-    const lab = (x, u, t, px, col, mw) => { g.font = `600 ${px || 11}px Arial, sans-serif`; g.fillStyle = col || '#c4c8ce'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t, X(x), V(u), mw); };
+    const lab = (x, u, t, px, col, mw, sy = 1) => { g.font = `${sy > 1 ? 700 : 600} ${px || 11}px Arial, sans-serif`; g.fillStyle = col || '#c4c8ce'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.save(); g.translate(X(x), V(u)); g.scale(1, sy); g.fillText(t, 0, 0, mw); g.restore(); };   /* (sy: drawn tall, for the desk's nosing, seen almost edge-on from the seat - blind reviews r139, r140: the door legend "smeared and hard to read") */
     sub(-1.04, -0.68, 0.30, 0.58, '#202022');                                     // TMS plinth
     sub(-0.66, -0.10, 0.31, 0.43);                                                 // controller wells
     for (const [x, a, b] of [[-0.56, 'REL', 'EMER'], [-0.20, 'OFF', 'MAX']]) { lab(x - 0.075, 0.33, a, 10); lab(x + 0.075, 0.33, b, 10, b === 'EMER' ? '#e0685a' : null);
       for (let k = 0; k < 7; k++) { g.fillStyle = '#9aa0a7'; g.fillRect(X(x - 0.06 + k * 0.02), V(0.355), 2, 6); } }
     lab(-0.56, 0.415, 'BRAKE', 11); lab(-0.20, 0.415, 'POWER', 11);
     sub(-0.45, -0.05, 0.44, 0.585);                                                // door / mode buttons
-    lab(-0.3625, 0.475, 'DOORS', 9, '#8c9198'); ['LEFT', 'RIGHT', 'CLOSE', 'OPEN', 'HORN'].forEach((t, i) => lab(-0.40 + i * 0.075, 0.55, t, 11, '#eef0f2', 29));   /* (one word each, under 36 px: 'DOOR L'/'DOOR R' ran into each other even staggered - graphics review r9) */   /* (10 px on two staggered rows, 7.5 px could not be read - graphics review r7) */   /* (buttons 36 px apart: 'DOORS L' at 9 px ran into its neighbours - graphics review r1) */
+    lab(-0.3625, 0.47, 'DOORS', 9, '#8c9198', undefined, 1.8); ['LEFT', 'RIGHT', 'CLOSE', 'OPEN', 'HORN'].forEach((t, i) => lab(-0.40 + i * 0.075, 0.548, t, 11, '#f4f6f8', 27, 2.1));   /* (one word each, under 36 px: 'DOOR L'/'DOOR R' ran into each other even staggered - graphics review r9) */   /* (10 px on two staggered rows, 7.5 px could not be read - graphics review r7) */   /* (buttons 36 px apart: 'DOORS L' at 9 px ran into its neighbours - graphics review r1) */
     g.fillStyle = '#d6a818'; g.beginPath(); g.arc(X(0.05), V(0.34), 26, 0, 7); g.fill(); g.strokeStyle = '#3a300a'; g.lineWidth = 2; g.stroke();
     lab(0.05, 0.42, 'EMERGENCY', 9, '#e8c850');
     sub(0.28, 0.80, 0.30, 0.58);                                                   // switch panel
