@@ -6,15 +6,16 @@
 - **Area:** kings-cross-src/core/waverley-anchors
 - **Raised:** 2026-11-13T08:54:32Z
 - **Discovery source:** Agent
-- **Owner:** -
-- **Owner role:** -
-- **Owner run:** -
-- **Owner host:** -
-- **Owner branch:** -
-- **Owner base:** -
+- **Owner:** deltic:manual
+- **Owner role:** fix
+- **Owner run:** fix-20261211T180913Z-a50e09c7
+- **Owner host:** flux
+- **Owner branch:** task/bug-ALM-BUG-FLU-00018-run-fix-20261211T180913Z-a50e09c7
+- **Owner base:** f058efd7546073794bfa5ad09223f52a0dd3096f
 - **Owner fingerprint:** -
-- **Owner since:** -
-- **Owner until:** -
+- **Owner since:** 2026-12-11T18:09:13Z
+- **Owner until:** 2026-12-11T22:09:13Z
+- **Owner session:** flux/5adfe8fa-0d29-4e41-bf1f-501997ac8df8 (run fix-20261211T180913Z-a50e09c7)
 - **Verify retry after:** -
 - **Held branch:** -
 - **Legacy fixed run:** -
