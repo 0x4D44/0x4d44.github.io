@@ -1,5 +1,5 @@
 /* Chapter: the fine-tuned reader. A transformer trained to tell model writing from human writing, measured at
-   strict false-alarm lines on held-out humans. Metrics only (site/reader.json, built by tools/reader_site.py). */
+   strict false-alarm lines on held-out humans. Metrics only (site/reader.json, built in the private 0x4D44/mdgram repo by tools/reader_site.py). */
 Zoo.chapter("reader", ["reader"], function (el, data) {
   var h = Zoo.h, R = data.reader;
   function pc(x) { return x == null ? "–" : x > 0 && x < 0.001 ? "<0.1%" : x === 1 || x === 0 ? Math.round(x * 100) + "%" : (x * 100).toFixed(x > 0.99 || x < 0.1 ? 1 : 0) + "%"; }

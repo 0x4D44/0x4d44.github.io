@@ -234,6 +234,10 @@ pseudo-element with a negative inset.
 
 `la-ladera/`, `news/`, `glasgow-subway/` and `glasgow-subway-trains/` moved out on 10 Dec 2026 to keep this site under GitHub's 1 GB Pages limit. Each is its own public repo (`0x4D44/<name>`) with Pages on, served at the same `https://0x4d44.github.io/<name>/` address; a project site takes that path over from this repo. Their catalog entries stay in `data.js`. Do not re-add those folders here. The three models (`la-ladera`, `glasgow-subway`, `glasgow-subway-trains`) are edited in the private `0x4D44/mdworld` repo (`models/<name>/`) and published with its `utilities/publish-pages.sh`.
 
+## Built elsewhere
+
+`model-zoo/site/reader.json`, the detector page's reader chapter, is built in the private `0x4D44/mdgram` repo (`tools/reader_site.py`) since 11 Dec 2026; the reader's code and data live there. To refresh it, copy mdgram's `site/reader.json` in, run mdgram's `tools/check_reader_json.py` on it, and name the mdgram commit in the commit message.
+
 ## Deployment
 
 GitHub Pages serves `main` directly. Push to `main` to deploy. CDN objects can
