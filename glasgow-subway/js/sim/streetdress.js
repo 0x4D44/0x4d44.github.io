@@ -811,11 +811,21 @@ export function streetFurniture(THREE, centre, y0, blockers, seed, onRoad = null
     /* square across the carriageway: of the headings that reach the near kerb within 3 m of the nearest, the one that crosses the road in the shortest span.
        The nearest heading alone crossed on the skew, its stripes cut off at the kerb on a slant and its far beacon metres along the pavement from them (blind reviews r137 - r138) */
     { const r0 = Math.min(...hits.map((h) => h.r)); for (const h of hits) if (h.r <= r0 + 3 && h.w > 4 && (!best || h.w < best.w - 1e-6 || (Math.abs(h.w - best.w) < 1e-6 && h.r < best.r))) best = h; }
-    if (best) { const { cx, cz } = best; let r1 = best.r; while (r1 < best.r + 16 && rm(centre.x + cx * (r1 + 0.25), centre.z + cz * (r1 + 0.25))) r1 += 0.25;
+    if (best) { const { cx, cz } = best; while (best.r > 0.5 && rm(centre.x + cx * (best.r - 0.25), centre.z + cz * (best.r - 0.25))) best.r -= 0.25;   /* (back to the true near kerb: the search starts 4 m out, so a road closer than that began the stripes mid-carriageway) */
+      let r1 = best.r; while (r1 < best.r + 16 && rm(centre.x + cx * (r1 + 0.25), centre.z + cz * (r1 + 0.25))) r1 += 0.25;
       if (r1 - best.r > 4 && r1 - best.r < 15.5) {
         const tx = -cz, tz = cx, pos = [], ix = [], at = (u, v) => { const x = centre.x + cx * u + tx * v, z = centre.z + cz * u + tz * v; return [x, onRoad(x, z, y0) ? onRoad.y + 0.012 : y0, z]; };
         for (let u = best.r + 0.4; u + 0.5 < r1 - 0.3; u += 1.0) { const n = pos.length / 3; pos.push(...at(u, -1.3), ...at(u, 1.3), ...at(u + 0.5, 1.3), ...at(u + 0.5, -1.3)); ix.push(n, n + 1, n + 2, n, n + 2, n + 3); }
         for (const v of [-1.55, 1.55]) for (let u = best.r + 0.4; u < r1 - 0.5; u += 0.6) { const n = pos.length / 3; pos.push(...at(u, v - 0.05), ...at(u, v + 0.05), ...at(u + 0.3, v + 0.05), ...at(u + 0.3, v - 0.05)); ix.push(n, n + 1, n + 2, n, n + 2, n + 3); }   // the studs' dashed edge lines
+        /* the zig-zag lines along each kerb on both approaches: without them the stripes stopped dead in plain asphalt (blind review r139: "zebra crossing ends abruptly") */
+        const seg = (u0, v0, u1, v1) => { const du = u1 - u0, dv = v1 - v0, l = Math.hypot(du, dv), nu = -dv / l * 0.05, nv = du / l * 0.05;
+          if (!rm(centre.x + cx * u0 + tx * v0, centre.z + cz * u0 + tz * v0) || !rm(centre.x + cx * u1 + tx * v1, centre.z + cz * u1 + tz * v1)) return;
+          const n = pos.length / 3; pos.push(...at(u0 - nu, v0 - nv), ...at(u0 + nu, v0 + nv), ...at(u1 + nu, v1 + nv), ...at(u1 - nu, v1 - nv)); ix.push(n, n + 1, n + 2, n, n + 2, n + 3); };
+        const kerbU = (v, near) => { const on = (u) => rm(centre.x + cx * u + tx * v, centre.z + cz * u + tz * v);   /* the kerb at v along the road: it curves, and a straight run drifted 2 m off it */
+          if (near) { for (let u = best.r - 4; u < best.r + 4; u += 0.1) if (on(u)) return u + 0.45; } else { for (let u = r1 + 4; u > r1 - 4; u -= 0.1) if (on(u)) return u - 0.45; } return null; };
+        for (const dir of [1, -1]) for (const sg of [-1, 1]) for (let i = 0; i < 12; i++) {
+          const va = sg * (2.1 + i * 0.75), vb = sg * (2.1 + (i + 1) * 0.75), ka = kerbU(va, dir > 0), kb = kerbU(vb, dir > 0); if (ka == null || kb == null) continue;
+          seg(ka + dir * (i % 2 ? 0.3 : 0), va, kb + dir * (i % 2 ? 0 : 0.3), vb); }
         const zg = new THREE.BufferGeometry(); zg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); zg.setIndex(ix); zg.computeVertexNormals();
         const zm = new THREE.Mesh(zg, new THREE.MeshStandardMaterial({ name: 'mat_zebra', color: 0xe8e6e0, roughness: 0.55, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
         zm.name = 'street_zebra'; zm.receiveShadow = true; G.add(zm);
@@ -826,7 +836,7 @@ export function streetFurniture(THREE, centre, y0, blockers, seed, onRoad = null
           o.add(new THREE.Mesh(new THREE.SphereGeometry(0.17, 24, 16).translate(0, 2.58, 0), amber));
           o.add(new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.09, 0.05, 16).translate(0, 2.425, 0), black));   // the collar the globe sits in
           o.add(new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.07, 0.05, 16).translate(0, 2.77, 0), black)); return o; };   // and its cap (an orange ball on a stick read as a toy - blind review r138)
-        for (const [u, side] of [[best.r - 0.45, 1], [r1 + 0.45, 1], [best.r - 0.45, -1], [r1 + 0.45, -1]]) {
+        for (const [u, side] of [[best.r - 0.3, 1], [r1 + 0.3, 1], [best.r - 0.3, -1], [r1 + 0.3, -1]]) {
           const x = centre.x + cx * u + tx * 1.75 * side, z = centre.z + cz * u + tz * 1.75 * side; if (rm(x, z)) continue;
           const b = beacon(); b.name = 'street_belisha'; b.position.set(x, y0 + 0.035, z); b.traverse((q) => { if (q.isMesh) q.castShadow = true; }); G.add(b);
           if (side < 0) break; }
