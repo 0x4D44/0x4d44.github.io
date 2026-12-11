@@ -1,26 +1,25 @@
 # ALM-BUG-FLU-00025 — mdbench browser test leaks headless Chrome and its temp profile when a run ends early
 
-- **State:** Open
+- **State:** Fixed
 - **Priority:** Should
 - **Severity:** Low
 - **Area:** mdbench/tests/browser.test.mjs
 - **Raised:** 2026-11-20T14:23:36Z
 - **Discovery source:** Agent
-- **Owner:** deltic:manual
-- **Owner role:** fix
-- **Owner run:** fix-20261211T181405Z-38da9b3f
-- **Owner host:** flux
-- **Owner branch:** task/bug-ALM-BUG-FLU-00025-run-fix-20261211T181405Z-38da9b3f
-- **Owner base:** 4a7a4beadc6688df689c1a056e5eaf78808d8462
+- **Owner:** -
+- **Owner role:** -
+- **Owner run:** -
+- **Owner host:** -
+- **Owner branch:** -
+- **Owner base:** -
 - **Owner fingerprint:** -
-- **Owner since:** 2026-12-11T18:14:05Z
-- **Owner until:** 2026-12-11T22:14:05Z
-- **Owner session:** flux/5adfe8fa-0d29-4e41-bf1f-501997ac8df8 (run fix-20261211T181405Z-38da9b3f)
+- **Owner since:** -
+- **Owner until:** -
 - **Verify retry after:** -
 - **Held branch:** -
 - **Legacy fixed run:** -
 - **Attempts:** fix=0, doubt=0, indeterminate=0
-- **State history:** Open (2026-11-20T14:23:36Z, raised via `deltic bugs new --land` model=claude-opus-5-5@medium)
+- **State history:** Open (2026-11-20T14:23:36Z, raised via `deltic bugs new --land` model=claude-opus-5-5@medium) -> Fixed (2026-12-11T18:16:44Z, deltic:auto role=fix run=fix-20261211T181405Z-38da9b3f branch=task/bug-ALM-BUG-FLU-00025-run-fix-20261211T181405Z-38da9b3f code=6b7546b76c21c64b6ff6b4a6464c94df7f0693b2 gate=manual)
 
 ## Observation
 
@@ -37,6 +36,24 @@ Evidence fingerprint: `manual:v1:mdbench-browser-test-leaks-headless-chrome-and-
 
 ## Fix
 
-<unfixed — raised only>
+
+browser.test.mjs spawned Chrome with detached: true but only called cleanup()
+on startup timeout or normal completion, so any post-start throw/rejection or
+SIGTERM/SIGINT/SIGHUP leaked the Chrome process group and its mdbench-*
+profile directory.
+
+- mdbench/tests/browser.test.mjs: add idempotent cleanupSync() (closes socket,
+  SIGKILLs -chrome.pid, closes HTTP server, rmSync profile), hook exit/SIGINT/
+  SIGTERM/SIGHUP immediately after spawn, wrap all post-spawn CDP/page work in
+  try/finally, and honour CHROME_PATH first when set.
+- mdbench/tests/browser-cleanup.test.mjs + package.json (test:mdbench):
+  regression test spawning browser.test.mjs against a fake Chrome stub (with
+  child helper) verifying both SIGTERM and post-start WebSocket rejection reap
+  leader + helper PIDs and leave zero mdbench-* dirs. Observed failing before
+  fix (SIGTERM leaked launcher PID), passing 16/16 + 21/21 real Chrome loads
+  after fix.
+
+Co-Authored-By: Gemini 4 Neon <noreply@google.com>
+Deltic-Lane-Tip: 82bff76742b6104557e9d6818c2168623b59ead0
 
 ## Notes
