@@ -6,15 +6,16 @@
 - **Area:** mdbench/tests/browser.test.mjs
 - **Raised:** 2026-11-20T14:23:36Z
 - **Discovery source:** Agent
-- **Owner:** -
-- **Owner role:** -
-- **Owner run:** -
-- **Owner host:** -
-- **Owner branch:** -
-- **Owner base:** -
+- **Owner:** deltic:manual
+- **Owner role:** fix
+- **Owner run:** fix-20261211T181405Z-38da9b3f
+- **Owner host:** flux
+- **Owner branch:** task/bug-ALM-BUG-FLU-00025-run-fix-20261211T181405Z-38da9b3f
+- **Owner base:** 4a7a4beadc6688df689c1a056e5eaf78808d8462
 - **Owner fingerprint:** -
-- **Owner since:** -
-- **Owner until:** -
+- **Owner since:** 2026-12-11T18:14:05Z
+- **Owner until:** 2026-12-11T22:14:05Z
+- **Owner session:** flux/5adfe8fa-0d29-4e41-bf1f-501997ac8df8 (run fix-20261211T181405Z-38da9b3f)
 - **Verify retry after:** -
 - **Held branch:** -
 - **Legacy fixed run:** -
