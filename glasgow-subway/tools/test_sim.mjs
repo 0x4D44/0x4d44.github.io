@@ -499,8 +499,9 @@ try {
     s.keys.delete('w'); out.maxY = maxY; out.top = pt.stair.yTop; out.fade = s.fadeLock; out.t = n * 0.033; return out;
   });
   ok('walking up the stairs reaches the top and hands over to the ticket hall (and a flight is offered 1 m before its foot)', climb.fade && climb.maxY > climb.top - 0.3 && climb.ctxFoot === 'portal', JSON.stringify(climb));
-  await p.waitForTimeout(1200);
-  const down = await ev(p, async () => { const s = __sim.sim; for (let i = 0; i < 10; i++) { s.tick(0.033); s.sync(0.033); } const a = { x: s.walker.x, y: s.walker.y }; await __sim.platform(); await new Promise((r) => setTimeout(r, 900)); for (let i = 0; i < 10; i++) { s.tick(0.033); s.sync(0.033); } const w = s.walker, pt = s.activeStation.anchors.portals[0]; return { access: a, x: w.x, z: w.z, y: w.y, pt: [pt.x, pt.z], PY: s.activeStation.info.PY }; });
+  /* wait for the hand-over itself, not a fixed 1.2 s: on a loaded machine the 420 ms fade's timer fired late, __sim.platform() was refused under fadeLock, and the walker was left in the hall */
+  await p.waitForFunction(() => !__sim.sim.fadeLock, null, { timeout: 20000 }).catch(() => {});
+  const down = await ev(p, async () => { const s = __sim.sim, idle = async () => { for (let i = 0; i < 400 && s.fadeLock; i++) await new Promise((r) => setTimeout(r, 50)); }; for (let i = 0; i < 10; i++) { s.tick(0.033); s.sync(0.033); } const a = { x: s.walker.x, y: s.walker.y }; await idle(); await __sim.platform(); await idle(); for (let i = 0; i < 10; i++) { s.tick(0.033); s.sync(0.033); } const w = s.walker, pt = s.activeStation.anchors.portals[0]; return { access: a, x: w.x, z: w.z, y: w.y, pt: [pt.x, pt.z], PY: s.activeStation.info.PY }; });
   ok('coming back down from the ticket hall lands on the platform beside the foot of the stairs, facing away', Math.abs(down.y - down.PY) < 0.02 && Math.abs(down.x - down.pt[0]) < 0.3 && Math.abs(down.z - down.pt[1]) < 3, JSON.stringify(down));
   await ev(p, () => { const s = __sim.sim, pt = s.activeStation.anchors.portals[0], yaw = pt.stair.dir > 0 ? Math.PI : 0; s.walker.place(pt.x, pt.z - pt.stair.dir * 3.2, yaw); s.look.yaw = yaw; s.look.pitch = 0.12; s.tick(0.033); s.sync(0.033); });
   await shot(p, '24_stairs_platform');
