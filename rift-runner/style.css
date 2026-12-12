@@ -237,6 +237,69 @@ noscript { position: absolute; top: 45%; width: 100%; text-align: center; backgr
   #film { max-height: calc(92dvh - 84px) }
 }
 
+#space { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100% }
+#space:not([hidden]) ~ #menu {
+  background: linear-gradient(#07082289, #16072e45 23%, transparent 48%, transparent 64%, #05082464 78%, #03041ced);
+}
+#modes {
+  position: absolute; top: max(19px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%);
+  display: flex; gap: 2px; padding: 3px; background: #070826ab; border: var(--edge); border-radius: 9px;
+}
+#modes button {
+  border: none; background: transparent; min-height: 33px; padding: 0 17px; border-radius: 5px;
+  font-weight: 700; font-size: 14px; color: #dce4ff; white-space: nowrap;
+}
+#modes button[aria-pressed="true"] { background: #c9faff; color: #101331 }
+#demo {
+  pointer-events: auto; position: absolute; left: 50%; transform: translateX(-50%);
+  background: #0e103587; border-color: #ffffff4d; padding: 0 16px 0 12px;
+  font-size: 14px; font-weight: 700;
+}
+#demo svg { color: var(--gold); width: 16px }
+#demo:hover { background: #20244c }
+#pilot { position: absolute; bottom: max(4.4vh, env(safe-area-inset-bottom)); width: 100%; text-align: center }
+#hint { text-shadow: 0 2px 5px #070e38; font-size: 15px; font-weight: 700; margin: 0 0 12px }
+#pulse {
+  text-transform: uppercase; background: #121127b5; padding: 0 18px; color: #ffd876; min-height: 48px;
+  font: italic 900 16px Arial, sans-serif; letter-spacing: .04em;
+}
+#pulse.ready { color: #191632; background: var(--gold); border-color: #ffe98a; box-shadow: 0 0 21px #ff94358f }
+#pulse kbd { font: bold 11px var(--mono); color: white }
+@media (pointer: coarse) {
+  #pulse kbd { display: none }
+  #pulse { min-width: 134px; min-height: 54px }
+}
+@media (max-width: 840px), (max-height: 600px) {
+  #demo { display: none }
+  #modes { top: max(8px, env(safe-area-inset-top)) }
+  #modes button { font-size: 12px; padding: 0 11px; min-height: 30px }
+}
+@media (max-width: 650px) {
+  #sound span { display: none }
+  #sound { padding: 0 }
+}
+@media (max-width: 405px) {
+  #modes { left: 115px; transform: none }
+  #modes button { font-size: 11px; padding: 0 7px }
+}
+@media (max-width: 338px), (max-height: 440px) {
+  #modes { top: 8px; padding: 2px }
+  #modes button { min-height: 26px; font-size: 10px; padding: 0 5px }
+}
+@media (max-width: 338px) {
+  #modes { left: 113px; transform: none }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  .title { top: 24.5% }
+  .subtitle { white-space: nowrap; font-size: 9px; gap: .6em; letter-spacing: .25em }
+  .actions { top: 79% }
+  #pilot { bottom: 8px; display: flex; justify-content: center; align-items: center; gap: 16px }
+  #hint { font-size: 12px; margin: 0 }
+  #pulse { min-height: 38px }
+}
+@media (max-width: 520px) and (orientation: portrait) {
+  #pilot { bottom: max(6vh, env(safe-area-inset-bottom)) }
+}
 @media (prefers-reduced-motion: reduce) {
   button { transition: none }
 }

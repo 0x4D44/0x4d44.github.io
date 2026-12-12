@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#090b24">
   <title>Rift Runner · Rhythm flight</title>
-  <meta name="description" content="Fly a starship through a canyon at sunset. Catch the gates to play the melody in three original synth tracks.">
+  <meta name="description" content="Fly through a sunset archipelago, a city under the aurora and a black hole’s accretion disc. Catch the notes and pulse to the beat.">
   <link rel="icon" href="/favicon.svg">
   <link rel="stylesheet" href="style.css">
 </head>
@@ -61,6 +61,7 @@
       <source media="(max-aspect-ratio: 1/1)" srcset="solstice-tall.webp">
       <img src="solstice.webp" alt="" fetchpriority="high">
     </picture>
+    <canvas id="space" aria-hidden="true" hidden></canvas>
     <canvas id="world" aria-hidden="true"></canvas>
     <img id="ship" src="kestrel.webp" alt="" hidden>
     <nav aria-label="Game settings">
@@ -70,6 +71,10 @@
     </nav>
 
     <section id="menu" aria-label="Main menu">
+      <div id="modes" role="group" aria-label="Flight mode" hidden>
+        <button id="free" aria-pressed="true">3D flight</button>
+        <button id="classic" aria-pressed="false">Classic</button>
+      </div>
       <div class="title">
         <h1 aria-label="Rift Runner">
           <svg class="wide" viewBox="0 0 1190 119" preserveAspectRatio="none" aria-hidden="true">
@@ -103,6 +108,7 @@
           </div>
           <button id="forward" aria-label="Next track"><svg><use href="#next"/></svg></button>
         </div>
+        <button id="demo"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" stroke="none" d="M6 4v16l14-8z"/></svg>Watch demo</button>
         <div class="best">
           <div class="small"><svg><use href="#trophy"/></svg> Best score</div>
           <strong id="record"></strong>
@@ -117,6 +123,10 @@
         <div class="stats"><strong id="score"></strong><span id="combo"></span></div>
       </div>
       <div id="feedback" aria-live="off"></div>
+      <div id="pilot" hidden>
+        <p id="hint"></p>
+        <button id="pulse"><svg viewBox="0 0 24 24"><path d="M1 12h6l3-8 4 16 3-8h6"/></svg>Pulse <kbd>Space</kbd></button>
+      </div>
       <div class="lanes" aria-label="Steer">
         <button aria-label="Left lane"><svg><use href="#prev"/></svg></button>
         <button aria-label="Centre lane"><svg viewBox="0 0 24 24"><path d="m12 4 8 8-8 8-8-8z"/></svg></button>
@@ -128,8 +138,14 @@
       <div class="small" id="eyebrow"></div>
       <h2 id="heading"></h2>
       <div id="instructions" hidden>
+        <div id="pilotHelp" hidden>
+          <p>Move the mouse, drag or hold the arrow keys or <kbd>WASD</kbd> to fly. Aim at the gold brackets. They turn turquoise when you’re lined up.</p>
+          <p>When the gold ring reaches you, click, tap <b>Pulse</b> or press <kbd>Space</kbd>. A pulse on the beat widens the gate and doubles the points.</p>
+        </div>
+        <div id="classicHelp">
         <p>Fly through the gates to play the melody. Line up with the gold gate before each beat. The blue gates show what’s coming.</p>
         <p><kbd>←</kbd> <kbd>→</kbd> or <kbd>A</kbd> <kbd>D</kbd> move one lane. Tap or drag to a lane, or press <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> to jump straight there.</p>
+        </div>
         <p>Every eight gates in a row adds a multiplier, up to 4×. Miss one and you’re back to 1×.</p>
         <p><kbd>Esc</kbd> pauses the run.</p>
       </div>
@@ -139,6 +155,7 @@
       </div>
       <div class="choices">
         <button id="go" class="primary"></button>
+        <button id="nextWorld" class="secondary" hidden></button>
         <button id="watch" class="secondary">Watch demo</button>
         <button id="restart" class="secondary">Restart</button>
         <button id="home" class="secondary">Main menu</button>

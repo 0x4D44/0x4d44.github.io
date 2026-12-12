@@ -3,6 +3,9 @@ import { Music } from './music.mjs';
 import { Scene } from './scene.mjs';
 import { playFilm } from './film.mjs';
 import { demoFlight } from './highlight.mjs';
+import { Voyage, demoVoyage } from './voyage.mjs';
+import { Skyway } from './flight-gl.mjs';
+import { guide } from './director.mjs';
 
 const $ = id => document.getElementById(id);
 const main = document.querySelector('main');
@@ -12,12 +15,50 @@ const music = new Music();
 const panel = $('panel');
 const number = n => String(n).padStart(6, '0');
 const key = 'rift-runner.v1.';
-const records = tracks.map((_, i) => {
-  try { return Number(localStorage.getItem(key + i)) || 0; }
+const readScores = prefix => tracks.map((_, i) => {
+  try { return Number(localStorage.getItem(prefix + i)) || 0; }
   catch { return 0; }
 });
 
-let track = 0, run, state = 'menu', sound = true;
+const classicScores = readScores(key);
+const flightScores = readScores(key + 'sky.');
+const keys = new Set();
+let track = 0, run, state = 'menu', sound = true, sky, free, records;
+
+function chooseMode(enable) {
+  free = enable;
+  records = free ? flightScores : classicScores;
+  $('space').hidden = !free;
+  $('free').setAttribute('aria-pressed', free);
+  $('classic').setAttribute('aria-pressed', !free);
+  $('classicHelp').hidden = free;
+  $('pilotHelp').hidden = !free;
+  $('pilot').hidden = !free;
+  document.querySelector('.lanes').hidden = free;
+  scene.ctx.clearRect(0,0,scene.w,scene.h);
+  changeTrack(0);
+}
+
+function setupFlight() {
+  try {
+    sky = new Skyway($('space'));
+    $('modes').hidden = false;
+    chooseMode(!scene.motion.matches);
+  } catch {
+    $('modes').hidden = true;
+    chooseMode(false);
+  }
+}
+
+function render(time, dt, events) {
+  if (!free) {
+    scene.draw(time,dt,run,events);
+    return;
+  }
+  const scale = Math.min(devicePixelRatio, 1.5, 1800/Math.max(scene.w,scene.h));
+  sky.draw(track,time,dt,run,Math.round(scene.w*scale),Math.round(scene.h*scale));
+  if (run) guide(scene,sky,run);
+}
 let lastFrame = 0, cueBeat = -10;
 
 function changeTrack(direction) {
@@ -51,14 +92,16 @@ function play(resume = false) {
   if (!resume) {
     music.stop();
     scene.reset();
-    run = new Flight(tracks[track]);
-    steer(0);
+    run = free ? new Voyage(tracks[track]) : new Flight(tracks[track]);
+    if (free) sky.reset();
+    else steer(0);
     cueBeat = -10;
     $('feedback').textContent = '';
   }
   $('menu').hidden = true;
   $('pause').hidden = $('hud').hidden = false;
   main.classList.add('flying');
+  keys.clear();
   $('now').textContent = run.track.name;
   document.activeElement.blur();
   music.setEnabled(sound);
@@ -75,6 +118,8 @@ function dialog(next, heading, subtitle, action) {
   $('restart').hidden = next !== 'paused';
   $('watch').hidden = next === 'paused';
   $('watch').textContent = next === 'help' ? 'Watch demo' : 'Watch highlights';
+  $('nextWorld').hidden = next !== 'result';
+  $('nextWorld').textContent = 'Next · ' + tracks[(track+1)%tracks.length].name;
   $('go').textContent = action;
   panel.showModal();
 }
@@ -89,19 +134,48 @@ function finish() {
   const best = run.score > records[track];
   if (best) {
     records[track] = run.score;
-    try { localStorage.setItem(key + track, run.score); }
+    try { localStorage.setItem(key + (free ? 'sky.' : '') + track, run.score); }
     catch { /* Keep this session’s best when storage is unavailable. */ }
   }
   $('total').textContent = number(run.score);
   $('breakdown').textContent = run.hits + ' / ' + run.gates.length + ' gates · ' + run.longest + ' best streak';
+  if (free) $('breakdown').textContent += ' · ' + run.pulses + ' pulses';
   const headline = run.hits === run.gates.length ? 'Perfect run' : 'Run complete';
   dialog('result', headline, best ? 'New best · ' + run.track.name : run.track.name, 'Fly again');
+}
+
+function fly(dt) {
+  const held = (a,b) => Number(keys.has(a) || keys.has(b));
+  const x = held('d','arrowright') - held('a','arrowleft');
+  const y = held('w','arrowup') - held('s','arrowdown');
+  if (x || y) run.aim(run.targetX + x*13*dt,run.targetY + y*13*dt);
+  const gate = run.gates[run.cursor];
+  const active = gate && gate.beat-run.beat < run.track.bpm*.18/60 && run.inside(gate);
+  $('pulse').classList.toggle('ready',Boolean(active));
+  const hint = matchMedia('(pointer: coarse)').matches ? 'Drag to steer · Tap Pulse on the beat' : 'Mouse or WASD to steer · Space to pulse';
+  $('hint').textContent = run.beat < 8 ? hint : '';
+}
+
+function pulse() {
+  if (state !== 'playing' || !free) return;
+  const success = run.pulse();
+  music.pulse(success);
+  if (success) {
+    $('feedback').classList.remove('miss');
+    $('feedback').textContent = 'Pulse ×2';
+    cueBeat = run.beat;
+  }
 }
 
 function frame(now) {
   const dt = Math.max(0, (now - lastFrame) / 1000);
   lastFrame = now;
+  if ($('cinema').open) {
+    requestAnimationFrame(frame);
+    return;
+  }
   if (state === 'playing') {
+    if (free) fly(dt);
     const beat = Math.min(END, run.beat + dt * run.track.bpm / 60);
     const events = run.advance(beat);
     music.update(beat, track);
@@ -113,7 +187,7 @@ function frame(now) {
     for (const event of events) {
       if (event.points) music.cue(event.lane, event.streak);
       else music.miss();
-      feedback.textContent = event.points ? '+' + event.points : 'Miss';
+      feedback.textContent = event.points ? (event.pulse ? 'Pulse +' : '+') + event.points : 'Miss';
       feedback.classList.toggle('miss', !event.points);
       cueBeat = beat;
     }
@@ -123,21 +197,28 @@ function frame(now) {
     $('progress').style.transform = 'scaleX(' + Math.max(0, beat / END) + ')';
     $('score').textContent = number(run.score);
     $('combo').textContent = run.streak + ' streak · ' + run.multiplier + '×';
-    scene.draw(now / 1000, dt, run, events);
+    render(now/1000,dt,events);
     if (beat === END) finish();
   } else if (state === 'menu') {
-    scene.draw(now / 1000, dt, null);
+    render(now/1000,dt);
   }
   requestAnimationFrame(frame);
 }
 
+$('free').onclick = () => chooseMode(true);
+$('classic').onclick = () => chooseMode(false);
+$('nextWorld').onclick = () => { changeTrack(1); play(); };
+$('pulse').onclick = pulse;
 $('previous').onclick = () => changeTrack(-1);
 $('forward').onclick = () => changeTrack(1);
 $('start').onclick = () => play();
 $('help').onclick = () => dialog('help', 'How to play', 'Rift Runner', 'Start run');
 $('pause').onclick = pause;
 $('go').onclick = () => play(state === 'paused');
-$('watch').onclick = () => playFilm(run || demoFlight(tracks[track]), track, music, sound, !run);
+$('demo').onclick = $('watch').onclick = () => {
+  const flight = run || (free ? demoVoyage : demoFlight)(tracks[track]);
+  playFilm(flight,track,music,sound,!run,free ? sky : null);
+};
 $('restart').onclick = () => play();
 $('home').onclick = showMenu;
 panel.oncancel = event => {
@@ -169,12 +250,14 @@ document.addEventListener('fullscreenchange', () => {
 });
 
 window.addEventListener('keydown', event => {
-  if (event.altKey || event.ctrlKey || event.metaKey || event.repeat || panel.open) return;
+  if ($('cinema').open || event.altKey || event.ctrlKey || event.metaKey || event.repeat || panel.open) return;
   const key = event.key.toLowerCase();
   const step = ['arrowleft', 'a'].includes(key) ? -1 : ['arrowright', 'd'].includes(key) ? 1 : 0;
   if (state === 'playing') {
-    if (step) steer(run.lane + step);
-    else if (['1', '2', '3'].includes(key)) steer(Number(key) - 2);
+    if (free && (step || ['w','s','arrowup','arrowdown'].includes(key))) keys.add(key);
+    else if (free && key === ' ' && event.target.tagName !== 'BUTTON') pulse();
+    else if (!free && step) steer(run.lane + step);
+    else if (!free && ['1', '2', '3'].includes(key)) steer(Number(key) - 2);
     else if (key === 'escape' || key === 'p') pause();
     else return;
   } else if (step) changeTrack(step);
@@ -183,19 +266,29 @@ window.addEventListener('keydown', event => {
   event.preventDefault();
 });
 
+window.addEventListener('keyup', event => keys.delete(event.key.toLowerCase()));
+
 function steerAt(event) {
+  if (state !== 'playing') return;
+  if (free) {
+    if (sky.centre) run.aim(...sky.aim(event.clientX/scene.w,event.clientY/scene.h));
+    return;
+  }
   const area = document.querySelector('.lanes').getBoundingClientRect();
   const span = event.clientY >= area.top ? area.width / 3 : scene.unit;
   steer(Math.round((event.clientX - scene.w / 2) / span));
 }
 $('hud').onpointerdown = event => {
+  if (event.target.closest('button')) return;
   if (event.isPrimary && event.button === 0) {
     $('hud').setPointerCapture(event.pointerId);
     steerAt(event);
+    if (free && event.pointerType === 'mouse') pulse();
   }
 };
 $('hud').onpointermove = event => {
-  if ($('hud').hasPointerCapture(event.pointerId)) steerAt(event);
+  if (free && event.target.closest('button')) return;
+  if ((free && event.pointerType === 'mouse') || $('hud').hasPointerCapture(event.pointerId)) steerAt(event);
 };
 lanes.forEach((button, index) => {
   button.onclick = () => steer(index - 1);
@@ -209,8 +302,21 @@ document.addEventListener('visibilitychange', () => {
 });
 window.addEventListener('resize', () => {
   scene.resize();
-  scene.draw(lastFrame / 1000, 0, run);
+  if (!$('cinema').open) render(lastFrame/1000,0);
 });
 
+$('space').addEventListener('webglcontextlost', event => {
+  event.preventDefault();
+  if ($('cinema').open) $('cinema').close();
+  if (free) pause();
+});
+$('space').addEventListener('webglcontextrestored', () => {
+  const resume3D = free;
+  const wasPlaying = Boolean(run);
+  setupFlight();
+  chooseMode(resume3D && !$('modes').hidden);
+  if (wasPlaying && free !== resume3D) showMenu();
+});
+setupFlight();
 showMenu();
 requestAnimationFrame(frame);

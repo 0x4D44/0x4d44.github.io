@@ -22,6 +22,10 @@ export class Highlight {
     this.track = flight.track;
     this.gates = flight.gates;
     this.turns = flight.turns;
+    this.path = flight.path;
+    this.radius = flight.radius;
+    this.act = flight.act;
+    this.sample = 0;
     let best = -1;
     for (let start = 0; start <= END - 32; start += 4) {
       let total = 0;
@@ -39,6 +43,13 @@ export class Highlight {
 
   advance(beat) {
     this.beat = beat;
+    if (this.path) {
+      while (this.path[this.sample + 1]?.beat <= beat) this.sample++;
+      const a = this.path[this.sample], b = this.path[this.sample + 1] || a;
+      const k = Math.max(0, (beat - a.beat) / (b.beat - a.beat || 1));
+      this.x = a.x + k * (b.x - a.x);
+      this.y = a.y + k * (b.y - a.y);
+    }
     while (this.turns[this.turn]?.beat <= beat) this.lane = this.turns[this.turn++].lane;
     const events = [];
     while (this.gates[this.cursor]?.at <= beat) {

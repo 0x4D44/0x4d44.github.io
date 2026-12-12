@@ -1,10 +1,24 @@
-// One chord per bar. Roots are MIDI notes, voiced above the bass.
+// One chord per bar. Each lead digit is an eighth note in the natural
+// minor scale above the tonic. A dash holds the note, a dot leaves space.
+const minorScale = [0, 2, 3, 5, 7, 8, 10, 12, 14, 15];
 const scores = [
   { bpm: 108, roots: [30, 38, 33, 40, 30, 38, 33, 35], minor: [30, 35],
+    tone: 'triangle', lead: [
+      '4--2.347', '5---2-0-', '2--4.679', '8-6--.31',
+      '4--2.347', '9-7-5-2-', '4-6-9--7', '5-3--.20',
+    ],
     kicks: [0, 6, 8], bass: [0, 3, 6, 8, 12, 14], arp: [0, 2, 3, 1, 2, 3, 2, 1] },
   { bpm: 126, roots: [37, 37, 33, 35, 37, 33, 32, 35], minor: [37, 32],
+    tone: 'synth', lead: [
+      '0.4.7-64', '.2-4.0-1', '2.5.9-75', '6--3.1-6',
+      '0.4.7-64', '.5-7.2-0', '4.6.8-64', '6--3.1--',
+    ],
     kicks: [0, 4, 8, 12], bass: [2, 6, 10, 14], arp: [2, 0, 2, 1, 3, 0, 2, 1] },
   { bpm: 144, roots: [38, 34, 29, 36, 34, 36, 38, 33], minor: [38, 33],
+    tone: 'reed', lead: [
+      '7----642', '5--2-0--', '4--2469-', '6--3-1--',
+      '7----542', '6--3-1--', '7--9420-', '4--1-6--',
+    ],
     kicks: [0, 7, 10], bass: [0, 2, 5, 7, 10, 13, 15], arp: [0, 1, 2, 3, 1, 2, 3, 2] }
 ];
 const hz = midi => 440 * 2 ** ((midi - 69) / 12);
@@ -31,6 +45,7 @@ export class Music {
         this.noise = noise;
         // A mellow saw with rolled-off upper harmonics, even high on the keyboard.
         this.wave = ctx.createPeriodicWave(new Float32Array(8), new Float32Array([0, 1, .5, .32, .18, .12, .08, .04]));
+        this.reed = ctx.createPeriodicWave(new Float32Array(6), new Float32Array([0, 1, .06, .5, 0, .19]));
         this.ctx = ctx;
       }
       this.ctx.resume().catch(() => this.setEnabled(false));
@@ -43,7 +58,7 @@ export class Music {
   stop() {
     if (!this.bus) return;
     const t = this.ctx.currentTime;
-    this.bus.gain.setValueAtTime(1, t);
+    this.bus.gain.setValueAtTime(this.bus.gain.value, t);
     this.bus.gain.linearRampToValueAtTime(0, t + .01);
     for (const voice of this.voices) voice.stop(t + .01);
     this.bus = null;
@@ -57,6 +72,8 @@ export class Music {
     if (!this.bus || this.score !== scores[track] || beat < this.beat) {
       this.stop();
       this.bus = this.ctx.createGain();
+      this.bus.gain.value = .72;
+      this.lastPulse = -1;
       this.bus.connect(this.ctx.destination);
       this.voices = new Set();
       this.score = scores[track];
@@ -93,10 +110,31 @@ export class Music {
   note(type, frequency, t, length, volume, pan, attack, hold) {
     const osc = this.ctx.createOscillator();
     if (type === 'synth') osc.setPeriodicWave(this.wave);
+    else if (type === 'reed') osc.setPeriodicWave(this.reed);
     else osc.type = type;
     osc.frequency.setValueAtTime(frequency, t);
     this.play(osc, t, length, volume, pan, attack, hold);
     return osc.frequency;
+  }
+
+  lead(bar, eighth, t, quiet) {
+    const phrase = this.score.lead[bar % 8];
+    const degree = Number(phrase[eighth]);
+    // Leave the first answers to the pilot. Each return adds another layer.
+    if (!Number.isInteger(degree) || (bar < 8 && bar % 2)) return;
+    let span = 1;
+    while (phrase[eighth + span] === '-') span++;
+    const tonic = 60 + this.score.roots[0] % 12;
+    const f = hz(tonic + minorScale[degree]);
+    const length = this.seconds * span / 2;
+    const side = bar % 2 ? 1 : -1;
+    this.note(quiet ? 'sine' : this.score.tone, f, t, length + .12, .104, side * .22, .016, length * .7);
+    if (bar >= 8) {
+      this.note('triangle', f, t + .75 * this.seconds, length + .18, .038, -side * .68);
+    }
+    if (bar >= 24) {
+      this.note('synth', f * .502, t, length + .08, .068, -side * .38, .024, length * .76);
+    }
   }
 
   step(i, t) {
@@ -119,26 +157,52 @@ export class Music {
       this.note('triangle', hz(chord[0] + 36), t, 1.8, .14);
       return;
     }
+    if (!(step % 2)) this.lead(bar, step / 2, t, quiet);
+    // Sweep into each new section, then spread the incoming chord across the stereo field.
+    if (bar % 8 === 7 && step === 8) {
+      this.note('synth', hz(chord[0] + 12), t, 2 * s, .076, 0, 1.87 * s)
+        .exponentialRampToValueAtTime(hz(this.score.roots[0] + 48), t + 1.96 * s);
+    }
+    if (i && i % 128 === 0) {
+      for (let j = 0; j < 4; j++) {
+        this.note('triangle', hz(chord[j % 3] + (j === 3 ? 48 : 36)), t + j * s / 6, .8, .11, j * .45 - .68);
+      }
+    }
     if ((!quiet && this.score.kicks.includes(step)) || !step) {
       this.note('sine', 158, t, .36, .42).exponentialRampToValueAtTime(43, t + .07);
     }
-    if (this.score.bass.includes(step)) {
+    if (!quiet && this.score.bass.includes(step)) {
       const octave = step >= 12 && bar % 2 ? 12 : 0;
       this.note('synth', hz(chord[0] + octave), t, .57 * s, .23, 0, .012, .24 * s);
     }
-    if (quiet) return;
+    if (quiet && bar < 19) return;
     const snare = step === 4 || step === 12;
-    if (snare || step % 4 === 2 || (bar % 4 === 3 && step >= 13)) {
+    const roll = bar % 4 === 3 && step >= 8;
+    if (snare || step % 4 === 2 || roll) {
       const hit = this.ctx.createBufferSource();
       hit.buffer = this.noise;
-      hit.playbackRate.value = snare ? .45 : 1.5;
-      this.play(hit, t, snare ? .26 : .09, snare ? .13 : .042, snare ? 0 : .25);
+      hit.playbackRate.value = roll ? .45 + .08 * (step - 8) : snare ? .45 : 1.5;
+      this.play(hit, t, snare ? .26 : .09, roll ? .027 + .012 * (step - 8) : snare ? .13 : .042, snare ? 0 : .25);
       if (snare) this.note('triangle', 215, t, .18, .16).exponentialRampToValueAtTime(140, t + .05);
     }
     if (bar >= 4 && step % 2 === 0) {
       const key = chord[this.score.arp[step / 2]];
       this.note('triangle', hz(key + (bar >= 24 ? 36 : 24)), t, .8 * s, .056, step % 4 ? -.5 : .5);
     }
+  }
+
+  pulse(success) {
+    if (!this.bus) return;
+    const t = this.ctx.currentTime;
+    if (t - this.lastPulse < .08) return;
+    this.lastPulse = t;
+    if (!success) {
+      this.note('triangle', 245, t, .12, .075, -.35).exponentialRampToValueAtTime(70, t + .09);
+      return;
+    }
+    const f = hz(voicing(this.score, Math.max(0, Math.round(this.beat)))[0] + 36);
+    this.note('sine', f / 2, t, .23, .12, -.72).exponentialRampToValueAtTime(f, t + .045);
+    this.note('triangle', f * 1.5, t + .046, .35, .11, .72);
   }
 
   cue(lane, streak) {

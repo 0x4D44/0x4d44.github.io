@@ -89,10 +89,12 @@ function overlay(scene, clip) {
   ctx.restore();
 }
 
-export function playFilm(flight, index, music, sound, demo) {
+export function playFilm(flight, index, music, sound, demo, skyway) {
   const cinema = $('cinema'), canvas = $('film'), save = $('save');
-  const sky = innerHeight > innerWidth ? scenery(720, 1280) : scenery(1280, 720);
+  const portrait = innerHeight > innerWidth;
+  const sky = skyway ? null : portrait ? scenery(720,1280) : scenery(1280,720);
   const scene = new Scene(canvas, $('ship'), sky);
+  if (skyway) scene.resize(portrait ? 720 : 1280,portrait ? 1280 : 720,1);
   $('filmTitle').textContent = (demo ? 'Demo · ' : 'Highlights · ') + flight.track.name;
   cinema.showModal();
 
@@ -107,6 +109,7 @@ export function playFilm(flight, index, music, sound, demo) {
   function start() {
     stop();
     scene.reset();
+    skyway?.reset();
     const clip = new Highlight(flight);
     scene.position = clip.lane;
     music.setEnabled(sound);
@@ -151,8 +154,13 @@ export function playFilm(flight, index, music, sound, demo) {
       for (const event of events) {
         if (event.points) music.cue(event.lane, event.streak);
         else music.miss();
+        if (event.pulse) music.pulse(true);
       }
-      scene.draw(elapsed, (now - previous) / 1000, clip, events);
+      const dt = (now-previous)/1000;
+      if (skyway) {
+        skyway.draw(index,elapsed,dt,clip,scene.w,scene.h,true);
+        scene.ctx.drawImage(skyway.gl.canvas,0,0);
+      } else scene.draw(elapsed,dt,clip,events);
       overlay(scene, clip);
       recording?.frame(elapsed);
       previous = now;

@@ -45,15 +45,19 @@ export class Flight {
     this.turns.push({ beat: this.beat, lane: target });
   }
 
+  inside(gate) {
+    return this.lane === gate.lane;
+  }
+
   advance(beat) {
     this.beat = beat;
     const events = [];
     while (this.gates[this.cursor]?.beat <= beat) {
       const gate = this.gates[this.cursor];
-      const hit = this.lane === gate.lane;
+      const hit = this.inside(gate);
       // Give a late turn 100 ms without delaying notes played on time.
       if (!hit && beat - gate.beat < this.track.bpm / 600) break;
-      const points = hit ? 100 * this.multiplier : 0;
+      const points = hit ? (gate.pulse ? 200 : 100) * this.multiplier : 0;
       this.score += points;
       this.streak = hit ? this.streak + 1 : 0;
       this.hits += hit ? 1 : 0;
