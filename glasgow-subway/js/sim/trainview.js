@@ -342,7 +342,13 @@ export class TrainView {
     [[0x2d9a55], [0x2d9a55], [0xc98a1c], [0xd8d8d0], [0x2c6fb0]].forEach(([c], i) => { cyl(0.024, 0.008, -0.40 + i * 0.075, deskY(0.47) + 0.002, zf + 0.47, bez, 0.4); cyl(0.016, 0.014, -0.40 + i * 0.075, deskY(0.47) + 0.008, zf + 0.47, std(c, { emissive: c, emissiveIntensity: 0.12 }), 0.4); });
     cyl(0.016, 0.04, 0.05, deskY(0.34) + 0.02, zf + 0.34, bez);                       // emergency mushroom: stem, domed red head
     { const mh = new THREE.Mesh(new THREE.SphereGeometry(0.04, 18, 8, 0, Math.PI * 2, 0, Math.PI / 2), redM); mh.scale.y = 0.55; mh.position.set(0.05, deskY(0.34) + 0.04, zf + 0.34 - zc); add(mh); }
-    for (let i = 0; i < 4; i++) { const tg = new THREE.Mesh(new THREE.BoxGeometry(0.008, 0.03, 0.008), steel); tg.position.set(0.36 + i * 0.12, deskY(0.44) + 0.016, zf + 0.44 - zc); tg.rotation.x = -0.35; add(tg); }   // toggle switches
+    /* toggle switches: each on a knurled bezel nut, a slim lever with a black ball tip thrown to ON or OFF, and a pilot lamp above its legend
+       (blind reviews r146, r147: "the ON / LIGHTS panel is a bare slab with stub toggles") */
+    [[1, 0x3fbf5a], [0, 0x3a3a30], [1, 0xd89a2a], [0, 0x3a3a30]].forEach(([up, lc], i) => { const x = 0.36 + i * 0.12, y = deskY(0.44), ballM = std(0x0d0e10, { roughness: 0.35 });
+      cyl(0.015, 0.006, x, y + 0.003, zf + 0.44, bez); cyl(0.009, 0.006, x, y + 0.008, zf + 0.44, steel);
+      const tilt = up ? -0.45 : 0.45, lv = new THREE.Mesh(new THREE.CylinderGeometry(0.0028, 0.0042, 0.034, 8).translate(0, 0.017, 0), steel); lv.position.set(x, y + 0.01, zf + 0.44 - zc); lv.rotation.x = tilt; add(lv);
+      const tip = new THREE.Mesh(new THREE.SphereGeometry(0.0062, 10, 8), ballM); tip.position.set(x, y + 0.01 + Math.cos(tilt) * 0.034, zf + 0.44 - zc + Math.sin(tilt) * 0.034); add(tip);
+      cyl(0.011, 0.004, x, deskY(0.555) + 0.002, zf + 0.555, bez); cyl(0.0075, 0.007, x, deskY(0.555) + 0.005, zf + 0.555, std(lc, { emissive: lc, emissiveIntensity: up ? 1.2 : 0.05, roughness: 0.3 })); });
     /* the driver's things on the bare right of the desk (blind reviews r125, r126: "a large empty flat slab"): a radio handset in its cradle with a coiled cord,
        and the duty card in a clip, both lying on the desk's rake */
     { const rake = Math.atan2(0.13, 0.30), plas = std(0x1c1d20, { roughness: 0.5 }), on = (o, x, u, lift) => { o.position.set(x, deskY(u) + lift, zf + u - zc); o.rotation.x = rake; return add(o); };

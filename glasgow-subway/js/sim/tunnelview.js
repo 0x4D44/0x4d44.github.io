@@ -154,8 +154,10 @@ export class TunnelView {
     box(-0.16, -0.17, -L / 2, 0.16, -0.165, L / 2, [0.07, 0.07, 0.075]);   /* (bars and channel close in tone: at 0.035 against 0.26 the grating aliased into a barcode down the cab view - blind review r121) */
     for (let k = 0; k < Math.round(L / 0.12); k++) { const z = -L / 2 + 0.06 + k * 0.12; box(-0.17, -0.17, z - 0.012, 0.17, -0.155, z + 0.012, [0.14, 0.135, 0.125]); }
     box(-0.19, -0.17, -L / 2, -0.16, -0.15, L / 2, [0.22, 0.22, 0.22]); box(0.16, -0.17, -L / 2, 0.19, -0.15, L / 2, [0.22, 0.22, 0.22]);   // its kerbs
-    box(-0.645, 0, -L / 2, -0.575, 0.12, L / 2, [0.55, 0.55, 0.58]);          // rails (inside the near rails' volume)
-    box(0.575, 0, -L / 2, 0.645, 0.12, L / 2, [0.55, 0.55, 0.58]);
+    /* rails: rust-brown web and foot, only the running band polished (blind review r147: "bright light-grey rails pasted onto the dark invert") */
+    box(-0.645, 0, -L / 2, -0.575, 0.12, L / 2, [0.2, 0.15, 0.12]);          // rails (inside the near rails' volume)
+    box(0.575, 0, -L / 2, 0.645, 0.12, L / 2, [0.2, 0.15, 0.12]);
+    box(-0.632, 0.12, -L / 2, -0.588, 0.124, L / 2, [0.5, 0.5, 0.52]); box(0.588, 0.12, -L / 2, 0.632, 0.124, L / 2, [0.5, 0.5, 0.52]);
     /* cable runs: three sheathed cables on hangers along each wall, inside the near rings' bore (graphics review r39: "no cables, walkways or signals", every round since r3) */
     for (const sd of [-1, 1]) {
       [[1.36, 0.05, [0.16, 0.16, 0.17]], [1.48, 0.045, [0.2, 0.12, 0.06]], [1.6, 0.06, [0.13, 0.13, 0.14]]].forEach(([y, r, c]) => {
