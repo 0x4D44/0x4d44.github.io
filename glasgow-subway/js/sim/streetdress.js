@@ -421,6 +421,9 @@ export function dressCity(THREE, group, centre, seed) {
    and 0.74-2.79 m up it, string course 0.11-0.27 m up). Walls are found as runs of coplanar wall triangles. */
 const SHOP_COL = [[0.03, 0.12, 0.06], [0.22, 0.03, 0.04], [0.03, 0.05, 0.16], [0.02, 0.02, 0.02], [0.02, 0.13, 0.13], [0.2, 0.1, 0.02]];   /* fascia paint (linear): bottle green, maroon, navy, black, teal, brown */
 let shopN = 0;
+/* the room behind each shop's glass, by the name over it (shopSigns' order): 0 shelving, 1 a menu board over a counter, 2 clothes rails, 3 a barber's mirrors
+   (blind reviews r138 - r142: "bookshelves in every shop, including the bakery and pharmacy") */
+const SHOP_KIND = [0, 1, 1, 0, 0, 3, 0, 1];
 /* shop windows: interior mapping. Each pane traces the view ray into a virtual room 3 m deep behind the glass (back wall with
    stocked shelves, side walls, floor, ceiling with a light strip, a counter) and mixes in a sky reflection by Fresnel, so the
    frontage has depth that moves with the eye. The plate glass was a dark slab before (blind graphics review r30, r31: "the
@@ -472,10 +475,13 @@ function shopInteriorMat(THREE) {
           c = wall;
           /* three kinds of shop, not one (blind reviews r115, r116: "every shopfront shows the same bookshelf"): shelving, a cafe's menu board over a lit
              counter, or a clothes shop's rails of hanging garments */
-          float kind = floor(h1(vSeed + 13.0) * 3.0);
+          float kind = floor(vSeed / 100.0);
           if (kind < 0.5) { if (q.y > -0.2 && q.y < H - 0.1) { c = fy < 0.08 ? vec3(0.25, 0.2, 0.16) : (fy < 0.75 && fx > 0.1 && fx < 0.9 && it > 0.25 ? goods : wall * 0.55); } }
           else if (kind < 1.5) { c = mix(vec3(0.55, 0.3, 0.2), vec3(0.24, 0.3, 0.28), s3) * (0.9 + 0.1 * step(0.5, fract(q.x / 0.15)));
             vec2 mb = abs(q.xy - vec2(W * 0.5, H * 0.62)); if (mb.x < W * 0.32 && mb.y < 0.34) { c = vec3(0.1, 0.11, 0.1); if (mb.x < W * 0.3 && mb.y < 0.3 && fract(q.y / 0.1) < 0.35 && fract(q.x / 0.5) < 0.7) c = vec3(0.85, 0.82, 0.72); } }
+          else if (kind > 2.5) { c = vec3(0.86, 0.86, 0.82) * (0.92 + 0.08 * step(0.06, fract(q.x / 0.15)) * step(0.06, fract(q.y / 0.15)));   /* white tiles, and a long mirror holding a dim copy of the room */
+            if (q.y > 0.85 && q.y < 1.75) c = (q.y < 0.88 || q.y > 1.72) ? vec3(0.6, 0.6, 0.62) : mix(vec3(0.42, 0.46, 0.5), vec3(0.62, 0.66, 0.7), smoothstep(0.85, 1.75, q.y)) * (0.9 + 0.1 * sin(q.x * 3.0 + s2 * 6.0));
+            float cx = fract(q.x / 1.1 + s3); if (q.y < 0.95 && q.y > 0.25 && abs(cx - 0.5) < 0.18) c = vec3(0.12, 0.1, 0.1) * (q.y > 0.5 ? 1.4 : 1.0); }   /* the chairs */
           else { c = wall * 0.95; if (q.y > 0.35 && q.y < 1.55) { float gx = q.x / 0.07, gi = h1(floor(gx) + vSeed * 3.0), drop = 1.55 - (0.7 + 0.45 * gi);
               if (q.y > drop && fract(gx) > 0.12) c = mix(vec3(0.15, 0.17, 0.22), vec3(0.3 + 0.5 * h1(gi * 7.0), 0.25 + 0.4 * h1(gi * 13.0), 0.25 + 0.45 * h1(gi * 29.0)), 0.7) * (0.75 + 0.25 * fract(gx));
               if (abs(q.y - 1.58) < 0.015) c = vec3(0.7, 0.7, 0.72); } }
@@ -589,7 +595,7 @@ export function facadeTrim(THREE, group, centre, R = 75, plazaY = null) {   // (
           box(pl.n, pl.d, a0, a1, gt - 0.06, gt, 0.06, fc);                            // head rail
           box(pl.n, pl.d, a0, a1, gt - 0.42, gt - 0.36, 0.06, fc);                     // transom
           for (const f of [0, 1 / 3, 2 / 3, 1]) { const x = a0 + (a1 - a0) * f; box(pl.n, pl.d, x - (f === 0 ? 0 : 0.035), x + (f === 1 ? 0 : 0.035), yb + 0.58, gt - 0.06, 0.06, fc); }   // mullions
-          { const tx = -pl.n.z, tz = pl.n.x, o = pl.d + 0.021, P = (s_, y) => [pl.n.x * o + tx * s_, y, pl.n.z * o + tz * s_], W = a1 - a0, H = gt - (yb + 0.5), sd = shopN * 7.31 + bays * 1.7;   // plate glass, with a room behind it (interior mapping, below)
+          { const tx = -pl.n.z, tz = pl.n.x, o = pl.d + 0.021, P = (s_, y) => [pl.n.x * o + tx * s_, y, pl.n.z * o + tz * s_], W = a1 - a0, H = gt - (yb + 0.5), sd = 100 * SHOP_KIND[(shopN * 3 + bays) % 8] + (shopN * 7.31 + bays * 1.7) % 97;   // plate glass, with a room behind it (interior mapping, below); the hundreds carry the room's kind, matched to the name on the fascia above
             const q = [[a0, yb + 0.5, 0, 0], [a1, yb + 0.5, W, 0], [a1, gt, W, H], [a0, yb + 0.5, 0, 0], [a1, gt, W, H], [a0, gt, 0, H]];
             for (const [s_, y, u, v] of q) { gpos.push(...P(s_, y)); groom.push(u, v, W, H); gfr.push(tx, tz, pl.n.x, pl.n.z); gsd.push(sd); } }
           { const tx = -pl.n.z, tz = pl.n.x, o = pl.d + 0.163, P = (s_, y) => [pl.n.x * o + tx * s_, y, pl.n.z * o + tz * s_], row = (shopN * 3 + bays) % 8, v0 = 1 - (row + 1) / 8, v1 = 1 - row / 8;
@@ -779,7 +785,7 @@ export function streetFurniture(THREE, centre, y0, blockers, seed, onRoad = null
     for (let k = 0; k < 4; k++) { dir.set(Math.cos(k * 1.571), 0, Math.sin(k * 1.571)); rc.set(from, dir); rc.far = r; if (rc.intersectObjects(blockers, false).length) return false; }
     return true;
   };
-  const put = (o, x, z, yaw = 0) => { o.position.set(x, y0 + 0.035, z); o.rotation.y = yaw; o.traverse((q) => { if (q.isMesh) { q.castShadow = true; q.receiveShadow = true; } }); G.add(o); };
+  const put = (o, x, z, yaw = 0) => { o.position.set(x, y0 + 0.035, z); o.rotation.y = yaw; o.traverse((q) => { if (q.isMesh && !q.userData.noShadow) { q.castShadow = true; q.receiveShadow = true; } }); G.add(o); };
   const lamp = () => {
     const o = new THREE.Group();
     o.add(new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.2, 0.7, 10).translate(0, 0.35, 0), green));
@@ -885,9 +891,16 @@ export function streetFurniture(THREE, centre, y0, blockers, seed, onRoad = null
   // reviews r128, r129: "large empty paved areas", "almost no props or clutter")
   { const taken = (x, z, d) => G.children.some((q) => q !== G.children[0] && q.name !== 'street_underlay' && Math.hypot(q.position.x - x, q.position.z - z) < d);
     const nearRoad = (x, z, r) => onRoad && [[0, 0], [r, 0], [-r, 0], [0, r], [0, -r]].some(([dx, dz]) => onRoad(x + dx, z + dz, y0));
+    let aoM = null;   /* a soft dark smudge under each hoop: a 2.4 cm tube is below the sun's shadow-map texel, so the stands cast nothing and floated (blind review r142) */
+    if (typeof document !== 'undefined') { const cv = document.createElement('canvas'); cv.width = 64; cv.height = 16; const g = cv.getContext('2d'), id = g.createImageData(64, 16);
+      for (let y = 0; y < 16; y++) for (let x = 0; x < 64; x++) { const fy = 1 - Math.abs((y + 0.5) / 8 - 1), fx = Math.min(1, Math.min(x + 0.5, 63.5 - x) / 8), v = Math.round(255 * fy * fy * fx), k = (y * 64 + x) * 4; id.data[k] = id.data[k + 1] = id.data[k + 2] = v; id.data[k + 3] = 255; }
+      g.putImageData(id, 0, 0);   /* (grey, not alpha: an alphaMap is read from its green channel) */
+      aoM = new THREE.MeshBasicMaterial({ name: 'mat_stand_ao', color: 0x000000, alphaMap: new THREE.CanvasTexture(cv), transparent: true, opacity: 0.7, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }); }
     const stands = () => { const o = new THREE.Group();
-      for (let i = 0; i < 4; i++) { const c = new THREE.CatmullRomCurve3([new THREE.Vector3(-0.35, 0, 0), new THREE.Vector3(-0.35, 0.62, 0), new THREE.Vector3(-0.25, 0.8, 0), new THREE.Vector3(0.25, 0.8, 0), new THREE.Vector3(0.35, 0.62, 0), new THREE.Vector3(0.35, 0, 0)], false, 'catmullrom', 0.2);
-        o.add(new THREE.Mesh(new THREE.TubeGeometry(c, 24, 0.024, 8, false).translate(0, 0, -1.35 + i * 0.9), black)); }
+      for (let i = 0; i < 4; i++) { const c = new THREE.CatmullRomCurve3([new THREE.Vector3(-0.35, -0.05, 0), new THREE.Vector3(-0.35, 0.62, 0), new THREE.Vector3(-0.25, 0.8, 0), new THREE.Vector3(0.25, 0.8, 0), new THREE.Vector3(0.35, 0.62, 0), new THREE.Vector3(0.35, -0.05, 0)], false, 'catmullrom', 0.2);
+        o.add(new THREE.Mesh(new THREE.TubeGeometry(c, 24, 0.024, 8, false).translate(0, 0, -1.35 + i * 0.9), black));
+        for (const x of [-0.35, 0.35]) o.add(new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.06, 0.02, 12).translate(x, 0.01, -1.35 + i * 0.9), black));
+        if (aoM) { const sh = new THREE.Mesh(new THREE.PlaneGeometry(0.95, 0.26).rotateX(-Math.PI / 2).translate(0, 0.004, -1.35 + i * 0.9), aoM); sh.userData.noShadow = true; sh.renderOrder = 1; o.add(sh); } }   /* (sunk 5 cm and set in a cast collar: on bare tube ends the hoops read as floating - blind review r142) */
       return o; };
     const cabinet = () => { const o = new THREE.Group();
       o.add(new THREE.Mesh(new THREE.BoxGeometry(1.1, 1.25, 0.45).translate(0, 0.66, 0), green), new THREE.Mesh(new THREE.BoxGeometry(1.18, 0.05, 0.52).translate(0, 1.31, 0), green), new THREE.Mesh(new THREE.BoxGeometry(1.14, 0.06, 0.48).translate(0, 0.03, 0), black));
