@@ -962,10 +962,12 @@ export function streetFurniture(THREE, centre, y0, blockers, seed, onRoad = null
       o.add(new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.03, 1.2).translate(0, 0.015, 0), grille));
       return o;
     };
+    /* the crown, 3 - 5 m up, against the shop fascias: clear() looks at waist height only, and a tree stood in front of one with its sign split round the leaves (blind reviews r143, r144: "BOOKS  ER") */
+    const crownClear = (x, z, r) => { if (!blockers.length) return true; from.set(x, y0 + 4.2, z); for (let k = 0; k < 8; k++) { dir.set(Math.cos(k * 0.785), 0, Math.sin(k * 0.785)); rc.set(from, dir); rc.far = r; if (rc.intersectObjects(blockers, false).length) return false; } return true; };
     let trees = 0;
-    for (let k = 0; k < 40 && trees < 5; k++) {
-      const a = (k / 40) * Math.PI * 2 * 3 + rng() * 0.3, r = 11 + rng() * 5, x = centre.x + Math.cos(a) * r, z = centre.z + Math.sin(a) * r;
-      if (!clear(x, z, 2.2) || G.children.some((q) => q !== G.children[0] && q.name !== 'street_underlay' && Math.hypot(q.position.x - x, q.position.z - z) < 2.6)) continue;
+    for (let k = 0; k < 80 && trees < 5; k++) {   /* (80 sites, from 40: the crown test turns more of them away) */
+      const a = (k / 80) * Math.PI * 2 * 3 + rng() * 0.3, r = 11 + rng() * 5, x = centre.x + Math.cos(a) * r, z = centre.z + Math.sin(a) * r;
+      if (!clear(x, z, 2.2) || !crownClear(x, z, 2.8) || G.children.some((q) => q !== G.children[0] && q.name !== 'street_underlay' && Math.hypot(q.position.x - x, q.position.z - z) < 2.6)) continue;
       if (onRoad && [[0, 0], [2, 0], [-2, 0], [0, 2], [0, -2]].some(([dx, dz]) => onRoad(x + dx, z + dz, y0))) continue;
       const t = tree(); put(t, x, z, rng() * 6.28); t.name = 'street_tree'; trees++;
     }
