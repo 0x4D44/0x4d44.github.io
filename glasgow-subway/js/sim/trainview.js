@@ -362,7 +362,7 @@ export class TrainView {
       const ct = new THREE.CanvasTexture(cv); ct.colorSpace = THREE.SRGBColorSpace; ct.anisotropy = 8;
       const card = new THREE.Group(); { const pm = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.003, 0.2), [plas, plas, std(0xc9c4b6, { map: ct, roughness: 0.85 }), plas, plas, plas]); card.add(pm);
         const clip = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.008, 0.022), steel); clip.position.set(0, 0.005, -0.09); card.add(clip); card.add(shadow(0.22, 0.28, -0.0022)); }
-      on(card, -0.38, 0.31, 0.0035).rotation.y = 0.1; }
+      on(card, -0.38, 0.31, 0.0035).rotation.y = 0.1; card.scale.setScalar(0.85); }   /* (a size smaller: at full size it lay over the brake quadrant's 'EMER' - blind review r142) */
     // two analogue gauges in the cowl (brake cylinder / main reservoir), faces turned to the driver; right of the master controller's red knob, which stood over the BC dial from the seat (blind reviews r140, r141)
     { const dial = (label, red) => { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'); x.fillStyle = '#0d0f11'; x.fillRect(0, 0, 128, 128); x.fillStyle = '#f1efe6'; x.beginPath(); x.arc(64, 64, 58, 0, 7); x.fill();
         x.strokeStyle = '#1a1a1a'; x.lineWidth = 2; for (let k = 0; k <= 10; k++) { const a = Math.PI * (0.75 + 1.5 * k / 10); x.beginPath(); x.moveTo(64 + Math.cos(a) * 44, 64 + Math.sin(a) * 44); x.lineTo(64 + Math.cos(a) * (k % 5 ? 52 : 56), 64 + Math.sin(a) * (k % 5 ? 52 : 56)); x.stroke(); }
@@ -445,7 +445,7 @@ export class TrainView {
     const lab = (x, u, t, px, col, mw, sy = 1) => { g.font = `${sy > 1 ? 700 : 600} ${px || 11}px Arial, sans-serif`; g.fillStyle = col || '#c4c8ce'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.save(); g.translate(X(x), V(u)); g.scale(1, sy); g.fillText(t, 0, 0, mw); g.restore(); };   /* (sy: drawn tall, for the desk's nosing, seen almost edge-on from the seat - blind reviews r139, r140: the door legend "smeared and hard to read") */
     sub(-1.04, -0.68, 0.30, 0.58, '#202022');                                     // TMS plinth
     sub(-0.675, -0.10, 0.31, 0.43);                                                 // controller wells
-    for (const [x, a, b] of [[-0.56, 'REL', 'EMER'], [-0.20, 'OFF', 'MAX']]) { lab(x - 0.075, 0.33, a, 10); lab(x + 0.075, 0.33, b, 10, b === 'EMER' ? '#e0685a' : null);
+    for (const [x, a, b] of [[-0.56, 'REL', 'EMER'], [-0.20, 'OFF', 'MAX']]) { lab(x - 0.088, 0.318, a, 9); lab(x + 0.088, 0.318, b, 9, b === 'EMER' ? '#e0685a' : null);   /* (clear of the quadrant housing, 0.11 m either side of the lever: at 0.075 it stood over 'REL', 'EMER' and 'MAX' - blind review r142) */
       for (let k = 0; k < 7; k++) { g.fillStyle = '#9aa0a7'; g.fillRect(X(x - 0.06 + k * 0.02), V(0.355), 2, 6); } }
     lab(-0.56 + 0.088, 0.418, 'BRAKE', 8); lab(-0.20 - 0.1, 0.40, 'POWER', 9);   /* (beside the quadrant, on the side away from the driver's eye: at its foot, or on its left, the housing stood over the word) */
     sub(-0.45, -0.05, 0.44, 0.585);                                                // door / mode buttons
