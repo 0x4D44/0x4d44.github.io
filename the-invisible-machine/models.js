@@ -135,10 +135,10 @@ const models = [
   },
   {
     chapter: 14, title: 'Invisible customers', axis: 'days', series: ['Forecast', 'True demand', 'Sales'],
-    controls: [['Initial forecast', 1, 30, 6], ['Misses recorded · %', 0, 100, 0, 10], ['Learning rate · %', 0, 100, 40, 5]],
-    prompt: 'The shelf starts nearly empty. Can a faster learner fix a missing measurement?',
-    method: 'Each morning stock resets to the nearest whole forecast, rounding exact halves up before display rounding. Demand rises from 12 to 22 after day 10. The forecast moves toward sales plus the recorded fraction of lost demand by exponential smoothing. No substitution or carry-over. This is a minimal adaptive predictor.',
-    run(forecast, observed, learning) {
+    controls: [['Initial forecast', 1, 30, 6], ['Misses recorded · %', 0, 100, 0, 10], ['Learning rate · %', 0, 100, 40, 5], ['Start recording · day', 1, 40, 1]],
+    prompt: 'Can faster learning fix missing measurements? Record every miss from day 11. When will more kettles arrive?',
+    method: 'Each morning stock resets to the nearest whole forecast, rounding exact halves up before display rounding. Demand rises from 12 to 22 on day 11. At close the target equals sales plus the chosen fraction of misses, zero before recording starts. Tomorrow’s forecast moves the learning percentage of the way to this target. No substitution or carry-over. To repeat the film, choose 6, 100%, 40% and day 11.',
+    run(forecast, observed, learning, start=1) {
       let lost = 0;
       // Two integer percentages per day. Keep fractions exact for the stock decision.
       let numerator = BigInt(forecast), denominator = 1n;
@@ -148,7 +148,7 @@ const models = [
         const sales = Math.min(demand, stock);
         lost += demand - sales;
         const point = [day+1, Number(numerator)/Number(denominator), demand, sales];
-        const signal = 100*sales + observed*(demand-sales);
+        const signal = 100*sales + (day+1>=start ? observed : 0)*(demand-sales);
         numerator = numerator*BigInt(100*(100-learning)) + denominator*BigInt(learning*signal);
         denominator *= 10000n;
         return point;

@@ -190,6 +190,8 @@ dialog::backdrop { background: #01060acf; backdrop-filter: blur(11px) }
 #probe { margin-left: 53px; width: calc(100% - 68px) }
 #variables { margin: 18px 0; font-size: 14px }
 #variables label { display: block }
+#inspectDay { margin-bottom: 14px }
+#chart { scroll-margin-top: 92px }
 #variables output { float: right; font-variant-numeric: tabular-nums; color: var(--gold) }
 #result { color: var(--gold); margin: 0 0 10px; background: #0a1118; padding: 6px 0; font-variant-numeric: tabular-nums }
 #baseline { color: var(--muted); margin: -9px 0 16px; font-size: 14px }

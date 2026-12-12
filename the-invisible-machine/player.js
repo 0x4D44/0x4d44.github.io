@@ -236,6 +236,7 @@ function selectLab(index) {
   find('#labCount').textContent = 'Simulation ' + (index+2) + ' of ' + (models.length+1);
   find('#network').hidden = !!model;
   find('#single').hidden = !model;
+  find('#inspectDay').hidden = index!==6;
   find('#systems').setAttribute('aria-pressed',String(!model));
   choices.forEach((choice, position) => choice.setAttribute('aria-pressed',String(index === position)));
   const tabs = find('#choices');
@@ -383,9 +384,14 @@ find('#systems').onclick = () => selectLab(-1);
 orders.oninput = visibility.oninput = displayNetwork;
 displayNetwork();
 
-function feedbackNote([initial, recorded, learning]) {
+function feedbackNote([initial, recorded, learning, start]) {
   if (!learning) return 'Learning is frozen. The forecast stays at '+initial+' even when the queue is counted.';
-  if (!recorded) return 'The till only measures sales. Once the shelf sells out, changing the learning rate cannot reveal how many people went away.';
+  if (!recorded) return 'The till only measures sales. Once the shelf sells out, changing the learning rate cannot reveal how many people went away. Set recording above zero to use the start day.';
+  if (start===40) return 'Records begin at the close of day 40. The first forecast they can change is outside this experiment.';
+  if (start>1) {
+    const [,before,demand,sales]=data.rows[start-1];
+    return 'Day '+start+' starts at '+before.toFixed(2)+'. The shop sells '+sales+' of '+demand+' wanted. The new records first affect day '+(start+1)+', when the forecast is '+data.rows[start][1].toFixed(2)+'.';
+  }
   const sold=data.rows.at(-1)[3];
   const target=sold+(22-sold)*recorded/100;
   if (sold<22 && (target<sold+.5 || (target===sold+.5 && learning<100))) {
@@ -518,6 +524,14 @@ chart.onpointermove = chart.onpointerdown = event => {
   inspect();
 };
 probe.oninput = inspect;
+for (const [selector,day] of [['#dayEleven',11],['#dayAfter',12]]) {
+  find(selector).onclick=()=>{
+    probe.value=day-1;
+    inspect();
+    probe.focus({preventScroll:true});
+    chart.scrollIntoView({block:'start'});
+  };
+}
 find('#pin').onclick = () => {
   if (pinned.has(labIndex)) pinned.delete(labIndex);
   else {

@@ -2,7 +2,7 @@ const gold = '#ffc276', ice = '#7ae7e5', ivory = '#fff4df', coral = '#ff937e';
 const mist = '#9fb7c4';
 const heatRun = models[0].run(500,2000,0);
 const errorRuns = [0,100].map(share => models[5].run(share,10));
-const counted = models[6].run(6,100,40);
+const counted = models[6].run(6,100,40,11);
 
 function circle(ctx, left, top, radius, colour, stroke = 0) {
   ctx.beginPath();
@@ -82,7 +82,7 @@ function water(ctx,beat,time) {
   const row = current.rows.find(point=>point[0]>=target-1e-7);
   const seconds = row[0];
   const hot = (row[1]-20)/80;
-  heading(ctx,'The cost of a degree',losing ? 'Model with heat loss   /   3 W per degree above room temperature' : 'Ideal heater   /   all the energy goes into the water');
+  heading(ctx,'The cost of a degree',losing ? 'Room loss 3 W/K   /   vessel heat capacity omitted' : 'Ideal heater   /   all the energy goes into the water');
   const surface = samples(81,index=>[140+5.5*index,260+Math.sin(time*2+index*.13)*5+Math.cos(index*.25-time)*3]);
   const waterFill = ctx.createLinearGradient(0,250,0,530);
   waterFill.addColorStop(0,'#235064');
@@ -110,7 +110,7 @@ function water(ctx,beat,time) {
   caption(ctx,seconds.toFixed(2)+' s',912,398,52);
   caption(ctx,(seconds*2).toFixed(2)+' kJ supplied',912,470,29,gold);
   caption(ctx,'500 g   /   20 → 100 °C',912,550);
-  return (losing?'With heat loss':'Ideal')+' · '+row[1].toFixed(1)+' °C after '+seconds.toFixed(2)+' s · '+(seconds*2).toFixed(2)+' kJ';
+  return (losing?'Room loss 3 W/K':'Ideal 2 kW · 500 g')+' · '+row[1].toFixed(1)+' °C · '+seconds.toFixed(2)+' s · '+(seconds*2).toFixed(2)+' kJ';
 }
 
 // The same thousand points form a kettle, and, at the end, come apart.
@@ -450,10 +450,10 @@ function packets(ctx,beat,time) {
 
 function echo(ctx,beat,time) {
   const rows=experiments[4].rows;
-  const day = Math.floor(beat<2?3+clamp(beat-1)*3:beat<4?6+clamp((beat-2)/2)*3:9+clamp(beat-4)*7+clamp((beat-5)*1.25)*33);
+  const day = Math.floor(beat<2?3+clamp(beat-1)*3:beat<4?6+clamp((beat-2)/2)*3:9+clamp((beat-4)*2.4)*3+clamp((beat-4.75)*2)*4+clamp((beat-5.25)*1.7)*33);
   const [today,orders,demand,stock]=rows[day];
   heading(ctx,'The echo','3 days in transit   /   70% stock correction   /   inbound ignored');
-  const wide = ease((beat-4.8)*3);
+  const wide = ease((beat-5.1)*5);
   ctx.save();
   ctx.globalAlpha *= 1-wide;
   for(let place=0;place<3 && wide<1;place++){
@@ -464,11 +464,12 @@ function echo(ctx,beat,time) {
     ctx.fillRect(left-31,247,30,43);
     circle(ctx,left,295,9,ivory);
     circle(ctx,left+123,295,9,ivory);
-    caption(ctx,units+' units',left+78,268,23);
+    caption(ctx,units+' units',left+78,268,23,day>=9&&units>10?gold:ivory);
     caption(ctx,'Due day '+(day+place+2),left+62,340,21,mist);
     if(place>0) stream(ctx,[left-38,265],[left-95,265],time,gold,0,2);
   }
-  caption(ctx,stock+' in stock',1048,274,22);
+  caption(ctx,stock+' in stock',1048,274,22,stock>30?gold:ivory);
+  if (day>=10 && stock>30) caption(ctx,'Above target',1048,317,21,gold);
   ctx.restore();
   const scale=8;
   const at=(index,series)=>[121+index*21,570-rows[index][series]*scale];
@@ -489,7 +490,8 @@ function echo(ctx,beat,time) {
   caption(ctx,'Day '+today,196,635,25);
   caption(ctx,wide===1?'Customers   10–14':'Customers   '+demand,568,635,26,ice);
   caption(ctx,wide===1?'Orders   0–22':'Orders   '+orders,1001,635,26,gold);
-  return wide===1?'Demand 10–14 · orders 0–22':'Day '+today+' · demand '+demand+' · orders '+orders;
+  const pipeline=rows.slice(day-2,day+1).map(row=>row[1]).join(' + ');
+  return wide===1?'Demand 10–14 · orders 0–22':'Day '+today+' · demand '+demand+' · orders '+orders+' · inbound '+pipeline;
 }
 
 function bearing(ctx,time,logbook) {
@@ -615,7 +617,7 @@ function errors(ctx,beat,time) {
   }
   caption(ctx,'Total error · 1,000 mornings',895,212,25,mist);
   path(ctx,[[606,455],[1184,455]],mist);
-  const pullback=ease((beat-7.55)/.45);
+  const pullback=ease((beat-6.73)/.43);
   const extent=400+600*pullback;
   const spacing=5200/extent;
   for(const group of shared ? [0,1] : [0]) {
@@ -636,7 +638,11 @@ function errors(ctx,beat,time) {
   }
   const bound=Math.round(extent).toLocaleString('en-GB');
   for (const [position,amount] of [[635,'−'+bound],[895,'0'],[1155,'+'+bound]]) caption(ctx,amount,position,488,22);
-  caption(ctx,shared?'Same sign   /   errors add':beat>=7?'Independent   /   variances add':'Theoretical standard deviation',895,553,23,mist);
+  if(!shared && beat>=7.16) {
+    path(ctx,[[869,385],[869,374],[921,374],[921,385]],gold,2);
+    caption(ctx,'±100',895,350,23,gold);
+  }
+  caption(ctx,shared?'Same sign   /   errors add':beat>=7?'Some errors cancel':'Theoretical standard deviation',895,553,23,mist);
   label(ctx,shared?'100 × 10 = 1,000':'√100 × 10 = 100',895,619,50,gold,true);
   return shared?'Shared errors · spread 1,000 kettles':'Independent errors · spread 100 kettles';
 }
@@ -645,7 +651,7 @@ function customers(ctx,beat,time) {
   const seen=beat>=3;
   const day=seen ? 10+Math.floor(clamp((beat-3)*1.17)*10) : beat>=2.72?11:10;
   const [,forecast,demand,sold]=(seen?counted:experiments[6]).rows[day];
-  heading(ctx,'Who counts the queue?',seen?'Replay from day 11   /   count everybody turned away':'Only the till reports   /   six available');
+  heading(ctx,'Who counts the queue?',seen?'Start counting misses on day 11   /   learn 40% of the gap':'Only the till reports   /   six available');
   for(let index=0;index<demand;index++){
     const left=130+index%11*101, top=276+Math.floor(index/11)*116;
     const colour=index<sold?ice:coral;
