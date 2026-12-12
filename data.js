@@ -18,7 +18,7 @@ window.ESSAYS = [
   {
     slug: "rift-runner",
     title: "Rift Runner",
-    tagline: "A rhythm flight game over an alien sea. Steer through the gates to play the melody, from the first notes of Solar Bloom to the 144 beats a minute of Event Horizon. Three original synth tracks played live with Web Audio and Canvas.",
+    tagline: "A rhythm flight game over an alien sea. Steer through the gates to play the melody, then save your best eight bars as a music video. Three original synth tracks, from Solar Bloom to the 144 beats a minute of Event Horizon, played live with Web Audio.",
     url: "https://0x4d44.github.io/rift-runner/",
     illustration: "ill-rift-runner",
     date: "2026-12-12T00:42:00",

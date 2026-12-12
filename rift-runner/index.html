@@ -139,8 +139,21 @@
       </div>
       <div class="choices">
         <button id="go" class="primary"></button>
+        <button id="watch" class="secondary">Watch demo</button>
         <button id="restart" class="secondary">Restart</button>
         <button id="home" class="secondary">Main menu</button>
+      </div>
+    </dialog>
+    <dialog id="cinema" aria-label="Flight replay">
+      <header>
+        <div id="filmTitle" class="small"></div>
+        <button id="close" aria-label="Close replay"><svg viewBox="0 0 24 24"><path d="m5 5 14 14M5 19 19 5"/></svg></button>
+      </header>
+      <canvas id="film" aria-label="Replay of eight bars from this flight"></canvas>
+      <div class="transport">
+        <button id="again">Replay</button>
+        <span id="status" role="status"></span>
+        <a id="save" hidden>Save video</a>
       </div>
     </dialog>
     <noscript>Turn on JavaScript to play Rift Runner.</noscript>

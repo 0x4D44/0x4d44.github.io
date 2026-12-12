@@ -201,7 +201,6 @@ noscript { position: absolute; top: 45%; width: 100%; text-align: center; backgr
   nav button { min-width: 34px; min-height: 34px }
   #sound { padding: 0 7px }
   #sound span { display: none }
-  #sound { position: relative }
   .title { width: min(55vw, 90vh); top: 22% }
   .wide { height: min(7vw, 12vh) }
   .subtitle { font-size: 10px; margin-top: 8px }
@@ -223,6 +222,21 @@ noscript { position: absolute; top: 45%; width: 100%; text-align: center; backgr
   .choices { grid-template-columns: repeat(auto-fit, minmax(100px, 1fr)); margin-top: 12px }
   .choices button { font-size: 12px; min-height: 38px; padding: 0; min-width: 0 }
 }
+#cinema { width: fit-content; max-width: 96vw; padding: 10px; overflow: auto }
+#cinema header, .transport { display: flex; align-items: center; justify-content: space-between; gap: 8px }
+#cinema header { padding: 0 0 10px 6px }
+#film { display: block; max-width: min(92vw, 1120px); max-height: calc(90dvh - 118px); margin: auto }
+.transport { padding-top: 10px; font-size: 14px }
+#again, #save { padding: 0 16px; font-weight: bold }
+#save { color: #0b0c28; background: var(--gold); border-radius: 7px; text-decoration: none; line-height: 42px }
+#status { font: bold 12px var(--mono); color: var(--cyan); margin-right: 6px }
+@media (max-height: 500px) {
+  #cinema { padding: 4px 8px }
+  #cinema header, .transport { padding: 3px }
+  #cinema button, #save { min-height: 30px; line-height: 30px }
+  #film { max-height: calc(92dvh - 84px) }
+}
+
 @media (prefers-reduced-motion: reduce) {
   button { transition: none }
 }

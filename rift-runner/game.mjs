@@ -1,6 +1,8 @@
 import { Flight, tracks, END } from './flight.mjs';
 import { Music } from './music.mjs';
 import { Scene } from './scene.mjs';
+import { playFilm } from './film.mjs';
+import { demoFlight } from './highlight.mjs';
 
 const $ = id => document.getElementById(id);
 const main = document.querySelector('main');
@@ -71,6 +73,8 @@ function dialog(next, heading, subtitle, action) {
   $('instructions').hidden = next !== 'help';
   $('summary').hidden = next !== 'result';
   $('restart').hidden = next !== 'paused';
+  $('watch').hidden = next === 'paused';
+  $('watch').textContent = next === 'help' ? 'Watch demo' : 'Watch highlights';
   $('go').textContent = action;
   panel.showModal();
 }
@@ -133,6 +137,7 @@ $('start').onclick = () => play();
 $('help').onclick = () => dialog('help', 'How to play', 'Rift Runner', 'Start run');
 $('pause').onclick = pause;
 $('go').onclick = () => play(state === 'paused');
+$('watch').onclick = () => playFilm(run || demoFlight(tracks[track]), track, music, sound, !run);
 $('restart').onclick = () => play();
 $('home').onclick = showMenu;
 panel.oncancel = event => {
@@ -197,7 +202,10 @@ lanes.forEach((button, index) => {
 });
 window.addEventListener('blur', pause);
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden) pause();
+  if (document.hidden) {
+    pause();
+    if ($('cinema').open) $('cinema').close();
+  }
 });
 window.addEventListener('resize', () => {
   scene.resize();

@@ -4,19 +4,21 @@ const clamp = n => Math.min(1, Math.max(0, n));
 const fract = n => n - Math.floor(n);
 
 export class Scene {
-  constructor(canvas, ship) {
-    this.ctx = canvas.getContext('2d');
+  constructor(canvas, ship, backdrop) {
+    this.backdrop = backdrop;
+    this.ctx = canvas.getContext('2d', { alpha: !backdrop });
     this.ship = ship;
     this.motion = matchMedia('(prefers-reduced-motion: reduce)');
-    this.resize();
+    if (backdrop) this.resize(backdrop.width, backdrop.height, 1);
+    else this.resize();
     this.reset();
   }
 
-  resize() {
+  resize(width, height, pixelRatio) {
     const { canvas } = this.ctx;
-    this.w = canvas.clientWidth;
-    this.h = canvas.clientHeight;
-    const dpr = Math.min(devicePixelRatio, 2, 2300 / Math.max(this.w, this.h));
+    this.w = width || canvas.clientWidth;
+    this.h = height || canvas.clientHeight;
+    const dpr = pixelRatio || Math.min(devicePixelRatio, 2, 2300 / Math.max(this.w, this.h));
     canvas.width = Math.round(this.w * dpr);
     canvas.height = Math.round(this.h * dpr);
     this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -32,7 +34,8 @@ export class Scene {
     const { ctx, w, h, unit } = this;
     const still = this.motion.matches;
     if (still) time = 0;
-    ctx.clearRect(0, 0, w, h);
+    if (this.backdrop) ctx.drawImage(this.backdrop, 0, 0);
+    else ctx.clearRect(0, 0, w, h);
     this.horizon = h * (run ? .405 : .508);
     this.altitude = h * .306;
     if (!still) this.sparks(time, run);
@@ -84,6 +87,40 @@ export class Scene {
     return [this.w / 2 + x * this.unit * s, this.horizon + (this.altitude + y * this.unit) * s, s];
   }
 
+  // A tunnel closes each eight-bar phrase. A travelling sine wave bends
+  // the ribs, but their feet stay on the outside of the two rails.
+  tunnel(beat, floor) {
+    const { ctx, unit, h } = this;
+    ctx.save();
+    ctx.lineJoin = 'round';
+    for (let i = Math.floor(beat) + 10; i >= beat - 1; i--) {
+      if (i < 0 || i >= 128 || (i % 32 < 24 && i < 112)) continue;
+      const depth = i - beat;
+      const s = 1 / (1 + depth * .62);
+      const phase = i * tau / 8;
+      ctx.globalAlpha = clamp((10 - depth) * .23) * clamp(1 + depth);
+      ctx.beginPath();
+      for (let j = 0; j <= 32; j++) {
+        const angle = j * Math.PI / 32;
+        const bend = .14 * Math.sin(angle * 6 + phase) * Math.sin(angle);
+        const x = (2.15 + bend) * Math.cos(angle);
+        const y = floor - (.76 + bend) * h / unit * Math.sin(angle);
+        const [px, py] = this.project(x, y, depth + bend);
+        ctx.lineTo(px, py);
+      }
+      ctx.lineWidth = .115 * unit * s;
+      ctx.strokeStyle = '#110d36cc';
+      ctx.stroke();
+      ctx.lineWidth = .045 * unit * s;
+      ctx.strokeStyle = i % 4 ? '#a060ff' : '#ff5289';
+      ctx.stroke();
+      ctx.lineWidth = .011 * unit * s;
+      ctx.strokeStyle = '#fff2fa';
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
   course(run) {
     const { ctx, w, h, unit, horizon } = this;
     const shade = ctx.createLinearGradient(0, horizon - h * .09, 0, h);
@@ -94,6 +131,7 @@ export class Scene {
     ctx.fillRect(0, 0, w, h);
     ctx.save();
     const floor = .066 * h / unit;
+    if (!this.motion.matches) this.tunnel(run.beat, floor);
     for (let i = -1; i <= 1; i++) {
       const near = this.project(i - .5, floor, -.82);
       const far = this.project(i + .5, floor, -.82);

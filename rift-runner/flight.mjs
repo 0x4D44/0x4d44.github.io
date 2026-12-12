@@ -20,6 +20,7 @@ export class Flight {
   lane = 0;
   beat = -4;
   gates = [];
+  turns = [];
   cursor = 0;
   score = 0;
   hits = 0;
@@ -38,7 +39,10 @@ export class Flight {
   }
 
   steer(lane) {
-    this.lane = Math.max(-1, Math.min(1, lane));
+    const target = Math.max(-1, Math.min(1, lane));
+    if (this.lane === target) return;
+    this.lane = target;
+    this.turns.push({ beat: this.beat, lane: target });
   }
 
   advance(beat) {
@@ -54,7 +58,10 @@ export class Flight {
       this.streak = hit ? this.streak + 1 : 0;
       this.hits += hit ? 1 : 0;
       this.longest = Math.max(this.longest, this.streak);
-      events.push({ ...gate, points, streak: this.streak });
+      gate.points = points;
+      gate.streak = this.streak;
+      gate.at = beat;
+      events.push(gate);
       this.cursor++;
     }
     return events;
