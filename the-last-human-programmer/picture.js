@@ -442,6 +442,9 @@ function departures(phase,include) {
 function comparisonTimes(kind,second) {
   return kind==='bars'?[.21,.82]:[.09,second<100 ? .35 : .76]
 }
+function filledOrders(orders,row,phase) {
+  return Math.round(orders*ease((phase-[.25,.46,.67][row])*5))
+}
 function diagram(kind,labels,phase,time) {
   if(kind==='attention'){
     if(phase>.34){
@@ -570,7 +573,7 @@ function diagram(kind,labels,phase,time) {
     for(let row=0;row<3;row++){
       const top=350+row*165
       words(orders[row]+'× orders',158,top,38,cream,undefined,'left')
-      const filled=Math.round(orders[row]*ease((phase-[.25,.46,.67][row])*5))
+      const filled=filledOrders(orders[row],row,phase)
       for(let index=0;index<orders[row];index++)
         box(461+index*41,top-51,34,64,index<filled?gold:'#214353')
       if(filled===orders[row]) words(orders[row]/5+'× hours',1746,top,38,ice,undefined,'right')

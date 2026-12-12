@@ -29,15 +29,19 @@ function figures(shot,phase=1) {
   }
   if(shot.kind==='mesh'&&shot.chapter===4) return '8 × “minutes” · 2 × “seconds”\nLoss per example = −ln p(observed)'
   if(['formula','cpu','tokens','ledger'].includes(shot.kind)) return shot.title.replace(/(?<! )\|/g,'\n')
+  if(shot.kind==='demand'){
+    const hours=[1,5,25].map((orders,row)=>
+      (filledOrders(orders,row,phase)===orders?orders/5+'×':'…').padStart(6))
+    return 'Orders    1×    5×   25×\nHours '+hours.join('')
+  }
   return ({
     attention:'Query finds keys · values are mixed',
     shares:'Query 1 · keys ln(3) and 0\n'+(phase<.83?'Raise e to each score':'Three shares and one'),
     units:'Request 3 minutes · input in seconds\n'+(phase<=.54?'wait_seconds(3) → 3 s':'wait_seconds(3 × 60) → 180 s'),
-    retry:'Expected 180 s · got 3 s\n'+(phase<=.47?'wait_seconds(3) · FAIL':'wait_seconds(3 × 60) · '+(phase<.68?'RERUN':'PASS')),
+    retry:'Expected 180 s · '+(phase<=.47?'got 3 s\nwait_seconds(3) · FAIL':phase<.68?'testing…\nwait_seconds(3 × 60) · RERUN':'got 180 s\nwait_seconds(3 × 60) · PASS'),
     audit:phase<.61?'Checking sales against scans':'34 sold · 30 scanned · 4 unmatched',
     blend:phase<.39?'minutes × 3 · seconds × 1':'¾ × 2 + ¼ × 10'+(phase>.58?' = 4':''),
-    support:'104 h recorded'+(phase>.34?' + 5 h unpaid':'')+(phase>.6?' = 109 h':''),
-    demand:'Orders    1×    5×   25×\nHours   '+(phase>=.45?'0.2×':'   …')+(phase>=.66?'    1×':'     …')+(phase>=.87?'    5×':'     …')
+    support:'104 h recorded'+(phase>.34?' + 5 h unpaid':'')+(phase>.6?' = 109 h':'')
   })[shot.kind]||''
 }
 
@@ -176,8 +180,8 @@ function transcript(){
 const workbenches=new Map()
 let secondsShot
 function openLab(lab,origin){
-  const demand=origin?.kind==='demand'
-  const key=demand?origin:lab
+  const demand=origin?.kind==='demand'||origin?.kind==='work'
+  const key=demand?'secondShop':lab
   if(workbenches.has(key)){
     body.append(...workbenches.get(key))
   } else {
