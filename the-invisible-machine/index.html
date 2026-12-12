@@ -94,7 +94,7 @@
     <section id="shortcuts" hidden>
       <dl>
         <dt>Space</dt><dd>Play or pause</dd>
-        <dt>← / →</dt><dd>Back or forward ten seconds</dd>
+        <dt>← / →</dt><dd>Back or forward ten seconds. On the focused timeline, fine tune by 0.05 seconds.</dd>
         <dt>C</dt><dd>Toggle captions</dd>
         <dt>M</dt><dd>Mute or unmute</dd>
         <dt>H</dt><dd>Browse chapters</dd>
@@ -160,6 +160,11 @@
             <button class="outline" id="dayEleven">Inspect day 11</button>
             <button id="dayAfter">See day 12 →</button>
           </div>
+          <div class="row" id="inspectOrders" hidden>
+            <button class="outline" id="firstRise">Day 7 · Order</button>
+            <button id="firstArrival">Day 12 · Delivery →</button>
+          </div>
+          <p id="explanation"></p>
           <div id="difference" hidden></div>
         </div>
         <div>

@@ -50,6 +50,7 @@ function paint() {
   const description = frame(context, time) || '';
   if (find('#readout').textContent !== description) find('#readout').textContent = description;
   seek.value = time;
+  seek.setAttribute('aria-valuetext', clock(time) + '.' + two(Math.floor(time*100)%100) + ' of ' + clock(duration));
   find('#elapsed').textContent = clock(time) + ' / ' + clock(duration);
   if (currentScene !== index) {
     find('#chapter').textContent = two(index + 1) + '   /   ' + scene.name;
@@ -238,6 +239,7 @@ function selectLab(index) {
   find('#single').hidden = !model;
   find('#inspectDay').hidden = index!==6;
   find('#tryEleven').hidden = index!==6;
+  find('#inspectOrders').hidden = index!==4;
   find('#systems').setAttribute('aria-pressed',String(!model));
   choices.forEach((choice, position) => choice.setAttribute('aria-pressed',String(index === position)));
   const tabs = find('#choices');
@@ -266,7 +268,7 @@ function selectLab(index) {
     variables.append(labelElement);
   });
   calculate();
-  probe.value = probe.max;
+  probe.value = index===4 ? 6 : probe.max;
   inspect();
 }
 
@@ -435,6 +437,46 @@ function formatSample(row, column, source) {
   return rounded;
 }
 
+// Read directly from the chosen run so the worked example follows the probe.
+function explainSample(index, rows) {
+  const [x, primary, other, last]=rows[index];
+  if (labIndex===1) {
+    const [load,inertia]=values[1];
+    if (!load) return 'No new load. Generation still matches demand at 50 Hz.';
+    return 'Illustrative grid without protection. At 2 s, '+load+' MW of extra demand gives an initial slope of '+
+      (-50*load/2000/inertia).toFixed(4)+' Hz/s. This primary response alone leaves a steady shortfall in frequency.';
+  }
+  if (labIndex===2) {
+    const [gap,tolerance,drift]=values[2];
+    return 'The worst gap is a theoretical limit. Start at '+gap+' µm, subtract drift of '+drift+' µm and allow '+tolerance+' µm on each part. The graph counts simulated pairs.';
+  }
+  if (labIndex===4) {
+    const [delay,correction,visibility]=values[4];
+    const road=samples(delay-1,k=>rows[index-delay+1+k]?.[1] ?? 10);
+    const inbound=road.reduce((a,b)=>a+b,0);
+    const counted=(inbound-10*road.length)*visibility/100;
+    const gap=30-last-counted;
+    return 'Target 30 · net stock '+last+' · '+inbound+' still travelling before today’s order. '+
+      'Counted change from normal in transit '+Number(counted.toFixed(2))+'. Order 10 + '+correction+'% × ('+
+      Number(gap.toFixed(2))+') → '+primary+' units, due day '+(x+delay)+'.';
+  }
+  if (labIndex===5) {
+    return 'For '+x+' shops, independent errors give a spread of √'+x+' × '+values[5][1]+' = '+last.toFixed(2)+
+      '. With your shared signal, theory gives '+other.toFixed(2)+' and 1,000 simulated mornings give '+primary.toFixed(2)+'.';
+  }
+  if (labIndex===6) {
+    const [initial,share,learning,start]=values[6];
+    const salesOnly=models[6].run(initial,0,learning).rows[index];
+    const missed=other-last;
+    const target=last+missed*(x>=start ? share/100 : 0);
+    const next=rows[index+1];
+    return 'Day '+x+' · '+missed+' turned away. Sales alone would have served '+salesOnly[3]+'. '+
+      (next?'The shop learns '+learning+'% of the gap to '+Number(target.toFixed(2))+'. Day '+(x+1)+
+        ' forecast '+formatSample(next,1,data)+' → '+next[3]+' served.':'This is the last day of the run.');
+  }
+  return '';
+}
+
 function inspect() {
   const model = models[labIndex];
   const point = probe.valueAsNumber;
@@ -445,6 +487,7 @@ function inspect() {
   chart.height = height * devicePixelRatio;
   drawing.scale(devicePixelRatio, devicePixelRatio);
   const rows = data.rows;
+  find('#explanation').textContent=explainSample(point,rows);
   const pinnedRun=pinned.get(labIndex);
   const reference = pinnedRun?.rows;
   const all = rows.flatMap(row => row.slice(1));
@@ -514,6 +557,7 @@ function inspect() {
     field.textContent = ['', '━ ', '┄ ', '··· '][index] + names[index] + ' ' + reading;
     return field;
   }));
+  probe.setAttribute('aria-valuetext',Array.from(find('#sample').children,s=>s.textContent).join(', '));
 }
 new ResizeObserver(() => { if (data && !find('#single').hidden) inspect(); }).observe(chart);
 chart.onpointermove = chart.onpointerdown = event => {
@@ -529,7 +573,7 @@ find('#tryEleven').onclick=()=>{
   selectLab(6);
   find('#dayEleven').click();
 };
-for (const [selector,day] of [['#dayEleven',11],['#dayAfter',12]]) {
+for (const [selector,day] of [['#dayEleven',11],['#dayAfter',12],['#firstRise',7],['#firstArrival',12]]) {
   find(selector).onclick=()=>{
     probe.value=day-1;
     inspect();
