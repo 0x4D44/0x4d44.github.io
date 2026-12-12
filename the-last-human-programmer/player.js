@@ -25,18 +25,18 @@ function figures(shot,phase=1) {
     const first=phase>=times[0], second=phase>=times[1]
     if(shot.kind==='bars') return 'HumanEval · 164 problems\npass@1   '+(first?'28.8%':'…')+'  ·  pass@100   '+(second?'72.3%':'…')
     return 'Time · control → AI allowed\n'+(second?result:first?'100 → …':'…')+'\n'+
-      (result.endsWith('119')?'16 developers · 246 issues':second?'Finishers · 95% CI 21–89% less time':'Finishers')
+      (result.endsWith('119')?(second?'95% CI 2–39% more time':'16 developers · 246 issues'):second?'Finishers · 95% CI 21–89% less time':'Finishers')
   }
   if(shot.kind==='mesh'&&shot.chapter===4) return '8 × “minutes” · 2 × “seconds”\nLoss per example = −ln p(observed)'
   if(['formula','cpu','tokens','ledger'].includes(shot.kind)) return shot.title.replace(/(?<! )\|/g,'\n')
   return ({
     attention:'Query finds keys · values are mixed',
-    shares:'Query 1 · keys ln(3) and 0\nAfter exponentiation → 3 shares and 1',
-    units:'Request 3 minutes · function takes seconds\nwait_seconds(3) → 3 s',
-    retry:'Expected 180 s · got 3 s\nwait_seconds(3 × 60) → 180 s',
+    shares:'Query 1 · keys ln(3) and 0\n'+(phase<.83?'Raise e to each score':'Three shares and one'),
+    units:'Request 3 minutes · input in seconds\n'+(phase<=.54?'wait_seconds(3) → 3 s':'wait_seconds(3 × 60) → 180 s'),
+    retry:'Expected 180 s · got 3 s\n'+(phase<=.47?'wait_seconds(3) · FAIL':'wait_seconds(3 × 60) · '+(phase<.68?'RERUN':'PASS')),
     audit:phase<.61?'Checking sales against scans':'34 sold · 30 scanned · 4 unmatched',
-    blend:'¾ × 2 + ¼ × 10 = 4',
-    support:'104 h recorded + 5 h unpaid = 109 h',
+    blend:phase<.39?'minutes × 3 · seconds × 1':'¾ × 2 + ¼ × 10'+(phase>.58?' = 4':''),
+    support:'104 h recorded'+(phase>.34?' + 5 h unpaid':'')+(phase>.6?' = 109 h':''),
     demand:'Orders    1×    5×   25×\nHours   '+(phase>=.45?'0.2×':'   …')+(phase>=.66?'    1×':'     …')+(phase>=.87?'    5×':'     …')
   })[shot.kind]||''
 }
@@ -176,13 +176,21 @@ function transcript(){
 const workbenches=new Map()
 let secondsShot
 function openLab(lab,origin){
-  if(workbenches.has(lab)){
-    body.append(...workbenches.get(lab))
+  const demand=origin?.kind==='demand'
+  const key=demand?origin:lab
+  if(workbenches.has(key)){
+    body.append(...workbenches.get(key))
   } else {
     body.innerHTML='<nav><button>← All experiments</button><button>▶ Watch scene</button><button>Reset lab</button></nav><p></p><div id="inputs"></div><div id="display"></div><output aria-live="polite" id="readout"></output>'
     body.querySelector('p').textContent=lab.info
-    lab.open({inputs:get('inputs'),display:get('display'),report:get('readout'),shot:labShot(lab)})
-    workbenches.set(lab,Array.from(body.children))
+    lab.open({inputs:get('inputs'),display:get('display'),report:get('readout'),shot:labShot(lab),demand})
+    if(lab.kind==='ledger'){
+      const change=document.createElement('button')
+      change.textContent=demand?'Switch to first shop':'Switch to second shop'
+      change.onclick=()=>show('labs',lab,demand?labShot(lab):film.scenes.find(scene=>scene.kind==='demand'))
+      body.firstElementChild.append(change)
+    }
+    workbenches.set(key,Array.from(body.children))
   }
   const [back,watch,reset]=body.querySelectorAll('button')
   back.onclick=()=>show('labs')
@@ -203,7 +211,7 @@ function openLab(lab,origin){
       return
     }
     if(lab.kind==='orbit') camera=0
-    workbenches.delete(lab)
+    workbenches.delete(key)
     show('labs',lab,origin)
   }
 }

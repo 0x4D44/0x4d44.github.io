@@ -322,9 +322,10 @@ const experiments=[
   {
     name:'The price of a wish',chapter:7,kind:'ledger',
     prompt:'Speed up the writer. Does paid work grow or shrink?',
-    info:'The first shop starts at 80 hours writing and 20 hours reviewing. At 100× writing speed a job takes 20.8 hours; five orders take 104 hours. The second shop in the film takes exactly 20 hours per job. Hold wages and overhead fixed. These are scenarios, not forecasts.',
-    open({inputs,display,report}){
-      controls(inputs,[['speed','Writing speed ×',1,100,100],['review','New review hours',0,80,20],['orders','Orders per original order',1,25,5],['unpaid','Unpaid support hours per order',0,10,1,.5]],({speed,review,orders,unpaid})=>{
+    info:'Both shops start with 80 hours writing and 20 hours reviewing. Hold wages and overhead fixed. Try 1, 5 and 25 orders. Each shop keeps your own settings.',
+    open({inputs,display,report,demand}){
+      inputs.innerHTML=demand?'<small>SECOND SHOP · 16 h + 4 h initially</small>':'<small>FIRST SHOP · 0.8 h + 20 h initially</small>'
+      controls(inputs,[['speed','Writing speed ×',1,100,demand?5:100],['review','New review hours',0,80,demand?4:20],['orders','Orders per original order',1,25,5],['unpaid','Unpaid support hours per order',0,10,demand?0:1,.5]],({speed,review,orders,unpaid})=>{
         const {hours,gain,work}=labour(speed,review,orders)
         const lived=work+orders*unpaid
         display.innerHTML=chart([{name:'Before · 100 h',value:100},{name:'New job · '+hours.toFixed(2)+' h paid',value:hours},{name:'All orders · '+work.toFixed(2)+' h paid',value:work},{name:'Including calls · '+lived.toFixed(2)+' h',value:lived,highlight:true}])
