@@ -5,6 +5,13 @@
   "use strict";
   const { Viewer, tetraCentre, reflectX, shiftModel, mergeModels, alkene, q, el, svgText } = IK;
 
+  document.querySelector(".watch")?.addEventListener("click", (event) => {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    // The anchor still opens the player if the browser requires its own play control.
+    const film = document.querySelector("#film video");
+    film.play().catch(() => film.focus({ preventScroll: true }));
+  });
+
   // ---------- hero 3D switcher ----------
   (function () {
     const canvas = document.getElementById("hero3d");

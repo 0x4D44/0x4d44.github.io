@@ -22,6 +22,7 @@ const CHROME_CANDIDATES = [
 const MIME = {
   ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript",
   ".css": "text/css", ".svg": "image/svg+xml", ".png": "image/png",
+  ".mp4": "video/mp4", ".vtt": "text/vtt",
   ".jpg": "image/jpeg", ".ico": "image/x-icon", ".json": "application/json",
 };
 
@@ -262,6 +263,35 @@ for (const page of PAGES) {
       // Check SVG text overlaps on initial desktop state
       const overlaps = await evaluate(SVG_TEXT_OVERLAPS);
       if (overlaps.length) failures.push(`${page}: SVG text overlap ${JSON.stringify(overlaps)}`);
+
+      if (page === "isomers/") {
+        const filmError = await evaluate(`(async () => {
+          const film = document.querySelector("#film video");
+          if (!film?.controls || !film.playsInline || !film.poster || film.autoplay || film.preload !== "none")
+            return "missing film, controls, poster or on-demand playback";
+          const captions = film.querySelector('track[kind="captions"][srclang="en"]')?.track;
+          if (!captions) return "missing English captions";
+          captions.mode = "hidden";
+          film.muted = true;
+          try {
+            const playing = new Promise((resolve, reject) => {
+              film.addEventListener("playing", resolve, { once: true });
+              film.addEventListener("error", () => reject(Error("video error")), { once: true });
+              setTimeout(() => reject(Error("playback timed out")), 8000);
+            });
+            document.querySelector('a[href="#film"]').click();
+            await playing;
+            if (!film.videoWidth || !film.videoHeight) return "no decoded picture";
+            if (!captions.cues?.length || captions.cues[captions.cues.length - 1].endTime > film.duration)
+              return "missing or mistimed caption cues";
+          } catch (error) {
+            return error.message;
+          } finally {
+            film.pause();
+          }
+        })()`);
+        if (filmError) failures.push("Isomers film: " + filmError);
+      }
 
       // Chapter-specific interactive widget checks!
       if (page === "isomers/structural.html") {

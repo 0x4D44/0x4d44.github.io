@@ -29,7 +29,7 @@ window.ESSAYS = [
   {
     slug: "isomers",
     title: "Chemistry: Isomers",
-    tagline: "An eight-chapter interactive guide to chemical isomers — from simple connectivity swaps to mirror-image hands, sugar rings, helical spirals and chiral drugs. Spin, reflect and test every 3D molecule directly in the page. Plain HTML, Canvas, SVG and vanilla JavaScript.",
+    tagline: "How can the same nine atoms make a liquid or a gas? Watch the 96-second film, then spin, reflect and test 3D molecules across eight interactive chapters, from simple bond changes to mirror images, sugar rings and chiral drugs.",
     url: "https://0x4d44.github.io/isomers/",
     illustration: "ill-isomers",
     date: "2026-12-11T16:25:00",
