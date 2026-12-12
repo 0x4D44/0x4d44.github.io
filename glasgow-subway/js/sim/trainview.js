@@ -445,6 +445,11 @@ export class TrainView {
       g.fillStyle = '#8c9198'; for (const [x, u] of [[x0, u0], [x1, u0], [x0, u1], [x1, u1]]) { g.beginPath(); g.arc(X(x) + (x === x0 ? 6 : -6), V(u) + (u === u0 ? 6 : -6), 2.6, 0, 7); g.fill(); } };
     const lab = (x, u, t, px, col, mw, sy = 1) => { g.font = `${sy > 1 ? 700 : 600} ${px || 11}px Arial, sans-serif`; g.fillStyle = col || '#c4c8ce'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.save(); g.translate(X(x), V(u)); g.scale(1, sy); g.fillText(t, 0, 0, mw); g.restore(); };   /* (sy: drawn tall, for the desk's nosing, seen almost edge-on from the seat - blind reviews r139, r140: the door legend "smeared and hard to read") */
     sub(-1.04, -0.68, 0.30, 0.58, '#202022');                                     // TMS plinth
+    /* the plinth's near half, in front of the TMS: fault lamps and the master key (blind review r143: "the lower-left desk panel is an empty slab") */
+    { const lamps = [['DOORS', '#3fbf5a'], ['BRAKE', '#3fbf5a'], ['ATP', '#3fbf5a'], ['FIRE', '#5a2020'], ['COMP', '#3fbf5a'], ['AUX', '#d89a2a'], ['HVAC', '#3fbf5a'], ['BATT', '#3fbf5a']];
+      lamps.forEach(([t, col], i) => { const x = -1.005 + (i % 4) * 0.07, u = 0.44 + Math.floor(i / 4) * 0.055; g.fillStyle = '#111214'; g.beginPath(); g.arc(X(x), V(u) - 7, 7.5, 0, 7); g.fill(); g.fillStyle = col; g.beginPath(); g.arc(X(x), V(u) - 7, 5.5, 0, 7); g.fill(); g.fillStyle = 'rgba(255,255,255,0.45)'; g.beginPath(); g.arc(X(x) - 1.6, V(u) - 8.6, 1.8, 0, 7); g.fill(); lab(x, u + 0.017, t, 7.5, '#aab0b8'); });
+      g.fillStyle = '#16171a'; g.beginPath(); g.arc(X(-0.72), V(0.475), 13, 0, 7); g.fill(); g.strokeStyle = '#8c9198'; g.lineWidth = 2; g.stroke(); g.fillStyle = '#b8bcc2'; g.fillRect(X(-0.72) - 2, V(0.475) - 10, 4, 20);
+      lab(-0.745, 0.43, 'OFF', 7, '#8c9198'); lab(-0.695, 0.43, 'ON', 7, '#8c9198'); lab(-0.72, 0.535, 'MASTER', 7.5, '#aab0b8'); }
     sub(-0.675, -0.10, 0.31, 0.43);                                                 // controller wells
     for (const [x, a, b] of [[-0.56, 'REL', 'EMER'], [-0.20, 'OFF', 'MAX']]) { lab(x - 0.088, 0.318, a, 9); lab(x + 0.088, 0.318, b, 9, b === 'EMER' ? '#e0685a' : null);   /* (clear of the quadrant housing, 0.11 m either side of the lever: at 0.075 it stood over 'REL', 'EMER' and 'MAX' - blind review r142) */
       for (let k = 0; k < 7; k++) { g.fillStyle = '#9aa0a7'; g.fillRect(X(x - 0.06 + k * 0.02), V(0.355), 2, 6); } }
@@ -454,7 +459,7 @@ export class TrainView {
     g.fillStyle = '#d6a818'; g.beginPath(); g.arc(X(0.05), V(0.34), 26, 0, 7); g.fill(); g.strokeStyle = '#3a300a'; g.lineWidth = 2; g.stroke();
     lab(0.05, 0.42, 'EMERGENCY', 9, '#e8c850');
     sub(0.28, 0.80, 0.30, 0.58);                                                   // switch panel
-    ['HEADLT', 'WIPER', 'CAB LT', 'DEMIST', 'RADIO'].slice(0, 4).forEach((t, i) => { lab(0.36 + i * 0.12, 0.50, t, 9); lab(0.36 + i * 0.12, 0.36, 'ON', 8, '#8c9198'); });
+    ['LIGHTS', 'WIPER', 'CAB LT', 'DEMIST', 'RADIO'].slice(0, 4).forEach((t, i) => { lab(0.36 + i * 0.12, 0.50, t, 9); lab(0.36 + i * 0.12, 0.36, 'ON', 8, '#8c9198'); });
     sub(0.84, 1.04, 0.30, 0.58, '#202022');                                        // radio handset recess
     for (let k = 0; k < 6; k++) { g.fillStyle = '#15181c'; g.fillRect(X(0.87), V(0.33 + k * 0.025), X(1.0) - X(0.87), 3); }
     lab(0.94, 0.53, 'TRAIN RADIO', 9);
