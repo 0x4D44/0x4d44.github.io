@@ -673,13 +673,15 @@ export function roadProbe(THREE, group) {
   return f;
 }
 
+/* the kerb-run lamp columns of the last kerbs() built, so streetFurniture's forecourt lamps keep clear of them (r146: two columns side by side in 09b) */
+let _kerbPosts = [];
 function kerbs(THREE, group, centre, R = 45) {
   group.updateMatrixWorld(true);
   const roads = []; group.traverse((m) => { if (m.isMesh && /^roads/.test(m.name)) roads.push(m); });
   const isRoad = (m, fi) => { const mt = Array.isArray(m.material) ? (m.geometry.groups.find((g) => fi * 3 >= g.start && fi * 3 < g.start + g.count) || {}).materialIndex : null; const x = mt == null ? m.material : m.material[mt]; return !!x && /road/.test(x.name || '') && !/pavement/.test(x.name || ''); };
   const rc = new THREE.Raycaster(), o = new THREE.Vector3(), dn = new THREE.Vector3(0, -1, 0);
   const roadAt = (x, z, y) => { o.set(x, y + 3, z); rc.set(o, dn); rc.far = 6; for (const h of rc.intersectObjects(roads, false)) if (isRoad(h.object, h.faceIndex)) return true; return false; };
-  const lpos = [], cpos = [], cdash = [], grates = [], posts = []; let run = 0, cl = 0, prun = 7;
+  const lpos = [], cpos = [], cdash = [], grates = [], posts = []; let run = 0, cl = 0, prun = 7; _kerbPosts = posts;
   const pos = [], idx = [], H = 0.13, W = 0.24, a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3();
   const nrm = [], quad = (p0, p1, p2, p3, nv) => { const n = pos.length / 3; pos.push(...p0, ...p1, ...p2, ...p3); for (let q = 0; q < 4; q++) nrm.push(...nv);
     const ux = p1[0] - p0[0], uy = p1[1] - p0[1], uz = p1[2] - p0[2], vx = p2[0] - p0[0], vy = p2[1] - p0[1], vz = p2[2] - p0[2];   /* wind each quad to face its normal (DoubleSide flips a back face's) */
@@ -867,7 +869,7 @@ export function streetFurniture(THREE, centre, y0, blockers, seed, onRoad = null
     if (!clear(x, z, 1.2)) continue;
     if (onRoad && [[0, 0], [1.3, 0], [-1.3, 0], [0, 1.3], [0, -1.3]].some(([dx, dz]) => onRoad(x + dx, z + dz, y0))) continue;   /* (once the road showed through the forecourt, a lamp post stood in the carriageway - graphics review r7) */
     const face = Math.atan2(centre.x - x, centre.z - z);
-    if (k % 4 === 0 && lamps < 6) { put(lamp(), x, z, face + Math.PI / 2); lamps++; }
+    if (k % 4 === 0 && lamps < 6) { if (onRoad && _kerbPosts.some((q) => Math.hypot(q[0] - x, q[2] - z) < 8)) continue; const l = lamp(); put(l, x, z, face + Math.PI / 2); l.name = 'street_forecourt_lamp'; lamps++; }
     else if (k % 6 === 1 && bins < 4) { put(bin(), x, z); bins++; }
     else if (k % 8 === 3 && benches < 3) { put(bench(), x, z, face + Math.PI); benches++; }
     else if (r > 12.5) put(bollard(), x, z);
@@ -1037,9 +1039,11 @@ export function streetFurniture(THREE, centre, y0, blockers, seed, onRoad = null
     // lamp columns down the pavements, one every 20 m or so at the kerb, the lantern out over the road
     // (graphics review r27: "fill it with lamp columns at ~25 m spacing")
     const posts = []; G.children.forEach((q) => { if (q.name === 'street_lamp') posts.push([q.position.x, q.position.z]); });
+    /* nor within 10 m of the kerb runs' columns or the forecourt's own lamps, which this loop did not see: a road lamp stood 6 m from a kerb one and the two read as a doubled pair down the street (blind review r146) */
+    const others = _kerbPosts.map((q) => [q[0], q[2]]); G.children.forEach((q) => { if (q.name === 'street_forecourt_lamp') others.push([q.position.x, q.position.z]); });
     for (let k = 0; k < 900 && posts.length < 26; k++) {
       const a = rng() * Math.PI * 2, r = 16 + rng() * 60, x = centre.x + Math.cos(a) * r, z = centre.z + Math.sin(a) * r;
-      if (onRoad(x, z, y0) || posts.some(([px, pz]) => Math.hypot(px - x, pz - z) < 18)) continue;
+      if (onRoad(x, z, y0) || posts.some(([px, pz]) => Math.hypot(px - x, pz - z) < 18) || others.some(([px, pz]) => Math.hypot(px - x, pz - z) < 10)) continue;
       let dir = null; for (let h = 0; h < 16 && !dir; h++) { const th = (h / 16) * Math.PI * 2, cx = Math.cos(th), cz = Math.sin(th); if (onRoad(x + cx * 0.7, z + cz * 0.7, y0) && onRoad(x + cx * 3, z + cz * 3, y0) && !onRoad(x - cx * 0.8, z - cz * 0.8, y0)) dir = th; }
       if (dir == null || !clear(x, z, 0.6)) continue;
       const gy = onRoad.y != null ? onRoad.y : y0, l = lamp(); put(l, x, z, -dir); l.position.y = Math.max(y0 - 4, Math.min(y0 + 4, gy + 0.15)); l.name = 'street_lamp'; posts.push([x, z]);
@@ -1095,7 +1099,7 @@ export function skyDome(THREE, seed) {
     for (let y = 0; y < H; y++) { const e = Math.min(1, y / (H * 0.5)), sk = [0x6f + 0x5e * e ** 1.6, 0x97 + 0x4a * e ** 1.6, 0xc6 + 0x22 * e ** 1.6];
       for (let x = 0; x < W; x++) { const i = (y * W + x) * 4; let r = sk[0], gg = sk[1], b = sk[2];
         if (y >= H * 0.5) { const t = (y - H * 0.5) / (H * 0.5); r = 0xd8 - 0x18 * t; gg = 0xd9 - 0x18 * t; b = 0xd6 - 0x18 * t; }
-        else { const d = dens(x, y); if (d > 0) { const over = dens(x, Math.max(0, y - 5)), lit = 1 - 0.38 * Math.min(1, over * 1.4) + 0.1 * (1 - d);   // shaded where cloud lies above
+        else { const d = dens(x, y); if (d > 0) { const over = dens(x, Math.max(0, y - 5)), lit = 1 - 0.18 * Math.min(1, over * 1.4) + 0.06 * (1 - d);   /* shaded where cloud lies above - never below the sky's own tone (at 0.38 the shaded underside fell to grey 146, darker than the blue round it: a dirty smudge mid-sky, blind review r146) */
           const c = 236 * lit; r += (c - r) * d; gg += (c + 2 - gg) * d; b += (c + 6 - b) * d; } }
         D[i] = r; D[i + 1] = gg; D[i + 2] = b; D[i + 3] = 255; } }
     g.putImageData(img, 0, 0);
