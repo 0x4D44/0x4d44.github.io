@@ -604,7 +604,7 @@ function lightPools(THREE, hg, meshes, M, inv, FY, inFloor) {
     for (let i = 0; i <= 10; i++) { const t = i / 10, a = Math.pow(1 - t, 3.2) * (1 - 0.15 * t);   /* (steeper, 3.2 from 2.2, with the centre brighter below: a bright core that falls away reads as a pool, an even lift does not - blind reviews r142, r143: "no pooling under the fixtures") */ gr.addColorStop(t, `rgba(255,255,255,${a.toFixed(3)})`); }
     g.fillStyle = gr; g.fillRect(0, 0, 128, 128); _poolTex = new THREE.CanvasTexture(c); _poolTex.colorSpace = THREE.SRGBColorSpace; }
   if (!_poolTex) return;
-  const pos = [], uv = [], col = [], idx = [], v = new THREE.Vector3(), halo = [];
+  const pos = [], uv = [], col = [], idx = [], v = new THREE.Vector3(), halo = [], discs = [];
   for (const m of meshes) {
     const mn = m.material.name || ''; if (!/^(strip_light|lamp_warm)$/.test(mn)) continue; const warm = mn === 'lamp_warm';
     M.multiplyMatrices(inv, m.matrixWorld); const P = m.geometry.attributes.position;
@@ -624,6 +624,7 @@ function lightPools(THREE, hg, meshes, M, inv, FY, inFloor) {
         if (A[0] <= B[1] + 0.1 && B[0] <= A[1] + 0.1 && A[2] <= B[3] + 0.1 && B[2] <= A[3] + 0.1) { boxes[i] = [Math.min(A[0], B[0]), Math.max(A[1], B[1]), Math.min(A[2], B[2]), Math.max(A[3], B[3]), A[4] + B[4], A[5] + B[5]]; boxes.splice(j, 1); merged = true; break; } } }
     for (const [x0, x1, z0, z1, ys, nv] of boxes) {
       const y = ys / nv, h = y - FY; if (h < 1.5 || h > 9) continue;
+      if (warm && x1 - x0 < 0.8 && z1 - z0 < 0.8) { let ymin = Infinity; for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i).applyMatrix4(M); if (v.x >= x0 - 0.01 && v.x <= x1 + 0.01 && v.z >= z0 - 0.01 && v.z <= z1 + 0.01) ymin = Math.min(ymin, v.y); } if (y - ymin < 0.08) discs.push([(x0 + x1) / 2, ymin - 0.012, (z0 + z1) / 2, Math.max(x1 - x0, z1 - z0) / 2]); }
       /* a run of close-set fixtures: their pools stack additively into one white stripe (graphics review r16: "the Hillhead opposite edge blows out"), so share the light between the pools that overlap */
       /* (measured between the fixtures' outlines, not their centres: long strips set end to end are 4 m apart centre to centre, yet their pools met and doubled - graphics review r56: "the 01 trackside wall is blown out") */
       const rf = warm ? 0.55 : 0.42, rr = h * rf; let over = 0;   /* (strips 0.42 from 0.6: wide, their pools merged along the platform into one even wash that blew the floor at the edge out - blind reviews r139, r140) */ for (const O of boxes) { if (O[0] === x0 && O[2] === z0 && O[1] === x1 && O[3] === z1) continue;
@@ -642,6 +643,15 @@ function lightPools(THREE, hg, meshes, M, inv, FY, inFloor) {
   }
   for (let i = halo.length - 1; i >= 0; i--) { const [c, u, w, hu, hw, fu, fw] = halo[i];   // a face over others (a long top face spanning two strips and the gap between): only the lowest faces glow
     if (halo.some((g, j) => j !== i && g[0].y < c.y - 0.004 && Math.abs((g[0].x - c.x) * u.x + (g[0].z - c.z) * u.z) < hu * fu && Math.abs((g[0].x - c.x) * w.x + (g[0].z - c.z) * w.z) < hw * fw)) halo.splice(i, 1); }
+  /* the downlights' own glow on the ceiling round them, a soft warm ring fading out over 0.32 m: the strips had theirs, the discs were flat cream plates stuck on the soffit ("painted on" - blind review r146) */
+  if (discs.length) {
+    const dp = [], dc = [], di = [], N = 20, K = 0.11;
+    for (const [x, y, z, r] of discs) { const b = dp.length / 3;
+      for (let k = 0; k < N; k++) { const a = (k / N) * Math.PI * 2, ca = Math.cos(a), sa = Math.sin(a); dp.push(x + ca * r * 0.92, y, z + sa * r * 0.92, x + ca * (r + 0.32), y, z + sa * (r + 0.32)); dc.push(K, K * 0.86, K * 0.66, 1, 0, 0, 0, 0); }
+      for (let k = 0; k < N; k++) { const i0 = b + k * 2, o0 = i0 + 1, i1 = b + ((k + 1) % N) * 2, o1 = i1 + 1; di.push(i0, o0, o1, i0, o1, i1); } }
+    const dg = new THREE.BufferGeometry(); dg.setAttribute('position', new THREE.Float32BufferAttribute(dp, 3)); dg.setAttribute('color', new THREE.Float32BufferAttribute(dc, 4)); dg.setIndex(di);
+    const dm = new THREE.Mesh(dg, new THREE.MeshBasicMaterial({ name: 'light_halo', vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false }));
+    dm.name = 'light_halo_disc'; dm.renderOrder = 0; dm.userData.noBake = true; hg.add(dm); }
   if (halo.length) {   // each halo a ring: full at the strip's edge, nothing at its rim (one shared texture fitted only one size of strip)
     const hp = [], hc = [], hi = [], K = 0.09;   /* (0.16 still clipped the tiles beside the strips to flat white - blind reviews r125, r126; 0.22 clipped the walls near strips to white - graphics review r86; 0.32 over a 0.28 m rim: "oversized square halos" - graphics review r56) */
     for (const [c, u, w, hu, hw, fu, fw] of halo) { const b = hp.length / 3, iu = hu * fu, iw = hw * fw;
