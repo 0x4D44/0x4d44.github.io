@@ -1,26 +1,25 @@
 # ALM-BUG-FLU-00023 — Waverley frozen cameras render over the 2M-triangle budget (wv-platform-5-west 2.17M)
 
-- **State:** Fixed
+- **State:** Closed
 - **Priority:** Should
 - **Severity:** Medium
 - **Area:** kings-cross
 - **Raised:** 2026-11-16T00:04:55Z
 - **Discovery source:** Agent
-- **Owner:** deltic:manual
-- **Owner role:** verify
-- **Owner run:** verify-20261212T091133Z-3b83dd91
-- **Owner host:** flux
-- **Owner branch:** task/bug-ALM-BUG-FLU-00023-run-verify-20261212T091133Z-3b83dd91
-- **Owner base:** 07c002c41e0ccb0157fe9066a09f7cc66ac605a3
-- **Owner fingerprint:** sha256:573bc89017b925e5d797c7b652adb99b660c7ce0af987b1f0c963adff9599fa6
-- **Owner since:** 2026-12-12T09:11:33Z
-- **Owner until:** 2026-12-12T13:11:33Z
-- **Owner session:** flux/0ed1e44b-9b20-438f-87b9-2cc713925140 (run verify-20261212T091133Z-3b83dd91)
+- **Owner:** -
+- **Owner role:** -
+- **Owner run:** -
+- **Owner host:** -
+- **Owner branch:** -
+- **Owner base:** -
+- **Owner fingerprint:** -
+- **Owner since:** -
+- **Owner until:** -
 - **Verify retry after:** -
 - **Held branch:** -
 - **Legacy fixed run:** -
 - **Attempts:** fix=0, doubt=0, indeterminate=0
-- **State history:** Open (2026-11-16T00:04:55Z, raised via `deltic bugs new --land` model=claude-opus-5-5@medium) -> Fixed (2026-12-11T23:43:28Z, deltic:auto role=fix run=fix-20261211T222057Z-b30a345c branch=task/bug-ALM-BUG-FLU-00023-run-fix-20261211T222057Z-b30a345c code=d12971756 gate=manual)
+- **State history:** Open (2026-11-16T00:04:55Z, raised via `deltic bugs new --land` model=claude-opus-5-5@medium) -> Fixed (2026-12-11T23:43:28Z, deltic:auto role=fix run=fix-20261211T222057Z-b30a345c branch=task/bug-ALM-BUG-FLU-00023-run-fix-20261211T222057Z-b30a345c code=d12971756 gate=manual) -> Closed (2026-12-12T09:11:50Z, deltic:manual role=verify run=verify-20261212T091133Z-3b83dd91 verified_fix_run=fix-20261211T222057Z-b30a345c verdict=close)
 
 ## Observation
 
@@ -57,5 +56,9 @@ Addresses all 7 findings from the gpt-6.2-astra (high) strong code review:
 
 Co-Authored-By: Gemini 4 Neon <noreply@google.com>
 Deltic-Lane-Tip: 92ebbe058d203e9770b57a75929b77a6147b9046
+
+### Verification summary (2026-12-12T09:11:50Z, deltic:manual run=verify-20261212T091133Z-3b83dd91 verified_fix_run=fix-20261211T222057Z-b30a345c verdict=close)
+
+Verifier note: Manual verify: Verified on origin/main d94cf347b (fix e290a41ca+d12971756): train-lod 9/9, portal-entry 9/9, train-motion-clip 15/15 pass; ANGLE Metal Chrome (Apple M5 Max) on kings-cross/ + waverley-synthetic.json (animate:false, 19 trains/84 cars): wv-waverley-bridge-east 1,870,902t/380c, wv-platform-5-west 1,687,356t/360c, wv-north-bridge-side 1,625,221t/378c, wv-calton-hill-panorama 1,288,690t/353c, wv-overview 1,282,274t/356c (all <=2M tris & <=1000 calls).
 
 ## Notes

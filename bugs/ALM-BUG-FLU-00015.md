@@ -1,26 +1,25 @@
 # ALM-BUG-FLU-00015 — kings-cross Hull 802 model: the lead car's band and its 4+2 window layout sit on different cars
 
-- **State:** Fixed
+- **State:** Closed
 - **Priority:** Should
 - **Severity:** Low
 - **Area:** kings-cross-trains
 - **Raised:** 2026-11-10T15:52:53Z
 - **Discovery source:** Agent
-- **Owner:** deltic:manual
-- **Owner role:** verify
-- **Owner run:** verify-20261212T091125Z-3698764f
-- **Owner host:** flux
-- **Owner branch:** task/bug-ALM-BUG-FLU-00015-run-verify-20261212T091125Z-3698764f
-- **Owner base:** 94405651f892e6d9c616616c6f5229828389357b
-- **Owner fingerprint:** sha256:40e72355582996018e1f379424287066cfaffe948cb3044d02aabbd468e234b6
-- **Owner since:** 2026-12-12T09:11:25Z
-- **Owner until:** 2026-12-12T13:11:25Z
-- **Owner session:** flux/0ed1e44b-9b20-438f-87b9-2cc713925140 (run verify-20261212T091125Z-3698764f)
+- **Owner:** -
+- **Owner role:** -
+- **Owner run:** -
+- **Owner host:** -
+- **Owner branch:** -
+- **Owner base:** -
+- **Owner fingerprint:** -
+- **Owner since:** -
+- **Owner until:** -
 - **Verify retry after:** -
 - **Held branch:** -
 - **Legacy fixed run:** -
 - **Attempts:** fix=0, doubt=0, indeterminate=0
-- **State history:** Open (2026-11-10T15:52:53Z, raised via `deltic bugs new --land` model=claude-opus-5-5@medium) -> Fixed (2026-12-11T18:42:24Z, deltic:auto role=fix run=fix-20261211T183207Z-bbb68b00 branch=task/bug-ALM-BUG-FLU-00015-run-fix-20261211T183207Z-bbb68b00 code=54d696cb585fe73c8354337d4c1c443874569548 gate=manual)
+- **State history:** Open (2026-11-10T15:52:53Z, raised via `deltic bugs new --land` model=claude-opus-5-5@medium) -> Fixed (2026-12-11T18:42:24Z, deltic:auto role=fix run=fix-20261211T183207Z-bbb68b00 branch=task/bug-ALM-BUG-FLU-00015-run-fix-20261211T183207Z-bbb68b00 code=54d696cb585fe73c8354337d4c1c443874569548 gate=manual) -> Closed (2026-12-12T09:11:50Z, deltic:manual role=verify run=verify-20261212T091125Z-3698764f verified_fix_run=fix-20261211T183207Z-bbb68b00 verdict=close)
 
 ## Observation
 
@@ -72,5 +71,9 @@ Tests:
 
 Co-Authored-By: Gemini 4 Neon <noreply@google.com>
 Deltic-Lane-Tip: 2c97730e45b874cc9765ef388eb877213dfbf609
+
+### Verification summary (2026-12-12T09:11:50Z, deltic:manual run=verify-20261212T091125Z-3698764f verified_fix_run=fix-20261211T183207Z-bbb68b00 verdict=close)
+
+Verifier note: Manual verify: Verified on origin/main d94cf347b (fix 54d696cb): HULL_BAND_STOPS in train-livery.ts matches hull5 [DPTS,MS,MS,MC,DPTF] with DPTF (4+2) wearing cyan-green-violet band; node --test web/tests/train-livery.test.ts 21/21 pass.
 
 ## Notes

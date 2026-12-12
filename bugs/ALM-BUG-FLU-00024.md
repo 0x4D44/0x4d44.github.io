@@ -1,26 +1,25 @@
 # ALM-BUG-FLU-00024 — KX day-clear capture frames settle into one of two states across loads of the same build
 
-- **State:** Fixed
+- **State:** Closed
 - **Priority:** Should
 - **Severity:** Low
 - **Area:** kings-cross-src
 - **Raised:** 2026-11-18T05:41:14Z
 - **Discovery source:** Agent
-- **Owner:** deltic:manual
-- **Owner role:** verify
-- **Owner run:** verify-20261212T091138Z-9be83cfe
-- **Owner host:** flux
-- **Owner branch:** task/bug-ALM-BUG-FLU-00024-run-verify-20261212T091138Z-9be83cfe
-- **Owner base:** 3d6f5e153cb2ab0ee225e6570ab0437793cafb71
-- **Owner fingerprint:** sha256:a8cf3d6a4f19c25b7aa6d611b9a6c78a621f6a8b7c82cfd7b13aabbd307cf9cb
-- **Owner since:** 2026-12-12T09:11:38Z
-- **Owner until:** 2026-12-12T13:11:38Z
-- **Owner session:** flux/0ed1e44b-9b20-438f-87b9-2cc713925140 (run verify-20261212T091138Z-9be83cfe)
+- **Owner:** -
+- **Owner role:** -
+- **Owner run:** -
+- **Owner host:** -
+- **Owner branch:** -
+- **Owner base:** -
+- **Owner fingerprint:** -
+- **Owner since:** -
+- **Owner until:** -
 - **Verify retry after:** -
 - **Held branch:** -
 - **Legacy fixed run:** -
 - **Attempts:** fix=0, doubt=0, indeterminate=0
-- **State history:** Open (2026-11-18T05:41:14Z, raised via `deltic bugs new --land` model=claude-opus-5-5@medium) -> Fixed (2026-12-11T18:52:41Z, deltic:auto role=fix run=fix-20261211T184859Z-db7a3a4e branch=task/bug-ALM-BUG-FLU-00024-run-fix-20261211T184859Z-db7a3a4e code=364d1b5b5545daadd273200fddfcb6d84ad4b632 gate=manual)
+- **State history:** Open (2026-11-18T05:41:14Z, raised via `deltic bugs new --land` model=claude-opus-5-5@medium) -> Fixed (2026-12-11T18:52:41Z, deltic:auto role=fix run=fix-20261211T184859Z-db7a3a4e branch=task/bug-ALM-BUG-FLU-00024-run-fix-20261211T184859Z-db7a3a4e code=364d1b5b5545daadd273200fddfcb6d84ad4b632 gate=manual) -> Closed (2026-12-12T09:11:50Z, deltic:manual role=verify run=verify-20261212T091138Z-9be83cfe verified_fix_run=fix-20261211T184859Z-db7a3a4e verdict=close)
 
 ## Observation
 
@@ -75,6 +74,10 @@ Tests:
 
 Co-Authored-By: Gemini 4 Neon <noreply@google.com>
 Deltic-Lane-Tip: 7d654b292942c34e22a3eb681b68798456bcd676
+
+### Verification summary (2026-12-12T09:11:50Z, deltic:manual run=verify-20261212T091138Z-9be83cfe verified_fix_run=fix-20261211T184859Z-db7a3a4e verdict=close)
+
+Verifier note: Manual verify: Verified on origin/main d94cf347b (fix 364d1b5b): both getContext(2d) calls in materials.ts (texture L585, cityTexture L2276) pass {willReadFrequently:true}; node --test web/tests/materials.test.ts 33/33 pass.
 
 ## Notes
 
