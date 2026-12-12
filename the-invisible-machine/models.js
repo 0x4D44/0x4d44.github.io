@@ -8,12 +8,15 @@ const models = [
       const capacity = grams * 4.184;
       const boil = !loss ? 80 * capacity / power : power <= 80 * loss ? Infinity : -capacity / loss * Math.log1p(-80 * loss / power);
       const span = Number.isFinite(boil) ? Math.ceil(boil * 1.3) : 1200;
-      return { boil, result: Number.isFinite(boil) ? `${boil.toFixed(1)} s to boil · ${(power * boil / 1000).toFixed(1)} kJ drawn` :
+      function at(time) {
+        const rise = time >= boil ? 80 * Math.exp(-loss * (time - boil) / capacity) : loss ? -power / loss * Math.expm1(-loss * time / capacity) : power * time / capacity;
+        return [time, Number.isFinite(boil) ? 20 + rise : Math.min(100-1e-12,20+rise), 20];
+      }
+      return { boil, at, result: Number.isFinite(boil) ? `${boil.toFixed(1)} s to boil · ${(power * boil / 1000).toFixed(1)} kJ drawn` :
         power === 80*loss ? 'No boil · approaches 100 °C from below' : 'No boil · limiting temperature ' + (20 + power / loss).toFixed(1) + ' °C',
         rows: samples(241, index => {
           const time = index === Math.round(boil / span * 240) ? boil : span * index / 240;
-          const rise = time >= boil ? 80 * Math.exp(-loss * (time - boil) / capacity) : loss ? -power / loss * Math.expm1(-loss * time / capacity) : power * time / capacity;
-          return [time, Number.isFinite(boil) ? 20 + rise : Math.min(100-1e-12,20+rise), 20];
+          return at(time);
         }) };
     }
   },
@@ -37,7 +40,8 @@ const models = [
         }
         return point;
       });
-      return { rows, minimum, result: `${minimum.toFixed(3)} Hz minimum · ${(50 - load / 4000).toFixed(3)} Hz equilibrium` };
+      const digits = Math.abs(minimum-49.8)<.0005 ? 5 : 3;
+      return { rows, minimum, result: `${minimum.toFixed(digits)} Hz minimum · ${(50 - load / 4000).toFixed(3)} Hz equilibrium` };
     }
   },
   {
@@ -92,7 +96,7 @@ const models = [
     chapter: 11, title: 'The echo', axis: 'days', series: ['Orders', 'Demand', 'Net stock'],
     controls: [['Transit · days', 1, 8, 3], ['Correction · %', 0, 100, 70, 5], ['Count inbound · %', 0, 100, 0, 5], ['Annual rate · %', 0, 20, 6]],
     prompt: 'The same five-day rush every time. Count all the goods in transit. Does the factory still see a boom and bust?',
-    method: 'Start with 30 units and 10 due each day. Receive, subtract demand (negative stock means backlog), then order 10 plus a fraction of the gap to target, including the chosen share of inbound deviations from normal. Zero floor, unlimited supplier. Interest on £100 per unit in transit, simple actual/365; it does not drive orders.',
+    method: 'Start with 30 units and 10 due each day. Receive, subtract demand (negative stock means backlog), then order 10 plus a fraction of the gap to target, including the chosen share of inbound deviations from normal. Round to the nearest unit, halves up, with a minimum order of zero. Supply is unlimited. Interest on £100 per unit in transit uses actual/365 and has no effect on orders.',
     run(days, correction, visibility, rate) {
       let stock = 30, cost = 0;
       const road = Array(days).fill(10);
@@ -110,14 +114,15 @@ const models = [
   },
   {
     chapter: 13, title: 'Shared error', axis: 'shops', series: ['Simulated total σ', 'Theory σ', 'Independent σ'],
-    controls: [['Shared variance · %', 0, 100, 60, 5], ['Error σ per shop', 1, 30, 10]],
-    prompt: 'Keep each shop’s error standard deviation fixed. What changes when everyone trusts the same signal?',
-    method: '1,000 trials. Each error combines a shared and a private independent random sign with weights √ρ and √(1−ρ). Theoretical standard deviation is σ√(n + ρn(n−1)) by summing variances and pair covariances. Illustrative, not a measured AI effect.',
-    run(share, sigma) {
+    controls: [['Shared variance · %', 0, 100, 60, 5], ['Error σ per shop', 1, 30, 10], ['Spare kettles', 0, 3000, 100, 10]],
+    prompt: 'You run the warehouse. Would 100 spares cover the same number of mornings at 0% and 100% shared variance? Pin one run and compare.',
+    method: '1,000 trials. Each error combines a shared and a private independent random sign with weights √ρ and √(1−ρ). Theoretical standard deviation is σ√(n + ρn(n−1)) by summing variances and pair covariances. Error means forecast minus demand. Each morning the warehouse can pool stock across shops. A shortage occurs when total demand exceeds the total forecast plus the reserve. Stock resets overnight. Illustrative, not a measured AI effect.',
+    run(share, sigma, reserve=100) {
       const random = generator();
       const sign = () => random() < .5 ? -1 : 1;
       const common = samples(1000, sign), totals = common.map(() => 0), rho = share / 100;
       const trials = samples(1000, () => []);
+      const shortages=[];
       const rows = samples(100, index => {
         let sum = 0, squared = 0;
         const count = index + 1;
@@ -128,9 +133,11 @@ const models = [
           sum += totals[trial];
           squared += totals[trial] ** 2;
         });
+        // Ignore floating-point noise when the reserve covers the error exactly.
+        shortages.push(totals.filter(error=>error < -reserve-1e-9).length);
         return [count, Math.sqrt(squared / 1000 - (sum / 1000) ** 2), sigma * Math.sqrt(count * (1 + rho * index)), sigma * Math.sqrt(count)];
       });
-      return { rows, trials, result: `100 shops · theory σ ${rows.at(-1)[2].toFixed(1)} · simulated σ ${rows.at(-1)[1].toFixed(1)} kettles` };
+      return { rows, trials, shortages, result: `100 shops · short on ${shortages.at(-1)} of 1,000 mornings · theory σ ${rows.at(-1)[2].toFixed(1)} · simulated σ ${rows.at(-1)[1].toFixed(1)} kettles` };
     }
   },
   {

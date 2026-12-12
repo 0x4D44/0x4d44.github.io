@@ -93,7 +93,8 @@
     <section id="chapters" hidden></section>
     <section id="shortcuts" hidden>
       <dl>
-        <dt>Space</dt><dd>Play or pause</dd>
+        <dt>K</dt><dd>Play or pause, even when a button has focus</dd>
+        <dt>Space</dt><dd>Activate the focused button, otherwise play or pause</dd>
         <dt>← / →</dt><dd>Back or forward ten seconds. On the focused timeline, fine tune by 0.05 seconds.</dd>
         <dt>C</dt><dd>Toggle captions</dd>
         <dt>M</dt><dd>Mute or unmute</dd>
@@ -148,9 +149,22 @@
           <p>One power unit per production step. Stopping the grid halts production, not distribution. All sites target two forecast days of stock (rounded, maximum 30). Each night the forecast moves 30% toward observed sales plus the recorded share of misses. Set recording to zero before a stoppage to explore a self-reinforcing shortage. This is an invented system, not industry data.</p>
         </details>
       </section>
+      <section id="prediction" hidden tabindex="-1" aria-labelledby="predictTitle" aria-describedby="predictRule">
+        <span class="eyebrow">The shop · Closing time on day 11</span>
+        <h3 id="predictTitle">How many kettles will arrive tomorrow?</h3>
+        <p id="predictRule">You stocked six and sold all six. For the first time, you also counted the sixteen people who left empty-handed. The forecast moves 40% of the way from six to the demand you recorded. Round to a whole kettle.</p>
+        <p>Choosing an answer loads the film settings. You can restore your run afterwards.</p>
+        <div class="row">
+          <button class="outline" value="6">6</button>
+          <button class="outline" value="12">12</button>
+          <button class="outline" value="22">22</button>
+          <button>Load day 11 without guessing →</button>
+        </div>
+      </section>
       <section id="single">
       <p id="question"></p>
-      <button id="tryEleven" hidden>Try the film’s day 11 experiment →</button>
+      <button id="tryEleven" hidden>Try the film’s day 11 experiment · Predict tomorrow →</button>
+      <button class="outline" id="restoreRun" hidden>Restore my previous run</button>
       <div class="workspace">
         <div>
           <canvas id="chart" aria-label="Experiment graph"></canvas>
@@ -164,7 +178,7 @@
             <button class="outline" id="firstRise">Day 7 · Order</button>
             <button id="firstArrival">Day 12 · Delivery →</button>
           </div>
-          <p id="explanation"></p>
+          <p id="explanation" aria-live="polite"></p>
           <div id="difference" hidden></div>
         </div>
         <div>
@@ -191,7 +205,11 @@
       <p>Original music and effects synthesised for MD Films. Images by OpenAI. Narration generated locally with Kokoro’s British Emma voice.</p>
     </section>
   </dialog>
-  <div id="notice" role="alert" hidden></div>
+  <div id="notice" role="alert" hidden>
+    <span></span>
+    <button id="retryAudio" class="outline">Retry audio</button>
+    <button id="hideNotice" class="outline">Dismiss</button>
+  </div>
   <script src="chapters.js"></script>
   <script src="models.js"></script>
   <script src="cinema.js"></script>

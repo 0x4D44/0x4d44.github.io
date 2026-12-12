@@ -852,7 +852,7 @@ const chapters = [
       "The manager sees gaps and orders extra to fill them. Tomorrow the gaps are still there. The lorry takes three days.",
       "Count the empty spaces, forget what's on the road, and you order the repair twice. Or three times.",
       "The factory sees a boom. Then the extra deliveries keep coming. The shelves fill. The boom becomes a slump.",
-      "This is one way to make a bullwhip. A small movement at the hand. A crack at the far end."
+      "They call this the bullwhip effect. Nobody ordered a boom. Each of us saw only a part."
     ],
     "stops": [
       418.77500000000026,
@@ -910,13 +910,13 @@ const chapters = [
       ],
       [
         449.5200000000003,
-        451.9166292134835,
-        "This is one way to make a bullwhip."
+        452.0002325581399,
+        "They call this the bullwhip effect."
       ],
       [
-        451.9166292134835,
+        452.0002325581399,
         455.44500000000033,
-        "A small movement at the hand. A crack at the far end."
+        "Nobody ordered a boom. Each of us saw only a part."
       ]
     ],
     "end": 457.72500000000036
@@ -1035,7 +1035,7 @@ const chapters = [
       "Imagine a model that can predict a rush on the shops before a cold snap. A hundred shops buy it. One morning it gets the weather wrong.",
       "Let's try two versions of that morning. First, each shop guesses ten too high or ten too low, independently, with equal chances.",
       "One morning, fifty guess high. Fifty guess low. Every shop is wrong. The total is exactly right.",
-      "Repeat the experiment for many mornings. How widely do those totals scatter around zero? Our measure of that spread is called the standard deviation.",
+      "How many spare kettles should the warehouse carry? Repeat those mornings. We can measure how widely the totals scatter, using the standard deviation.",
       "With independent guesses, the theoretical spread is a hundred kettles.",
       "If they all make exactly the same error, it is a thousand. Each shop's test score is unchanged.",
       "This is arithmetic, not a prediction about artificial intelligence. The question for a buyer is different now. Who else will be wrong when I am?"
@@ -1125,18 +1125,18 @@ const chapters = [
       ],
       [
         551.9000000000001,
-        554.4453020134229,
-        "Repeat the experiment for many mornings."
+        555.0661073825504,
+        "How many spare kettles should the warehouse carry?"
       ],
       [
-        554.4453020134229,
-        557.425167785235,
-        "How widely do those totals scatter around zero?"
+        555.0661073825504,
+        558.1080536912752,
+        "Repeat those mornings. We can measure how widely"
       ],
       [
-        557.425167785235,
+        558.1080536912752,
         561.1500000000001,
-        "Our measure of that spread is called the standard deviation."
+        "the totals scatter, using the standard deviation."
       ],
       [
         561.83,

@@ -196,6 +196,11 @@ dialog::backdrop { background: #01060acf; backdrop-filter: blur(11px) }
 #tryEleven { color: var(--gold); margin: 0 0 10px; min-height: 32px }
 #question:has(+ #tryEleven:not([hidden])) { margin-bottom: 2px }
 #chart { scroll-margin-top: 92px }
+#prediction { max-width: 66ch; margin: 12px auto 28px; padding: clamp(14px,3vw,30px); background: radial-gradient(ellipse at top left,#1b3944,#0b151d); border-radius: 16px; scroll-margin-top: 88px }
+#prediction h3 { margin: 12px 0; font: 28px/1.1 Georgia,serif }
+#prediction p { color: #c5d5de; margin: 0 0 20px }
+#prediction button { min-height: 44px; min-width: 54px }
+#prediction .row { gap: 10px }
 #variables output { float: right; font-variant-numeric: tabular-nums; color: var(--gold) }
 #result { color: var(--gold); margin: 0 0 10px; background: #0a1118; padding: 6px 0; font-variant-numeric: tabular-nums }
 #baseline { color: var(--muted); margin: -9px 0 16px; font-size: 14px }
@@ -205,7 +210,9 @@ details p, #sources p { margin-top: 12px; color: #c5cbd1; max-width: 84ch }
 #sources .preface { font: 23px/1.5 Georgia,serif; margin: 0 0 28px; color: var(--paper) }
 #references section { padding: 16px 0; border-top: 1px solid var(--border) }
 #references a { display: inline-block; margin: 12px 16px 0 0; text-underline-offset: 4px }
-#notice { position: fixed; inset: auto 20px 20px; z-index: 3; background: #35241b; padding: 1em }
+#notice { position: fixed; inset: auto 20px 50%; transform: translateY(50%); z-index: 3; background: #35241b; padding: 1em; border-radius: 14px; text-align: center }
+#notice span { display: block; margin-bottom: 12px }
+#restoreRun { margin-bottom: 10px }
 @media (min-width: 761px) and (min-height: 501px) {
   #player.captioned #film { width: min(100%, (100dvh - 252px) * 16 / 9); margin-bottom: 132px }
   #player.captioned #subtitles { bottom: 114px; line-height: 1.3; font-size: clamp(17px,1.75vw,27px) }
@@ -321,6 +328,13 @@ details p, #sources p { margin-top: 12px; color: #c5cbd1; max-width: 84ch }
   #panel :focus-visible { scroll-margin-block: 95px 14px }
 }
 @media (orientation: landscape) and (max-height: 500px) {
+  #panel .panelHead { padding-block: 4px }
+  #chart { height: 130px }
+  #probe { scroll-margin-top: 57px }
+  #explanation { margin: 4px 0; padding: 6px 10px; line-height: 1.35 }
+  #prediction { scroll-margin-top: 56px; padding-block: 12px; font-size: 14px }
+  #prediction h3 { font-size: 22px }
+  #prediction p { margin-bottom: 8px }
   #player #bar { padding-block: 3px; background: #020406 }
   #player #bar .outline { min-height: 32px }
   #player #film, #player.captioned #film {

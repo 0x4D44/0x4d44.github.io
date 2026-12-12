@@ -32,10 +32,17 @@ function icon(item, symbol, description) {
   item.setAttribute('aria-label', description);
 }
 
-function showError(message) {
+function showError(message, audio=false) {
   find('#notice').hidden = false;
-  find('#notice').textContent = message;
+  find('#notice span').textContent = message;
+  find('#retryAudio').hidden = !audio;
 }
+function hideNotice() { find('#notice').hidden=true; }
+find('#hideNotice').onclick=hideNotice;
+find('#retryAudio').onclick=()=>{
+  if(score.error) score.load();
+  start();
+};
 
 function wake() {
   player.classList.remove('idle');
@@ -70,7 +77,8 @@ function loop() {
 
 function start() {
   score.play().catch(error => {
-    if (error.name !== 'AbortError') showError('Soundtrack unavailable. Check sound.m4a and allow audio in this browser.');
+    if (error.name === 'NotAllowedError') showError('This browser needs a tap to start the soundtrack.',true);
+    else if (error.name !== 'AbortError') showError('Soundtrack unavailable. Check sound.m4a and allow audio in this browser.',true);
   });
 }
 
@@ -91,6 +99,7 @@ function toggle() {
 }
 
 function leave() {
+  hideNotice();
   score.pause();
   player.hidden = true;
   home.hidden = false;
@@ -133,6 +142,9 @@ score.onpause = () => {
   wake();
 };
 score.onended = leave;
+score.onplaying = () => {
+  if (!find('#retryAudio').hidden) hideNotice();
+};
 find('#cc').onclick = () => {
   captions = !captions;
   player.classList.toggle('captioned',captions);
@@ -233,6 +245,8 @@ panel.onclick = event => {
 
 const values = models.map(model => model.controls.map(control => control[3]));
 const inspections = new Map();
+let forecastGuess;
+let previousRun;
 const pinned = new Map();
 const tried = new Set();
 find('#nextLab').onclick = () => selectLab(labIndex===models.length-1 ? -1 : labIndex+1);
@@ -240,7 +254,8 @@ find('#previousLab').onclick = () => selectLab(labIndex===-1 ? models.length-1 :
 const choices = models.map((model, index) => button(model.title, () => selectLab(index), find('#choices')));
 function selectLab(index) {
   stopNetwork();
-  if (labIndex>=0 && data) inspections.set(labIndex,probe.valueAsNumber);
+  forecastGuess=undefined;
+  find('#prediction').hidden=true;
   labIndex = index;
   const model = models[index];
   find('#labCount').textContent = 'Simulation ' + (index+2) + ' of ' + (models.length+1);
@@ -248,6 +263,7 @@ function selectLab(index) {
   find('#single').hidden = !model;
   find('#inspectDay').hidden = index!==6;
   find('#tryEleven').hidden = index!==6;
+  find('#restoreRun').hidden = index!==6 || !previousRun;
   find('#inspectOrders').hidden = index!==4;
   find('#systems').setAttribute('aria-pressed',String(!model));
   choices.forEach((choice, position) => choice.setAttribute('aria-pressed',String(index === position)));
@@ -270,6 +286,7 @@ function selectLab(index) {
     slider.oninput = () => {
       current.value = slider.value;
       values[index][position] = slider.valueAsNumber;
+      forecastGuess=undefined;
       tried.add(index);
       calculate();
     };
@@ -277,8 +294,6 @@ function selectLab(index) {
     variables.append(labelElement);
   });
   calculate();
-  probe.value = inspections.get(index) ?? (index===4 ? 6 : probe.max);
-  inspect();
 }
 
 let network = new SupplyNetwork();
@@ -434,12 +449,21 @@ function calculate() {
     'σ measures the spread of forecast errors. Independent mistakes can cancel; identical ones cannot.',
     labIndex===6 ? feedbackNote(values[6]) : ''
   ][labIndex];
-  probe.max = data.rows.length - 1;
+  // The time window for a kettle depends on its power and heat loss.
+  // Evaluate the exact solution again at the time the viewer selected.
+  const rows=data.rows;
+  const x=inspections.get(labIndex) ?? (labIndex===4 ? 7 : rows.at(-1)[0]);
+  let point=rows.findIndex(row=>row[0]>=x);
+  if (point<0) point=rows.length-1;
+  else if (data.at && rows[point][0]!==x) rows.splice(point,0,data.at(x));
+  probe.max = rows.length - 1;
+  probe.value = point;
   inspect();
 }
 
 function formatSample(row, column, source) {
   const value=row[column];
+  if(labIndex===1 && column===1 && Math.abs(value-49.8)<.0005) return Number(value.toFixed(5));
   if (column===1 && labIndex===0 && !Number.isFinite(source.boil) && value>=99.9995) return '<100';
   const rounded=Number(value.toFixed(3));
   if (column===1 && labIndex===6 && rounded===row[3]+.5 && row[3]<row[2]) return '<'+rounded;
@@ -465,17 +489,24 @@ function explainSample(index, rows) {
     const inbound=road.reduce((a,b)=>a+b,0);
     const counted=(inbound-10*road.length)*visibility/100;
     const gap=30-last-counted;
+    const raw=Number((10+correction*gap/100).toFixed(4));
     return 'Target 30 · net stock '+last+' · '+inbound+' still travelling before today’s order. '+
       'Counted change from normal in transit '+Number(counted.toFixed(2))+'. Order 10 + '+correction+'% × ('+
-      Number(gap.toFixed(2))+') → '+primary+' units, due day '+(x+delay)+'.';
+      Number(gap.toFixed(2))+') → '+primary+' units, due day '+(x+delay)+'. '+
+      (raw<0?'Minimum zero. max(0, round('+raw+')) = 0.':raw===primary?'':'Round '+raw+' to the nearest whole kettle.');
   }
   if (labIndex===5) {
-    return 'For '+x+' shops, independent errors give a spread of √'+x+' × '+values[5][1]+' = '+last.toFixed(2)+
+    return 'With '+values[5][2]+' spares for '+x+' shops, stock runs out before the last customer on '+data.shortages[index]+
+      ' of 1,000 mornings. Independent errors give a spread of √'+x+' × '+values[5][1]+' = '+last.toFixed(2)+
       '. With your shared signal, theory gives '+other.toFixed(2)+' and 1,000 simulated mornings give '+primary.toFixed(2)+'.';
   }
   if (labIndex===6) {
     const [initial,share,learning,start]=values[6];
     const salesOnly=models[6].run(initial,0,learning).rows[index];
+    if (x===12 && forecastGuess!==undefined) {
+      return (forecastGuess===last?'Exactly right. ':'You chose '+forecastGuess+'. ')+
+        'Day 11 revealed 16 lost sales. 6 + 40% × 16 = '+formatSample(rows[index],1,data)+'. On day 12, '+last+' arrive instead of '+salesOnly[3]+'.';
+    }
     const missed=other-last;
     const target=last+missed*(x>=start ? share/100 : 0);
     const next=rows[index+1];
@@ -534,15 +565,20 @@ function inspect() {
     for(const row of reference) drawing.lineTo(horizontal(row),vertical(row[1]));
     drawing.stroke();
     const sample=rows[point];
-    const best=reference.reduce((a,b)=>Math.abs(a[0]-sample[0])<=Math.abs(b[0]-sample[0])?a:b);
-    const match=best[0]===sample[0];
-    difference.textContent='┄ Pinned '+model.series[0]+' curve · '+model.axis+' '+Number(best[0].toFixed(2));
-    model.series.forEach((name,i)=>{
-      const value=document.createElement('span');
-      const delta=Number((sample[i+1]-best[i+1]).toFixed(3));
-      value.textContent=name+' '+formatSample(best,i+1,pinnedRun)+(match?' · change '+(delta>0?'+':'')+delta:'');
-      difference.append(value);
-    });
+    const until=reference.at(-1)[0];
+    if (sample[0]>until) {
+      difference.textContent='┄ Pinned run ends at '+until+' '+model.axis+'. Move left to compare.';
+    } else {
+      const best=pinnedRun.at ? pinnedRun.at(sample[0]) : reference[point];
+      difference.textContent='┄ Pinned '+model.series[0]+' curve · '+model.axis+' '+Number(sample[0].toFixed(3));
+      if(data.shortages) difference.textContent+=' · short on '+pinnedRun.shortages[point]+' of 1,000 mornings';
+      model.series.forEach((name,i)=>{
+        const value=document.createElement('span');
+        const delta=Number((sample[i+1]-best[i+1]).toFixed(labIndex===1 ? 5 : 3));
+        value.textContent=name+' '+formatSample(best,i+1,pinnedRun)+' · change '+(delta>0?'+':'')+delta;
+        difference.append(value);
+      });
+    }
   }
   drawing.fillStyle = '#ffffff80';
   drawing.fillRect(horizontal(rows[point]),10,1,height-43);
@@ -572,43 +608,71 @@ new ResizeObserver(() => { if (data && !find('#single').hidden) inspect(); }).ob
 chart.onpointermove = chart.onpointerdown = event => {
   const end=Math.max(data.rows.at(-1)[0],pinned.get(labIndex)?.rows.at(-1)[0]||0);
   const first=data.rows[0][0];
-  probe.value = clamp((event.offsetX - 61) / (chart.clientWidth-85) * (end-first)/(data.rows.at(-1)[0]-first)) * probe.max;
+  const x=first+clamp((event.offsetX-61)/(chart.clientWidth-85))*(end-first);
+  probe.value=data.rows.reduce((nearest,row,i,rows)=>Math.abs(row[0]-x)<Math.abs(rows[nearest][0]-x)?i:nearest,0);
+  probe.oninput();
+};
+probe.oninput = () => {
+  inspections.set(labIndex,data.rows[probe.valueAsNumber][0]);
   inspect();
 };
-probe.oninput = inspect;
 find('#tryEleven').onclick=()=>{
-  values[6]=[6,100,40,11];
-  tried.add(6);
+  find('#single').hidden=true;
+  const prompt=find('#prediction');
+  prompt.hidden=false;
+  prompt.focus({preventScroll:true});
+  prompt.scrollIntoView({block:'start'});
+};
+for(const choice of document.querySelectorAll('#prediction button')) {
+  choice.onclick=()=>{
+    if(!previousRun || values[6].some((v,k)=>v!==[6,100,40,11][k])) {
+      previousRun={inputs:values[6],point:inspections.get(6),tried:tried.has(6)};
+    }
+    values[6]=[6,100,40,11];
+    tried.add(6);
+    selectLab(6);
+    if(choice.value) forecastGuess=Number(choice.value);
+    find(choice.value?'#dayAfter':'#dayEleven').click();
+  };
+}
+find('#restoreRun').onclick=()=>{
+  values[6]=previousRun.inputs;
+  inspections.set(6,previousRun.point);
+  if(!previousRun.tried) tried.delete(6);
+  previousRun=undefined;
   selectLab(6);
-  find('#dayEleven').click();
+  find('#tryEleven').focus();
 };
 for (const [selector,day] of [['#dayEleven',11],['#dayAfter',12],['#firstRise',7],['#firstArrival',12]]) {
   find(selector).onclick=()=>{
     probe.value=day-1;
-    inspect();
+    probe.oninput();
     probe.focus({preventScroll:true});
-    chart.scrollIntoView({block:'start'});
+    const compact=matchMedia('(orientation: landscape) and (max-height: 500px)').matches;
+    (compact ? probe : chart).scrollIntoView({block:'start'});
   };
 }
 find('#pin').onclick = () => {
   if (pinned.has(labIndex)) pinned.delete(labIndex);
   else {
     const settings = models[labIndex].controls.map(([title],index)=>title+': '+values[labIndex][index]);
-    pinned.set(labIndex,{summary:'Pinned: '+data.result+' ('+settings.join(' · ')+')', rows:data.rows, boil:data.boil});
+    inspections.set(labIndex,data.rows[probe.valueAsNumber][0]);
+    pinned.set(labIndex,{summary:'Pinned: '+data.result+' ('+settings.join(' · ')+')', rows:data.rows, boil:data.boil, at:data.at, shortages:data.shortages});
   }
   calculate();
 };
 find('#reset').onclick = () => {
   tried.delete(labIndex);
   values[labIndex] = models[labIndex].controls.map(control => control[3]);
-  probe.value = labIndex===4 ? 6 : probe.max;
+  inspections.delete(labIndex);
   selectLab(labIndex);
 };
 find('#download').onclick = () => {
   const model = models[labIndex];
   const fields = [model.axis,...model.series,...model.controls.map(control=>control[0])];
   if (data.inventory) fields.push('Stock after rounding','Exact forecast');
-  saveCSV(model.title,[fields,...data.rows.map((row,i)=>[...row,...values[labIndex],...(data.inventory?.[i] || [])])]);
+  if (data.shortages) fields.push('Shortage mornings per 1000');
+  saveCSV(model.title,[fields,...data.rows.map((row,i)=>[...row,...values[labIndex],...(data.inventory?.[i] || (data.shortages?[data.shortages[i]]:[]))])]);
 };
 function saveCSV(name, rows) {
   const blob = new Blob([rows.map(row => row.join(',')).join('\n')], {type:'text/csv'});
@@ -624,11 +688,11 @@ document.addEventListener('keydown',event => {
   if (event.target.matches('input') && event.key.startsWith('Arrow')) return;
   if (event.target.matches('button') && event.key === ' ') return;
   const action = {
-    ' ':toggle, ArrowLeft:() => seekTo(score.currentTime-10), ArrowRight:() => seekTo(score.currentTime+10),
+    ' ':toggle, k:toggle, ArrowLeft:() => seekTo(score.currentTime-10), ArrowRight:() => seekTo(score.currentTime+10),
     c:find('#cc').onclick, m:find('#volume').onclick, Escape:leave,
     l:() => openPanel('labs'), s:() => openPanel('sources'), h:() => openPanel('chapters'),
     '?':() => openPanel('shortcuts'), f:document.fullscreenEnabled ? fullscreen : null
-  }[event.key];
+  }[event.key.length===1 ? event.key.toLowerCase() : event.key];
   if (action) {
     event.preventDefault();
     action();

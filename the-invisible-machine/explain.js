@@ -216,7 +216,7 @@ function frequency(ctx,beat,time) {
   }
   const rising=point>0 && data[point-1][1]<hz;
   caption(ctx,hz.toFixed(3)+' Hz',838,581,45,gold);
-  caption(ctx,beat<1 ? 'Supply matches demand' : beat<2 ? 'Stored energy → electricity' : beat>=4 ? 'Balance restored below 50 Hz' : rising ? 'Supply briefly exceeds demand' : 'Demand exceeds supply',838,637,24);
+  caption(ctx,beat<1 ? 'Supply matches demand' : beat<2 ? 'Stored energy → electricity' : beat>=4 ? 'Nearly balanced below 50 Hz' : rising ? 'Supply briefly exceeds demand' : 'Demand exceeds supply',838,637,24);
   return 'Model grid · '+hz.toFixed(3)+' Hz · '+(hz<49.8?'below routine range':beat<1?'balanced':'+2 GW demand');
 }
 
@@ -277,7 +277,12 @@ function resistance(ctx,beat,time) {
     return reading.toFixed(1)+' Ω · allowed 25.5–26.5 Ω';
   }
   heading(ctx,'Resistance becomes heat',beat<1?'Resistance measures opposition to current   /   unit: ohm (Ω)':beat<2?'Current passes energy to the metal   /   schematic':'Same resistance   /   heating power = current² × resistance');
-  const ratio=1+ease((beat-1.94)*2.4);
+  const ramp=(chapters[5].cues[3]-chapters[5].cues[2])*.36;
+  const elapsed=Math.max(0,time-chapters[5].cues[2]);
+  const u=clamp(elapsed/ramp);
+  const ratio=Number((1+ease(u)).toFixed(2));
+  // Integrate the smooth current ramp so particle speed tracks the ammeter.
+  const extra=ramp*u**3*(1-u/2)+Math.max(0,elapsed-ramp);
   for (let lane=0;lane<2;lane++) {
     const factor=lane?ratio:1, top=282+lane*209;
     const colour=lane?gold:ice;
@@ -291,19 +296,19 @@ function resistance(ctx,beat,time) {
       }
     }
     for(let charge=0;charge<48;charge++){
-      const travel = (time*96 + lane*96*Math.max(0,time-chapters[5].cues[2]) + charge*187)%670;
+      const travel = ((time+lane*extra)*96 + charge*187)%670;
       circle(ctx,230+travel,top+38*(charge%3-1)+Math.sin(travel*.1+charge)*10,3,ivory);
     }
-    caption(ctx,factor.toFixed(1)+' A',130,top+9,30);
+    caption(ctx,factor.toFixed(2)+' A',130,top+9,30);
     for(let unit=0;unit<4;unit++){
       const fill=clamp(factor**2-unit);
       ctx.fillStyle=colour;
       ctx.fillRect(970+unit*49,top+27-66*fill,39,66*fill);
     }
-    caption(ctx,(factor**2).toFixed(1)+' W',1064,top+68,30,colour);
+    caption(ctx,(factor**2).toFixed(2)+' W',1064,top+68,30,colour);
   }
   caption(ctx,'Example: 1 ohm in each strip',640,640,23,mist);
-  return 'At 1 Ω: '+ratio.toFixed(1)+' A → '+(ratio**2).toFixed(1)+' W';
+  return 'At 1 Ω · '+ratio.toFixed(2)+' A → '+(ratio**2).toFixed(2)+' W';
 }
 
 function fit(ctx,beat,time,index) {
@@ -416,10 +421,12 @@ function packets(ctx,beat,time) {
       const delay=piece===1?.6:piece*.06;
       const travel=ease((beat-.55-delay)*1.4);
       const top=226+piece*78;
-      path(ctx,[[238,top],[1042,top]],'#365469');
+      path(ctx,[[238,top],[1042,top]],'#567387',3);
       const left=238+travel*804;
       if(piece===1 && beat<1.18) {
-        caption(ctx,'Missing  /  send again',640,top+9,25,coral);
+        ctx.fillStyle='#301b19';
+        ctx.fillRect(406,top-29,468,58);
+        caption(ctx,'Missing   /   send again',640,top+9,28,coral);
       } else {
         stream(ctx,[Math.max(221,left-116),top],[left+9,top],time,ice,0,2);
         circle(ctx,left,top,27,'#163e4e');
@@ -458,19 +465,36 @@ function echo(ctx,beat,time) {
   const pipeline=rows.slice(day-2,day+1).map(row=>row[1]);
   const travelling=pipeline.reduce((a,b)=>a+b,0);
   const example=beat>=2 && beat<4;
-  heading(ctx,'The echo',example?'Target 30   /   replace 70% of the gap   /   ignore inbound':'3 days in transit   /   70% stock correction   /   inbound ignored');
-  const wide = ease((beat-5.1)*5);
+  const ordering=example && beat<2.7;
+  heading(ctx,'The echo',ordering?'Our rule   /   replace 70% of the gap, rounded':example?'The manager looks only at the shelves':'Three days from order to delivery');
+  if (ordering) {
+    caption(ctx,'Day 7   /   target 30   /   stock 22',640,251,28);
+    label(ctx,'8 missing',640,351,69,ivory,true);
+    const fraction=ease((beat-2)*4);
+    for(let unit=0;unit<8;unit++) {
+      const left=328+80*unit;
+      ctx.strokeStyle=mist;
+      ctx.lineWidth=2;
+      ctx.strokeRect(left,396,60,45);
+      ctx.fillStyle=gold;
+      ctx.fillRect(left,396,60*clamp(5.6*fraction-unit),45);
+    }
+    if(beat>=2.21) caption(ctx,'70% of 8 = 5.6   /   round to 6',640,525,29,ice);
+    if(beat>=2.38) label(ctx,'10 usual + 6 extra = 16 ordered',640,614,43,gold,true);
+    return 'Day 7 · gap 8 · 70% rounds to 6 extra · order 16';
+  }
+  const wide = ease((beat-4.7)*5);
   ctx.save();
   ctx.globalAlpha *= 1-wide;
   for(let place=0;place<3 && wide<1;place++){
     const left=432+262*place;
     const units=pipeline[place];
-    ctx.fillStyle='#17394b';
+    ctx.fillStyle=example ? (place===2?'#653c14':'#105459') : '#17394b';
     ctx.fillRect(left,226,156,64);
     ctx.fillRect(left-31,247,30,43);
     circle(ctx,left,295,9,ivory);
     circle(ctx,left+123,295,9,ivory);
-    caption(ctx,units+' units',left+78,268,23,units>10?gold:ivory);
+    caption(ctx,units+' units',left+78,268,23,example?(place===2?gold:ice):units>10?gold:ivory);
     caption(ctx,'Due day '+(day+place+2),left+62,340,21,mist);
     stream(ctx,[left-38,265],[left-95,265],time,gold,0,2);
   }
@@ -479,15 +503,18 @@ function echo(ctx,beat,time) {
   caption(ctx,stock>30?'Above target':'Target 30',208,317,21,stock>30?gold:mist);
   ctx.restore();
   if(example) {
-    const ordering=beat<2.7;
-    caption(ctx,ordering?'30 wanted − 22 on the shelf = 8 missing':travelling+' on the road · none counted in the decision',640,443,30);
-    label(ctx,ordering?'10 usual + 6 extra = 16 ordered':'The next lorry is already coming.',640,530,44,gold,true);
-    caption(ctx,'Day '+today,196,635,25);
-    caption(ctx,'Customers   '+demand,568,635,26,ice);
-    caption(ctx,'Orders   '+orders,1001,635,26,gold);
-    return ordering?'Day 7 · gap 8 · 70% rounds to 6 extra · order 16':'Day '+today+' · '+travelling+' travelling including today’s '+orders;
+    caption(ctx,(travelling-orders)+' already coming',625,412,26,ice);
+    caption(ctx,'+'+orders+' new',1018,412,26,gold);
+    label(ctx,'Day '+today+'    /    '+travelling+' now on the road',640,552,45,ivory,true);
+    return 'Day '+today+' · '+(travelling-orders)+' already coming + '+orders+' new = '+travelling+' travelling';
   }
-  const scale=8;
+  if (wide<1) {
+    caption(ctx,day<5?'Ten customers a day':day<6?'Four more customers a day':stock<=30?'Orders outrun demand':'Extra deliveries fill the shelves',640,445,28,mist);
+    label(ctx,demand+' sold     /     '+orders+' ordered',640,539,49,gold,true);
+    caption(ctx,'Day '+today,640,632,26);
+    return 'Day '+today+' · demand '+demand+' · orders '+orders+' · inbound '+pipeline.join(' + ');
+  }
+  const scale=13;
   const at=(index,series)=>[121+index*21,570-rows[index][series]*scale];
   for(const amount of [0,10,20]){
     path(ctx,[[121,570-amount*scale],[1150,570-amount*scale]],'#51606a');
@@ -497,16 +524,14 @@ function echo(ctx,beat,time) {
     path(ctx,samples(day+1,index=>at(index,series)),colour,4);
     bead(ctx,...at(day,series),colour);
   }
-  if (wide===1) {
-    caption(ctx,'The rush ended on day 10.',640,244,32);
-    caption(ctx,'Orders keep swinging.',640,308,35,gold);
-    const finalRush = at(9,2)[0];
-    path(ctx,[[finalRush,355],[finalRush,570]],ice,2);
-  }
+  caption(ctx,'The rush ended on day 10. Orders keep swinging.',640,220,29);
+  const finalRush = at(9,2)[0];
+  path(ctx,[[finalRush,258],[finalRush,570]],ice,2);
   caption(ctx,'Day '+today,196,635,25);
-  caption(ctx,wide===1?'Customers   10–14':'Customers   '+demand,568,635,26,ice);
-  caption(ctx,wide===1?'Orders   0–22':'Orders   '+orders,1001,635,26,gold);
-  return wide===1?'Demand 10–14 · orders 0–22':'Day '+today+' · demand '+demand+' · orders '+orders+' · inbound '+pipeline.join(' + ');
+  caption(ctx,'Customers   10–14',568,635,26,ice);
+  const peak=Math.max(...rows.slice(0,day+1).map(row=>row[1]));
+  caption(ctx,'Orders   0–'+peak,1001,635,26,gold);
+  return 'Demand 10–14 · orders 0–'+peak;
 }
 
 function bearing(ctx,time,logbook) {
@@ -556,7 +581,7 @@ function collective(ctx,beat,time) {
   if (beat>=3.38) return bearing(ctx,time,false);
   heading(ctx,'Where does a skill live?',beat<2?'What do we need to make a kettle?':'Each connection carries a different piece of knowledge');
   const bands=[['Kettle'],['Heater','Switch','Shell'],['Alloy','Drawing','Gauge','Press','Power'],['Mine','School','Toolmaker','Mill','Operator']];
-  const spread=ease((beat-1.77)*1.7);
+  const spread=ease((beat-1.48)*2.1);
   for(let level=0;level<bands.length;level++) {
     const reveal=ease((beat-.35-.34*level)*3.4);
     const left=174+305*level;
@@ -572,6 +597,7 @@ function collective(ctx,beat,time) {
         const end=left-14-name.length*8;
         stream(ctx,[start,389+(parent-(previous-1)/2)*98],[end,top],time,colour,0,2);
       }
+      if(name==='School') stream(ctx,[left,366],[left,317],time,ice,0,1);
       if (top===389) flare(ctx,left,top,54+54*(1-spread),gold);
       caption(ctx,name,left,top+8,top===389?29:24,top===389?ivory:ice);
       ctx.restore();
@@ -580,16 +606,12 @@ function collective(ctx,beat,time) {
   return 'Kettle → switch → gauge → toolmaker';
 }
 
-const errorHistograms = errorRuns.map(run => {
-  const counts = Array(101).fill(0);
-  for (const trial of run.trials) counts[trial.filter(error=>error>0).length]++;
-  return counts;
-});
+const errorBins = errorRuns.map(run => run.trials.map(trial=>trial.filter(error=>error>0).length));
 const cancellation = errorRuns[0].trials.find(trial=>trial.reduce((sum,error)=>sum+error,0)===0);
 
 function errors(ctx,beat,time) {
   if (beat<2) return bearing(ctx,time,true);
-  if (beat<3.85) {
+  if (beat<4) {
     heading(ctx,'One forecast. A hundred decisions.','Suppose every shop follows the same advice');
     for(const [row,word] of ['Sales','Deliveries'].entries()){
       const y=323+144*row;
@@ -610,19 +632,35 @@ function errors(ctx,beat,time) {
     caption(ctx,copies+(copies===1?' shop':' shops'),980,635,27);
     return 'One forecast reaches '+copies+(copies===1?' shop':' shops');
   }
+  if(beat>=9) {
+    heading(ctx,'Would 100 spares be enough?','Warehouse stock   /   total forecast plus 100 each morning');
+    for(const [i,run] of errorRuns.entries()) {
+      const count=run.shortages.at(-1), top=285+150*i;
+      caption(ctx,i?'Shared':'Independent',218,top+28,26,i?gold:ice);
+      ctx.fillStyle='#1c303f';
+      ctx.fillRect(367,top-9,700,55);
+      ctx.fillStyle=i?gold:ice;
+      ctx.fillRect(367,top-9,.7*count*ease((beat-9)*4),55);
+      caption(ctx,count,1135,top+30,32);
+    }
+    caption(ctx,'Mornings short of stock   /   1,000 simulated',640,606,30);
+    return '100 spares · shortages on '+errorRuns.map(run=>run.shortages.at(-1)).join(' vs ')+' of 1,000 mornings';
+  }
   const shared=beat>=8;
   const run=errorRuns[Number(shared)];
-  const trial=Math.floor(time*1.35)%1000;
-  const signs=beat>=5 && beat<6 ? cancellation : run.trials[trial];
-  heading(ctx,'A hundred shops',shared?'Identical errors   /   one shared signal':'Independent errors   /   some cancel');
-  signs.forEach((error,index)=>{
+  const mornings=Math.max(1,Math.round(1000*ease((beat-(shared?8.24:6.32))*(shared?2.5:1.7))));
+  const trial=beat<5?Math.floor(time*1.35)%1000:Math.max(0,mornings-1);
+  const signs=beat>=5 && beat<6.32 ? cancellation : run.trials[trial];
+  const warehouse=beat>=6.32 && !(shared && beat<8.24);
+  heading(ctx,warehouse?'The warehouse sees the total':'A hundred shops',shared?'Identical errors   /   one shared signal':'Independent errors   /   some cancel');
+  if(!warehouse) signs.forEach((error,index)=>{
     const left=149+index%10*41, top=207+Math.floor(index/10)*41;
     const colour=error>0?gold:ice;
     ctx.fillStyle=colour+'28';
     ctx.fillRect(left,top,34,34);
     caption(ctx,error>0?'+':'−',left+17,top+26,27,colour);
   });
-  caption(ctx,'+10 over    /    −10 under',352,652,22);
+  if(!warehouse) caption(ctx,'+10 over    /    −10 under',352,652,22);
   if (beat<6) {
     const high=signs.filter(error=>error>0).length;
     caption(ctx,'This morning’s total error',882,295,26,mist);
@@ -630,36 +668,44 @@ function errors(ctx,beat,time) {
     caption(ctx,high+' high · '+(100-high)+' low',882,500,28,gold);
     return high+' high · '+(100-high)+' low · total error '+(20*high-1000);
   }
-  caption(ctx,'Total error · 1,000 mornings',895,212,25,mist);
-  path(ctx,[[606,455],[1184,455]],mist);
-  const pullback=ease((beat-6.48)/.36);
-  const extent=400+600*pullback;
-  const spacing=5200/extent;
+  if(shared && beat<8.24) {
+    caption(ctx,'All 100 shops guess ten too low',895,296,24,mist);
+    label(ctx,'−1,000',895,430,104,ice,true);
+    caption(ctx,'Nobody cancels anybody out.',895,516,25);
+    return 'All 100 shops guess ten too low · total error −1,000';
+  }
+  if(!warehouse) {
+    label(ctx,'How many spares',890,350,52,ivory,true);
+    label(ctx,'should we keep?',890,416,52,gold,true);
+    return 'What spare stock should the warehouse carry?';
+  }
+  caption(ctx,'Total error · '+mornings.toLocaleString('en-GB')+(mornings===1?' morning':' mornings'),640,204,24,mist);
+  path(ctx,[[110,465],[1170,465]],mist);
+  // Both distributions use the same axes throughout. Each trial adds one observation.
   for(const group of shared ? [0,1] : [0]) {
-    const counts = errorHistograms[group];
+    const counts = Array(101).fill(0);
+    const limit=shared&&!group?1000:mornings;
+    for(let row=0;row<limit;row++) counts[errorBins[group][row]]++;
     counts.forEach((count,index)=>{
       if (!count) return;
-      const height=count*(2.05-1.62*pullback)*ease((beat-(group?8:6))*2.7);
-      const left=895+(index-50)*spacing;
-      ctx.fillStyle = shared&&!group ? '#899da3' : index<50 ? ice : gold;
-      const width=group?16:spacing-.5;
-      ctx.fillRect(left-width/2,455-height,width,height);
-      if(group) caption(ctx,count+' days',left+(index? -91:91),472-height,21,index?gold:ice);
+      const height=count*.43;
+      const left=640+(index-50)*10;
+      ctx.fillStyle = index<50 ? ice : gold;
+      const width=group?26:9;
+      ctx.fillRect(left-width/2,465-height,width,height);
     });
   }
-  if (shared) {
-    caption(ctx,'Independent',895,338,22,mist);
-    caption(ctx,'Theory 100',895,368,22,ivory);
-    caption(ctx,'Sample '+errorRuns[0].rows.at(-1)[1].toFixed(1),895,396,20,mist);
+  for (const [position,amount] of [[140,'−1,000'],[640,'0'],[1140,'+1,000']]) caption(ctx,amount,position,503,26);
+  if (beat>=7) {
+    path(ctx,[[590,393],[590,376],[690,376],[690,393]],ivory,2);
+    caption(ctx,'Independent',640,293,24,mist);
+    caption(ctx,'±100',640,350,40,ivory);
   }
-  const bound=Math.round(extent).toLocaleString('en-GB');
-  for (const [position,amount] of [[635,'−'+bound],[895,'0'],[1155,'+'+bound]]) caption(ctx,amount,position,488,22);
-  if(!shared && beat>=7.16) {
-    path(ctx,[[869,385],[869,374],[921,374],[921,385]],gold,2);
-    caption(ctx,'±100',895,350,23,gold);
-  }
-  caption(ctx,shared?'Same sign   /   errors add':beat>=7?'Cancellation   /   √shops × spread':'Theoretical standard deviation',895,553,22,mist);
-  label(ctx,shared?'100 × 10 = 1,000':'√100 × 10 = 100',895,619,50,gold,true);
+  const reveal=shared && beat>=8.36;
+  caption(ctx,beat<7?'How far from zero?':'Theoretical standard deviation',640,557,24,mist);
+  label(ctx,beat<7?'Some errors cancel':reveal?'Shared    1,000 kettles':'Independent    100 kettles',640,630,54,gold,true);
+  if(beat<7) return 'Repeated mornings · how far do total errors scatter?';
+  if(shared && !reveal) return 'Every shop misses by ten in the same direction';
   return shared?'Shared errors · spread 1,000 kettles':'Independent errors · spread 100 kettles';
 }
 
@@ -728,7 +774,7 @@ function coda(ctx,beat,time) {
 const scenes = [
   [contact,2.44,4], [water,0,4], [kitchens,0,4], [frequency,0,5], [mine,.9,4.6],
   [resistance,0,5], [fit,1.82,5], [fit,1.77,3], [freight,.35,5], [prices,.15,3.3],
-  [packets,.48,5.25], [echo,.96,6], [collective,.35,5], [errors,0,9.3], [customers,1,4], [contact,.6,2.12], [coda,1.94,4],
+  [packets,.31,5.25], [echo,.96,6], [collective,.35,5], [errors,0,9.58], [customers,1,4], [contact,.6,2.12], [coda,1.94,4],
 ];
 
 function diagram(ctx,index,beat,time,secondsPerBeat) {
