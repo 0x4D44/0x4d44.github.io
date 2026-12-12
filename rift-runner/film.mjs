@@ -155,6 +155,8 @@ export function playFilm(flight, index, music, sound, demo, skyway) {
         if (event.points) music.cue(event.lane, event.streak);
         else music.miss();
         if (event.pulse) music.pulse(true);
+        if (event.jackpot) music.jackpot();
+        if (event.repaired) music.restore();
       }
       const dt = (now-previous)/1000;
       if (skyway) {

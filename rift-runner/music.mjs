@@ -64,18 +64,22 @@ export class Music {
     this.bus = null;
   }
 
+  startBus() {
+    this.stop();
+    this.bus = this.ctx.createGain();
+    this.bus.gain.value = .72;
+    this.bus.connect(this.ctx.destination);
+    this.voices = new Set();
+  }
+
   // The game clock owns the tempo. Queue the next 90 ms on the audio clock
   // so individual drum hits land between animation frames without drifting.
   update(beat, track) {
     if (!this.enabled) return;
     const now = this.ctx.currentTime;
     if (!this.bus || this.score !== scores[track] || beat < this.beat) {
-      this.stop();
-      this.bus = this.ctx.createGain();
-      this.bus.gain.value = .72;
+      this.startBus();
       this.lastPulse = -1;
-      this.bus.connect(this.ctx.destination);
-      this.voices = new Set();
       this.score = scores[track];
       this.seconds = 60 / this.score.bpm;
       this.next = Math.ceil(beat * 4 - .25);
@@ -191,6 +195,11 @@ export class Music {
     }
   }
 
+  // An eighth-note pickup still belongs to the bar it closes.
+  get chord() {
+    return voicing(this.score, Math.max(0, Math.round(this.beat * 2) / 2));
+  }
+
   pulse(success) {
     if (!this.bus) return;
     const t = this.ctx.currentTime;
@@ -200,19 +209,51 @@ export class Music {
       this.note('triangle', 245, t, .12, .075, -.35).exponentialRampToValueAtTime(70, t + .09);
       return;
     }
-    const f = hz(voicing(this.score, Math.max(0, Math.round(this.beat)))[0] + 36);
+    const f = hz(this.chord[0] + 36);
     this.note('sine', f / 2, t, .23, .12, -.72).exponentialRampToValueAtTime(f, t + .045);
     this.note('triangle', f * 1.5, t + .046, .35, .11, .72);
   }
 
   cue(lane, streak) {
     if (!this.bus) return;
-    const chord = voicing(this.score, Math.max(0, Math.round(this.beat)));
+    const chord = this.chord;
     const f = hz(chord[lane + 1] + 36), t = this.ctx.currentTime;
     this.note('synth', f, t, .55, .13, lane * .35);
     this.note('sine', f * 2, t, .28, .044);
     this.note('triangle', f, t + .75 * this.seconds, .42, .056, -lane * .6);
     if (streak % 8 === 0) this.note('sine', hz(chord[3] + 36), t + .075, .6, .1);
+  }
+
+  jackpot() {
+    if (!this.bus) return;
+    const [root, third, fifth] = this.chord, t = this.ctx.currentTime;
+    // A fast ascending answer to the gate note, tossed across the stereo field.
+    [root, third, fifth, root + 12].forEach((key, i) => {
+      this.note('reed', hz(key + 48), t + i * this.seconds / 8, i === 3 ? .42 : .19, .094, -.66 + i * .44);
+    });
+  }
+
+  restore() {
+    if (!this.bus) return;
+    const f = hz(this.chord[0] + 24), t = this.ctx.currentTime;
+    for (const side of [-1, 1]) {
+      const target = side < 0 ? f : f * 1.5;
+      this.note('triangle', target / 2, t, .64, .125, side * .52, .055, .22)
+        .exponentialRampToValueAtTime(target, t + .17);
+    }
+  }
+
+  crash() {
+    if (!this.bus) return;
+    this.startBus(); // Cut the scheduled drums and sustained chord on impact.
+    const t = this.ctx.currentTime, f = hz(this.chord[0] + 24);
+    const rush = this.ctx.createBufferSource();
+    rush.buffer = this.noise;
+    rush.playbackRate.setValueAtTime(1.4, t);
+    rush.playbackRate.exponentialRampToValueAtTime(.08, t + .55);
+    this.play(rush, t, .76, .16);
+    this.note('sine', 150, t, .51, .44).exponentialRampToValueAtTime(33, t + .12);
+    this.note('synth', f, t, 1.1, .24, 0, .012, .19).exponentialRampToValueAtTime(30, t + .74);
   }
 
   miss() {

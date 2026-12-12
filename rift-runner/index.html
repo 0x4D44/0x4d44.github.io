@@ -121,6 +121,10 @@
         <div class="small"><span id="now"></span><span id="time"></span></div>
         <div class="line"><div id="progress"></div></div>
         <div class="stats"><strong id="score"></strong><span id="combo"></span></div>
+        <div id="armour" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 3 5v6q0 6 9 11 9-5 9-11V5z"/></svg>
+          <span id="shield"></span><span id="repair"></span>
+        </div>
       </div>
       <div id="feedback" aria-live="off"></div>
       <div id="pilot" hidden>
@@ -139,8 +143,10 @@
       <h2 id="heading"></h2>
       <div id="instructions" hidden>
         <div id="pilotHelp" hidden>
-          <p>Move the mouse, drag or hold the arrow keys or <kbd>WASD</kbd> to fly. Aim at the gold brackets. They turn turquoise when you’re lined up.</p>
-          <p>When the gold ring reaches you, click, tap <b>Pulse</b> or press <kbd>Space</kbd>. A pulse on the beat widens the gate and doubles the points.</p>
+          <p>Steer with your mouse, a drag, arrow keys or <kbd>WASD</kbd>. Aim at the gold brackets. Turquoise means you’re lined up. Dots show the next turn.</p>
+          <p>As the ring closes, click, tap <b>Pulse</b> or hit <kbd>Space</kbd> on the beat for 2×.</p>
+          <p>At a fork, take gold or risk <b class="pink">pink for 4×</b>. Pink needs a pulse.</p>
+          <p>Five misses drain your shield. Four good pulses repair one hit.</p>
         </div>
         <div id="classicHelp">
         <p>Fly through the gates to play the melody. Line up with the gold gate before each beat. The blue gates show what’s coming.</p>
@@ -155,6 +161,7 @@
       </div>
       <div class="choices">
         <button id="go" class="primary"></button>
+        <button id="practice" class="secondary" hidden>Continue in practice</button>
         <button id="nextWorld" class="secondary" hidden></button>
         <button id="watch" class="secondary">Watch demo</button>
         <button id="restart" class="secondary">Restart</button>

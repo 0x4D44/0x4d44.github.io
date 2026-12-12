@@ -7,31 +7,77 @@ export function guide(scene, sky, run) {
   if (!gate) return;
   ctx.save();
   ctx.scale(w/sky.w,h/sky.h);
-  const [x,y,scale] = sky.project(gate.x,gate.y);
   const [sx,sy] = sky.project(run.x,run.y);
-  const aligned = run.inside(gate);
-  const near = Math.max(0,1 - (gate.beat-run.beat));
-  const r = scale*run.radius*(.63+.14*near);
-  const thickness = Math.max(1.5*sky.w/w, scale*.042);
-  ctx.strokeStyle = '#fffbdcaa';
-  ctx.lineWidth = thickness*.58;
+  const remaining = Math.max(0,gate.beat-run.beat);
+  const px = sky.w/w;
   ctx.shadowColor = '#060520';
-  ctx.shadowBlur = 4;
-  if (!aligned) {
-    ctx.setLineDash([5,7]);
+  ctx.shadowBlur = 5;
+
+  // Show the following turn in the same plane, even in a half-beat run.
+  const next = run.gates[run.cursor+1];
+  if (next && remaining < 1.2) {
+    const [x,y,s] = sky.project(next.x,next.y);
+    const from = run.atFork(gate) ? gate.fork : gate;
+    const [ax,ay] = sky.project(from.x,from.y);
+    ctx.strokeStyle = '#72f4ffbb';
+    ctx.lineWidth = px*1.6;
+    ctx.setLineDash([4*px,6*px]);
     ctx.beginPath();
-    ctx.moveTo(sx,sy); ctx.lineTo(x,y);
+    ctx.moveTo(ax,ay); ctx.lineTo(x,y);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(x,y,s*run.radius*.45,0,2*Math.PI);
     ctx.stroke();
     ctx.setLineDash([]);
   }
-  ctx.translate(x,y);
-  ctx.lineWidth = thickness;
-  ctx.strokeStyle = aligned ? '#61fff5' : '#fff18c';
-  for (let j=0;j<4;j++) {
+
+  function target(point, pink) {
+    const [x,y,scale] = sky.project(point.x,point.y);
+    const r = (point.radius || run.radius)*scale;
+    const aligned = pink ? run.atFork(gate) : Math.hypot(run.x-point.x,run.y-point.y) <= run.radius;
+    const colour = aligned ? '#61fff5' : pink ? '#ff69bd' : '#ffeb77';
+    const thickness = Math.max(2.2*px,scale*.05);
+    if (!pink && !aligned && !run.atFork(gate)) {
+      ctx.strokeStyle = '#fffbdcce';
+      ctx.lineWidth = thickness*.53;
+      ctx.setLineDash([5*px,7*px]);
+      ctx.beginPath();
+      ctx.moveTo(sx,sy); ctx.lineTo(x,y);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+    ctx.lineWidth = thickness;
+    ctx.strokeStyle = colour;
     ctx.beginPath();
-    ctx.arc(0,0,r,.52,1.05);
+    for (let j=0;j<4;j++) {
+      const a = j*Math.PI/2;
+      ctx.moveTo(x+r*Math.cos(a+.43),y+r*Math.sin(a+.43));
+      ctx.arc(x,y,r,a+.43,a+1.14);
+    }
     ctx.stroke();
-    ctx.rotate(Math.PI/2);
+    // Close the timing ring onto the brackets over the last beat.
+    if (remaining < 1) {
+      ctx.lineWidth = thickness*.62;
+      ctx.globalAlpha = 1 - remaining;
+      ctx.beginPath();
+      ctx.arc(x,y,r*(1+.78*remaining),0,2*Math.PI);
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+    }
+    if (pink) {
+      const now = aligned && run.pulseGate() === gate;
+      const label = gate.pulse ? '4×' : now ? 'PULSE!' : 'PULSE 4×';
+      ctx.font = '900 '+ Math.min(15*px,Math.max(11*px,scale*.27)) +'px Arial';
+      ctx.fillStyle = now ? '#ff9ed4' : '#5b063b';
+      ctx.textAlign = 'center';
+      const width = ctx.measureText(label).width + 12*px;
+      const top = y-r-21*px;
+      ctx.fillRect(x-width/2,top,width,19*px);
+      ctx.fillStyle = now ? '#35112c' : '#fff2fa';
+      ctx.fillText(label,x,top+14*px);
+    }
   }
+  target(gate,false);
+  if (gate.fork) target(gate.fork,true);
   ctx.restore();
 }

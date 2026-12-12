@@ -293,7 +293,7 @@ export class Skyway {
     let attitude;
     if (run) {
       const side = cinema ? 2.2*sin(time*.81) : 0;
-      this.eye = [x-yaw*12+side,y+3.15,z+12];
+      this.eye = [x-yaw*12+side,y+2.6,z+12];
       this.view = rotation(yaw-side/12,.117, .054*sin(.2*b) + this.bank*.08);
       attitude = rotation(yaw-this.bank*.2,this.pitch,this.bank);
     } else {
@@ -311,10 +311,11 @@ export class Skyway {
       if (tail?.points) {
         const age = b - tail.at;
         if (age < .96) {
-          const r = run.radius + age * (tail.pulse ? 12 : 6);
+          const hit = tail.jackpot ? tail.fork : tail;
+          const r = (hit.radius || run.radius) + age * (tail.pulse ? 12 : 6);
+          const colour = tail.jackpot ? 0xff378a : tail.pulse ? 0x51fff3 : 0xffbb41;
           for (let part = 0; part < 16; part++) {
-            this.live.arc(x+tail.x,y+tail.y,z-1,r,.16*(1-age),tail.pulse ? 0x51fff3 : 0xffbb41,
-              1,part*PI/8, .32*(1-age),4);
+            this.live.arc(x+hit.x,y+hit.y,z-1,r,.16*(1-age),colour,1,part*PI/8,.32*(1-age),4);
           }
         }
       }

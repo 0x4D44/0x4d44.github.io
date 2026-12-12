@@ -1,4 +1,4 @@
-import { course, route } from './voyage.mjs';
+import { course } from './voyage.mjs';
 
 const { sin, cos, PI } = Math;
 const tau = 2 * PI;
@@ -174,7 +174,8 @@ export function hoops(mesh, run, beat) {
     const d = g.beat - beat;
     if (d > 10) break;
     const [cx,cy,z] = course(g.beat, run.act);
-    const x = cx + g.x, y = cy + g.y, r = run.radius;
+    const x = cx + g.x, y = cy + g.y;
+    const r = run.radius * (g.pulse && g.beat - beat < .24 ? 1.2 : 1);
     const lead = i === run.cursor;
     const color = lead ? gold : aqua;
     mesh.arc(x,y,z,r,.23,0x150f32,0);
@@ -191,13 +192,30 @@ export function hoops(mesh, run, beat) {
       mesh.arc(x,y,z,r*.18,.055,core,1,0,tau,16);
       mesh.arc(x,y,z,r*.06,.07,gold,1,0,tau,10);
     }
+    if (g.fork) {
+      const fx = cx + g.fork.x, fy = cy + g.fork.y, fr = g.fork.radius;
+      mesh.arc(fx,fy,z,fr,.27,0x440a44,0);
+      mesh.arc(fx,fy,z+.03,fr,.18,rose,1);
+      mesh.arc(fx,fy,z+.05,fr,.043,core,1);
+      for (let j = 0; j < 4; j++) {
+        const a = j*PI/2 - beat;
+        mesh.arc(fx,fy,z+.07,fr+.28,.11,rose,1,a,1.12,8);
+      }
+    }
   }
-  // The visible trail actually passes through each gate centre.
-  for (let i = 1; i <= 52; i++) {
-    const t = beat + i*.125;
-    if (t > 128) break;
-    const [cx,cy,z] = course(t,run.act), [x,y] = route(t,run.act);
-    const r = .036 + .033*(1 + cos(i*.78));
-    mesh.slab(cx+x,cy+y,z,r,r,r,aqua,1);
+  // The two trails diverge for one note, then meet at the following hoop.
+  for (let i = Math.max(1,run.cursor); i < run.gates.length; i++) {
+    const a = run.gates[i-1], b = run.gates[i];
+    if (a.beat > beat + 6) break;
+    for (let t = a.beat + .125; t < b.beat; t += .125) {
+      if (t < beat) continue;
+      const k = (t-a.beat)/(b.beat-a.beat);
+      const [cx,cy,z] = course(t,run.act);
+      const r = .06 + .035*cos((t-beat)*6);
+      const dot = (from,to,colour) => mesh.slab(cx + from.x*(1-k) + to.x*k,
+        cy + from.y*(1-k) + to.y*k, z,r,r,r,colour,1);
+      if (i !== run.cursor || !a.jackpot) dot(a,b,aqua);
+      if (b.fork || (a.fork && (i !== run.cursor || a.jackpot))) dot(a.fork || a,b.fork || b,rose);
+    }
   }
 }

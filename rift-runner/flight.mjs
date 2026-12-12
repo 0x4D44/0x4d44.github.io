@@ -27,8 +27,12 @@ export class Flight {
   streak = 0;
   longest = 0;
 
-  constructor(track) {
+  constructor(track, gates) {
     this.track = track;
+    if (gates) {
+      this.gates = gates;
+      return;
+    }
     [...track.chart.join('')].forEach((note, beat) => {
       if (note !== '.') this.gates.push({ beat, lane: 'LCR'.indexOf(note) - 1 });
     });
@@ -49,22 +53,25 @@ export class Flight {
     return this.lane === gate.lane;
   }
 
+  judge(gate, hit) {
+    gate.points = hit ? 100 * this.multiplier : 0;
+    this.score += gate.points;
+    this.streak = hit ? this.streak + 1 : 0;
+    this.hits += hit ? 1 : 0;
+    this.longest = Math.max(this.longest, this.streak);
+    gate.streak = this.streak;
+    gate.at = this.beat;
+  }
+
   advance(beat) {
     this.beat = beat;
     const events = [];
-    while (this.gates[this.cursor]?.beat <= beat) {
+    while (!this.failed && this.gates[this.cursor]?.beat <= beat) {
       const gate = this.gates[this.cursor];
       const hit = this.inside(gate);
       // Give a late turn 100 ms without delaying notes played on time.
       if (!hit && beat - gate.beat < this.track.bpm / 600) break;
-      const points = hit ? (gate.pulse ? 200 : 100) * this.multiplier : 0;
-      this.score += points;
-      this.streak = hit ? this.streak + 1 : 0;
-      this.hits += hit ? 1 : 0;
-      this.longest = Math.max(this.longest, this.streak);
-      gate.points = points;
-      gate.streak = this.streak;
-      gate.at = beat;
+      this.judge(gate, hit);
       events.push(gate);
       this.cursor++;
     }

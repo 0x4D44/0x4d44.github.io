@@ -3,7 +3,7 @@ import { Music } from './music.mjs';
 import { Scene } from './scene.mjs';
 import { playFilm } from './film.mjs';
 import { demoFlight } from './highlight.mjs';
-import { Voyage, demoVoyage } from './voyage.mjs';
+import { Voyage, demoVoyage, SHIELD, REPAIR } from './voyage.mjs';
 import { Skyway } from './flight-gl.mjs';
 import { guide } from './director.mjs';
 
@@ -21,7 +21,10 @@ const readScores = prefix => tracks.map((_, i) => {
 });
 
 const classicScores = readScores(key);
-const flightScores = readScores(key + 'sky.');
+// The new courses have different totals. Preserve the older records separately.
+const flightKey = key + 'circuit.';
+const flightScores = readScores(flightKey);
+const cells = Array.from({ length: SHIELD }, () => $('shield').appendChild(document.createElement('i')));
 const keys = new Set();
 let track = 0, run, state = 'menu', sound = true, sky, free, records;
 
@@ -34,6 +37,7 @@ function chooseMode(enable) {
   $('classicHelp').hidden = free;
   $('pilotHelp').hidden = !free;
   $('pilot').hidden = !free;
+  $('armour').hidden = !free;
   document.querySelector('.lanes').hidden = free;
   scene.ctx.clearRect(0,0,scene.w,scene.h);
   changeTrack(0);
@@ -97,6 +101,7 @@ function play(resume = false) {
     else steer(0);
     cueBeat = -10;
     $('feedback').textContent = '';
+    $('feedback').className = '';
   }
   $('menu').hidden = true;
   $('pause').hidden = $('hud').hidden = false;
@@ -116,7 +121,8 @@ function dialog(next, heading, subtitle, action) {
   $('instructions').hidden = next !== 'help';
   $('summary').hidden = next !== 'result';
   $('restart').hidden = next !== 'paused';
-  $('watch').hidden = next === 'paused';
+  $('practice').hidden = next !== 'crash';
+  $('watch').hidden = next === 'paused' || next === 'crash';
   $('watch').textContent = next === 'help' ? 'Watch demo' : 'Watch highlights';
   $('nextWorld').hidden = next !== 'result';
   $('nextWorld').textContent = 'Next · ' + tracks[(track+1)%tracks.length].name;
@@ -131,16 +137,17 @@ function pause() {
 }
 
 function finish() {
-  const best = run.score > records[track];
+  const best = !run.practice && run.score > records[track];
   if (best) {
     records[track] = run.score;
-    try { localStorage.setItem(key + (free ? 'sky.' : '') + track, run.score); }
+    try { localStorage.setItem((free ? flightKey : key) + track, run.score); }
     catch { /* Keep this session’s best when storage is unavailable. */ }
   }
   $('total').textContent = number(run.score);
   $('breakdown').textContent = run.hits + ' / ' + run.gates.length + ' gates · ' + run.longest + ' best streak';
-  if (free) $('breakdown').textContent += ' · ' + run.pulses + ' pulses';
-  const headline = run.hits === run.gates.length ? 'Perfect run' : 'Run complete';
+  if (free) $('breakdown').textContent += ' · ' + run.pulses + (run.pulses === 1 ? ' pulse' : ' pulses')
+    + ' · ' + run.jackpots + (run.jackpots === 1 ? ' pink hoop' : ' pink hoops');
+  const headline = run.practice ? 'Practice complete' : run.hits === run.gates.length ? 'Perfect run' : 'Run complete';
   dialog('result', headline, best ? 'New best · ' + run.track.name : run.track.name, 'Fly again');
 }
 
@@ -149,22 +156,53 @@ function fly(dt) {
   const x = held('d','arrowright') - held('a','arrowleft');
   const y = held('w','arrowup') - held('s','arrowdown');
   if (x || y) run.aim(run.targetX + x*13*dt,run.targetY + y*13*dt);
+}
+
+function instruments() {
+  $('armour').classList.toggle('low', !run.practice && run.shield <= 2);
+  $('shield').hidden = run.practice;
+  cells.forEach((cell,i) => cell.classList.toggle('empty', i >= run.shield));
+  $('repair').textContent = run.practice ? 'Practice' : run.shield < SHIELD
+    ? 'Repair ' + run.charge + '/' + REPAIR : 'Shield';
   const gate = run.gates[run.cursor];
-  const active = gate && gate.beat-run.beat < run.track.bpm*.18/60 && run.inside(gate);
-  $('pulse').classList.toggle('ready',Boolean(active));
-  const hint = matchMedia('(pointer: coarse)').matches ? 'Drag to steer · Tap Pulse on the beat' : 'Mouse or WASD to steer · Space to pulse';
-  $('hint').textContent = run.beat < 8 ? hint : '';
+  $('pulse').classList.toggle('ready',Boolean(run.pulseGate()));
+  $('pulse').classList.toggle('pink',Boolean(gate && run.atFork(gate)));
+  let hint = '';
+  if (gate?.fork) hint = 'Take gold or pulse through pink for 4×';
+  else if (run.beat < 5) hint = matchMedia('(pointer: coarse)').matches
+    ? 'Drag to steer · Tap Pulse on the beat' : 'Mouse or WASD to steer · Space to pulse';
+  else if (run.shield < SHIELD && !run.practice && run.pulses < REPAIR) hint = 'Pulse on the beat to repair your shield';
+  $('hint').textContent = hint;
+}
+
+function report(event) {
+  const feedback = $('feedback');
+  feedback.className = '';
+  if (!event.points) {
+    feedback.className = 'miss';
+    feedback.textContent = event.needsPulse ? 'Pink needs a pulse' : run.practice || !free ? 'Miss' : 'Shield −1';
+    if (free && !run.practice && !scene.motion.matches) $('hud').classList.add('damage');
+  } else {
+    if (event.jackpot) {
+      music.jackpot();
+      feedback.className = 'pink';
+    }
+    if (event.repaired) {
+      music.restore();
+      feedback.className = 'fixed';
+    }
+    const label = event.repaired ? 'Shield +1' : event.jackpot ? 'Pink 4×' : event.pulse ? 'Pulse' : '';
+    feedback.textContent = (label ? label + ' ' : '') + '+' + event.points;
+  }
+  cueBeat = run.beat;
 }
 
 function pulse() {
   if (state !== 'playing' || !free) return;
+  const gate = run.pulseGate();
   const success = run.pulse();
   music.pulse(success);
-  if (success) {
-    $('feedback').classList.remove('miss');
-    $('feedback').textContent = 'Pulse ×2';
-    cueBeat = run.beat;
-  }
+  if (success && gate.points) report(gate);
 }
 
 function frame(now) {
@@ -186,10 +224,8 @@ function frame(now) {
     }
     for (const event of events) {
       if (event.points) music.cue(event.lane, event.streak);
-      else music.miss();
-      feedback.textContent = event.points ? (event.pulse ? 'Pulse +' : '+') + event.points : 'Miss';
-      feedback.classList.toggle('miss', !event.points);
-      cueBeat = beat;
+      else if (!run.failed) music.miss();
+      report(event);
     }
     feedback.style.opacity = beat < 0 ? 1 : Math.max(0, 2 - (beat - cueBeat) * 2.4);
     const seconds = Math.ceil((END - Math.max(0, beat)) * 60 / run.track.bpm);
@@ -197,8 +233,13 @@ function frame(now) {
     $('progress').style.transform = 'scaleX(' + Math.max(0, beat / END) + ')';
     $('score').textContent = number(run.score);
     $('combo').textContent = run.streak + ' streak · ' + run.multiplier + '×';
+    if (free) instruments();
     render(now/1000,dt,events);
-    if (beat === END) finish();
+    if (run.failed) {
+      music.crash();
+      const progress = Math.floor(beat / END * 100);
+      dialog('crash', 'Shield down', run.track.name + ' · ' + progress + '% · ' + run.score + ' pts', 'Retry');
+    } else if (beat === END) finish();
   } else if (state === 'menu') {
     render(now/1000,dt);
   }
@@ -208,13 +249,24 @@ function frame(now) {
 $('free').onclick = () => chooseMode(true);
 $('classic').onclick = () => chooseMode(false);
 $('nextWorld').onclick = () => { changeTrack(1); play(); };
-$('pulse').onclick = pulse;
+$('hud').onanimationend = () => $('hud').classList.remove('damage');
+$('pulse').onpointerdown = event => {
+  if (event.button === 0) pulse();
+};
+$('pulse').onclick = event => {
+  if (!event.detail) pulse();
+};
 $('previous').onclick = () => changeTrack(-1);
 $('forward').onclick = () => changeTrack(1);
 $('start').onclick = () => play();
 $('help').onclick = () => dialog('help', 'How to play', 'Rift Runner', 'Start run');
 $('pause').onclick = pause;
 $('go').onclick = () => play(state === 'paused');
+$('practice').onclick = () => {
+  music.stop();
+  run.practise();
+  play(true);
+};
 $('demo').onclick = $('watch').onclick = () => {
   const flight = run || (free ? demoVoyage : demoFlight)(tracks[track]);
   playFilm(flight,track,music,sound,!run,free ? sky : null);
@@ -227,6 +279,10 @@ panel.oncancel = event => {
   else showMenu();
 };
 
+// Keep Space on the beat after a mouse click, but preserve keyboard focus.
+document.querySelector('nav').addEventListener('click', event => {
+  if (event.detail && state === 'playing') event.target.closest('button')?.blur();
+});
 $('sound').onclick = () => {
   sound = !sound;
   music.setEnabled(sound);
