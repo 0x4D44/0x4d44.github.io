@@ -873,7 +873,15 @@ export function streetFurniture(THREE, centre, y0, blockers, seed, onRoad = null
            down the road into a straight line with odd kinks (blind review r145: "the edge line kinks in a sharp zigzag") */
         for (const dir of [1, -1]) for (const sg of [-1, 1]) {
           const K = []; for (let i = 0; i <= 16; i++) K.push(kerbU(sg * (2.1 + i * 1.0), dir > 0));
-          const Ks = K.map((k, i) => { if (k == null) return null; let a = 0, n = 0; for (let j = i - 1; j <= i + 1; j++) if (K[j] != null) { a += K[j]; n++; } return a / n; });
+          /* a least-squares quadratic through the kerb samples, not a 3-point average: the average kept the kerb's 0.1 m steps, and the legs came out at uneven
+             angles - "jagged", "irregular, kinked geometry" (blind review r148) */
+          const Ks = (() => { const pts = []; K.forEach((k, i) => { if (k != null) pts.push([i, k]); }); if (pts.length < 4) return K.map(() => null);
+            const S = [0, 0, 0, 0, 0], R = [0, 0, 0]; for (const [x, y] of pts) { let p = 1; for (let e = 0; e < 5; e++) { S[e] += p; if (e < 3) R[e] += y * p; p *= x; } }
+            const A = [[S[0], S[1], S[2], R[0]], [S[1], S[2], S[3], R[1]], [S[2], S[3], S[4], R[2]]];
+            for (let c = 0; c < 3; c++) { let m = c; for (let r = c + 1; r < 3; r++) if (Math.abs(A[r][c]) > Math.abs(A[m][c])) m = r; [A[c], A[m]] = [A[m], A[c]]; if (Math.abs(A[c][c]) < 1e-9) return K.map(() => null);
+              for (let r = 0; r < 3; r++) if (r !== c) { const f = A[r][c] / A[c][c]; for (let k = c; k < 4; k++) A[r][k] -= f * A[c][k]; } }
+            const q = [A[0][3] / A[0][0], A[1][3] / A[1][1], A[2][3] / A[2][2]], lo = pts[0][0], hi = pts[pts.length - 1][0];
+            return K.map((k, i) => (i < lo || i > hi ? null : q[0] + q[1] * i + q[2] * i * i)); })();
           for (let i = 0; i < 16; i++) { const ka = Ks[i], kb = Ks[i + 1]; if (ka == null || kb == null) continue;
             seg(ka + dir * (i % 2 ? 0.35 : 0), sg * (2.1 + i * 1.0), kb + dir * (i % 2 ? 0 : 0.35), sg * (2.1 + (i + 1) * 1.0)); } }
         const zg = new THREE.BufferGeometry(); zg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); zg.setIndex(ix); zg.computeVertexNormals();
