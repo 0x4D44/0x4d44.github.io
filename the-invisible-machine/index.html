@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#04090e">
+  <title>The Invisible Machine — MD Films</title>
+  <link rel="preload" href="art/cover.png" as="image">
+  <link rel="stylesheet" href="film.css">
+</head>
+<body>
+  <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="play" viewBox="0 0 24 24"><path d="M6 3L21 12 6 21Z" fill="currentColor"/></symbol>
+    <symbol id="pause" viewBox="0 0 24 24"><path d="M7 4v16M17 4v16" stroke-width="4"/></symbol>
+    <symbol id="expand" viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></symbol>
+    <symbol id="exit" viewBox="0 0 24 24"><path d="M9 3v6H3m18 0h-6V3m0 18v-6h6M3 15h6v6"/></symbol>
+    <symbol id="adjust" viewBox="0 0 24 24"><path d="M2 7h5m4 0h11M2 17h11m4 0h5"/><circle cx="9" cy="7" r="2.25"/><circle cx="15" cy="17" r="2.25"/></symbol>
+    <symbol id="next" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
+    <symbol id="back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+    <symbol id="close" viewBox="0 0 24 24"><path d="M5 5l14 14M5 19L19 5"/></symbol>
+    <symbol id="tiles" viewBox="0 0 24 24"><path d="M3 3h7v7H3zm11 0h7v7h-7zM3 14h7v7H3zm11 0h7v7h-7z"/></symbol>
+    <symbol id="sound" viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3zm13-1q4 4 0 8m3-11q7 7 0 14"/></symbol>
+    <symbol id="mute" viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3zm13 0l6 6m0-6l-6 6"/></symbol>
+    <symbol id="restart" viewBox="0 0 24 24"><path d="M3 4v6h6M3 10a9 9 0 1 1 1.5 7"/></symbol>
+  </svg>
+  <audio id="score" src="sound.m4a" preload="metadata"></audio>
+  <main id="home">
+    <header>
+      <div class="brand">
+        <svg viewBox="-22 -22 44 44" aria-hidden="true">
+          <g id="orbit"><ellipse rx="20" ry="9"/><ellipse rx="20" ry="9" transform="rotate(60)"/><ellipse rx="20" ry="9" transform="rotate(120)"/></g>
+          <use href="#orbit" transform="rotate(30)"/>
+        </svg>MD FILMS
+      </div>
+      <nav aria-label="Main">
+        <button data-open="chapters">Chapters</button>
+        <button data-open="labs">Simulations</button>
+        <button data-open="sources">Sources</button>
+        <button class="full" aria-label="Full screen"><svg><use href="#expand"/></svg></button>
+      </nav>
+    </header>
+    <section class="cover">
+      <div class="intro">
+        <div class="eyebrow">An interactive documentary</div>
+        <h1>The Invisible<br><em>Machine</em></h1>
+        <p>One switch. Billions of people.<br>A civilisation no single mind understands.</p>
+        <div class="actions">
+          <button id="watch" class="primary"><svg><use href="#play"/></svg><span>Play film</span><time></time></button>
+          <button data-open="labs" class="outline"><svg><use href="#adjust"/></svg>Explore simulations</button>
+        </div>
+      </div>
+    </section>
+    <section id="rail" aria-label="Film chapters">
+      <div class="row">
+        <h2>Chapters</h2><span id="total"></span>
+        <div class="push"></div>
+        <button id="prev" class="round" aria-label="Previous chapters"><svg><use href="#back"/></svg></button>
+        <button id="nextPage" class="round" aria-label="Next chapters"><svg><use href="#next"/></svg></button>
+      </div>
+      <div id="reel"></div>
+    </section>
+  </main>
+  <section id="player" aria-label="Film player" tabindex="-1" hidden>
+    <canvas id="film" width="1920" height="1080"></canvas>
+    <div id="bar" class="row">
+      <button id="leave" aria-label="Back to overview"><svg><use href="#back"/></svg></button>
+      <span id="chapter"></span>
+      <div class="push"></div>
+      <button data-open="labs" class="outline"><svg><use href="#adjust"/></svg><span>Simulations</span></button>
+    </div>
+    <div id="subtitles"><span></span></div>
+    <output id="readout"></output>
+    <div id="controls">
+      <input type="range" id="seek" min="0" step=".05" value="0" aria-label="Seek through film">
+      <div class="row">
+        <button id="toggle" aria-label="Play"><svg><use href="#play"/></svg></button>
+        <button id="volume" aria-label="Mute"><svg><use href="#sound"/></svg></button>
+        <time id="elapsed"></time>
+        <div class="push"></div>
+        <button id="keys" data-open="shortcuts" aria-label="Keyboard shortcuts" title="Keyboard shortcuts · ?">?</button>
+        <button id="cc" aria-label="Captions" aria-pressed="false">CC</button>
+        <button data-open="chapters" aria-label="Chapters"><svg><use href="#tiles"/></svg></button>
+        <button class="full" aria-label="Full screen"><svg><use href="#expand"/></svg></button>
+      </div>
+    </div>
+  </section>
+  <dialog id="panel" aria-labelledby="heading">
+    <div class="row panelHead">
+      <h2 id="heading"></h2>
+      <div class="push"></div>
+      <button class="round" id="dismiss" aria-label="Close"><svg><use href="#close"/></svg></button>
+    </div>
+    <section id="chapters" hidden></section>
+    <section id="shortcuts" hidden>
+      <dl>
+        <dt>Space</dt><dd>Play or pause</dd>
+        <dt>← / →</dt><dd>Back or forward ten seconds</dd>
+        <dt>C</dt><dd>Toggle captions</dd>
+        <dt>M</dt><dd>Mute or unmute</dd>
+        <dt>H</dt><dd>Browse chapters</dd>
+        <dt>L</dt><dd>Try a simulation</dd>
+        <dt>S</dt><dd>Sources and assumptions</dd>
+        <dt>F</dt><dd>Full screen where available</dd>
+        <dt>Esc</dt><dd>Close a panel or leave the film</dd>
+      </dl>
+    </section>
+    <section id="labs" hidden>
+      <div class="row experimentNav">
+        <button id="previousLab" class="round" aria-label="Previous simulation"><svg><use href="#back"/></svg></button>
+        <span id="labCount"></span>
+        <button id="nextLab" class="round" aria-label="Next simulation"><svg><use href="#next"/></svg></button>
+      </div>
+      <div id="choices"><button id="systems">Supply network</button></div>
+      <section id="network">
+        <p>Switch a facility off. How long before a customer notices? Switch it back on and watch the recovery.</p>
+        <div class="workspace">
+          <div id="map">
+            <svg viewBox="0 0 600 400" preserveAspectRatio="none" aria-hidden="true">
+              <path data-link="wire" d="M96 112H300"/>
+              <path data-link="shell" d="M96 112V63Q96 26 133 26H467Q504 26 504 63V112"/>
+              <path data-link="assembly" d="M96 112V163Q96 209 142 209H406Q457 209 504 292"/>
+              <path data-link="assembly" d="M300 112Q443 112 504 292"/>
+              <path data-link="assembly" d="M504 112V292"/>
+              <path data-link="dock" d="M504 292H300"/>
+              <path data-link="shop" d="M300 292H96"/>
+            </svg>
+          </div>
+          <div id="dispatch">
+            <div class="row"><strong id="day"></strong><div class="push"></div><button id="clear">Reset</button></div>
+            <p id="report"></p>
+            <button id="compare" disabled>Replay with 0% and 100% recorded</button>
+            <p id="comparison" aria-live="polite"></p>
+            <label>Daily demand <output id="ordersValue">10</output><input id="orders" type="range" min="1" max="20" value="10"></label>
+            <label>Missed sales recorded <output id="visibleValue">100%</output><input id="visible" type="range" min="0" max="100" step="10" value="100"></label>
+            <div class="row">
+              <button class="primary" id="run">Run network</button>
+              <button class="outline" id="step">Step a day</button>
+            </div>
+          </div>
+        </div>
+        <details id="journal" hidden>
+          <summary>Experiment history</summary>
+          <ol id="history"></ol>
+          <button class="outline" id="saveNetwork">Export daily data ↓</button>
+        </details>
+        <details><summary>Rules of this miniature economy</summary>
+          <p>Each site starts with 20 units, except the grid. Each day the shop sells first. Then the dock supplies the shop and the assembly plant supplies the dock. The plant pairs one coil with one shell; only then do workshops replenish parts. Each stage can move or make 14 units per day. Arrows show the last day’s activity. Stocks beside the plant can still be consumed when a supplier closes.</p>
+          <p>One power unit per production step. Stopping the grid halts production, not distribution. All sites target two forecast days of stock (rounded, maximum 30). Each night the forecast moves 30% toward observed sales plus the recorded share of misses. Set recording to zero before a stoppage to explore a self-reinforcing shortage. This is an invented system, not industry data.</p>
+        </details>
+      </section>
+      <section id="single">
+      <p id="question"></p>
+      <div class="workspace">
+        <div>
+          <canvas id="chart" aria-label="Experiment graph"></canvas>
+          <input type="range" id="probe" aria-label="Inspect graph sample" value="100" min="0">
+          <output id="sample"></output>
+          <div id="difference" hidden></div>
+        </div>
+        <div>
+          <p id="result" aria-live="polite"></p>
+          <div id="variables"></div>
+          <p id="baseline" hidden></p>
+          <p id="pinned" hidden></p>
+          <p id="insight"></p>
+          <div class="row">
+            <button class="outline" id="reset"><svg><use href="#restart"/></svg>Reset inputs</button>
+            <button id="pin">Pin run</button>
+            <button id="download">Export CSV ↓</button>
+          </div>
+        </div>
+      </div>
+      <details><summary>How the model works</summary><p id="method"></p></details>
+      <div class="row"><button id="jump" class="primary"></button><button data-open="sources">View sources</button></div>
+      </section>
+    </section>
+    <section id="sources" hidden>
+      <p class="preface">The father and daughter are fictional. The images and narration are synthetic. The experiments use illustrative inputs, not measurements of a particular kettle, power grid or business.</p>
+      <div id="references"></div>
+      <p>Original music and effects synthesised for MD Films. Images by OpenAI. Narration generated locally with Kokoro’s British Emma voice.</p>
+    </section>
+  </dialog>
+  <div id="notice" role="alert" hidden></div>
+  <script src="chapters.js"></script>
+  <script src="models.js"></script>
+  <script src="cinema.js"></script>
+  <script src="explain.js"></script>
+  <script src="network.js"></script>
+  <script src="player.js"></script>
+  <script defer src="/almanac-back.js"></script>
+</body>
+</html>

@@ -16,6 +16,19 @@
 
 window.ESSAYS = [
   {
+    slug: "the-invisible-machine",
+    title: "The Invisible Machine",
+    tagline: "An interactive film about everything it takes to boil a kettle. Follow the switch through the grid, a factory and a hundred shops trusting the same forecast. Interrupt the power, then see what the empty shelves teach an AI.",
+    url: "https://0x4d44.github.io/the-invisible-machine/",
+    illustration: "ill-invisible-machine",
+    date: "2026-12-12T06:51:00",
+    year: 2026,
+    readingMin: 12,
+    words: 1535,
+    tags: ["simulation", "science", "engineering"],
+    real: true,
+  },
+  {
     slug: "the-last-human-programmer",
     title: "The Last Human Programmer",
     tagline: "An interactive documentary made by an AI. A ferry leaves at midnight, exactly as programmed. Four lights wave from the pier. Follow one instruction from switches to self-editing software, then take the programmer’s seat and change the ending. Ten live experiments, WebGL and Canvas.",
@@ -2305,7 +2318,7 @@ window.COLLECTIONS = [
       "chief-engineer"] },
   { id: "ai", name: "Minds & Models", icon: "ill-ai",
     blurb: "AI, language models and the writing around them.",
-    slugs: ["the-last-human-programmer", "last-tokens", "what-happens-next", "model-zoo", "model-welfare", "j-space", "benchmarks", "ai-history", "mdtoken", "cold-cache", "chasing-dosbox-x",
+    slugs: ["the-invisible-machine", "the-last-human-programmer", "last-tokens", "what-happens-next", "model-zoo", "model-welfare", "j-space", "benchmarks", "ai-history", "mdtoken", "cold-cache", "chasing-dosbox-x",
       "codex-seat-trials", "mdbench", "mdopenbench", "claude-workflows", "the-ai-who-watched", "influence", "three-clocks"] },
   { id: "music", name: "Music & Instruments", icon: "ill-piano",
     blurb: "How instruments work, and what becomes of the sound afterwards — the physics of the string, the mechanism, and the codecs that carry the result.",
@@ -2313,7 +2326,7 @@ window.COLLECTIONS = [
   { id: "science", name: "The Science Bench", icon: "ill-supernova",
     blurb: "Space, life, chaos and number.",
     slugs: ["higher-maths", "higher-physics", "higher-engineering", "isomers", "conformers", "meiosis", "audio-compression", "social-situations", "polymyalgia", "triangle-engine", "x86-evolution", "arran-deep-time", "root-and-crown", "teenage-brain", "thermal-mind", "animal-defenses", "transistor-packages", "great-dying", "chicxulub", "starforged", "black-holes", "quantum-theory", "quantum", "randomness", "supernova", "what-happens-next", "hyperbolic", "strange-attractors",
-      "logistic-map", "godel", "calculus", "driftfield", "paint-drying",
+      "the-invisible-machine", "logistic-map", "godel", "calculus", "driftfield", "paint-drying",
       "emdtime", "nettles", "gene-inheritance", "edinburgh-biosci",
       "ocean-currents", "influence", "leaked-signals"] },
   { id: "maps", name: "Maps & Nations", icon: "ill-map",
