@@ -6,15 +6,16 @@
 - **Area:** kings-cross-src/tools/sclass
 - **Raised:** 2026-11-13T12:27:28Z
 - **Discovery source:** Agent
-- **Owner:** -
-- **Owner role:** -
-- **Owner run:** -
-- **Owner host:** -
-- **Owner branch:** -
-- **Owner base:** -
-- **Owner fingerprint:** -
-- **Owner since:** -
-- **Owner until:** -
+- **Owner:** deltic:manual
+- **Owner role:** verify
+- **Owner run:** verify-20261212T091033Z-0a786ade
+- **Owner host:** flux
+- **Owner branch:** task/bug-ALM-BUG-FLU-00019-run-verify-20261212T091033Z-0a786ade
+- **Owner base:** 21d5407f823557657154da59d809968ef6b0bb16
+- **Owner fingerprint:** sha256:4b6fdf4c9935c1880e2a8fdb98be1744cd4817d2a6b504861969df5ac9102ba3
+- **Owner since:** 2026-12-12T09:10:33Z
+- **Owner until:** 2026-12-12T13:10:33Z
+- **Owner session:** flux/58f1ac74-bffd-4d51-8a11-99d652f2efff (run verify-20261212T091033Z-0a786ade)
 - **Verify retry after:** -
 - **Held branch:** -
 - **Legacy fixed run:** -
