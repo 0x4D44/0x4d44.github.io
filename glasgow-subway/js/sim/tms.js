@@ -27,25 +27,25 @@ export class Tms {
     g.fillText((info.phase === 'station' ? 'STOPPED  ' : 'NEXT  ') + info.nextName.toUpperCase().slice(0, 22), 20, 36);
     // speed
     g.fillStyle = over ? '#ff5a4a' : '#e8fff0'; g.font = '700 110px monospace'; g.textAlign = 'right';
-    g.fillText(String(Math.round(info.kmh)).padStart(2, ' '), 300, 150); g.textAlign = 'left';
-    g.font = '24px monospace'; g.fillStyle = '#9ab'; g.fillText('km/h', 308, 170);
+    g.fillText(String(Math.round(info.kmh)).padStart(2, ' '), 300, 128); g.textAlign = 'left';
+    g.font = '24px monospace'; g.fillStyle = '#9ab'; g.fillText('km/h', 308, 150);
     // limit roundel
-    g.beginPath(); g.arc(420, 130, 52, 0, 7); g.fillStyle = '#fff'; g.fill(); g.beginPath(); g.arc(420, 130, 44, 0, 7); g.strokeStyle = '#d22'; g.lineWidth = 9; g.stroke();
-    g.fillStyle = '#111'; g.font = '700 46px sans-serif'; g.textAlign = 'center'; g.fillText(String(Math.round(info.limitKmh)), 420, 133); g.textAlign = 'left';
+    g.beginPath(); g.arc(420, 120, 48, 0, 7); g.fillStyle = '#fff'; g.fill(); g.beginPath(); g.arc(420, 120, 40, 0, 7); g.strokeStyle = '#d22'; g.lineWidth = 9; g.stroke();
+    g.fillStyle = '#111'; g.font = '700 46px sans-serif'; g.textAlign = 'center'; g.fillText(String(Math.round(info.limitKmh)), 420, 123); g.textAlign = 'left';
     // distance bar
     const d = Math.max(0, info.distToStop);
-    g.fillStyle = '#0b1522'; g.fillRect(8, 196, W - 16, 38);
-    g.fillStyle = '#ffd89a'; g.font = '24px monospace'; g.fillText(d >= 1000 ? (d / 1000).toFixed(2) + ' km' : Math.round(d) + ' m to stop', 20, 216);
+    g.fillStyle = '#0b1522'; g.fillRect(8, 180, W - 16, 34);
+    g.fillStyle = '#ffd89a'; g.font = '24px monospace'; g.fillText(d >= 1000 ? (d / 1000).toFixed(2) + ' km' : Math.round(d) + ' m to stop', 20, 198);
     // notch + brake pressure
     const nn = info.ato ? 'ATO' : { '-3': 'B3', '-2': 'B2', '-1': 'B1', '0': 'COAST', '1': 'P1', '2': 'P2', '3': 'P3' }[info.lever];
-    g.fillStyle = info.ato ? '#7dffa0' : '#fff'; g.font = '700 34px monospace'; g.fillText(nn, 20, 266);
-    g.fillStyle = '#334'; g.fillRect(160, 252, 200, 22); g.fillStyle = '#f2a33a'; g.fillRect(160, 252, 200 * Math.min(1, info.brakeBar / 4), 22);
-    g.fillStyle = '#9ab'; g.font = '16px monospace'; g.fillText('BP ' + info.brakeBar.toFixed(1) + ' bar', 370, 264);
+    g.fillStyle = info.ato ? '#7dffa0' : '#fff'; g.font = '700 30px monospace'; g.fillText(nn, 20, 240);
+    g.fillStyle = '#334'; g.fillRect(160, 230, 200, 20); g.fillStyle = '#f2a33a'; g.fillRect(160, 230, 200 * Math.min(1, info.brakeBar / 4), 20);
+    g.fillStyle = '#9ab'; g.font = '16px monospace'; g.fillText('BP ' + info.brakeBar.toFixed(1) + ' bar', 370, 241);
     // doors
     const dc = info.doorsClosed;
-    g.fillStyle = dc ? '#1d7a3a' : '#c33'; g.fillRect(20, 286, 150, 26); g.fillStyle = '#fff'; g.font = '18px monospace'; g.fillText(dc ? 'DOORS CLOSED' : 'DOORS OPEN', 28, 300);
-    g.fillStyle = info.signalGreen ? '#1d7a3a' : '#7a1d1d'; g.fillRect(180, 286, 120, 26); g.fillStyle = '#fff'; g.fillText(info.signalGreen ? 'SIGNAL CLEAR' : 'SIGNAL RED', 186, 300);
-    g.fillStyle = '#9ab'; g.fillText(mode === 'drive' ? 'PLAT ' + (info.platSide > 0 ? 'R' : 'L') : '', 320, 300);
+    g.fillStyle = dc ? '#1d7a3a' : '#c33'; g.fillRect(20, 264, 150, 26); g.fillStyle = '#fff'; g.font = '16px monospace'; g.fillText(dc ? 'DOORS CLOSED' : 'DOORS OPEN', 28, 278);   /* (the status row sat on the canvas's bottom edge under the bezel, its labels spilling their boxes - blind review r144) */
+    g.fillStyle = info.signalGreen ? '#1d7a3a' : '#7a1d1d'; g.fillRect(180, 264, 140, 26); g.fillStyle = '#fff'; g.fillText(info.signalGreen ? 'SIGNAL CLEAR' : 'SIGNAL RED', 188, 278);
+    g.fillStyle = '#9ab'; g.fillText(mode === 'drive' ? 'PLAT ' + (info.platSide > 0 ? 'R' : 'L') : '', 336, 278);
     this.tex.needsUpdate = true;
     const h = this.g2; h.fillStyle = '#05070b'; h.fillRect(0, 0, 256, 170);
     h.fillStyle = over ? '#ff5a4a' : '#9dffb0'; h.font = '700 96px monospace'; h.textAlign = 'center'; h.textBaseline = 'middle'; h.fillText(String(Math.round(info.kmh)), 128, 80); h.textAlign = 'left';
