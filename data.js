@@ -16,6 +16,17 @@
 
 window.ESSAYS = [
   {
+    slug: "rift-runner",
+    title: "Rift Runner",
+    tagline: "A rhythm flight game over an alien sea. Steer through the gates to play the melody, from the first notes of Solar Bloom to the 144 beats a minute of Event Horizon. Three original synth tracks played live with Web Audio and Canvas.",
+    url: "https://0x4d44.github.io/rift-runner/",
+    illustration: "ill-rift-runner",
+    date: "2026-12-12T00:42:00",
+    year: 2026,
+    tag: "games",
+    real: true,
+  },
+  {
     slug: "isomers",
     title: "Chemistry: Isomers",
     tagline: "An eight-chapter interactive guide to chemical isomers — from simple connectivity swaps to mirror-image hands, sugar rings, helical spirals and chiral drugs. Spin, reflect and test every 3D molecule directly in the page. Plain HTML, Canvas, SVG and vanilla JavaScript.",
@@ -2269,7 +2280,7 @@ window.COLLECTIONS = [
       "token-predictor", "midi-observatory", "cowork"] },
   { id: "games", name: "The Games Room", icon: "ill-cards",
     blurb: "Games you play to win — cards, boards, racers, a flight sim and a rollercoaster.",
-    slugs: ["mdbridge", "mdhearts", "aotearoa-rally", "southern-cross-rally", "OxAlphaRally", "cairn-run-rally", "opus-rally", "stratego", "game-of-dracula", "lost-valley-dinosaurs", "iron-vertex", "african-star", "vector-gp", "kart-racing", "mdopenbench", "skyblitz", "bogle-castle", "brilliancy", "onu", "quixo", "quarto", "pylos", "focus",
+    slugs: ["rift-runner", "mdbridge", "mdhearts", "aotearoa-rally", "southern-cross-rally", "OxAlphaRally", "cairn-run-rally", "opus-rally", "stratego", "game-of-dracula", "lost-valley-dinosaurs", "iron-vertex", "african-star", "vector-gp", "kart-racing", "mdopenbench", "skyblitz", "bogle-castle", "brilliancy", "onu", "quixo", "quarto", "pylos", "focus",
       "salient", "estimation-whist-game", "humanity-retention", "span-of-control",
       "pigeon-protocol", "bunched",
       "coil", "japanese-wordle", "tidecall", "flight", "northern-line-1987",

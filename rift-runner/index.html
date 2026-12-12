@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#090b24">
+  <title>Rift Runner · Rhythm flight</title>
+  <meta name="description" content="Fly a starship through a canyon at sunset. Catch the gates to play the melody in three original synth tracks.">
+  <link rel="icon" href="/favicon.svg">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <svg width="0" height="0" class="defs" aria-hidden="true">
+    <defs>
+      <symbol id="speaker" viewBox="0 0 24 24">
+        <path d="M3 9h4l5-5v16l-5-5H3z" fill="currentColor"/>
+        <path d="M16 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/>
+      </symbol>
+      <symbol id="muted" viewBox="0 0 24 24">
+        <path d="M3 9h4l5-5v16l-5-5H3z" fill="currentColor"/>
+        <path d="m16 9 6 6m-6 0 6-6"/>
+      </symbol>
+      <symbol id="expand" viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></symbol>
+      <symbol id="shrink" viewBox="0 0 24 24"><path d="M9 4v5H4m11-5v5h5m0 6h-5v5m-6 0v-5H4"/></symbol>
+      <symbol id="prev" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></symbol>
+      <symbol id="next" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+      <symbol id="boost" viewBox="0 0 30 24" fill="currentColor" stroke="none">
+        <path d="M1 3h6l7 9-7 9H1l7-9zm10 0h6l7 9-7 9h-6l7-9z"/>
+      </symbol>
+      <symbol id="pad" viewBox="0 0 24 24">
+        <path d="M8 6h8q4 0 5 5l1 6q0 4-4 2l-3-3H9l-3 3q-4 2-4-2l1-6q1-5 5-5zM8 9v5m-2.5-2.5h5m4.5 1h.2m2.3-2.5h.2"/>
+      </symbol>
+      <symbol id="trophy" viewBox="0 0 24 24">
+        <path d="M6 3h12v6c0 10-12 10-12 0zM6 5H2c0 4 1.5 7 4.5 7M18 5h4c0 4-1.5 7-4.5 7M12 17v4m-4 0h8"/>
+      </symbol>
+      <linearGradient id="chrome" x2="0" y2="1">
+        <stop stop-color="white"/><stop offset=".62" stop-color="#fffdfb"/><stop offset="1" stop-color="#bcdafa"/>
+      </linearGradient>
+      <linearGradient id="solar" x2="0" y2="1">
+        <stop stop-color="#fff489"/><stop offset=".44" stop-color="#ffcc39"/><stop offset="1" stop-color="#ff7827"/>
+      </linearGradient>
+      <!-- Hand-lettered masthead. Same outlines, stacked on narrow screens. -->
+      <path id="r" fill-rule="evenodd" d="M0 0h99l15 15v39L98 69l23 31H78L55 69H37v31H0V54l26-4H0V35l37-5H0zm37 24v22h36l5-5V28l-5-4z"/>
+      <path id="n" d="M0 100V0h37l43 50V0h35v100H80L35 47v53z"/>
+      <g id="rift">
+        <use href="#r"/><path d="M126 0h38v100h-38zM175 0h101v26h-64v15h55v25h-55v34h-37zM283 0h110v26h-37v74h-37V26h-36z"/>
+      </g>
+      <g id="runner">
+        <use href="#r"/><path d="M126 0h36v68l6 6h29l6-6V0h36v83l-17 17h-79l-17-17z"/>
+        <use href="#n" x="250"/><use href="#n" x="376"/>
+        <path d="M502 0h101v25h-65v13h57v23h-57v14h65v25H502z"/><use href="#r" x="613"/>
+      </g>
+      <g id="mark" transform="translate(32 5) skewX(-15)">
+        <use href="#rift"/><use href="#runner" x="418"/>
+      </g>
+    </defs>
+  </svg>
+
+  <main>
+    <picture id="sky" aria-hidden="true">
+      <source media="(max-aspect-ratio: 1/1)" srcset="solstice-tall.webp">
+      <img src="solstice.webp" alt="" fetchpriority="high">
+    </picture>
+    <canvas id="world" aria-hidden="true"></canvas>
+    <img id="ship" src="kestrel.webp" alt="" hidden>
+    <nav aria-label="Game settings">
+      <button id="sound" aria-label="Sound" aria-pressed="true"><svg><use href="#speaker"/></svg><span>Sound on</span></button>
+      <button id="full" aria-label="Enter fullscreen" title="Enter fullscreen"><svg><use href="#expand"/></svg></button>
+      <button id="pause" aria-label="Pause" title="Pause (Esc)" hidden><svg viewBox="0 0 24 24"><path stroke-width="4" d="M8 5v14m8 0V5"/></svg></button>
+    </nav>
+
+    <section id="menu" aria-label="Main menu">
+      <div class="title">
+        <h1 aria-label="Rift Runner">
+          <svg class="wide" viewBox="0 0 1190 119" preserveAspectRatio="none" aria-hidden="true">
+            <use href="#mark" y="8" fill="#d14751"/>
+            <use href="#mark" y="5" fill="#45265b"/>
+            <g transform="translate(32 5) skewX(-15)">
+              <use href="#rift" fill="url(#chrome)"/><use href="#runner" x="418" fill="url(#solar)"/>
+            </g>
+          </svg>
+          <svg class="tall" viewBox="0 0 780 262" aria-hidden="true">
+            <g transform="translate(155 2) scale(1.36) skewX(-15)">
+              <use href="#rift" fill="#62428b" y="5"/><use href="#rift" fill="url(#chrome)"/>
+            </g>
+            <g transform="translate(33 147) skewX(-15)">
+              <use href="#runner" fill="#b53853" y="8"/><use href="#runner" fill="url(#solar)"/>
+            </g>
+          </svg>
+        </h1>
+        <p class="subtitle">Rhythm flight arcade</p>
+      </div>
+      <div class="actions">
+        <button id="start" class="primary">Start run <svg><use href="#boost"/></svg></button>
+        <button id="help" class="secondary"><svg><use href="#pad"/></svg> How to play</button>
+      </div>
+      <footer>
+        <div class="tracks">
+          <button id="previous" aria-label="Previous track"><svg><use href="#prev"/></svg></button>
+          <div class="song" aria-live="polite">
+            <div class="small"><svg class="levels" viewBox="0 0 20 16"><path d="M2 6v4m4-8v12m4-9v6m4-10v14m4-10v6"/></svg> <span id="track"></span></div>
+            <strong id="song"></strong>
+          </div>
+          <button id="forward" aria-label="Next track"><svg><use href="#next"/></svg></button>
+        </div>
+        <div class="best">
+          <div class="small"><svg><use href="#trophy"/></svg> Best score</div>
+          <strong id="record"></strong>
+        </div>
+      </footer>
+    </section>
+
+    <section id="hud" aria-label="Flight" hidden>
+      <div class="meters">
+        <div class="small"><span id="now"></span><span id="time"></span></div>
+        <div class="line"><div id="progress"></div></div>
+        <div class="stats"><strong id="score"></strong><span id="combo"></span></div>
+      </div>
+      <div id="feedback" aria-live="off"></div>
+      <div class="lanes" aria-label="Steer">
+        <button aria-label="Left lane"><svg><use href="#prev"/></svg></button>
+        <button aria-label="Centre lane"><svg viewBox="0 0 24 24"><path d="m12 4 8 8-8 8-8-8z"/></svg></button>
+        <button aria-label="Right lane"><svg><use href="#next"/></svg></button>
+      </div>
+    </section>
+
+    <dialog id="panel" aria-labelledby="heading">
+      <div class="small" id="eyebrow"></div>
+      <h2 id="heading"></h2>
+      <div id="instructions" hidden>
+        <p>Fly through the gates to play the melody. Line up with the gold gate before each beat. The blue gates show what’s coming.</p>
+        <p><kbd>←</kbd> <kbd>→</kbd> or <kbd>A</kbd> <kbd>D</kbd> move one lane. Tap or drag to a lane, or press <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> to jump straight there.</p>
+        <p>Every eight gates in a row adds a multiplier, up to 4×. Miss one and you’re back to 1×.</p>
+        <p><kbd>Esc</kbd> pauses the run.</p>
+      </div>
+      <div id="summary" hidden>
+        <strong id="total"></strong>
+        <div id="breakdown"></div>
+      </div>
+      <div class="choices">
+        <button id="go" class="primary"></button>
+        <button id="restart" class="secondary">Restart</button>
+        <button id="home" class="secondary">Main menu</button>
+      </div>
+    </dialog>
+    <noscript>Turn on JavaScript to play Rift Runner.</noscript>
+  </main>
+  <script type="module" src="game.mjs"></script>
+  <script defer src="/almanac-back.js"></script>
+</body>
+</html>
