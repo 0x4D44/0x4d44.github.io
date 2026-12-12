@@ -456,7 +456,7 @@ function parkTrees(THREE, group, rng) {
    and a moulded cornice at the eaves, laid to the texture's own layout (two 3.4 m bays a storey, window 0.93-2.47 m along a bay
    and 0.74-2.79 m up it, string course 0.11-0.27 m up). Walls are found as runs of coplanar wall triangles. */
 const SHOP_COL = [[0.03, 0.12, 0.06], [0.22, 0.03, 0.04], [0.03, 0.05, 0.16], [0.02, 0.02, 0.02], [0.02, 0.13, 0.13], [0.2, 0.1, 0.02]];   /* fascia paint (linear): bottle green, maroon, navy, black, teal, brown */
-let shopN = 0;
+let shopN = 0, shopBay = 0;   /* (a running count of bays over every wall: the name was (shopN * 3 + bays) % 8, restarted per wall, and two walls at a corner both read PHARMACY side by side - blind review r147) */
 /* the room behind each shop's glass, by the name over it (shopSigns' order): 0 shelving, 1 a menu board over a counter, 2 clothes rails, 3 a barber's mirrors
    (blind reviews r138 - r142: "bookshelves in every shop, including the bakery and pharmacy") */
 const SHOP_KIND = [0, 1, 1, 0, 0, 3, 0, 1];
@@ -631,15 +631,15 @@ export function facadeTrim(THREE, group, centre, R = 75, plazaY = null) {   // (
           box(pl.n, pl.d, a0, a1, gt - 0.06, gt, 0.06, fc);                            // head rail
           box(pl.n, pl.d, a0, a1, gt - 0.42, gt - 0.36, 0.06, fc);                     // transom
           for (const f of [0, 1 / 3, 2 / 3, 1]) { const x = a0 + (a1 - a0) * f; box(pl.n, pl.d, x - (f === 0 ? 0 : 0.035), x + (f === 1 ? 0 : 0.035), yb + 0.58, gt - 0.06, 0.06, fc); }   // mullions
-          { const tx = -pl.n.z, tz = pl.n.x, o = pl.d + 0.021, P = (s_, y) => [pl.n.x * o + tx * s_, y, pl.n.z * o + tz * s_], W = a1 - a0, H = gt - (yb + 0.5), sd = 100 * SHOP_KIND[(shopN * 3 + bays) % 8] + (shopN * 7.31 + bays * 1.7) % 97;   // plate glass, with a room behind it (interior mapping, below); the hundreds carry the room's kind, matched to the name on the fascia above
+          { const tx = -pl.n.z, tz = pl.n.x, o = pl.d + 0.021, P = (s_, y) => [pl.n.x * o + tx * s_, y, pl.n.z * o + tz * s_], W = a1 - a0, H = gt - (yb + 0.5), sd = 100 * SHOP_KIND[(shopBay + bays) % 8] + (shopN * 7.31 + bays * 1.7) % 97;   // plate glass, with a room behind it (interior mapping, below); the hundreds carry the room's kind, matched to the name on the fascia above
             const q = [[a0, yb + 0.5, 0, 0], [a1, yb + 0.5, W, 0], [a1, gt, W, H], [a0, yb + 0.5, 0, 0], [a1, gt, W, H], [a0, gt, 0, H]];
             for (const [s_, y, u, v] of q) { gpos.push(...P(s_, y)); groom.push(u, v, W, H); gfr.push(tx, tz, pl.n.x, pl.n.z); gsd.push(sd); } }
-          { const tx = -pl.n.z, tz = pl.n.x, o = pl.d + 0.163, P = (s_, y) => [pl.n.x * o + tx * s_, y, pl.n.z * o + tz * s_], row = (shopN * 3 + bays) % 8, v0 = 1 - (row + 1) / 8, v1 = 1 - row / 8;
+          { const tx = -pl.n.z, tz = pl.n.x, o = pl.d + 0.163, P = (s_, y) => [pl.n.x * o + tx * s_, y, pl.n.z * o + tz * s_], row = (shopBay + bays) % 8, v0 = 1 - (row + 1) / 8, v1 = 1 - row / 8;
             const c0 = P(a0 + 0.08, fb + 0.06), c1 = P(a1 - 0.08, fb + 0.06), c2 = P(a1 - 0.08, ft - 0.06), c3 = P(a0 + 0.08, ft - 0.06);
             spos.push(...c0, ...c1, ...c2, ...c0, ...c2, ...c3); suv.push(1, v0, 0, v0, 0, v1, 1, v0, 0, v1, 1, v1); }   /* (s runs leftwards for a viewer facing the wall: u runs the other way, or the name reads mirrored) */
           bays++;
         }
-        if (bays) shopN++; else shopTop = -Infinity;
+        if (bays) { shopN++; shopBay += bays; } else shopTop = -Infinity;
       }
       for (let k = 0; 0.3 + k * FLOOR + 0.27 < eave - 0.4; k++) {
         const sb = 0.3 + k * FLOOR; if (k > 0 && sb + 0.27 > y0 + 0.3) band(sb + 0.11, sb + 0.27, 0.07, dark);   // string course
@@ -1069,6 +1069,8 @@ export function streetFurniture(THREE, centre, y0, blockers, seed, onRoad = null
         for (const side of [-1, 1]) if (onRoad(x - cz * side * 2.2, z + cx * side * 2.2, y0) && !onRoad(x + cz * side * 1.6, z - cx * side * 1.6, y0)) { best = { th, side }; break; }
         if (best) break; }
       if (!best || spots.some(([px, pz]) => Math.hypot(px - x, pz - z) < 5.4) || !clear(x, z, 1.4)) continue;
+      { const cx = Math.cos(best.th), cz = Math.sin(best.th);   /* all four corners on the carriageway: on a curving kerb the centre-line test passed while a corner hung over the edge, and blind review r147 saw "a car half on the road edge" */
+        if (![-2.25, 2.25].every((s) => [-1.05, 1.05].every((t) => onRoad(x + cx * s - cz * t, z + cz * s + cx * t, y0)))) continue; }
       const c = car(paints[cars % paints.length]); c.traverse((q) => { if (q.isMesh) { q.castShadow = true; q.receiveShadow = true; } });
       c.position.set(x - Math.sin(best.th) * best.side * -0.15, y + 0.01, z); c.rotation.y = -best.th + (rng() < 0.5 ? Math.PI : 0); c.name = 'street_car'; G.add(c); spots.push([x, z]); cars++;
     }
