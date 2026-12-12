@@ -91,8 +91,32 @@ function bandCanvas(name, img) {
   g.textAlign = 'center'; g.textBaseline = 'middle'; for (let k = 0; k < 2; k++) g.fillText(txt, W * (k + 0.5) / 2, H / 2 + fs * 0.04);
   return c;
 }
+/* the platform route strips: the baked 1024 x 128 diagram, thin-lined with 9 px names, read at platform distance as "a blank, washed-out white
+   smear" (blind review r146). Redrawn at 2048 x 256 into the hall's own texture (same layout, so the panel's UVs hold): a heavy line, the
+   names large and alternating above and below it, and this station picked out - the stop ringed in orange, its name on an orange tab */
+function hallRouteMap(tpl, here) {
+  if (typeof document === 'undefined') return; let map = null;
+  tpl.traverse((m) => { if (!map && m.isMesh && m.material && m.material.name === 'route_map_panel' && m.material.map) map = m.material.map; });
+  if (!map) return;
+  const W = 2048, H = 256, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'); if (!g) return;
+  const orange = 'rgb(232,102,26)', navy = 'rgb(24,44,110)', F = (px) => `bold ${px}px Inter, "DejaVu Sans", Arial, sans-serif`;
+  const names = ['Govan', 'Ibrox', 'Cessnock', 'Kinning Park', 'Shields Rd', 'West St', 'Bridge St', 'St Enoch', 'Buchanan St', 'Cowcaddens', "St George's X", 'Kelvinbridge', 'Hillhead', 'Kelvinhall', 'Partick'];
+  const key = (t) => String(t || '').toLowerCase().replace(/street/g, 'st').replace(/road/g, 'rd').replace(/cross/g, 'x').replace(/[^a-z]/g, '');
+  const hi = names.findIndex((nm) => key(nm) === key(here));
+  g.fillStyle = 'rgb(246,244,238)'; g.fillRect(0, 0, W, H); g.fillStyle = navy; g.fillRect(0, 0, W, 10); g.fillRect(0, H - 10, W, 10);
+  const x0 = 80, x1 = W - 80, Y = 128; g.fillStyle = orange; g.fillRect(x0 - 30, Y - 9, x1 - x0 + 60, 18);
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  names.forEach((nm, i) => { const x = x0 + (x1 - x0) * i / (names.length - 1), up = i % 2 === 0, me = i === hi;
+    g.beginPath(); g.arc(x, Y, me ? 19 : 13, 0, Math.PI * 2); g.fillStyle = me ? orange : '#fff'; g.fill(); g.lineWidth = me ? 7 : 6; g.strokeStyle = navy; g.stroke();
+    g.font = F(me ? 30 : 27); const ty = up ? Y - 62 : Y + 64, tw = g.measureText(nm).width;
+    if (me) { g.fillStyle = orange; g.fillRect(x - tw / 2 - 10, ty - 22, tw + 20, 44); g.fillStyle = '#fff'; } else g.fillStyle = navy;
+    g.fillText(nm, x, ty); });
+  map.image = c; map.anisotropy = Math.max(map.anisotropy || 1, 8); map.needsUpdate = true;
+}
+
 export function fixHallSigns(tpl, info) {
   if (!tpl || tpl.userData.signsFixed) return; tpl.userData.signsFixed = true;
+  try { hallRouteMap(tpl, info && info.name); } catch (e) {}
   const coved = !!(info && info.coved), dy = coved ? -0.7 : -0.95, zone = hallPosterZone(info), H = zone.y1 - zone.y0;
   tpl.traverse((m) => {
     if (!m.isMesh || !m.geometry || !m.material) return;
