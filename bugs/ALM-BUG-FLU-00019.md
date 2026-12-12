@@ -1,26 +1,25 @@
 # ALM-BUG-FLU-00019 — Waverley S-class file is 22 MB, relay serves 413 (16 MiB cap), so EB signal heads stay dark
 
-- **State:** Fixed
+- **State:** Closed
 - **Priority:** Should
 - **Severity:** Medium
 - **Area:** kings-cross-src/tools/sclass
 - **Raised:** 2026-11-13T12:27:28Z
 - **Discovery source:** Agent
-- **Owner:** deltic:manual
-- **Owner role:** verify
-- **Owner run:** verify-20261212T091033Z-0a786ade
-- **Owner host:** flux
-- **Owner branch:** task/bug-ALM-BUG-FLU-00019-run-verify-20261212T091033Z-0a786ade
-- **Owner base:** 21d5407f823557657154da59d809968ef6b0bb16
-- **Owner fingerprint:** sha256:4b6fdf4c9935c1880e2a8fdb98be1744cd4817d2a6b504861969df5ac9102ba3
-- **Owner since:** 2026-12-12T09:10:33Z
-- **Owner until:** 2026-12-12T13:10:33Z
-- **Owner session:** flux/58f1ac74-bffd-4d51-8a11-99d652f2efff (run verify-20261212T091033Z-0a786ade)
+- **Owner:** -
+- **Owner role:** -
+- **Owner run:** -
+- **Owner host:** -
+- **Owner branch:** -
+- **Owner base:** -
+- **Owner fingerprint:** -
+- **Owner since:** -
+- **Owner until:** -
 - **Verify retry after:** -
 - **Held branch:** -
 - **Legacy fixed run:** -
 - **Attempts:** fix=0, doubt=0, indeterminate=0
-- **State history:** Open (2026-11-13T12:27:28Z, raised via `deltic bugs new --land` model=claude-opus-5-5@medium) -> Fixed (2026-12-11T18:09:25Z, deltic:auto role=fix run=fix-20261211T180921Z-40c007ba branch=task/bug-ALM-BUG-FLU-00019-run-fix-20261211T180921Z-40c007ba code=513ff476859fefe8e926856c470cf1788e605548 gate=manual)
+- **State history:** Open (2026-11-13T12:27:28Z, raised via `deltic bugs new --land` model=claude-opus-5-5@medium) -> Fixed (2026-12-11T18:09:25Z, deltic:auto role=fix run=fix-20261211T180921Z-40c007ba branch=task/bug-ALM-BUG-FLU-00019-run-fix-20261211T180921Z-40c007ba code=513ff476859fefe8e926856c470cf1788e605548 gate=manual) -> Closed (2026-12-12T09:11:01Z, deltic:manual role=verify run=verify-20261212T091033Z-0a786ade verified_fix_run=fix-20261211T180921Z-40c007ba verdict=close)
 
 ## Observation
 
@@ -51,5 +50,9 @@ table without trace.transitions (trace.transitionCount instead). A one-off
 before the split, under the relearn lock, with a backup. MAX_LOCAL_JSON unchanged.
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+### Verification summary (2026-12-12T09:11:01Z, deltic:manual run=verify-20261212T091033Z-0a786ade verified_fix_run=fix-20261211T180921Z-40c007ba verdict=close)
+
+Verifier note: Manual verify: Verified on origin/main (d94cf347b): fix 513ff476859f writes full trace.transitions to sclass-analysis.json and serves trimmed sclass.json with trace.transitionCount (MAX_LOCAL_JSON unchanged at 16 MiB); kings-cross-src node --test tools/tests/sclass.test.mjs passed 21/21 (413 before split, 200 after split/publish).
 
 ## Notes

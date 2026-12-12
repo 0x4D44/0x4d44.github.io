@@ -1,26 +1,25 @@
 # ALM-BUG-NMI-00001 — plan-to-build: the camera whips 4.9 m from the living room to the kitchen in 0.45 s
 
-- **State:** Fixed
+- **State:** Closed
 - **Priority:** Could
 - **Severity:** Low
 - **Area:** plan-to-build
 - **Raised:** 2026-10-29T22:07:15Z
 - **Discovery source:** Agent
-- **Owner:** deltic:manual
-- **Owner role:** verify
-- **Owner run:** verify-20261212T091047Z-e133e900
-- **Owner host:** flux
-- **Owner branch:** task/bug-ALM-BUG-NMI-00001-run-verify-20261212T091047Z-e133e900
-- **Owner base:** cd401dfc6664af84ca61984138332545997f0a9b
-- **Owner fingerprint:** sha256:1f115e78bf48795569613ba7bc3bc842e4c7e8e70e3b7f21b5150cf6f478de0e
-- **Owner since:** 2026-12-12T09:10:47Z
-- **Owner until:** 2026-12-12T13:10:47Z
-- **Owner session:** flux/58f1ac74-bffd-4d51-8a11-99d652f2efff (run verify-20261212T091047Z-e133e900)
+- **Owner:** -
+- **Owner role:** -
+- **Owner run:** -
+- **Owner host:** -
+- **Owner branch:** -
+- **Owner base:** -
+- **Owner fingerprint:** -
+- **Owner since:** -
+- **Owner until:** -
 - **Verify retry after:** -
 - **Held branch:** -
 - **Legacy fixed run:** -
 - **Attempts:** fix=0, doubt=0, indeterminate=0
-- **State history:** Open (2026-10-29T22:07:15Z, raised via `deltic bugs new --land` model=claude-sonnet-5-5) -> Fixed (2026-12-11T18:31:55Z, deltic:auto role=fix run=fix-20261211T182733Z-f534a0f3 branch=task/bug-ALM-BUG-NMI-00001-run-fix-20261211T182733Z-f534a0f3 code=ac4bcd4036857f0465f178bf585663aacf7a6148 gate=manual)
+- **State history:** Open (2026-10-29T22:07:15Z, raised via `deltic bugs new --land` model=claude-sonnet-5-5) -> Fixed (2026-12-11T18:31:55Z, deltic:auto role=fix run=fix-20261211T182733Z-f534a0f3 branch=task/bug-ALM-BUG-NMI-00001-run-fix-20261211T182733Z-f534a0f3 code=ac4bcd4036857f0465f178bf585663aacf7a6148 gate=manual) -> Closed (2026-12-12T09:11:01Z, deltic:manual role=verify run=verify-20261212T091047Z-e133e900 verified_fix_run=fix-20261211T182733Z-f534a0f3 verdict=close)
 
 ## Observation
 
@@ -68,5 +67,9 @@ Tests:
 
 Co-Authored-By: Gemini 4 Neon <noreply@google.com>
 Deltic-Lane-Tip: 90e12d5df16da7463f0605f1031884c98c08adb5
+
+### Verification summary (2026-12-12T09:11:01Z, deltic:manual run=verify-20261212T091047Z-e133e900 verified_fix_run=fix-20261211T182733Z-f534a0f3 verdict=close)
+
+Verifier note: Manual verify: Verified on origin/main (d94cf347b): fix ac4bcd403685 pulls film3D living-room end key from -0.6 to -2.3 (2.16 s hand-off) and caps furniture-phase 0.5 s step at 2.6 m; plan-to-build node tests/tour.test.mjs passed 43/43 (max 2.47 m at S+67.25) and node tests/mutations.test.mjs furn-camera-whip passed 2/2 (mutant caught at 5.17 m at S+64.60).
 
 ## Notes

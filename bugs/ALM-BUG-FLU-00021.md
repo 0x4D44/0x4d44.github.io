@@ -1,26 +1,25 @@
 # ALM-BUG-FLU-00021 — Perth: St Leonard's Bridge over the south end of the station is missing
 
-- **State:** Fixed
+- **State:** Closed
 - **Priority:** Should
 - **Severity:** Medium
 - **Area:** kings-cross-src/perth
 - **Raised:** 2026-11-13T15:10:54Z
 - **Discovery source:** Human
-- **Owner:** deltic:manual
-- **Owner role:** verify
-- **Owner run:** verify-20261212T091043Z-62762eaa
-- **Owner host:** flux
-- **Owner branch:** task/bug-ALM-BUG-FLU-00021-run-verify-20261212T091043Z-62762eaa
-- **Owner base:** 5ede46c94414e2163f506acba883c214ee49fa72
-- **Owner fingerprint:** sha256:beae31205fe7f6c2c7739e8ecb9d4f356c5be96a866413fe9522904f5cf8dd18
-- **Owner since:** 2026-12-12T09:10:43Z
-- **Owner until:** 2026-12-12T13:10:43Z
-- **Owner session:** flux/58f1ac74-bffd-4d51-8a11-99d652f2efff (run verify-20261212T091043Z-62762eaa)
+- **Owner:** -
+- **Owner role:** -
+- **Owner run:** -
+- **Owner host:** -
+- **Owner branch:** -
+- **Owner base:** -
+- **Owner fingerprint:** -
+- **Owner since:** -
+- **Owner until:** -
 - **Verify retry after:** -
 - **Held branch:** -
 - **Legacy fixed run:** -
 - **Attempts:** fix=0, doubt=0, indeterminate=0
-- **State history:** Open (2026-11-13T15:10:54Z, raised via `deltic bugs new --land` model=claude-opus-5-5@medium) -> Fixed (2026-12-11T18:09:34Z, deltic:auto role=fix run=fix-20261211T180929Z-0d4fcd1a branch=task/bug-ALM-BUG-FLU-00021-run-fix-20261211T180929Z-0d4fcd1a code=002ab088d381f3e8c2724a3a39fcafb88dc79d1b gate=manual)
+- **State history:** Open (2026-11-13T15:10:54Z, raised via `deltic bugs new --land` model=claude-opus-5-5@medium) -> Fixed (2026-12-11T18:09:34Z, deltic:auto role=fix run=fix-20261211T180929Z-0d4fcd1a branch=task/bug-ALM-BUG-FLU-00021-run-fix-20261211T180929Z-0d4fcd1a code=002ab088d381f3e8c2724a3a39fcafb88dc79d1b gate=manual) -> Closed (2026-12-12T09:11:01Z, deltic:manual role=verify run=verify-20261212T091043Z-62762eaa verified_fix_run=fix-20261211T180929Z-0d4fcd1a verdict=close)
 
 ## Observation
 
@@ -54,5 +53,9 @@ frame, rivet, flange and coping assertions are unchanged.
 Co-Authored-By: GPT-6.1 Sol <noreply@openai.com>
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 Deltic-Lane-Tip: d6326c523e5de68dbd88667bdbe13e7850dfd8b5
+
+### Verification summary (2026-12-12T09:11:01Z, deltic:manual run=verify-20261212T091043Z-62762eaa verified_fix_run=fix-20261211T180929Z-0d4fcd1a verdict=close)
+
+Verifier note: Manual verify: Verified on origin/main (d94cf347b): fix series e647b9d06fca..002ab088d381 models St Leonards Bridge (OSM way/24228327) in web/src/perth-st-leonards-bridge.ts wired via addPerthFrontage with weathered masonry/girder polish; kings-cross-src node --test web/tests/perth-st-leonards-bridge.test.ts web/tests/perth-st-leonards-round9.test.ts passed 42/42 (34+8).
 
 ## Notes

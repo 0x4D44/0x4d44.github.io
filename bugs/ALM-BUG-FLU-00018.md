@@ -1,26 +1,25 @@
 # ALM-BUG-FLU-00018 — Waverley track graph splits at tunnel portals: approach signals dropped, trains may not pass
 
-- **State:** Fixed
+- **State:** Closed
 - **Priority:** Should
 - **Severity:** Medium
 - **Area:** kings-cross-src/core/waverley-anchors
 - **Raised:** 2026-11-13T08:54:32Z
 - **Discovery source:** Agent
-- **Owner:** deltic:manual
-- **Owner role:** verify
-- **Owner run:** verify-20261212T091029Z-390c6f6b
-- **Owner host:** flux
-- **Owner branch:** task/bug-ALM-BUG-FLU-00018-run-verify-20261212T091029Z-390c6f6b
-- **Owner base:** 4ac7b27fdf66406165e43c232ba2dd818b17b004
-- **Owner fingerprint:** sha256:a8631119624227173673cd9bfe4691fbcbab95385f564d5a684a13307df72651
-- **Owner since:** 2026-12-12T09:10:29Z
-- **Owner until:** 2026-12-12T13:10:29Z
-- **Owner session:** flux/58f1ac74-bffd-4d51-8a11-99d652f2efff (run verify-20261212T091029Z-390c6f6b)
+- **Owner:** -
+- **Owner role:** -
+- **Owner run:** -
+- **Owner host:** -
+- **Owner branch:** -
+- **Owner base:** -
+- **Owner fingerprint:** -
+- **Owner since:** -
+- **Owner until:** -
 - **Verify retry after:** -
 - **Held branch:** -
 - **Legacy fixed run:** -
 - **Attempts:** fix=0, doubt=0, indeterminate=0
-- **State history:** Open (2026-11-13T08:54:32Z, raised via `deltic bugs new --land` model=claude-opus-5-5@medium) -> Fixed (2026-12-11T18:09:17Z, deltic:auto role=fix run=fix-20261211T180913Z-a50e09c7 branch=task/bug-ALM-BUG-FLU-00018-run-fix-20261211T180913Z-a50e09c7 code=b3baca2e21a6d6de2bb1a1272c655c3bc1c8d1c2 gate=manual)
+- **State history:** Open (2026-11-13T08:54:32Z, raised via `deltic bugs new --land` model=claude-opus-5-5@medium) -> Fixed (2026-12-11T18:09:17Z, deltic:auto role=fix run=fix-20261211T180913Z-a50e09c7 branch=task/bug-ALM-BUG-FLU-00018-run-fix-20261211T180913Z-a50e09c7 code=b3baca2e21a6d6de2bb1a1272c655c3bc1c8d1c2 gate=manual) -> Closed (2026-12-12T09:11:01Z, deltic:manual role=verify run=verify-20261212T091029Z-390c6f6b verified_fix_run=fix-20261211T180913Z-a50e09c7 verdict=close)
 
 ## Observation
 
@@ -53,5 +52,9 @@ and enters from the open end of the approach rather than the tunnel mouth.
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 Deltic-Lane-Tip: a7cb7e5e9f9222db372dc9c8aeb1766f9edd33c2
+
+### Verification summary (2026-12-12T09:11:01Z, deltic:manual run=verify-20261212T091029Z-390c6f6b verified_fix_run=fix-20261211T180913Z-a50e09c7 verdict=close)
+
+Verifier note: Manual verify: Verified on origin/main (d94cf347b): fix b3baca2e21a6 adds structureEnds() in core/waverley-anchors.ts to join cross-layer coincident vertices at portals/abutments while keeping crossings separate and node IDs stable; kings-cross-src node --test core/tests/waverley-anchors.test.ts passed 13/13.
 
 ## Notes

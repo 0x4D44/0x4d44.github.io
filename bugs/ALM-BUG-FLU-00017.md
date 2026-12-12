@@ -1,26 +1,25 @@
 # ALM-BUG-FLU-00017 — kings-cross: Class 180 rake side-window test went blind after round 6 moved the window
 
-- **State:** Fixed
+- **State:** Closed
 - **Priority:** Should
 - **Severity:** Low
 - **Area:** kings-cross-src/web/tests
 - **Raised:** 2026-11-11T06:58:35Z
 - **Discovery source:** Agent
-- **Owner:** deltic:manual
-- **Owner role:** verify
-- **Owner run:** verify-20261212T091024Z-16fe37c5
-- **Owner host:** flux
-- **Owner branch:** task/bug-ALM-BUG-FLU-00017-run-verify-20261212T091024Z-16fe37c5
-- **Owner base:** d94cf347b0fd82f9010d88bb5beb5b73c167c1e2
-- **Owner fingerprint:** sha256:6bfd8e6c0939375baabbac28f8bb579ed691bf6d440dee0b9c9ce16a251f77c7
-- **Owner since:** 2026-12-12T09:10:24Z
-- **Owner until:** 2026-12-12T13:10:24Z
-- **Owner session:** flux/58f1ac74-bffd-4d51-8a11-99d652f2efff (run verify-20261212T091024Z-16fe37c5)
+- **Owner:** -
+- **Owner role:** -
+- **Owner run:** -
+- **Owner host:** -
+- **Owner branch:** -
+- **Owner base:** -
+- **Owner fingerprint:** -
+- **Owner since:** -
+- **Owner until:** -
 - **Verify retry after:** -
 - **Held branch:** -
 - **Legacy fixed run:** -
 - **Attempts:** fix=0, doubt=0, indeterminate=0
-- **State history:** Open (2026-11-11T06:58:35Z, raised via `deltic bugs new --land` model=claude-opus-5-5@medium) -> Fixed (2026-12-11T18:09:08Z, deltic:auto role=fix run=fix-20261211T180904Z-781dd6dd branch=task/bug-ALM-BUG-FLU-00017-run-fix-20261211T180904Z-781dd6dd code=0d32f97af6eced569e011d4b4658aee8c7cf8f46 gate=manual)
+- **State history:** Open (2026-11-11T06:58:35Z, raised via `deltic bugs new --land` model=claude-opus-5-5@medium) -> Fixed (2026-12-11T18:09:08Z, deltic:auto role=fix run=fix-20261211T180904Z-781dd6dd branch=task/bug-ALM-BUG-FLU-00017-run-fix-20261211T180904Z-781dd6dd code=0d32f97af6eced569e011d4b4658aee8c7cf8f46 gate=manual) -> Closed (2026-12-12T09:11:01Z, deltic:manual role=verify run=verify-20261212T091024Z-16fe37c5 verified_fix_run=fix-20261211T180904Z-781dd6dd verdict=close)
 
 ## Observation
 
@@ -54,5 +53,9 @@ Proof, on a scratch copy and not the shared tree: with `tip + s` in sideWindow t
 the rake lengthened to 4.6 m: 0 vs 0.085 (tolerance 0.02)"); on the real tree all 12 rake tests pass.
 
 Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+
+### Verification summary (2026-12-12T09:11:01Z, deltic:manual run=verify-20261212T091024Z-16fe37c5 verified_fix_run=fix-20261211T180904Z-781dd6dd verdict=close)
+
+Verifier note: Manual verify: Verified on origin/main (d94cf347b): fix 0d32f97af6ec derives Class 180 side-window vertices from bodySpec(adelante).glass.side and grows rake.reach until setBackMost >= 0.1 m (5x tolerance); kings-cross-src node --test web/tests/train-rake.test.ts passed 12/12.
 
 ## Notes

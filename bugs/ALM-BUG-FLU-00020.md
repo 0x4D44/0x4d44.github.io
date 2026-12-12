@@ -1,26 +1,25 @@
 # ALM-BUG-FLU-00020 — Camera can be moved below the ground at every station (no terrain clamp on the orbit controls)
 
-- **State:** Fixed
+- **State:** Closed
 - **Priority:** Should
 - **Severity:** Medium
 - **Area:** kings-cross-src/web/main
 - **Raised:** 2026-11-13T15:10:43Z
 - **Discovery source:** Human
-- **Owner:** deltic:manual
-- **Owner role:** verify
-- **Owner run:** verify-20261212T091038Z-a51952dc
-- **Owner host:** flux
-- **Owner branch:** task/bug-ALM-BUG-FLU-00020-run-verify-20261212T091038Z-a51952dc
-- **Owner base:** ebb2e8d859880d4049c4fee1420086ae95db86f2
-- **Owner fingerprint:** sha256:88a7cd96d12173434a2eef8a8510fb48888e84d3863d7c6d88c4c2c84169b403
-- **Owner since:** 2026-12-12T09:10:38Z
-- **Owner until:** 2026-12-12T13:10:38Z
-- **Owner session:** flux/58f1ac74-bffd-4d51-8a11-99d652f2efff (run verify-20261212T091038Z-a51952dc)
+- **Owner:** -
+- **Owner role:** -
+- **Owner run:** -
+- **Owner host:** -
+- **Owner branch:** -
+- **Owner base:** -
+- **Owner fingerprint:** -
+- **Owner since:** -
+- **Owner until:** -
 - **Verify retry after:** -
 - **Held branch:** -
 - **Legacy fixed run:** -
 - **Attempts:** fix=0, doubt=0, indeterminate=0
-- **State history:** Open (2026-11-13T15:10:43Z, raised via `deltic bugs new --land` model=claude-opus-5-5@medium) -> Fixed (2026-12-11T18:10:48Z, deltic:auto role=fix run=fix-20261211T180959Z-4c4696e2 branch=task/bug-ALM-BUG-FLU-00020-run-fix-20261211T180959Z-4c4696e2 code=8b00c96ff2c61dc66378d199b48c348beb16133f gate=manual)
+- **State history:** Open (2026-11-13T15:10:43Z, raised via `deltic bugs new --land` model=claude-opus-5-5@medium) -> Fixed (2026-12-11T18:10:48Z, deltic:auto role=fix run=fix-20261211T180959Z-4c4696e2 branch=task/bug-ALM-BUG-FLU-00020-run-fix-20261211T180959Z-4c4696e2 code=8b00c96ff2c61dc66378d199b48c348beb16133f gate=manual) -> Closed (2026-12-12T09:11:01Z, deltic:manual role=verify run=verify-20261212T091038Z-a51952dc verified_fix_run=fix-20261211T180959Z-4c4696e2 verdict=close)
 
 ## Observation
 
@@ -50,5 +49,9 @@ terrain, Perth's new groundAt (main drawn ground plus the east patch's DTM, whic
 rises to ~194 m and lies outside the main terrain's extent).
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+### Verification summary (2026-12-12T09:11:01Z, deltic:manual run=verify-20261212T091038Z-a51952dc verified_fix_run=fix-20261211T180959Z-4c4696e2 verdict=close)
+
+Verifier note: Manual verify: Verified on origin/main (d94cf347b): fix 8b00c96ff2c6 adds clampToGround/bindGroundClamp (web/src/camera-ground.ts) wired in main.ts for London, Waverley, and Perth (perthGroundAt main + east DTM); kings-cross-src node --test web/tests/camera-ground.test.ts passed 6/6.
 
 ## Notes
