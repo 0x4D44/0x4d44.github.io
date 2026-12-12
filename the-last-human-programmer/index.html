@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#06121a">
+  <title>The Last Human Programmer — MDFilms</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main id="stage" class="cover">
+    <canvas id="screen" width="1920" height="1080" aria-label="A live rendering of The Last Human Programmer"></canvas>
+    <audio id="audio" src="sound.m4a" preload="metadata"></audio>
+    <section id="intro">
+      <header><b>MD<span>FILMS</span></b><small>INTERACTIVE EDITION &nbsp; / &nbsp; <span id="duration"></span></small></header>
+      <div id="invitation">
+        <small><i></i> A FILM MADE BY AN AI</small>
+        <h1>The Last Human<br>Programmer</h1>
+        <p>One night ferry. Four people left behind.<br>What did we forget to teach the machine?</p>
+        <nav><button class="primary" id="start">▶ &nbsp; Watch film</button>
+          <button data-panel="labs">Run experiments ↗</button>
+          <button id="ending" hidden>Write the ending ↗</button></nav>
+      </div>
+      <footer><button data-panel="chapters">Chapters</button><button data-panel="sources">Evidence & credits</button>
+        <button data-panel="transcript">Read the film</button></footer>
+    </section>
+    <section id="cinema" hidden>
+      <div id="figures"></div>
+      <div id="caption"></div>
+      <div id="transport">
+        <div id="context"><button id="home">MD<span>FILMS</span></button><span id="location"></span>
+          <button id="experiment"></button></div>
+        <input type="range" id="scrub" value="0" min="0" step=".01" aria-label="Film position">
+        <nav><button id="play">Play</button>
+          <button id="back" aria-label="Back ten seconds">−10</button>
+          <button id="forward" aria-label="Forward ten seconds">+10</button>
+          <output id="clock"></output>
+          <button data-panel="chapters">Chapters</button>
+          <button data-panel="labs">Lab</button>
+          <button data-panel="sources">Sources</button>
+          <button data-panel="transcript">Text</button>
+          <button id="captions" aria-pressed="true" aria-label="Captions">CC</button>
+          <button id="full" aria-label="Toggle fullscreen">⛶</button>
+        </nav>
+      </div>
+    </section>
+    <dialog id="drawer" aria-labelledby="heading">
+      <header><small>MD / FILM NOTES</small><button id="close">Close ×</button></header>
+      <div class="paper">
+        <h2 id="heading"></h2>
+        <div id="body"></div>
+      </div>
+    </dialog>
+    <div id="notice" role="alert"></div>
+  </main>
+  <script src="timeline.js"></script>
+  <script src="water.js"></script>
+  <script src="picture.js"></script>
+  <script src="north.js"></script>
+  <script src="labs.js"></script>
+  <script src="player.js"></script>
+  <script defer src="/almanac-back.js"></script>
+</body>
+</html>

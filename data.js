@@ -16,6 +16,19 @@
 
 window.ESSAYS = [
   {
+    slug: "the-last-human-programmer",
+    title: "The Last Human Programmer",
+    tagline: "An interactive documentary made by an AI. A ferry leaves at midnight, exactly as programmed. Four lights wave from the pier. Follow one instruction from switches to self-editing software, then take the programmer’s seat and change the ending. Ten live experiments, WebGL and Canvas.",
+    url: "https://0x4d44.github.io/the-last-human-programmer/",
+    illustration: "ill-last-human",
+    date: "2026-12-12T06:33:00",
+    year: 2026,
+    readingMin: 22,
+    words: 2900,
+    tags: ["simulation", "software", "history", "science"],
+    real: true,
+  },
+  {
     slug: "rift-runner",
     title: "Rift Runner",
     tagline: "Bank through a drowned city beneath the aurora and chase a string of notes towards a black hole. Three worlds, three original synth scores. Fly in 3D or play the three-lane arcade game, then save your best eight bars as a music video. WebGL and Web Audio.",
@@ -2292,7 +2305,7 @@ window.COLLECTIONS = [
       "chief-engineer"] },
   { id: "ai", name: "Minds & Models", icon: "ill-ai",
     blurb: "AI, language models and the writing around them.",
-    slugs: ["last-tokens", "what-happens-next", "model-zoo", "model-welfare", "j-space", "benchmarks", "ai-history", "mdtoken", "cold-cache", "chasing-dosbox-x",
+    slugs: ["the-last-human-programmer", "last-tokens", "what-happens-next", "model-zoo", "model-welfare", "j-space", "benchmarks", "ai-history", "mdtoken", "cold-cache", "chasing-dosbox-x",
       "codex-seat-trials", "mdbench", "mdopenbench", "claude-workflows", "the-ai-who-watched", "influence", "three-clocks"] },
   { id: "music", name: "Music & Instruments", icon: "ill-piano",
     blurb: "How instruments work, and what becomes of the sound afterwards — the physics of the string, the mechanism, and the codecs that carry the result.",
