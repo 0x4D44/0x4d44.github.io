@@ -1,26 +1,25 @@
 # ALM-BUG-FLU-00028 — mutation-harness process-tree tests flake under load (:336, :372)
 
-- **State:** Fixed
+- **State:** Closed
 - **Priority:** Should
 - **Severity:** Low
 - **Area:** kings-cross-src/tools
 - **Raised:** 2026-12-01T13:05:40Z
 - **Discovery source:** Agent
-- **Owner:** deltic:manual
-- **Owner role:** verify
-- **Owner run:** verify-20261212T091227Z-3ada1869
-- **Owner host:** flux
-- **Owner branch:** task/bug-ALM-BUG-FLU-00028-run-verify-20261212T091227Z-3ada1869
-- **Owner base:** 590bae0e013fc85a7c64a30ce6d479a11d995aaa
-- **Owner fingerprint:** sha256:86893453cb2e64d7f6b9e6594753c5c7501e6f6f64aa400cc134fb0f6ca015b3
-- **Owner since:** 2026-12-12T09:12:27Z
-- **Owner until:** 2026-12-12T13:12:27Z
-- **Owner session:** flux/ac9395f7-250a-4d76-8476-8fcc4c32da3e (run verify-20261212T091227Z-3ada1869)
+- **Owner:** -
+- **Owner role:** -
+- **Owner run:** -
+- **Owner host:** -
+- **Owner branch:** -
+- **Owner base:** -
+- **Owner fingerprint:** -
+- **Owner since:** -
+- **Owner until:** -
 - **Verify retry after:** -
 - **Held branch:** -
 - **Legacy fixed run:** -
 - **Attempts:** fix=0, doubt=0, indeterminate=0
-- **State history:** Open (2026-12-01T13:05:40Z, raised via `deltic bugs new --land` model=claude-opus-5-5@medium) -> Fixed (2026-12-11T18:24:22Z, deltic:auto role=fix run=fix-20261211T182418Z-4782bb21 branch=task/bug-ALM-BUG-FLU-00028-run-fix-20261211T182418Z-4782bb21 code=c71fb05be9c833593b09b82567367f3f671c0d0d gate=manual)
+- **State history:** Open (2026-12-01T13:05:40Z, raised via `deltic bugs new --land` model=claude-opus-5-5@medium) -> Fixed (2026-12-11T18:24:22Z, deltic:auto role=fix run=fix-20261211T182418Z-4782bb21 branch=task/bug-ALM-BUG-FLU-00028-run-fix-20261211T182418Z-4782bb21 code=c71fb05be9c833593b09b82567367f3f671c0d0d gate=manual) -> Closed (2026-12-12T09:12:42Z, deltic:manual role=verify run=verify-20261212T091227Z-3ada1869 verified_fix_run=fix-20261211T182418Z-4782bb21 verdict=close)
 
 ## Observation
 
@@ -71,5 +70,9 @@ Tests (tools/tests/mutation-harness.test.mjs):
 
 Co-Authored-By: Gemini 4 Neon <noreply@google.com>
 Deltic-Lane-Tip: af8bd45ca4a9329a4f88dd34fbf1385a3180b986
+
+### Verification summary (2026-12-12T09:12:42Z, deltic:manual run=verify-20261212T091227Z-3ada1869 verified_fix_run=fix-20261211T182418Z-4782bb21 verdict=close)
+
+Verifier note: Manual verify: Verified on origin/main d94cf347b (fix c71fb05b): kxmut.py KXMUT_RUN tagging fixes :336 and _defer_termination(late) across Popen with inner-try late check fixes :372; nice -n 19 node --test kings-cross-src/tools/tests/mutation-harness.test.mjs passed 15/15 including :336, :372, leftovers-unpolled, and sigterm-on-spawn.
 
 ## Notes

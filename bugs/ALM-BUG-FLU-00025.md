@@ -1,26 +1,25 @@
 # ALM-BUG-FLU-00025 — mdbench browser test leaks headless Chrome and its temp profile when a run ends early
 
-- **State:** Fixed
+- **State:** Closed
 - **Priority:** Should
 - **Severity:** Low
 - **Area:** mdbench/tests/browser.test.mjs
 - **Raised:** 2026-11-20T14:23:36Z
 - **Discovery source:** Agent
-- **Owner:** deltic:manual
-- **Owner role:** verify
-- **Owner run:** verify-20261212T091218Z-523bf5e3
-- **Owner host:** flux
-- **Owner branch:** task/bug-ALM-BUG-FLU-00025-run-verify-20261212T091218Z-523bf5e3
-- **Owner base:** efea52198d145e506214cabf727f2288bb7078bb
-- **Owner fingerprint:** sha256:8fde52c15b0c655e4c6dc35e06d6190e49c1d8ae10c0737dd78ef294388a4b70
-- **Owner since:** 2026-12-12T09:12:18Z
-- **Owner until:** 2026-12-12T13:12:18Z
-- **Owner session:** flux/ac9395f7-250a-4d76-8476-8fcc4c32da3e (run verify-20261212T091218Z-523bf5e3)
+- **Owner:** -
+- **Owner role:** -
+- **Owner run:** -
+- **Owner host:** -
+- **Owner branch:** -
+- **Owner base:** -
+- **Owner fingerprint:** -
+- **Owner since:** -
+- **Owner until:** -
 - **Verify retry after:** -
 - **Held branch:** -
 - **Legacy fixed run:** -
 - **Attempts:** fix=0, doubt=0, indeterminate=0
-- **State history:** Open (2026-11-20T14:23:36Z, raised via `deltic bugs new --land` model=claude-opus-5-5@medium) -> Fixed (2026-12-11T18:16:44Z, deltic:auto role=fix run=fix-20261211T181405Z-38da9b3f branch=task/bug-ALM-BUG-FLU-00025-run-fix-20261211T181405Z-38da9b3f code=6b7546b76c21c64b6ff6b4a6464c94df7f0693b2 gate=manual)
+- **State history:** Open (2026-11-20T14:23:36Z, raised via `deltic bugs new --land` model=claude-opus-5-5@medium) -> Fixed (2026-12-11T18:16:44Z, deltic:auto role=fix run=fix-20261211T181405Z-38da9b3f branch=task/bug-ALM-BUG-FLU-00025-run-fix-20261211T181405Z-38da9b3f code=6b7546b76c21c64b6ff6b4a6464c94df7f0693b2 gate=manual) -> Closed (2026-12-12T09:12:42Z, deltic:manual role=verify run=verify-20261212T091218Z-523bf5e3 verified_fix_run=fix-20261211T181405Z-38da9b3f verdict=close)
 
 ## Observation
 
@@ -56,5 +55,9 @@ profile directory.
 
 Co-Authored-By: Gemini 4 Neon <noreply@google.com>
 Deltic-Lane-Tip: 82bff76742b6104557e9d6818c2168623b59ead0
+
+### Verification summary (2026-12-12T09:12:42Z, deltic:manual run=verify-20261212T091218Z-523bf5e3 verified_fix_run=fix-20261211T181405Z-38da9b3f verdict=close)
+
+Verifier note: Manual verify: Verified on origin/main d94cf347b (fix 6b7546b7): browser.test.mjs cleanupSync() + exit/SIGINT/SIGTERM/SIGHUP hooks + try/finally reap detached Chrome group and mdbench-* profile on all exits; node --test mdbench/tests/data.test.mjs mdbench/tests/browser-cleanup.test.mjs passed 16/16 (SIGTERM + post-start WS rejection), real Chrome browser.test.mjs passed 21/21 page loads, syntax checks ok.
 
 ## Notes

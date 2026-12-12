@@ -1,26 +1,25 @@
 # ALM-BUG-FLU-00014 — kings-cross live.py: two palette-copy mutants never run, their anchor is gone from trains-live.ts
 
-- **State:** Fixed
+- **State:** Closed
 - **Priority:** Should
 - **Severity:** Low
 - **Area:** kings-cross-src/tools/mutation
 - **Raised:** 2026-11-10T11:05:47Z
 - **Discovery source:** Agent
-- **Owner:** deltic:manual
-- **Owner role:** verify
-- **Owner run:** verify-20261212T091210Z-58849f54
-- **Owner host:** flux
-- **Owner branch:** task/bug-ALM-BUG-FLU-00014-run-verify-20261212T091210Z-58849f54
-- **Owner base:** 1c3f40797b0fc5a02defb37e35b7fb208b049694
-- **Owner fingerprint:** sha256:c01603704e4494c0fdca5b1df38b03638cc41eb3a1daa40e3cedca0d82a722c0
-- **Owner since:** 2026-12-12T09:12:10Z
-- **Owner until:** 2026-12-12T13:12:10Z
-- **Owner session:** flux/ac9395f7-250a-4d76-8476-8fcc4c32da3e (run verify-20261212T091210Z-58849f54)
+- **Owner:** -
+- **Owner role:** -
+- **Owner run:** -
+- **Owner host:** -
+- **Owner branch:** -
+- **Owner base:** -
+- **Owner fingerprint:** -
+- **Owner since:** -
+- **Owner until:** -
 - **Verify retry after:** -
 - **Held branch:** -
 - **Legacy fixed run:** -
 - **Attempts:** fix=0, doubt=0, indeterminate=0
-- **State history:** Open (2026-11-10T11:05:47Z, raised via `deltic bugs new --land` model=claude-opus-5-5@medium) -> Fixed (2026-12-11T18:09:00Z, deltic:auto role=fix run=fix-20261211T180855Z-a14ed698 branch=task/bug-ALM-BUG-FLU-00014-run-fix-20261211T180855Z-a14ed698 code=654111f55bb594d6fbd9e96ed018c839dec8342c gate=manual)
+- **State history:** Open (2026-11-10T11:05:47Z, raised via `deltic bugs new --land` model=claude-opus-5-5@medium) -> Fixed (2026-12-11T18:09:00Z, deltic:auto role=fix run=fix-20261211T180855Z-a14ed698 branch=task/bug-ALM-BUG-FLU-00014-run-fix-20261211T180855Z-a14ed698 code=654111f55bb594d6fbd9e96ed018c839dec8342c gate=manual) -> Closed (2026-12-12T09:12:42Z, deltic:manual role=verify run=verify-20261212T091210Z-58849f54 verified_fix_run=fix-20261211T180855Z-a14ed698 verdict=close)
 
 ## Observation
 
@@ -58,5 +57,9 @@ twins. Seven live.py mutants added; two stale search strings repaired.
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 Deltic-Lane-Tip: d532b72e88ef73704e1cdd0f173819e0a2be87da
+
+### Verification summary (2026-12-12T09:12:42Z, deltic:manual run=verify-20261212T091210Z-58849f54 verified_fix_run=fix-20261211T180855Z-a14ed698 verdict=close)
+
+Verifier note: Manual verify: Verified on origin/main d94cf347b (fix 654111f5): both live.py:94-95 palette-copy mutants anchor uniquely (1 match) on const shared = cloneWithShaderHooks(original); in trains-live.ts; kxmut.Suite against trains-live.test.ts + tooltip.test.ts passed 9/9 baseline and killed 2/2 mutants (0 stale, 0 survivors).
 
 ## Notes

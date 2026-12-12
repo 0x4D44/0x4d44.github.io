@@ -1,26 +1,25 @@
 # ALM-BUG-FLU-00027 — KX mutation drivers kx-tower-top, kx-shed-round3, kx-textures-round6 miss their anchors on main
 
-- **State:** Fixed
+- **State:** Closed
 - **Priority:** Should
 - **Severity:** Low
 - **Area:** kings-cross-src
 - **Raised:** 2026-11-25T16:55:33Z
 - **Discovery source:** Agent
-- **Owner:** deltic:manual
-- **Owner role:** verify
-- **Owner run:** verify-20261212T091223Z-fbad092e
-- **Owner host:** flux
-- **Owner branch:** task/bug-ALM-BUG-FLU-00027-run-verify-20261212T091223Z-fbad092e
-- **Owner base:** f11e1cb3aacf2b50a62fd088b11dfff81fc29ea0
-- **Owner fingerprint:** sha256:1f30b84e89224959b7381dbc4ed3b0053eb696177b8592267eb32aa89cb2241d
-- **Owner since:** 2026-12-12T09:12:23Z
-- **Owner until:** 2026-12-12T13:12:23Z
-- **Owner session:** flux/ac9395f7-250a-4d76-8476-8fcc4c32da3e (run verify-20261212T091223Z-fbad092e)
+- **Owner:** -
+- **Owner role:** -
+- **Owner run:** -
+- **Owner host:** -
+- **Owner branch:** -
+- **Owner base:** -
+- **Owner fingerprint:** -
+- **Owner since:** -
+- **Owner until:** -
 - **Verify retry after:** -
 - **Held branch:** -
 - **Legacy fixed run:** -
 - **Attempts:** fix=0, doubt=0, indeterminate=0
-- **State history:** Open (2026-11-25T16:55:33Z, raised via `deltic bugs new --land` model=claude-opus-5-5@medium) -> Fixed (2026-12-11T18:33:22Z, deltic:auto role=fix run=fix-20261211T182432Z-7ff8efab branch=task/bug-ALM-BUG-FLU-00027-run-fix-20261211T182432Z-7ff8efab code=e4b703a6e46fb057b35a2ee1863102179a97ba91 gate=manual)
+- **State history:** Open (2026-11-25T16:55:33Z, raised via `deltic bugs new --land` model=claude-opus-5-5@medium) -> Fixed (2026-12-11T18:33:22Z, deltic:auto role=fix run=fix-20261211T182432Z-7ff8efab branch=task/bug-ALM-BUG-FLU-00027-run-fix-20261211T182432Z-7ff8efab code=e4b703a6e46fb057b35a2ee1863102179a97ba91 gate=manual) -> Closed (2026-12-12T09:12:42Z, deltic:manual role=verify run=verify-20261212T091223Z-fbad092e verified_fix_run=fix-20261211T182432Z-7ff8efab verdict=close)
 
 ## Observation
 
@@ -49,5 +48,9 @@ three drivers named in ALM-BUG-FLU-00027 on current origin/main:
 
 Co-Authored-By: Gemini 4 Neon <noreply@google.com>
 Deltic-Lane-Tip: b46ba429a25733811fb9ad0aa7f2488631f32f7b
+
+### Verification summary (2026-12-12T09:12:42Z, deltic:manual run=verify-20261212T091223Z-fbad092e verified_fix_run=fix-20261211T182432Z-7ff8efab verdict=close)
+
+Verifier note: Manual verify: Verified on origin/main d94cf347b (fix e4b703a6): kx-tower-top.py black ticks mutant re-anchored to look.face; ran all three drivers under nice -n 19: kx-shed-round3.py 7/7 caught (baseline 2/2), kx-textures-round6.py 13/13 caught (baseline 3/3), kx-tower-top.py 32/32 caught (baseline 9/9), 0 survivors.
 
 ## Notes
