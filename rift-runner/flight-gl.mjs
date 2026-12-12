@@ -2,6 +2,7 @@ import { horizon } from './horizon.mjs';
 import { buildKestrel, exhausts } from './kestrel.mjs';
 import { Mesh, landscape, hoops } from './worlds.mjs';
 import { course } from './voyage.mjs';
+import { encounters } from './encounters.mjs';
 
 const fullscreen = `#version 300 es
 out vec2 uv;
@@ -304,6 +305,7 @@ export class Skyway {
     }
     this.live.count = 0;
     if (run) {
+      encounters(this.live,act,b);
       hoops(this.live,run,b);
       const tail = run.gates[run.cursor - 1];
       if (tail?.points) {
