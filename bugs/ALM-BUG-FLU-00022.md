@@ -6,15 +6,16 @@
 - **Area:** -
 - **Raised:** 2026-11-14T00:46:21Z
 - **Discovery source:** Agent
-- **Owner:** -
-- **Owner role:** -
-- **Owner run:** -
-- **Owner host:** -
-- **Owner branch:** -
-- **Owner base:** -
-- **Owner fingerprint:** -
-- **Owner since:** -
-- **Owner until:** -
+- **Owner:** deltic:manual
+- **Owner role:** verify
+- **Owner run:** verify-20261212T091129Z-8a438c40
+- **Owner host:** flux
+- **Owner branch:** task/bug-ALM-BUG-FLU-00022-run-verify-20261212T091129Z-8a438c40
+- **Owner base:** cccd2767bc59cd4b1548f286a637f6b34a5e6c60
+- **Owner fingerprint:** sha256:166d2756f0a9ecdf853d554b672391b1fce259055bb271ba1ded30faa5684447
+- **Owner since:** 2026-12-12T09:11:29Z
+- **Owner until:** 2026-12-12T13:11:29Z
+- **Owner session:** flux/0ed1e44b-9b20-438f-87b9-2cc713925140 (run verify-20261212T091129Z-8a438c40)
 - **Verify retry after:** -
 - **Held branch:** -
 - **Legacy fixed run:** -
