@@ -152,9 +152,9 @@ export function playFilm(flight, index, music, sound, demo, skyway) {
       const events = clip.advance(beat);
       music.update(beat, index);
       for (const event of events) {
-        if (event.points) music.cue(event.lane, event.streak);
+        if (event.points) music.cue(event.lane, event.streak, event.sustained);
         else music.miss();
-        if (event.pulse) music.pulse(true);
+        if (event.pulse && !event.sustained) music.pulse(true);
         if (event.jackpot) music.jackpot();
         if (event.repaired) music.restore();
       }

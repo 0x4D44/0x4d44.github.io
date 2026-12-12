@@ -214,10 +214,14 @@ export class Music {
     this.note('triangle', f * 1.5, t + .046, .35, .11, .72);
   }
 
-  cue(lane, streak) {
+  cue(lane, streak, sustained) {
     if (!this.bus) return;
     const chord = this.chord;
     const f = hz(chord[lane + 1] + 36), t = this.ctx.currentTime;
+    if (sustained) {
+      this.note('reed', f * 1.5, t, .78 * this.seconds, .11, lane * .5, .018, .44 * this.seconds)
+        .exponentialRampToValueAtTime(f * 2, t + .16 * this.seconds);
+    }
     this.note('synth', f, t, .55, .13, lane * .35);
     this.note('sine', f * 2, t, .28, .044);
     this.note('triangle', f, t + .75 * this.seconds, .42, .056, -lane * .6);

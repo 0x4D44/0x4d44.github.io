@@ -34,6 +34,7 @@ export class Voyage extends Flight {
   shield = SHIELD;
   charge = 0;
   practice = false;
+  heldBy = null;
   path = [];
   lastPulse = -10;
 
@@ -42,6 +43,9 @@ export class Voyage extends Flight {
     super(track, chart(act));
     this.act = act;
     this.radius = 1.65 - .2 * act;
+    for (const [i,gate] of this.gates.entries()) {
+      gate.link = this.gates[i+1]?.beat - gate.beat === .5;
+    }
     for (const [beat,x,y] of forks[act]) {
       this.gates.find(g => g.beat === beat).fork = { x, y, radius: this.radius * .72 };
     }
@@ -81,13 +85,23 @@ export class Voyage extends Flight {
     if (this.atFork(gate) || Math.hypot(gate.x - this.x, gate.y - this.y) <= this.radius * 1.2) return gate;
   }
 
-  pulse() {
+  pulse(source = 'space') {
     const gate = this.pulseGate();
     if (this.beat - this.lastPulse >= .32) this.lastPulse = this.beat;
     if (!gate) return false;
+    this.heldBy = source;
     gate.pulse = true;
     if (gate.points) this.reward(gate);
     return true;
+  }
+
+  release(source = this.heldBy) {
+    if (source === this.heldBy) this.heldBy = null;
+  }
+
+  get sustaining() {
+    const last = this.gates[this.cursor-1];
+    return this.heldBy !== null && last?.link && last.pulse && last.points > 0;
   }
 
   reward(gate) {
@@ -108,9 +122,13 @@ export class Voyage extends Flight {
     if (!hit) {
       gate.needsPulse = Boolean(this.atFork(gate));
       if (!this.practice) this.shield--;
-    } else if (gate.pulse) {
-      gate.jackpot = Boolean(this.atFork(gate));
-      this.reward(gate);
+      this.release();
+    } else {
+      if (!gate.pulse && this.sustaining) gate.sustained = gate.pulse = true;
+      if (gate.pulse) {
+        gate.jackpot = Boolean(this.atFork(gate));
+        this.reward(gate);
+      }
     }
   }
 
@@ -133,7 +151,7 @@ export function demoVoyage(track) {
     if (gate) {
       const target = gate.fork || gate;
       run.aim(target.x, target.y);
-      if (beat === gate.beat && (gate.fork || !(i % 60))) run.pulse();
+      if (beat === gate.beat && !run.sustaining && (gate.link || gate.fork || !(i % 60))) run.pulse();
     }
     run.advance(beat);
   }

@@ -155,3 +155,24 @@ test('shield loss stops scoring at the fifth miss, practice can finish the chart
   assert.equal(run.failed, false);
   assert.equal(run.cursor, run.gates.length);
 });
+
+test('holding carries a pulse along the linked hoops only while you keep steering', () => {
+  for (const action of ['hold', 'release', 'miss']) {
+    const run = new Voyage(tracks[0]);
+    for (const gate of run.gates) {
+      if (gate.beat > 64) break;
+      const target = action === 'miss' && gate.beat === 61.5 ? { x:gate.x, y:gate.y-2 } : gate;
+      run.aim(target.x,target.y);
+      run.advance(gate.beat);
+      if (gate.beat === 61) {
+        assert.ok(run.pulse(2));
+        run.release(action === 'release' ? 2 : 1);
+      }
+      run.advance(gate.beat + .19);
+    }
+    const chain = run.gates.filter(g => g.beat >= 61 && g.beat <= 64);
+    assert.deepEqual(chain.map(g => g.points), action === 'hold' ? [800,800,800,800,400]
+      : action === 'release' ? [800,400,400,400,400] : [800,0,100,100,100]);
+    assert.equal(run.pulses, action === 'hold' ? 4 : 1);
+  }
+});

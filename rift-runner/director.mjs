@@ -35,7 +35,8 @@ export function guide(scene, sky, run) {
     const [x,y,scale] = sky.project(point.x,point.y);
     const r = (point.radius || run.radius)*scale;
     const aligned = pink ? run.atFork(gate) : Math.hypot(run.x-point.x,run.y-point.y) <= run.radius;
-    const colour = aligned ? '#61fff5' : pink ? '#ff69bd' : '#ffeb77';
+    const linked = gate.link || run.gates[run.cursor-1]?.link;
+    const colour = aligned ? '#61fff5' : pink ? '#ff69bd' : linked ? '#76ff90' : '#ffeb77';
     const thickness = Math.max(2.2*px,scale*.05);
     if (!pink && !aligned && !run.atFork(gate)) {
       ctx.strokeStyle = '#fffbdcce';
@@ -64,11 +65,12 @@ export function guide(scene, sky, run) {
       ctx.stroke();
       ctx.globalAlpha = 1;
     }
-    if (pink) {
+    if (pink || linked) {
       const now = aligned && run.pulseGate() === gate;
-      const label = gate.pulse ? '4×' : now ? 'PULSE!' : 'PULSE 4×';
+      const label = pink ? (gate.pulse ? '4×' : now ? 'PULSE!' : 'PULSE 4×')
+        : run.sustaining ? 'HOLD 2×' : gate.link ? 'HOLD' : '2×';
       ctx.font = '900 '+ Math.min(15*px,Math.max(11*px,scale*.27)) +'px Arial';
-      ctx.fillStyle = now ? '#ff9ed4' : '#5b063b';
+      ctx.fillStyle = pink ? (now ? '#ff9ed4' : '#5b063b') : (now ? '#76ff90' : '#07452f');
       ctx.textAlign = 'center';
       const width = ctx.measureText(label).width + 12*px;
       const top = y-r-21*px;

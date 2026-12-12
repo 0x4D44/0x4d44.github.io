@@ -132,6 +132,7 @@ function dialog(next, heading, subtitle, action) {
 
 function pause() {
   if (state !== 'playing') return;
+  if (free) run.release();
   music.stop();
   dialog('paused', 'Run paused', run.track.name, 'Resume');
 }
@@ -165,10 +166,12 @@ function instruments() {
   $('repair').textContent = run.practice ? 'Practice' : run.shield < SHIELD
     ? 'Repair ' + run.charge + '/' + REPAIR : 'Shield';
   const gate = run.gates[run.cursor];
-  $('pulse').classList.toggle('ready',Boolean(run.pulseGate()));
+  $('pulse').classList.toggle('ready',Boolean(run.pulseGate() || run.sustaining));
   $('pulse').classList.toggle('pink',Boolean(gate && run.atFork(gate)));
   let hint = '';
-  if (gate?.fork) hint = 'Take gold or pulse through pink for 4×';
+  if (run.sustaining) hint = 'Keep holding · Follow the green line';
+  else if (gate?.link) hint = 'Hold Pulse on the beat · Ride the green line';
+  else if (gate?.fork) hint = 'Take gold or pulse through pink for 4×';
   else if (run.beat < 5) hint = matchMedia('(pointer: coarse)').matches
     ? 'Drag to steer · Tap Pulse on the beat' : 'Mouse or WASD to steer · Space to pulse';
   else if (run.shield < SHIELD && !run.practice && run.pulses < REPAIR) hint = 'Pulse on the beat to repair your shield';
@@ -191,16 +194,17 @@ function report(event) {
       music.restore();
       feedback.className = 'fixed';
     }
-    const label = event.repaired ? 'Shield +1' : event.jackpot ? 'Pink 4×' : event.pulse ? 'Pulse' : '';
+    const label = event.repaired ? 'Shield +1' : event.jackpot ? 'Pink 4×'
+      : event.sustained ? 'Hold' : event.pulse ? 'Pulse' : '';
     feedback.textContent = (label ? label + ' ' : '') + '+' + event.points;
   }
   cueBeat = run.beat;
 }
 
-function pulse() {
+function pulse(source) {
   if (state !== 'playing' || !free) return;
   const gate = run.pulseGate();
-  const success = run.pulse();
+  const success = run.pulse(source);
   music.pulse(success);
   if (success && gate.points) report(gate);
 }
@@ -223,7 +227,7 @@ function frame(now) {
       feedback.textContent = Math.ceil(-beat);
     }
     for (const event of events) {
-      if (event.points) music.cue(event.lane, event.streak);
+      if (event.points) music.cue(event.lane, event.streak, event.sustained);
       else if (!run.failed) music.miss();
       report(event);
     }
@@ -251,10 +255,17 @@ $('classic').onclick = () => chooseMode(false);
 $('nextWorld').onclick = () => { changeTrack(1); play(); };
 $('hud').onanimationend = () => $('hud').classList.remove('damage');
 $('pulse').onpointerdown = event => {
-  if (event.button === 0) pulse();
+  if (event.button === 0) {
+    $('pulse').setPointerCapture(event.pointerId);
+    event.preventDefault();
+    pulse(event.pointerId);
+  }
 };
 $('pulse').onclick = event => {
-  if (!event.detail) pulse();
+  if (!event.detail && state === 'playing') {
+    pulse();
+    run.release();
+  }
 };
 $('previous').onclick = () => changeTrack(-1);
 $('forward').onclick = () => changeTrack(1);
@@ -322,7 +333,10 @@ window.addEventListener('keydown', event => {
   event.preventDefault();
 });
 
-window.addEventListener('keyup', event => keys.delete(event.key.toLowerCase()));
+window.addEventListener('keyup', event => {
+  keys.delete(event.key.toLowerCase());
+  if (event.key === ' ' && free) run?.release('space');
+});
 
 function steerAt(event) {
   if (state !== 'playing') return;
@@ -339,8 +353,11 @@ $('hud').onpointerdown = event => {
   if (event.isPrimary && event.button === 0) {
     $('hud').setPointerCapture(event.pointerId);
     steerAt(event);
-    if (free && event.pointerType === 'mouse') pulse();
+    if (free && event.pointerType === 'mouse') pulse(event.pointerId);
   }
+};
+$('hud').onlostpointercapture = event => {
+  if (free) run?.release(event.pointerId);
 };
 $('hud').onpointermove = event => {
   if (free && event.target.closest('button')) return;

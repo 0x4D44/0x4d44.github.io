@@ -3,6 +3,7 @@ import { course } from './voyage.mjs';
 const { sin, cos, PI } = Math;
 const tau = 2 * PI;
 const aqua = 0x36deff, core = 0xfffcdd, gold = 0xffa12b, rose = 0xff347b;
+const green = 0x46ff6a;
 
 export class Mesh {
   // Interleaved XYZ, face normal and sRGB + emissive fraction.
@@ -177,7 +178,7 @@ export function hoops(mesh, run, beat) {
     const x = cx + g.x, y = cy + g.y;
     const r = run.radius * (g.pulse && g.beat - beat < .24 ? 1.2 : 1);
     const lead = i === run.cursor;
-    const color = lead ? gold : aqua;
+    const color = g.link || run.gates[i-1]?.link ? green : lead ? gold : aqua;
     mesh.arc(x,y,z,r,.23,0x150f32,0);
     mesh.arc(x,y,z+.02,r,.10,color,1);
     mesh.arc(x,y,z+.03,r-.016,.035,core,1);
@@ -190,7 +191,7 @@ export function hoops(mesh, run, beat) {
     }
     if (lead) {
       mesh.arc(x,y,z,r*.18,.055,core,1,0,tau,16);
-      mesh.arc(x,y,z,r*.06,.07,gold,1,0,tau,10);
+      mesh.arc(x,y,z,r*.06,.07,color,1,0,tau,10);
     }
     if (g.fork) {
       const fx = cx + g.fork.x, fy = cy + g.fork.y, fr = g.fork.radius;
@@ -207,6 +208,17 @@ export function hoops(mesh, run, beat) {
   for (let i = Math.max(1,run.cursor); i < run.gates.length; i++) {
     const a = run.gates[i-1], b = run.gates[i];
     if (a.beat > beat + 6) break;
+    if (a.link) {
+      // Two rails join the rapid notes. Leave the centre clear for aiming.
+      const edge = (g, side, offset) => {
+        const [x,y,z] = course(g.beat,run.act);
+        return [x+g.x+side*(run.radius+offset), y+g.y, z];
+      };
+      for (const side of [-1,1]) {
+        mesh.quad(edge(a,side,0),edge(a,side,.13),edge(b,side,.13),edge(b,side,0),green,1);
+      }
+      continue;
+    }
     for (let t = a.beat + .125; t < b.beat; t += .125) {
       if (t < beat) continue;
       const k = (t-a.beat)/(b.beat-a.beat);
