@@ -830,13 +830,14 @@ export function streetFurniture(THREE, centre, y0, blockers, seed, onRoad = null
           const n = pos.length / 3; pos.push(...at(u0 - nu, v0 - nv), ...at(u0 + nu, v0 + nv), ...at(u1 + nu, v1 + nv), ...at(u1 - nu, v1 - nv)); ix.push(n, n + 1, n + 2, n, n + 2, n + 3); };
         const kerbU = (v, near) => { const on = (u) => rm(centre.x + cx * u + tx * v, centre.z + cz * u + tz * v);   /* the kerb at v along the road: it curves, and a straight run drifted 2 m off it */
           if (near) { for (let u = best.r - 4; u < best.r + 4; u += 0.1) if (on(u)) return u + 0.45; } else { for (let u = r1 + 4; u > r1 - 4; u -= 0.1) if (on(u)) return u - 0.45; } return null; };
-        /* 8 legs of 2 m each side (16 m, the standard run), the kerb line smoothed over its neighbours: legs of 0.75 m on a kerb found to 0.1 m
-           jittered into a ragged scribble (blind review r144: "zig-zag road markings are crude polylines") */
+        /* 16 legs of 1 m each side (16 m, the standard run), the kerb line smoothed over its neighbours: legs of 0.75 m on a kerb found to 0.1 m
+           jittered into a ragged scribble (blind review r144: "zig-zag road markings are crude polylines"), and legs of 2 m foreshortened
+           down the road into a straight line with odd kinks (blind review r145: "the edge line kinks in a sharp zigzag") */
         for (const dir of [1, -1]) for (const sg of [-1, 1]) {
-          const K = []; for (let i = 0; i <= 8; i++) K.push(kerbU(sg * (2.1 + i * 2.0), dir > 0));
+          const K = []; for (let i = 0; i <= 16; i++) K.push(kerbU(sg * (2.1 + i * 1.0), dir > 0));
           const Ks = K.map((k, i) => { if (k == null) return null; let a = 0, n = 0; for (let j = i - 1; j <= i + 1; j++) if (K[j] != null) { a += K[j]; n++; } return a / n; });
-          for (let i = 0; i < 8; i++) { const ka = Ks[i], kb = Ks[i + 1]; if (ka == null || kb == null) continue;
-            seg(ka + dir * (i % 2 ? 0.3 : 0), sg * (2.1 + i * 2.0), kb + dir * (i % 2 ? 0 : 0.3), sg * (2.1 + (i + 1) * 2.0)); } }
+          for (let i = 0; i < 16; i++) { const ka = Ks[i], kb = Ks[i + 1]; if (ka == null || kb == null) continue;
+            seg(ka + dir * (i % 2 ? 0.35 : 0), sg * (2.1 + i * 1.0), kb + dir * (i % 2 ? 0 : 0.35), sg * (2.1 + (i + 1) * 1.0)); } }
         const zg = new THREE.BufferGeometry(); zg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); zg.setIndex(ix); zg.computeVertexNormals();
         const zm = new THREE.Mesh(zg, new THREE.MeshStandardMaterial({ name: 'mat_zebra', color: 0xe8e6e0, roughness: 0.55, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
         zm.name = 'street_zebra'; zm.receiveShadow = true; G.add(zm);

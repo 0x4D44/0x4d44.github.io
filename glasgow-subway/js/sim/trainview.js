@@ -121,6 +121,7 @@ export class TrainView {
       if (!o.isMesh) return;
       o.frustumCulled = false;
       if (!o.geometry.userData.smoothed && (Array.isArray(o.material) ? o.material : [o.material]).some((m) => m && m.name === 'interior_ceiling')) { o.geometry.userData.smoothed = true; smoothNormals(o.geometry, 30); }   /* (the dome's facets shaded as flat bands converging down the car - blind reviews r140, r141: "visible faceted shading bands") */
+      if (!o.geometry.userData.poleSmoothed && (Array.isArray(o.material) ? o.material : [o.material]).some((m) => m && m.name === 'orange_pole')) { o.geometry.userData.poleSmoothed = true; smoothNormals(o.geometry, 95); }   /* (the grab rails shaded flat-faced, read as "square-section boxes rather than round tube" - blind review r144) */
       // the route-diagram strips above the windows were baked mirrored left-to-right (text reads backwards): flip the map in U
       for (const m of (Array.isArray(o.material) ? o.material : [o.material])) {
         if (m && m.name === 'route_map_panel' && m.map && !m.map.userData.flipped) { m.map.repeat.x = -1; m.map.offset.x = 1; m.map.userData.flipped = true; const rc = routeMapCanvas(); if (rc) { m.map.image = rc; m.map.anisotropy = 16; } m.map.needsUpdate = true; }
