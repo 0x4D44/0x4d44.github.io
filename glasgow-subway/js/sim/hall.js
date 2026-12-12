@@ -538,6 +538,7 @@ export function contactShade(THREE, hg) {
     }
   }
   try { lightPools(THREE, hg, meshes, M, inv, FY, inFloor); } catch (e) { console.warn('[sim] light pools', e && e.message); }
+  try { clockFaces(THREE, hg, meshes, M, inv); } catch (e) { console.warn('[sim] clock faces', e && e.message); }
   if (!idx.length) return null;
   const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 4)); geo.setIndex(idx);
   const mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ name: 'contact_shade', vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
@@ -598,6 +599,35 @@ function dangerStencil() {
 /* Pools of light on the platform under each ceiling fixture (graphics review r14: "the fixtures don't light the floor: no pools,
    no falloff"): the lightmap is soft and even, so each strip lamp and downlight lays an additive soft-edged pool on the floor -
    an ellipse along a strip, a disc under a downlight - sized by its height and kept to the floor. */
+/* the platform clocks were blank white discs in a steel rim (the asset never drew a face): "a flat white disc" (blind review r146). A dial
+   laid on each - hour marks, numerals at the quarters, hands at the hall's build time - just proud of the disc, lit like it */
+let _clockTex = null;
+function clockFaces(THREE, hg, meshes, M, inv) {
+  const pts = [], v = new THREE.Vector3(), all = new THREE.Box3();
+  for (const m of meshes) { const ms = Array.isArray(m.material) ? m.material : [m.material]; M.multiplyMatrices(inv, m.matrixWorld);
+    if (m.geometry.boundingBox == null) m.geometry.computeBoundingBox(); all.union(m.geometry.boundingBox.clone().applyMatrix4(M));
+    if (!ms.some((q) => q && q.name === 'sign_white')) continue; const P = m.geometry.attributes.position;
+    for (let i = 0; i < P.count; i++) pts.push(v.fromBufferAttribute(P, i).applyMatrix4(M).clone()); }
+  if (!pts.length || typeof document === 'undefined') return;
+  const groups = []; for (const q of pts) { const g = groups.find((G) => G.c.distanceTo(q) < 0.5); if (g) { g.p.push(q); g.c.multiplyScalar(g.p.length - 1).add(q).multiplyScalar(1 / g.p.length); } else groups.push({ c: q.clone(), p: [q] }); }
+  if (!_clockTex) { const N = 256, c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d'), R = N / 2, d = new Date();
+    g.fillStyle = '#f3f1ea'; g.beginPath(); g.arc(R, R, R, 0, 7); g.fill();
+    g.strokeStyle = '#1b1c1e'; for (let k = 0; k < 60; k++) { const a = k / 60 * Math.PI * 2, big = k % 5 === 0; g.lineWidth = big ? 7 : 2; g.beginPath(); g.moveTo(R + Math.sin(a) * R * (big ? 0.76 : 0.86), R - Math.cos(a) * R * (big ? 0.76 : 0.86)); g.lineTo(R + Math.sin(a) * R * 0.93, R - Math.cos(a) * R * 0.93); g.stroke(); }
+    g.fillStyle = '#1b1c1e'; g.font = 'bold 34px Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; [[12, 0], [3, 1], [6, 2], [9, 3]].forEach(([t, k]) => g.fillText(String(t), R + Math.sin(k * Math.PI / 2) * R * 0.6, R - Math.cos(k * Math.PI / 2) * R * 0.6 + 2));
+    const hand = (a, len, w, col) => { g.strokeStyle = col; g.lineWidth = w; g.lineCap = 'round'; g.beginPath(); g.moveTo(R - Math.sin(a) * R * 0.12, R + Math.cos(a) * R * 0.12); g.lineTo(R + Math.sin(a) * R * len, R - Math.cos(a) * R * len); g.stroke(); };
+    const mi = d.getMinutes(), h = (d.getHours() % 12) + mi / 60;
+    hand(h / 12 * Math.PI * 2, 0.5, 10, '#1b1c1e'); hand(mi / 60 * Math.PI * 2, 0.78, 7, '#1b1c1e'); hand(((d.getSeconds() + 17) % 60) / 60 * Math.PI * 2, 0.82, 2.5, '#c8341f');
+    g.fillStyle = '#1b1c1e'; g.beginPath(); g.arc(R, R, 9, 0, 7); g.fill();
+    _clockTex = new THREE.CanvasTexture(c); _clockTex.colorSpace = THREE.SRGBColorSpace; _clockTex.anisotropy = 4; }
+  const mid = all.getCenter(new THREE.Vector3()), mat = new THREE.MeshStandardMaterial({ name: 'clock_face', map: _clockTex, roughness: 0.45, polygonOffset: true, polygonOffsetFactor: -2 });
+  for (const G of groups) { if (G.p.length < 12) continue;
+    const bb = new THREE.Box3().setFromPoints(G.p), sz = bb.getSize(new THREE.Vector3()), ax = sz.x <= sz.y && sz.x <= sz.z ? 'x' : sz.y <= sz.z ? 'y' : 'z';
+    const r = Math.max(...['x', 'y', 'z'].filter((k) => k !== ax).map((k) => sz[k])) / 2; if (r < 0.1 || r > 0.4) continue;
+    const n = new THREE.Vector3(); n[ax] = Math.sign(mid[ax] - G.c[ax]) || 1;
+    const face = new THREE.Mesh(new THREE.CircleGeometry(r * 0.97, 40), mat), at = bb.getCenter(new THREE.Vector3()); at[ax] = n[ax] > 0 ? bb.max[ax] : bb.min[ax];
+    face.position.copy(at).addScaledVector(n, 0.002); face.lookAt(at.clone().add(n)); face.name = 'clock_face'; face.userData.noBake = true; hg.add(face); }
+}
+
 let _poolTex = null;
 function lightPools(THREE, hg, meshes, M, inv, FY, inFloor) {
   if (!_poolTex && typeof document !== 'undefined') { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'), gr = g.createRadialGradient(64, 64, 0, 64, 64, 64);
