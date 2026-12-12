@@ -1,0 +1,26 @@
+0.45|3.70|At room temperature, one is a liquid.
+3.90|5.55|The other is a gas.
+5.85|7.95|But count the atoms.
+8.25|12.44|Two carbons, six hydrogens, one oxygen. In both.
+12.62|15.98|Same formula. Different molecules. Isomers.
+16.25|19.60|Watch the red oxygen.
+20.00|24.05|In ethanol, it joins a carbon to a hydrogen.
+24.35|28.70|In dimethyl ether, it sits between two carbons.
+29.00|31.90|Different connections make structural isomers.
+32.18|36.70|That little O–H lets ethanol molecules form hydrogen bonds with each other.
+36.95|39.82|Dimethyl ether lacks that O–H.
+40.05|43.90|Their boiling points differ by over a hundred degrees.
+44.25|48.45|Now keep every connection. Can you still make two molecules?
+48.85|52.40|A carbon double bond locks these groups in place.
+52.70|55.60|Both chlorines on the same side? Cis.
+55.66|57.65|Opposite sides? Trans.
+57.85|59.90|These are stereoisomers.
+60.25|64.65|Give a carbon four different neighbours. Hold it up to a mirror.
+65.05|68.05|Try to line up the two molecules.
+68.40|71.65|Match bromine and chlorine, and the other two miss.
+71.90|75.80|Mirror images that can never line up are called enantiomers.
+76.30|79.30|Even your nose can tell some of them apart.
+80.05|85.20|One form of carvone smells like spearmint. Its mirror image smells like caraway.
+86.20|89.40|Back to our puzzle. Which one is the liquid?
+90.12|92.04|Ethanol. Spot the O–H.
+92.45|95.55|Nine atoms. Two different worlds.
