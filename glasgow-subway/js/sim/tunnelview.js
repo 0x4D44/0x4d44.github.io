@@ -167,7 +167,8 @@ export class TunnelView {
            the bore they read as a jagged stair-stepped band (blind reviews r132: "stair-stepped and jagged", "broken geometry along the whole run") */
         const S = 8, row = [];
         for (let k = 0; k <= N; k++) { const z = -L / 2 + k * L / N, yc = y + dy(z), b = [];
-          for (let a = 0; a < S; a++) { const t = (a / S) * Math.PI * 2, cx = Math.cos(t), cy = Math.sin(t); b.push(push(x + cx * r, yc + cy * r, z, cx, cy, 0, c)); }
+          const gk = 0.82 + 0.3 * (0.5 + 0.5 * Math.sin(k * 0.9 + y * 17 + sd * 3.1) * Math.sin(k * 0.37 + y * 5)), ck = c.map((v) => Math.min(1, v * gk + 0.03 * Math.max(0, gk - 1)));   /* (dust and handling along the sheath, a shade either way: one flat colour read as "uniform black bands" - blind review r143) */
+          for (let a = 0; a < S; a++) { const t = (a / S) * Math.PI * 2, cx = Math.cos(t), cy = Math.sin(t); b.push(push(x + cx * r, yc + cy * r, z, cx, cy, 0, cy > 0.3 ? ck.map((v) => v * 1.18) : ck)); }   /* (the upper face catches dust) */
           row.push(b); }
         for (let k = 0; k < N; k++) for (let a = 0; a < S; a++) { const a1 = (a + 1) % S, p = row[k], q = row[k + 1]; idx.push(p[a], q[a], q[a1], p[a], q[a1], p[a1]); } });
       for (const zz of [-L / 4, L / 4]) { const x0 = sd * Math.sqrt(1.52 * 1.52 - 0.0225), x1 = sd * 1.62;
