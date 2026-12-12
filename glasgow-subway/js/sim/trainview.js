@@ -43,13 +43,14 @@ function routeMapCanvas() {
   g.fillStyle = 'rgb(245,243,236)'; g.fillRect(0, 0, W, H); g.fillStyle = orange; g.fillRect(0, 0, W, 4 * K); g.fillRect(0, H - 3 * K, W, 3 * K);
   const names = ['Govan', 'Ibrox', 'Cessnock', 'Kinning Park', 'Shields Rd', 'West St', 'Bridge St', 'St Enoch', 'Buchanan St', 'Cowcaddens', "St George's X", 'Kelvinbridge', 'Hillhead', 'Kelvinhall', 'Partick'];
   const n = names.length, x0 = 50 * K, x1 = W - 50 * K;
-  g.fillStyle = orange; g.fillRect(x0, 60 * K, x1 - x0, 8 * K);
+  /* the line high on the strip and every name below the band it covers: the grab-rail crosses the strip's upper half from a seat or the aisle, and hid every other name and the header (blind review r144: "station labels cut off or hidden by the orange grab-rail") */
+  g.fillStyle = orange; g.fillRect(x0, 20 * K, x1 - x0, 8 * K);
   g.textAlign = 'center'; g.textBaseline = 'middle';
   names.forEach((nm, i) => { const x = x0 + (x1 - x0) * i / (n - 1), up = i % 2 === 0;
-    g.fillStyle = navy; g.fillRect(x - 0.5 * K, (up ? 44 : 74) * K, 1 * K, 13 * K);
-    g.beginPath(); g.arc(x, 64 * K, 7 * K, 0, Math.PI * 2); g.fillStyle = '#fff'; g.fill(); g.lineWidth = 3 * K; g.strokeStyle = navy; g.stroke();
-    g.fillStyle = navy; g.font = F(14); g.fillText(nm, x, (up ? 36 : 96) * K); });
-  g.font = F(13); g.fillText('SUBWAY  -  OUTER CIRCLE (clockwise) / INNER CIRCLE (anti-clockwise)', W / 2, 14 * K);
+    g.fillStyle = navy; g.fillRect(x - 0.5 * K, 30 * K, 1 * K, (up ? 34 : 58) * K);
+    g.beginPath(); g.arc(x, 24 * K, 7 * K, 0, Math.PI * 2); g.fillStyle = '#fff'; g.fill(); g.lineWidth = 3 * K; g.strokeStyle = navy; g.stroke();
+    g.fillStyle = navy; g.font = F(14); g.fillText(nm, x, (up ? 74 : 98) * K); });
+  /* (no header line: the rail covers y 30 - 65 of the strip, and below the names there is no room left for it) */
   return (ROUTE_CANVAS = c);
 }
 
