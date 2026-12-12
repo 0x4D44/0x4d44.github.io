@@ -601,7 +601,7 @@ function dangerStencil() {
 let _poolTex = null;
 function lightPools(THREE, hg, meshes, M, inv, FY, inFloor) {
   if (!_poolTex && typeof document !== 'undefined') { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'), gr = g.createRadialGradient(64, 64, 0, 64, 64, 64);
-    for (let i = 0; i <= 10; i++) { const t = i / 10, a = Math.pow(1 - t, 2.2) * (1 - 0.15 * t); gr.addColorStop(t, `rgba(255,255,255,${a.toFixed(3)})`); }
+    for (let i = 0; i <= 10; i++) { const t = i / 10, a = Math.pow(1 - t, 3.2) * (1 - 0.15 * t);   /* (steeper, 3.2 from 2.2, with the centre brighter below: a bright core that falls away reads as a pool, an even lift does not - blind reviews r142, r143: "no pooling under the fixtures") */ gr.addColorStop(t, `rgba(255,255,255,${a.toFixed(3)})`); }
     g.fillStyle = gr; g.fillRect(0, 0, 128, 128); _poolTex = new THREE.CanvasTexture(c); _poolTex.colorSpace = THREE.SRGBColorSpace; }
   if (!_poolTex) return;
   const pos = [], uv = [], col = [], idx = [], v = new THREE.Vector3(), halo = [];
@@ -630,7 +630,7 @@ function lightPools(THREE, hg, meshes, M, inv, FY, inFloor) {
         const gx = Math.max(0, O[0] - x1, x0 - O[1]), gz = Math.max(0, O[2] - z1, z0 - O[3]), d = Math.hypot(gx, gz); if (d < rr * 1.2) over += 1 - d / (rr * 1.2); }
       const share = 1 / (1 + over);
       const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2; if (!inFloor(cx, cz)) continue;
-      const r = h * rf, hx = (x1 - x0) / 2 + r, hz = (z1 - z0) / 2 + r, k = (warm ? [1.0, 0.82, 0.6] : [0.85, 0.9, 1.0]).map((c) => c * (warm ? 0.2 : 0.14) * Math.min(1, 4 / h) * share);
+      const r = h * rf, hx = (x1 - x0) / 2 + r, hz = (z1 - z0) / 2 + r, k = (warm ? [1.0, 0.82, 0.6] : [0.85, 0.9, 1.0]).map((c) => c * (warm ? 0.34 : 0.24) * Math.min(1, 4 / h) * share);
       const b = pos.length / 3, Y = FY + 0.006;   /* (strip pools 0.2 from 0.12: blind reviews r86 - r92 all saw "no pools of light under the fixtures") */
       /* clip each side back to the floor's edge: the pool lies flat at platform height, so past the platform edge it hung in mid-air over the trackbed, a glowing sheet
          (graphics review r56: "the 01 trackside wall is blown out"). The falloff keeps its centre: the UVs are cut with the quad */
