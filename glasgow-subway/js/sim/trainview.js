@@ -222,12 +222,13 @@ export class TrainView {
     const inWin = (i) => { const l = prof[i][0] <= 0 && prof[i + 1][0] <= 0, r = prof[i][0] >= 0 && prof[i + 1][0] >= 0; const y0 = Math.min(prof[i][1], prof[i + 1][1]), y1 = Math.max(prof[i][1], prof[i + 1][1]); return (l || r) && y0 >= 1.2 && y1 <= 2.03 && Math.abs(prof[i][0]) > 0.9; };
     const lowSeg = (my) => my < 1.30, hiSeg = (my) => my >= 1.30;
     strip(zf, zr, wallM, lowSeg); strip(zf, w0, ceilM, hiSeg); strip(w0, w1, ceilM, hiSeg, inWin); strip(w1, zr, ceilM, hiSeg);
-    // window frame bars
-    const bar = (a, b, r, m) => { const d = new THREE.Vector3().subVectors(b, a), L = d.length(); const c = new THREE.Mesh(new THREE.CylinderGeometry(r, r, L, 6), m); c.position.copy(a).addScaledVector(d, 0.5); c.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()); return add(c); };
+    // window frame bars: a slim satin-metal glazing bar (12 mm in flat black, 0.7 m from the eye, they read as "a thick, blocky black tube" - blind reviews r141, r142)
+    const frameM = std(0x3a3e44, { metalness: 0.55, roughness: 0.4 });
+    const bar = (a, b, r, m) => { const d = new THREE.Vector3().subVectors(b, a), L = d.length(); const c = new THREE.Mesh(new THREE.CylinderGeometry(r, r, L, 12), m); c.position.copy(a).addScaledVector(d, 0.5); c.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()); return add(c); };
     for (const side of [-1, 1]) { const ids = []; for (let i = 0; i < prof.length - 1; i++) if (inWin(i) && Math.sign(prof[i][0] + prof[i + 1][0]) === side) ids.push(i);
       const pts = ids.map((i) => prof[i]).concat([prof[ids[ids.length - 1] + 1]]);
-      for (const zz of [w0, w1]) for (let k = 0; k < pts.length - 1; k++) bar(new THREE.Vector3(pts[k][0], pts[k][1], zz - zc), new THREE.Vector3(pts[k + 1][0], pts[k + 1][1], zz - zc), 0.012, blackM);
-      for (const p of [pts[0], pts[pts.length - 1]]) bar(new THREE.Vector3(p[0], p[1], w0 - zc), new THREE.Vector3(p[0], p[1], w1 - zc), 0.012, blackM); }
+      for (const zz of [w0, w1]) for (let k = 0; k < pts.length - 1; k++) bar(new THREE.Vector3(pts[k][0], pts[k][1], zz - zc), new THREE.Vector3(pts[k + 1][0], pts[k + 1][1], zz - zc), 0.006, frameM);
+      for (const p of [pts[0], pts[pts.length - 1]]) bar(new THREE.Vector3(p[0], p[1], w0 - zc), new THREE.Vector3(p[0], p[1], w1 - zc), 0.006, frameM); }
     /* the left side wall under the window was one blank grey sheet (blind reviews r91 - r93: "a huge blank grey panel", "looks unfinished"): a side
        switch panel with its labels, a handset in a cradle, a grab rail along the window sill, and a fire extinguisher on its bracket by the floor */
     { const c = document.createElement('canvas'); c.width = 512; c.height = 256; const x = c.getContext('2d');
