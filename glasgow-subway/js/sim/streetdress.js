@@ -1006,13 +1006,16 @@ export function streetFurniture(THREE, centre, y0, blockers, seed, onRoad = null
       return o;
     };
     /* the crown, 3 - 5 m up, against the shop fascias: clear() looks at waist height only, and a tree stood in front of one with its sign split round the leaves (blind reviews r143, r144: "BOOKS  ER") */
-    const crownClear = (x, z, r) => { if (!blockers.length) return true; from.set(x, y0 + 4.2, z); for (let k = 0; k < 8; k++) { dir.set(Math.cos(k * 0.785), 0, Math.sin(k * 0.785)); rc.set(from, dir); rc.far = r; if (rc.intersectObjects(blockers, false).length) return false; } return true; };
+    const crownClear = (x, z, r, hs = [4.2]) => { if (!blockers.length) return true; for (const hy of hs) { from.set(x, y0 + hy, z); for (let k = 0; k < 16; k++) { dir.set(Math.cos(k * 0.3927), 0, Math.sin(k * 0.3927)); rc.set(from, dir); rc.far = r; if (rc.intersectObjects(blockers, false).length) return false; } } return true; };
     let trees = 0;
     for (let k = 0; k < 80 && trees < 5; k++) {   /* (80 sites, from 40: the crown test turns more of them away) */
       const a = (k / 80) * Math.PI * 2 * 3 + rng() * 0.3, r = 11 + rng() * 5, x = centre.x + Math.cos(a) * r, z = centre.z + Math.sin(a) * r;
       if (!clear(x, z, 2.2) || !crownClear(x, z, 2.8) || G.children.some((q) => q !== G.children[0] && q.name !== 'street_underlay' && Math.hypot(q.position.x - x, q.position.z - z) < 2.6)) continue;
       if (onRoad && [[0, 0], [2, 0], [-2, 0], [0, 2], [0, -2]].some(([dx, dz]) => onRoad(x + dx, z + dz, y0))) continue;
-      const t = tree(); put(t, x, z, rng() * 6.28); t.name = 'street_tree'; trees++;
+      const t = tree();   /* the crown measured as built, and tested out to its own reach at three heights through it: at one height and a fixed 2.8 m a wide crown still ran through a facade and its fascia (blind review r148) */
+      { const bb = new THREE.Box3().setFromObject(t), rr = Math.max(-bb.min.x, bb.max.x, -bb.min.z, bb.max.z) + 0.35, c0 = Math.max(2.2, bb.min.y + (bb.max.y - bb.min.y) * 0.45);
+        if (!crownClear(x, z, rr, [c0, (c0 + bb.max.y) / 2, bb.max.y - 0.2])) continue; }
+      put(t, x, z, rng() * 6.28); t.name = 'street_tree'; trees++;
     }
   }
   // parked cars along the carriageway near the entrance (graphics review r12: "no road, no cars")

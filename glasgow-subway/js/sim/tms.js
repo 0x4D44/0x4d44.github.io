@@ -37,7 +37,7 @@ export class Tms {
     g.fillStyle = '#0b1522'; g.fillRect(8, 180, W - 16, 34);
     g.fillStyle = '#ffd89a'; g.font = '24px monospace'; g.fillText(d >= 1000 ? (d / 1000).toFixed(2) + ' km' : Math.round(d) + ' m to stop', 20, 198);
     // notch + brake pressure
-    const nn = info.ato ? 'ATO' : { '-3': 'B3', '-2': 'B2', '-1': 'B1', '0': 'COAST', '1': 'P1', '2': 'P2', '3': 'P3' }[info.lever];
+    const nn = info.ato ? 'ATO' : info.lever === 0 && info.kmh < 0.5 ? 'STOPPED' : { '-3': 'B3', '-2': 'B2', '-1': 'B1', '0': 'COAST', '1': 'P1', '2': 'P2', '3': 'P3' }[info.lever];   /* (standing at a platform it read COAST - blind review r148) */
     g.fillStyle = info.ato ? '#7dffa0' : '#fff'; g.font = '700 30px monospace'; g.fillText(nn, 20, 240);
     g.fillStyle = '#334'; g.fillRect(160, 230, 200, 20); g.fillStyle = '#f2a33a'; g.fillRect(160, 230, 200 * Math.min(1, info.brakeBar / 4), 20);
     g.fillStyle = '#9ab'; g.font = '16px monospace'; g.fillText('BP ' + info.brakeBar.toFixed(1) + ' bar', 370, 241);
