@@ -61,7 +61,7 @@ const models = [
         }
         return [(index+1)*10, ...[jams,falsePasses,escapes].map(count=>count*10/(index+1))];
       });
-      return { rows, jams, falsePasses, escapes, result: `${falsePasses} false passes · ${escapes} jams escaped · worst gap ${gap - drift - 2*tolerance} µm` };
+      return { rows, jams, falsePasses, escapes, result: `${falsePasses} false passes · ${escapes} jams escaped · theoretical worst gap ${gap - drift - 2*tolerance} µm` };
     }
   },
   {
@@ -140,11 +140,16 @@ const models = [
     method: 'Each morning stock resets to the nearest whole forecast, rounding exact halves up before display rounding. Demand rises from 12 to 22 on day 11. At close the target equals sales plus the chosen fraction of misses, zero before recording starts. Tomorrow’s forecast moves the learning percentage of the way to this target. No substitution or carry-over. To repeat the film, choose 6, 100%, 40% and day 11.',
     run(forecast, observed, learning, start=1) {
       let lost = 0;
+      const inventory = [];
       // Two integer percentages per day. Keep fractions exact for the stock decision.
       let numerator = BigInt(forecast), denominator = 1n;
       const rows = samples(40, day => {
         const demand = day < 10 ? 12 : 22;
         const stock = Number((2n*numerator + denominator) / (2n*denominator));
+        // The denominator is 10^(4 × day). Export the exact decimal before rounding.
+        const digits = numerator.toString().padStart(4*day+1,'0');
+        const decimal = day ? digits.slice(0,-4*day)+'.'+digits.slice(-4*day) : digits;
+        inventory.push([stock,decimal]);
         const sales = Math.min(demand, stock);
         lost += demand - sales;
         const point = [day+1, Number(numerator)/Number(denominator), demand, sales];
@@ -153,7 +158,7 @@ const models = [
         denominator *= 10000n;
         return point;
       });
-      return { rows, lost, result: `${lost} customers turned away in 40 days` };
+      return { rows, lost, inventory, result: `${lost} customers turned away in 40 days` };
     }
   }
 ];

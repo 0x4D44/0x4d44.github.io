@@ -177,7 +177,7 @@ function frequency(ctx,beat,time) {
   const data = experiments[1].rows;
   const point = Math.round(beat<1 ? clamp(beat)*40 : 40+360*clamp((beat-1)/3.7)**1.65);
   const hz = data[point][1];
-  const restore = clamp((beat-4.42)/.41);
+  const restore = clamp((beat-4.32)/.32);
   heading(ctx,'Borrowed motion',restore?'Dashed alternative   /   hold a net surplus for the last 4 seconds':'Stress test   /   2 GW added at 2 s   /   primary response only');
   const angle = time*1.4 + data.slice(0,point).reduce((sum,row)=>sum+(row[1]-50)*.014,0);
   for(let blade=0;blade<36;blade++) {
@@ -188,7 +188,8 @@ function frequency(ctx,beat,time) {
   circle(ctx,289,362,161,ice,2);
   circle(ctx,289,362,48,gold,5);
   flare(ctx,289,362,110,gold);
-  caption(ctx,'Generator · slow motion',289,598,22);
+  caption(ctx,'Generator · schematic',289,585,22);
+  caption(ctx,'Protection omitted',289,620,20,mist);
   const coord = index=>[510+index*1.64,236+(50-data[index][1])*380];
   path(ctx,[[510,236],[1166,236]],'#73d9d580');
   caption(ctx,'50 Hz',558,218,20,ice);
@@ -387,10 +388,12 @@ function freight(ctx,beat,time) {
 }
 
 function prices(ctx,beat,time) {
-  heading(ctx,'One signal. Many possible causes.','Illustration   /   the same price rise can have different origins');
+  heading(ctx,'One signal. Many possible causes.',beat<2?'A freight rate rises. What caused it?':'Illustration   /   the same price rise can have different origins');
+  if(beat<2) label(ctx,'?',264,418,112,gold,true);
   for(const [row,reason] of ['Fuel costs','Market power','Safer shifts'].entries()) {
+    if(beat<2+row*.29) continue;
     const top=257+row*124;
-    const active=beat<2 || Math.floor((beat-2)*3)===row;
+    const active=beat>=3 || Math.min(2,Math.floor((beat-2)/.29))===row;
     caption(ctx,reason,198,top+8,27,active?ivory:mist);
     if (active) stream(ctx,[322,top],[540,380],time,gold,0,3);
     else path(ctx,[[322,top],[540,380]],'#526879');
@@ -402,7 +405,7 @@ function prices(ctx,beat,time) {
   stream(ctx,[744,380],[927,475],time,ice,0,3);
   caption(ctx,'Reroute',1045,294,29);
   caption(ctx,'Pack tighter',1053,486,29);
-  caption(ctx,'The buyer sees the middle of this picture.',640,615,27,gold);
+  caption(ctx,beat<3?'The buyer sees the price.':'The buyer chooses a route. Now send the order.',640,615,27,gold);
   return 'One price can conceal many different costs.';
 }
 
@@ -427,8 +430,8 @@ function packets(ctx,beat,time) {
     caption(ctx,'Receiver',1045,636);
     return 'TCP · resend the missing data, then reassemble in order.';
   }
-  const safe=beat>=4.27;
-  const retry=clamp((beat-(safe?4.27:3.94))*6.4);
+  const safe=beat>=4.46;
+  const retry=clamp((beat-(safe?4.46:3.94))*6.4);
   heading(ctx,'Did the order go through?',safe?'Retry the same order ID':beat<3.94?'Delivery of bytes ≠ booking confirmed':'Retry as a new order');
   caption(ctx,'Buyer',185,221);
   caption(ctx,'Factory',1080,221);
@@ -450,27 +453,40 @@ function packets(ctx,beat,time) {
 
 function echo(ctx,beat,time) {
   const rows=experiments[4].rows;
-  const day = Math.floor(beat<2?3+clamp(beat-1)*3:beat<4?6+clamp((beat-2)/2)*3:9+clamp((beat-4)*2.4)*3+clamp((beat-4.75)*2)*4+clamp((beat-5.25)*1.7)*33);
+  const day = Math.floor(beat<2?3+clamp(beat-1)*3:beat<4?6+clamp((beat-2.7)*3.3)*3:9+clamp((beat-4)*2.4)*3+clamp((beat-4.75)*2)*4+clamp((beat-5.25)*1.7)*33);
   const [today,orders,demand,stock]=rows[day];
-  heading(ctx,'The echo','3 days in transit   /   70% stock correction   /   inbound ignored');
+  const pipeline=rows.slice(day-2,day+1).map(row=>row[1]);
+  const travelling=pipeline.reduce((a,b)=>a+b,0);
+  const example=beat>=2 && beat<4;
+  heading(ctx,'The echo',example?'Target 30   /   replace 70% of the gap   /   ignore inbound':'3 days in transit   /   70% stock correction   /   inbound ignored');
   const wide = ease((beat-5.1)*5);
   ctx.save();
   ctx.globalAlpha *= 1-wide;
   for(let place=0;place<3 && wide<1;place++){
-    const left=242+256*place;
-    const units=rows[day-2+place][1];
+    const left=432+262*place;
+    const units=pipeline[place];
     ctx.fillStyle='#17394b';
     ctx.fillRect(left,226,156,64);
     ctx.fillRect(left-31,247,30,43);
     circle(ctx,left,295,9,ivory);
     circle(ctx,left+123,295,9,ivory);
-    caption(ctx,units+' units',left+78,268,23,day>=9&&units>10?gold:ivory);
+    caption(ctx,units+' units',left+78,268,23,units>10?gold:ivory);
     caption(ctx,'Due day '+(day+place+2),left+62,340,21,mist);
-    if(place>0) stream(ctx,[left-38,265],[left-95,265],time,gold,0,2);
+    stream(ctx,[left-38,265],[left-95,265],time,gold,0,2);
   }
-  caption(ctx,stock+' in stock',1048,274,22,stock>30?gold:ivory);
-  if (day>=10 && stock>30) caption(ctx,'Above target',1048,317,21,gold);
+  caption(ctx,'SHOP',208,232,22,mist);
+  caption(ctx,stock+' in stock',208,274,29,stock>30?gold:ivory);
+  caption(ctx,stock>30?'Above target':'Target 30',208,317,21,stock>30?gold:mist);
   ctx.restore();
+  if(example) {
+    const ordering=beat<2.7;
+    caption(ctx,ordering?'30 wanted − 22 on the shelf = 8 missing':travelling+' on the road · none counted in the decision',640,443,30);
+    label(ctx,ordering?'10 usual + 6 extra = 16 ordered':'The next lorry is already coming.',640,530,44,gold,true);
+    caption(ctx,'Day '+today,196,635,25);
+    caption(ctx,'Customers   '+demand,568,635,26,ice);
+    caption(ctx,'Orders   '+orders,1001,635,26,gold);
+    return ordering?'Day 7 · gap 8 · 70% rounds to 6 extra · order 16':'Day '+today+' · '+travelling+' travelling including today’s '+orders;
+  }
   const scale=8;
   const at=(index,series)=>[121+index*21,570-rows[index][series]*scale];
   for(const amount of [0,10,20]){
@@ -490,8 +506,7 @@ function echo(ctx,beat,time) {
   caption(ctx,'Day '+today,196,635,25);
   caption(ctx,wide===1?'Customers   10–14':'Customers   '+demand,568,635,26,ice);
   caption(ctx,wide===1?'Orders   0–22':'Orders   '+orders,1001,635,26,gold);
-  const pipeline=rows.slice(day-2,day+1).map(row=>row[1]).join(' + ');
-  return wide===1?'Demand 10–14 · orders 0–22':'Day '+today+' · demand '+demand+' · orders '+orders+' · inbound '+pipeline;
+  return wide===1?'Demand 10–14 · orders 0–22':'Day '+today+' · demand '+demand+' · orders '+orders+' · inbound '+pipeline.join(' + ');
 }
 
 function bearing(ctx,time,logbook) {
@@ -617,7 +632,7 @@ function errors(ctx,beat,time) {
   }
   caption(ctx,'Total error · 1,000 mornings',895,212,25,mist);
   path(ctx,[[606,455],[1184,455]],mist);
-  const pullback=ease((beat-6.73)/.43);
+  const pullback=ease((beat-6.48)/.36);
   const extent=400+600*pullback;
   const spacing=5200/extent;
   for(const group of shared ? [0,1] : [0]) {
@@ -633,8 +648,9 @@ function errors(ctx,beat,time) {
     });
   }
   if (shared) {
-    caption(ctx,'Independent',895,358,22,mist);
-    caption(ctx,'σ = 100',895,389,22,ivory);
+    caption(ctx,'Independent',895,338,22,mist);
+    caption(ctx,'Theory 100',895,368,22,ivory);
+    caption(ctx,'Sample '+errorRuns[0].rows.at(-1)[1].toFixed(1),895,396,20,mist);
   }
   const bound=Math.round(extent).toLocaleString('en-GB');
   for (const [position,amount] of [[635,'−'+bound],[895,'0'],[1155,'+'+bound]]) caption(ctx,amount,position,488,22);
@@ -642,7 +658,7 @@ function errors(ctx,beat,time) {
     path(ctx,[[869,385],[869,374],[921,374],[921,385]],gold,2);
     caption(ctx,'±100',895,350,23,gold);
   }
-  caption(ctx,shared?'Same sign   /   errors add':beat>=7?'Some errors cancel':'Theoretical standard deviation',895,553,23,mist);
+  caption(ctx,shared?'Same sign   /   errors add':beat>=7?'Cancellation   /   √shops × spread':'Theoretical standard deviation',895,553,22,mist);
   label(ctx,shared?'100 × 10 = 1,000':'√100 × 10 = 100',895,619,50,gold,true);
   return shared?'Shared errors · spread 1,000 kettles':'Independent errors · spread 100 kettles';
 }

@@ -192,6 +192,9 @@ for (const [direction,selector] of [[1,'#nextPage'],[-1,'#prev']]) {
 
 function openPanel(name) {
   stopNetwork();
+  const fromLab=panel.open && !find('#labs').hidden;
+  const returning=name==='labs' && panel.open && !find('#sources').hidden;
+  find('#backToLab').hidden=!(name==='sources' && fromLab);
   if (!panel.open) {
     runningBeforePanel = !score.paused;
     score.pause();
@@ -202,10 +205,14 @@ function openPanel(name) {
   if (name === 'labs') {
     const current = chapterAt(score.currentTime);
     const matching = models.findIndex(model => model.chapter === (current===7 ? 6 : current));
-    selectLab(!player.hidden && matching >= 0 ? matching : labIndex);
+    selectLab(!returning && !player.hidden && matching >= 0 ? matching : labIndex);
   }
   panel.scrollTop = 0;
+  if (returning) find('#labSources').focus();
+  else if (fromLab) find('#backToLab').focus();
+  else find('#dismiss').focus({preventScroll:true});
 }
+find('#backToLab').onclick=()=>openPanel('labs');
 for (const item of document.querySelectorAll('[data-open]')) item.onclick = () => openPanel(item.dataset.open);
 function dismiss(event) {
   panel.close();
@@ -225,6 +232,7 @@ panel.onclick = event => {
 };
 
 const values = models.map(model => model.controls.map(control => control[3]));
+const inspections = new Map();
 const pinned = new Map();
 const tried = new Set();
 find('#nextLab').onclick = () => selectLab(labIndex===models.length-1 ? -1 : labIndex+1);
@@ -232,6 +240,7 @@ find('#previousLab').onclick = () => selectLab(labIndex===-1 ? models.length-1 :
 const choices = models.map((model, index) => button(model.title, () => selectLab(index), find('#choices')));
 function selectLab(index) {
   stopNetwork();
+  if (labIndex>=0 && data) inspections.set(labIndex,probe.valueAsNumber);
   labIndex = index;
   const model = models[index];
   find('#labCount').textContent = 'Simulation ' + (index+2) + ' of ' + (models.length+1);
@@ -268,7 +277,7 @@ function selectLab(index) {
     variables.append(labelElement);
   });
   calculate();
-  probe.value = index===4 ? 6 : probe.max;
+  probe.value = inspections.get(index) ?? (index===4 ? 6 : probe.max);
   inspect();
 }
 
@@ -592,12 +601,14 @@ find('#pin').onclick = () => {
 find('#reset').onclick = () => {
   tried.delete(labIndex);
   values[labIndex] = models[labIndex].controls.map(control => control[3]);
+  probe.value = labIndex===4 ? 6 : probe.max;
   selectLab(labIndex);
 };
 find('#download').onclick = () => {
   const model = models[labIndex];
   const fields = [model.axis,...model.series,...model.controls.map(control=>control[0])];
-  saveCSV(model.title,[fields,...data.rows.map(row=>[...row,...values[labIndex]])]);
+  if (data.inventory) fields.push('Stock after rounding','Exact forecast');
+  saveCSV(model.title,[fields,...data.rows.map((row,i)=>[...row,...values[labIndex],...(data.inventory?.[i] || [])])]);
 };
 function saveCSV(name, rows) {
   const blob = new Blob([rows.map(row => row.join(',')).join('\n')], {type:'text/csv'});
