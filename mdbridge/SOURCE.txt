@@ -1,4 +1,4 @@
 Source: https://github.com/0x4D44/mdbridge
-Commit: b15f40a
-Build: cd web && npm run build:wasm && npx vite build --base=./
+Commit: 2981593
+Build: RUSTFLAGS="-C target-feature=+simd128" cd web && npm run build:wasm && npx vite build --base=./
 Note: Build output only — edit upstream in 0x4D44/mdbridge, rebuild, and copy dist/* here.
