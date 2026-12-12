@@ -6,15 +6,16 @@
 - **Area:** kings-cross-src/tools
 - **Raised:** 2026-12-01T13:05:40Z
 - **Discovery source:** Agent
-- **Owner:** -
-- **Owner role:** -
-- **Owner run:** -
-- **Owner host:** -
-- **Owner branch:** -
-- **Owner base:** -
-- **Owner fingerprint:** -
-- **Owner since:** -
-- **Owner until:** -
+- **Owner:** deltic:manual
+- **Owner role:** verify
+- **Owner run:** verify-20261212T091227Z-3ada1869
+- **Owner host:** flux
+- **Owner branch:** task/bug-ALM-BUG-FLU-00028-run-verify-20261212T091227Z-3ada1869
+- **Owner base:** 590bae0e013fc85a7c64a30ce6d479a11d995aaa
+- **Owner fingerprint:** sha256:86893453cb2e64d7f6b9e6594753c5c7501e6f6f64aa400cc134fb0f6ca015b3
+- **Owner since:** 2026-12-12T09:12:27Z
+- **Owner until:** 2026-12-12T13:12:27Z
+- **Owner session:** flux/ac9395f7-250a-4d76-8476-8fcc4c32da3e (run verify-20261212T091227Z-3ada1869)
 - **Verify retry after:** -
 - **Held branch:** -
 - **Legacy fixed run:** -
