@@ -150,11 +150,16 @@
       </section>
       <section id="single">
       <p id="question"></p>
+      <button id="tryEleven" hidden>Try the film’s day 11 experiment →</button>
       <div class="workspace">
         <div>
           <canvas id="chart" aria-label="Experiment graph"></canvas>
           <input type="range" id="probe" aria-label="Inspect graph sample" value="100" min="0">
           <output id="sample"></output>
+          <div class="row" id="inspectDay" hidden>
+            <button class="outline" id="dayEleven">Inspect day 11</button>
+            <button id="dayAfter">See day 12 →</button>
+          </div>
           <div id="difference" hidden></div>
         </div>
         <div>
@@ -163,10 +168,6 @@
           <p id="baseline" hidden></p>
           <p id="pinned" hidden></p>
           <p id="insight"></p>
-          <div class="row" id="inspectDay" hidden>
-            <button class="outline" id="dayEleven">Inspect day 11</button>
-            <button id="dayAfter">See day 12 →</button>
-          </div>
           <div class="row">
             <button class="outline" id="reset"><svg><use href="#restart"/></svg>Reset inputs</button>
             <button id="pin">Pin run</button>

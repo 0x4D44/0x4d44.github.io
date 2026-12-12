@@ -237,6 +237,7 @@ function selectLab(index) {
   find('#network').hidden = !!model;
   find('#single').hidden = !model;
   find('#inspectDay').hidden = index!==6;
+  find('#tryEleven').hidden = index!==6;
   find('#systems').setAttribute('aria-pressed',String(!model));
   choices.forEach((choice, position) => choice.setAttribute('aria-pressed',String(index === position)));
   const tabs = find('#choices');
@@ -387,21 +388,19 @@ displayNetwork();
 function feedbackNote([initial, recorded, learning, start]) {
   if (!learning) return 'Learning is frozen. The forecast stays at '+initial+' even when the queue is counted.';
   if (!recorded) return 'The till only measures sales. Once the shelf sells out, changing the learning rate cannot reveal how many people went away. Set recording above zero to use the start day.';
-  if (start===40) return 'Records begin at the close of day 40. The first forecast they can change is outside this experiment.';
-  if (start>1) {
-    const [,before,demand,sales]=data.rows[start-1];
-    return 'Day '+start+' starts at '+before.toFixed(2)+'. The shop sells '+sales+' of '+demand+' wanted. The new records first affect day '+(start+1)+', when the forecast is '+data.rows[start][1].toFixed(2)+'.';
-  }
+  const firstMiss=data.rows.find(([day,,demand,sold])=>day>=start && demand>sold);
+  if (!firstMiss) return 'No missed customers to learn from during the recording period. Recording changes nothing in this run.';
+  const [day,,demand,sales]=firstMiss;
+  if (day===40) return 'The first recorded misses occur on day 40. The first forecast they can change is outside this experiment.';
+  const without=models[6].run(initial,0,learning).rows[day][1];
+  const effect='Day '+day+' is the first recorded shortage. The shop sells '+sales+' of '+demand+' wanted. On day '+(day+1)+' the forecast is '+data.rows[day][1].toFixed(2)+' instead of '+without.toFixed(2)+' with sales alone.';
   const sold=data.rows.at(-1)[3];
   const target=sold+(22-sold)*recorded/100;
   if (sold<22 && (target<sold+.5 || (target===sold+.5 && learning<100))) {
     const reason=target===sold+.5 ? 'The forecast approaches it from below without reaching it.' : 'Even at that target the shop will still order '+sold+'.';
-    return 'Rounding trap. Selling '+sold+' with '+recorded+'% of misses recorded gives a target of '+target.toFixed(1)+'. '+reason+' Try recording more misses.';
+    return effect+' Rounding trap. Selling '+sold+' with '+recorded+'% of misses recorded gives a target of '+target.toFixed(1)+'. '+reason+' Try recording more misses.';
   }
-  if (recorded===100 && learning===100) {
-    return 'Day 1: '+Math.max(0,12-initial)+' missed. Day 11: 10 more when demand jumps. Even perfect records arrive after the shop closes. Inspect those days on the graph.';
-  }
-  return 'The forecast closes '+Number((recorded*learning/100).toFixed(2))+'% of a stockout gap per day before rounding effects. Inspect day 11, when demand rises to 22.';
+  return effect+' Even perfect records arrive after the shop closes.';
 }
 
 function calculate() {
@@ -524,6 +523,12 @@ chart.onpointermove = chart.onpointerdown = event => {
   inspect();
 };
 probe.oninput = inspect;
+find('#tryEleven').onclick=()=>{
+  values[6]=[6,100,40,11];
+  tried.add(6);
+  selectLab(6);
+  find('#dayEleven').click();
+};
 for (const [selector,day] of [['#dayEleven',11],['#dayAfter',12]]) {
   find(selector).onclick=()=>{
     probe.value=day-1;
