@@ -48,6 +48,21 @@ const GAIT_IN = 0.2, GAIT_OUT = 0.35, GAIT_TAIL = 0.6;   // s: the gait is blend
 const PALETTE = [0x2f3b52, 0x6b2d2d, 0x2d5a3b, 0x7a6a4f, 0x1f1f24, 0x8a4f7a, 0x3d6a8a, 0xb5523b, 0x56585c, 0xc0a040, 0x2a2a5a];
 const SKIN = [0xf0c8a0, 0xd9a577, 0xa8714a, 0x7a4a2e, 0xf5d3b8];
 
+/** smooths the heights of the open boundary loops in the lower 45% of a garment's bind-pose geometry (its hems), along each loop */
+export function smoothHems(geo) {
+  const P = geo.attributes.position, idx = geo.index; if (!P || !idx) return;
+  geo.computeBoundingBox(); const y0 = geo.boundingBox.min.y, yc = y0 + 0.45 * (geo.boundingBox.max.y - y0);
+  const kid = new Map(), keyOf = new Int32Array(P.count), keys = [];
+  for (let i = 0; i < P.count; i++) { const k = Math.round(P.getX(i) * 1e4) + ',' + Math.round(P.getY(i) * 1e4) + ',' + Math.round(P.getZ(i) * 1e4); let v = kid.get(k); if (v === undefined) { v = keys.length; kid.set(k, v); keys.push([]); } keys[v].push(i); keyOf[i] = v; }
+  const E = new Map(), I = idx.array;
+  for (let t = 0; t < I.length; t += 3) for (let e = 0; e < 3; e++) { const a = keyOf[I[t + e]], b = keyOf[I[t + (e + 1) % 3]]; if (a === b) continue; const k = a < b ? a * 1e6 + b : b * 1e6 + a; E.set(k, (E.get(k) || 0) + 1); }
+  const nb = new Map(); for (const [k, n] of E) { if (n !== 1) continue; const a = Math.floor(k / 1e6), b = k % 1e6; if (P.getY(keys[a][0]) > yc || P.getY(keys[b][0]) > yc) continue; for (const [u, v] of [[a, b], [b, a]]) { if (!nb.has(u)) nb.set(u, []); nb.get(u).push(v); } }
+  const y0m = new Map(); for (const v of nb.keys()) y0m.set(v, P.getY(keys[v][0])); let y = new Map(y0m);
+  for (let pass = 0; pass < 12; pass++) { const ny = new Map(); for (const [v, ns] of nb) { if (ns.length !== 2) { ny.set(v, y.get(v)); continue; } ny.set(v, 0.5 * y.get(v) + 0.25 * (y.get(ns[0]) + y.get(ns[1]))); } y = ny; }   /* (a full average: clamping to never-raise kept the downward teeth, and neighbours already cover the body there) */
+  for (const [v, yy] of y) for (const i of keys[v]) P.setY(i, yy);
+  P.needsUpdate = true; geo.computeBoundingSphere();
+}
+
 export class Crowd {
   constructor(THREE, max = 120, variants = null) {
     this.THREE = THREE; this.max = max; this.people = []; this.rng = mulberry32(99); this.variants = variants;
@@ -473,6 +488,9 @@ export class AnimCrowd {
   }
   /** the material fixes, on whichever models are loaded: rerunnable (each pass marks what it has done), so attachFull() runs it again for the full model */
   _materialPasses() {
+      /* shorts: the leg hems zig-zag 7 - 8 cm up and down round the leg (sum_chino_shorts_m 0.598 - 0.677 m), and read as "torn, saw-tooth polygon hems"
+         (blind reviews r141, r142). Each hem loop's peaks are brought down along the loop toward its lowest points, in the bind pose */
+      for (const c of this.chars) for (const r of [c.node, c.lodNode]) if (r) r.traverse((m) => { const mt = m.isMesh && m.material; if (!mt || !/^cloth_shorts/.test(mt.name || '') || m.geometry.userData.hemSmoothed) return; m.geometry.userData.hemSmoothed = true; smoothHems(m.geometry); });
       // brows and lashes: the texture's hairs are mostly half-transparent, and the export's cut-off at 0.5 kept only their cores - brows of a few black dashes (reviews 31 - 36,
       // 'dotted brows' on most faces). Blended instead, over the skin they lie on, with only the faintest wisps cut.
       for (const c of this.chars) for (const r of [c.node, c.lodNode]) if (r) r.traverse((m) => { const mt = m.isMesh && m.material; if (!mt || !/^alpha_(brows|lashes)/.test(mt.name || '') || mt.userData.soft) return; mt.userData.soft = true; mt.transparent = true; mt.alphaTest = 0.04; if (/^alpha_lashes/.test(mt.name)) mt.opacity = Math.min(mt.opacity, 0.36);   /* (lashes at full strength were false-lash fans: face review 1; still heavy at 0.5 - review 2) */ mt.depthWrite = false; mt.needsUpdate = true; });
