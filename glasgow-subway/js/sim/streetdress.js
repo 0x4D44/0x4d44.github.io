@@ -413,6 +413,42 @@ export function dressCity(THREE, group, centre, seed) {
     }
   });
   try { group.add(kerbs(THREE, group, centre)); } catch (e) { console.warn('kerbs', e); }
+  try { group.userData.parkCentre = centre; group.add(parkTrees(THREE, group, rng)); } catch (e) { console.warn('park trees', e); }
+}
+
+/* the city model's park trees (green_tree_*) were 30-triangle cones and balls in the grass material: "low-poly green blobs" in every street shot
+   that looks past the square (blind reviews r145, r146). Each one is swapped, at its own size and place, for a trunk, a dark crown core and a
+   shell of leaf cards in the street trees' sprig texture, shaded top-lit; all of them merged into three meshes */
+function parkTrees(THREE, group, rng) {
+  const found = []; group.traverse((m) => { if (m.isMesh && /^green_tree/.test(m.name || '')) found.push(m); });
+  const G = new THREE.Group(); G.name = 'street_park_trees'; if (!found.length) return G;
+  const inv = new THREE.Matrix4().copy(group.matrixWorld).invert(), M = new THREE.Matrix4(), box = new THREE.Box3();
+  const TP = [], TN = [], CP = [], CN = [], P = [], N = [], U = [], C = [], v = new THREE.Vector3(), t1 = new THREE.Vector3(), t2 = new THREE.Vector3();
+  const push = (g, A, B) => { const q = g.index ? g.toNonIndexed() : g; A.push(...q.attributes.position.array); B.push(...q.attributes.normal.array); };
+  const IM = new THREE.Matrix4(), near = group.userData.parkCentre;
+  for (const m of found) for (let ii = 0, nI = m.isInstancedMesh ? m.count : 1; ii < nI; ii++) {   /* (the city model instances each tree kind across its whole chunk) */
+    m.geometry.computeBoundingBox(); M.multiplyMatrices(inv, m.matrixWorld); if (m.isInstancedMesh) { m.getMatrixAt(ii, IM); M.multiply(IM); } box.copy(m.geometry.boundingBox).applyMatrix4(M); m.visible = false;
+    if (near && Math.hypot((box.min.x + box.max.x) / 2 - near.x, (box.min.z + box.max.z) / 2 - near.z) > 260) continue;   /* (past the far city's ring nothing is drawn) */
+    const cx = (box.min.x + box.max.x) / 2, cz = (box.min.z + box.max.z) / 2, y0 = box.min.y, H = Math.max(2, box.max.y - y0), R = Math.max(0.8, Math.min(box.max.x - box.min.x, box.max.z - box.min.z) / 2);
+    const conifer = /conifer/.test(m.name), ch = conifer ? 0.12 : 0.38, cy = y0 + H * (conifer ? 0.55 : 0.64), rv = H * (conifer ? 0.45 : 0.36), rh = R * (conifer ? 0.75 : 0.95);
+    push(new THREE.CylinderGeometry(Math.max(0.08, R * 0.07), Math.max(0.12, R * 0.11), H * (ch + 0.3), 7).translate(cx, y0 + H * (ch + 0.3) / 2, cz), TP, TN);
+    const core = new THREE.IcosahedronGeometry(1, 1); core.scale(rh * 0.72, rv * 0.72, rh * 0.72); core.translate(cx, cy, cz); push(core, CP, CN); core.dispose();
+    const n = Math.round(Math.min(260, 70 + rh * rv * 28));
+    for (let k = 0; k < n; k++) {
+      v.set(rng() * 2 - 1, rng() * 2 - 1, rng() * 2 - 1); if (v.lengthSq() > 1 || v.lengthSq() < 0.05) { k--; continue; } v.normalize();
+      const f = 0.82 + rng() * 0.22, px = cx + v.x * rh * f, py = cy + v.y * rv * f * (conifer ? 1 - 0.5 * Math.max(0, v.y) : 1), pz = cz + v.z * rh * f * (conifer ? 1 : 1);
+      const sz = 0.35 + rng() * 0.3, lit = 0.7 + 0.55 * Math.max(0, Math.min(1, v.y * 0.55 + 0.5 + v.x * 0.12)), hj = rng() * 0.16 - 0.08, tint = [lit * (1 + hj * 1.5), lit * (1 + hj * 0.4), lit * (1 - hj)];
+      t1.set(rng() - 0.5, rng() - 0.5, rng() - 0.5).cross(v).normalize().multiplyScalar(sz); t2.crossVectors(v, t1).normalize().multiplyScalar(sz);
+      const q = [[-1, -1, 0, 0], [1, -1, 1, 0], [1, 1, 1, 1], [-1, 1, 0, 1]].map(([a_, b_, u_, w_]) => [px + t1.x * a_ + t2.x * b_, py + t1.y * a_ + t2.y * b_, pz + t1.z * a_ + t2.z * b_, u_, w_]);
+      for (const i of [0, 1, 2, 0, 2, 3]) { P.push(q[i][0], q[i][1], q[i][2]); N.push(v.x * 0.8, v.y * 0.8 + 0.2, v.z * 0.8); U.push(q[i][3], q[i][4]); C.push(...tint); }
+    }
+  }
+  const mk = (pos, nrm, mat, extra) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3)); if (extra) extra(g); const o = new THREE.Mesh(g, mat); o.castShadow = true; o.receiveShadow = true; G.add(o); return o; };
+  mk(TP, TN, new THREE.MeshStandardMaterial({ name: 'mat_bark', color: 0x4a3f35, roughness: 0.95 }));
+  mk(CP, CN, new THREE.MeshStandardMaterial({ name: 'mat_leaves', color: 0x2c4020, roughness: 0.9, map: leafTex(THREE) }));
+  mk(P, N, new THREE.MeshStandardMaterial({ name: 'mat_leaf_cards', map: leafCardTex(THREE), alphaTest: 0.45, side: THREE.DoubleSide, roughness: 0.85, color: 0xb4c49a, vertexColors: true }),
+    (g) => { g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); });
+  return G;
 }
 
 /* Stone trim in relief on the dressed tenement walls near the entrance (graphics review r14: "flat-faced boxes with painted
