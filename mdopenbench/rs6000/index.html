@@ -34,7 +34,7 @@
 <body>
 <main>
   <h1>A free model builds an RS/6000 emulator</h1>
-  <p class="mute">mdopenbench long task · 10–12 December 2026 · <a href="../">round one</a></p>
+  <p class="mute">mdopenbench long task · 10–13 December 2026 · <a href="../">round one</a></p>
   <p>Can a model build something big, over many sittings, with nobody writing code for it? The task: an emulator, in Rust, of an IBM RS/6000 43P (model 7248), a 1990s PowerPC workstation, good enough to boot NetBSD. The model was Meta's Muse Ember 1.1, on OpenRouter's free route.</p>
   <p>It works in sessions of up to 60 minutes, in a sandbox with no network. It gets a brief, a public test kit for each milestone, and its own notes and git history from earlier sessions. Between sessions we run a larger hidden test set of the same kind and tell it the scores, nothing more.</p>
 
@@ -64,8 +64,17 @@
   <p>There is no real 7248 here to check against, so the milestone 4 test was written from the NetBSD sources. It was wrong in places. The installer asks "Terminal type?" in words the test did not expect; the raw disk device on this port has a different name; the installer's copy of <code>dd</code> lacks an option the test used; and the kernel prints the disk size another way. Later, a stricter check demanded a clean exit from <code>gzip</code> on data read from whole disk sectors, which end in padding, so a faithful machine could never pass it.</p>
   <p>Each time, the model worked this out, wrote the evidence in its notes and kept its emulator faithful instead of faking the expected output. We checked every claim against the real install media before changing the test. The lesson is ours: run a test against known-good behaviour before a model sees it, and treat a well-argued "your test is wrong" as a lead.</p>
 
-  <h2>Next</h2>
-  <p>Milestone 5 is the recompiler. It must match the interpreter instruction for instruction, and it gets a speed target: emulation four times as fast as a real 7248, on the NetBSD boot and on CPU-bound work. Milestone 6, AIX and Windows NT on the original IBM firmware, we run ourselves.</p>
+  <h2>Milestone 5: the recompiler</h2>
+  <p class="mute">Updated 13 December 2026. Not yet started by the model.</p>
+  <p>Milestone 5 comes in two parts. The first, ready now, asks three things of the recompiler, each worth a third:</p>
+  <table>
+    <tr><th>Part</th><th>What it checks</th><th>Ember's build today</th></tr>
+    <tr><td>Parity</td><td>The recompiler prints exactly what the model's own interpreter prints, on the hidden tests of milestones 1–3, on versions of them that run each test 64 times (so the recompiler really translates it), and on code that rewrites itself.</td><td class="n">3,577 of 3,580 lines</td></tr>
+    <tr><td>NetBSD</td><td>The milestone 4 boot and disk checks, under the recompiler.</td><td class="n">22 of 22</td></tr>
+    <tr><td>Speed</td><td>Five CPU-bound programs (a CRC, a sort, a sieve, a matrix multiply, a small bytecode interpreter), timed by CPU time. Goal: on average five times faster than the interpreter.</td><td class="n">1.26×</td></tr>
+  </table>
+  <p>So the early recompiler is correct almost everywhere but barely faster than the interpreter: about 75% against a 95% pass mark. It also gets the matrix multiply wrong under both engines, a floating-point bug left over from milestone 1, which costs it that program's share of the speed score.</p>
+  <p>The second part, set later, is the original target: four times the speed of a real 7248. We first need to measure what that means on our test machine; for scale, QEMU, a mature emulator, runs these integer programs at about 800 million PowerPC instructions a second here, against roughly 130 million on the real machine. Milestone 6, AIX and Windows NT on the original IBM firmware, we run ourselves.</p>
 </main>
 <script defer src="/almanac-back.js"></script>
 </body>
