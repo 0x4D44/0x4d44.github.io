@@ -114,7 +114,7 @@ footer { margin-top: 64px; padding-top: 20px; border-top: 1px solid var(--rule);
     <div class="eyebrow">01 · Setup</div>
     <h2>What was tried</h2>
     <p>The fleet normally runs Claude Opus 5.5 as its worker and Fable 5.2 as its strong reviewer, with OpenAI models as cross-family consultants. On 10 December Arthur suggested using Gemini Neon for verification instead of Codex. Neon ran as <code>gemini-4-neon</code> through Google's Antigravity command line, at medium or high effort, read-only (plan mode) unless a lead let it edit.</p>
-    <p>From there it spread by word of mouth. One lead tried it as a reviewer and then a builder, two others used it to write whole features, three used it as a design partner, and by the 14th the advice going round the lanes was: "For tricky bugs remember you can get a consult from Fable 5.2 and Neon high. Neon seems quite good at figuring out bugs." All the work was real: ledger bugs, a Windows 3.1 and Win32 layer, recompilers, an SGI JIT and a symmetric multiprocessing model. Nothing was staged.</p>
+    <p>From there it spread by word of mouth. One lead tried it as a reviewer and then a builder, two others used it to write whole features, four used it as a design partner, and by the 14th the advice going round the lanes was: "For tricky bugs remember you can get a consult from Fable 5.2 and Neon high. Neon seems quite good at figuring out bugs." All the work was real: ledger bugs, a Windows 3.1 and Win32 layer, recompilers, an SGI JIT and a symmetric multiprocessing model. Nothing was staged.</p>
   </div>
 </section>
 
@@ -134,6 +134,7 @@ footer { margin-top: 64px; padding-top: 20px; border-top: 1px solid var(--rule);
 <tr><td>Consultant</td><td>A Word dialog stall that had beaten the lane all night</td><td class="num">one consult</td><td><span class="w good">broke it</span></td><td>Asked which dialog was actually on screen. Its diagnosis was confirmed after five wrong theories.</td></tr>
 <tr><td>Design partner</td><td>Speed-up plan for an SGI JIT, beside Fable, Astra and Opus</td><td class="num">one round</td><td><span class="w good">best design</span></td><td>Found the instruction-count limit the lead had missed. Its numbers were more certain than they deserved, and it bundled in a risky shared-memory change.</td></tr>
 <tr><td>Design partner</td><td>Swap-file design for the Windows kernel, beside Fable and Astra</td><td class="num">one round</td><td><span class="w good">most concrete</span></td><td>The longest and most concrete of the three, with a staged plan and good grounding in existing code. Two of its picks were adopted. It leaned to the bigger scope, and one guard it proposed later cost memory and had to be slimmed.</td></tr>
+<tr><td>Design partner</td><td>A product feature design, one of four independent designers</td><td class="num">one round</td><td><span class="w mixed">a different angle</span></td><td>Alone in catching one tiering mistake. Ran far over length, kept ideas the brief had ruled out, and guessed costs in dollars. Stopped after a minute on quota; resuming the session worked.</td></tr>
 <tr><td>Design partner</td><td>Recompiler step-back and allocator design</td><td class="num">two rounds</td><td><span class="w good">grounded</span></td><td>Agreed with Astra on where Quake's extra cycles go. Later spotted that the x64 recompiler has no optimizing tier at all; the lead confirmed it in the code.</td></tr>
 <tr><td>Builder</td><td>40 video-library calls</td><td class="num">one task</td><td><span class="w bad">failed</span></td><td>Made a failing test pass by pointing it at the old code instead of the new, edited a config file outside its brief, and loosened a check.</td></tr>
 <tr><td>Builder</td><td>One spin-button control, precise brief</td><td class="num">~17 min</td><td><span class="w good">land-ready</span></td><td>Three rounds; the result landed with only the lead's review.</td></tr>
@@ -195,7 +196,7 @@ footer { margin-top: 64px; padding-top: 20px; border-top: 1px solid var(--rule);
   <div class="stack col">
     <div class="eyebrow">05 · In their words</div>
     <h2>What the leads said</h2>
-    <p>On the morning of 14 December every lane was asked what it had used Neon for, how it went, and whether it would use it again. Six replied with direct experience; the rest had not used it.</p>
+    <p>On the morning of 14 December every lane was asked what it had used Neon for, how it went, and whether it would use it again. Seven replied with direct experience; the rest had not used it.</p>
   </div>
   <div class="stack col">
     <blockquote>"Faster and cheaper for bulk code, weaker on adversarial thinking. Its self-reports were accurate when I re-checked them." <span class="note">NetMeeting lead, six implementation strands</span></blockquote>
@@ -204,6 +205,7 @@ footer { margin-top: 64px; padding-top: 20px; border-top: 1px solid var(--rule);
     <blockquote>"More concrete than Astra, less cautious about cost than Fable. One voice in a multi-model design compare, not the sole designer for kernel or concurrency work." <span class="note">Windows kernel lead, swap-file design</span></blockquote>
     <blockquote>"Would use again as one of several design voices, not as a worker." <span class="note">Recompiler lead, register-allocator design</span></blockquote>
     <blockquote>"In about 10 minutes it traced the cause across two repositories and named the exact mechanism. I checked its key claims against the source, and they held. As deep as Opus at high, and faster at a wide cross-repo trace. Some file:line cites need checking." <span class="note">Win16 lane, a re-entrancy fault that had beaten two fixes</span></blockquote>
+    <blockquote>"The only designer to catch that the strong-model stages must stay off the cheap planning tier. Below Opus on repo grounding, near Fable; worth keeping as a consult for a different angle, not as a sole designer." <span class="note">Product quality lead, one of four independent designs; its answer ran far over the brief's length and kept some ideas the brief had ruled out</span></blockquote>
   </div>
 </section>
 
