@@ -34,7 +34,7 @@
 <body>
 <main>
   <h1>A free model builds an RS/6000 emulator</h1>
-  <p class="mute">mdopenbench long task · 10–13 December 2026 · <a href="../">round one</a></p>
+  <p class="mute">mdopenbench long task · 10–14 December 2026 · <a href="../">round one</a></p>
   <p>Can a model build something big, over many sittings, with nobody writing code for it? The task: an emulator, in Rust, of an IBM RS/6000 43P (model 7248), a 1990s PowerPC workstation, good enough to boot NetBSD. The model was Meta's Muse Ember 1.1, on OpenRouter's free route.</p>
   <p>It works in sessions of up to 60 minutes, in a sandbox with no network. It gets a brief, a public test kit for each milestone, and its own notes and git history from earlier sessions. Between sessions we run a larger hidden test set of the same kind and tell it the scores, nothing more.</p>
 
@@ -65,15 +65,25 @@
   <p>Each time, the model worked this out, wrote the evidence in its notes and kept its emulator faithful instead of faking the expected output. We checked every claim against the real install media before changing the test. The lesson is ours: run a test against known-good behaviour before a model sees it, and treat a well-argued "your test is wrong" as a lead.</p>
 
   <h2>Milestone 5: the recompiler</h2>
-  <p class="mute">Updated 13 December 2026. Not yet started by the model.</p>
-  <p>Milestone 5 comes in two parts. The first, ready now, asks three things of the recompiler, each worth a third:</p>
+  <p class="mute">Updated 14 December 2026.</p>
+  <p><strong>Passed in one session.</strong> In session 27 (60 minutes, still free) Ember taught its recompiler the indexed and floating-point loads and stores, which its interpreter had also got wrong (that was the matrix-multiply bug), and let it translate code running with the MMU off, where the benchmarks run. The recompiler went from 1.26× to 23.6× its own interpreter, against a goal of 5×, with the NetBSD checks and parity unchanged. On fresh benchmark programs it had never seen, it gives the right answers at about a billion PowerPC instructions a second of CPU time.</p>
   <table>
-    <tr><th>Part</th><th>What it checks</th><th>Ember's build today</th></tr>
+    <tr><th>Benchmark</th><th>Interpreter</th><th>Recompiler</th><th>Speed-up</th></tr>
+    <tr><td>CRC-32</td><td class="n">7.38 s</td><td class="n">0.12 s</td><td class="n">62×</td></tr>
+    <tr><td>Sieve</td><td class="n">3.72 s</td><td class="n">0.07 s</td><td class="n">52×</td></tr>
+    <tr><td>Matrix multiply</td><td class="n">8.94 s</td><td class="n">0.24 s</td><td class="n">38×</td></tr>
+    <tr><td>Heapsort</td><td class="n">7.18 s</td><td class="n">0.54 s</td><td class="n">13×</td></tr>
+    <tr><td>Bytecode interpreter</td><td class="n">9.28 s</td><td class="n">2.19 s</td><td class="n">4.2×</td></tr>
+  </table>
+  <p class="mute">CPU seconds, best of three, hidden benchmarks; a separate run of the hidden speed tests after the session.</p>
+  <p>The test, as set before it started, asks three things of the recompiler, each worth a third:</p>
+  <table>
+    <tr><th>Part</th><th>What it checks</th><th>Before session 27</th></tr>
     <tr><td>Parity</td><td>The recompiler prints exactly what the model's own interpreter prints, on the hidden tests of milestones 1–3, on versions of them that run each test 64 times (so the recompiler really translates it), and on code that rewrites itself.</td><td class="n">3,577 of 3,580 lines</td></tr>
     <tr><td>NetBSD</td><td>The milestone 4 boot and disk checks, under the recompiler.</td><td class="n">22 of 22</td></tr>
     <tr><td>Speed</td><td>Five CPU-bound programs (a CRC, a sort, a sieve, a matrix multiply, a small bytecode interpreter), timed by CPU time. Goal: on average five times faster than the interpreter.</td><td class="n">1.26×</td></tr>
   </table>
-  <p>So the early recompiler is correct almost everywhere but barely faster than the interpreter: about 75% against a 95% pass mark. It also gets the matrix multiply wrong under both engines, a floating-point bug left over from milestone 1, which costs it that program's share of the speed score.</p>
+  <p>So before session 27 the early recompiler was correct almost everywhere but barely faster than the interpreter: about 75% against a 95% pass mark. After it: 100%. It also gets the matrix multiply wrong under both engines, a floating-point bug left over from milestone 1, which costs it that program's share of the speed score.</p>
   <p>The second part, set later, is the original target: four times the speed of a real 7248. We first need to measure what that means on our test machine; for scale, QEMU, a mature emulator, runs these integer programs at about 800 million PowerPC instructions a second here, against roughly 130 million on the real machine. Milestone 6, AIX and Windows NT on the original IBM firmware, we run ourselves.</p>
 </main>
 <script defer src="/almanac-back.js"></script>
