@@ -100,6 +100,16 @@
   </table>
   <p class="mute">CPU seconds, best of three (QEMU: best of five), hidden benchmarks, same machine. QEMU 40p, start-up included on both sides.</p>
   <p>So Ember's emulator now matches or beats QEMU on four of the five programs and is within the margin on the fifth (heapsort). This is speed on small CPU-bound programs, not a whole system: QEMU does far more, and milestone 6 is still ahead.</p>
+  <h3>Programs it had never seen</h3>
+  <p class="mute">Added 15 December 2026.</p>
+  <p>The hidden benchmarks are the public programs with new seeds, so an emulator could in principle learn to recognise them. To check, we wrote three programs of other shapes and raced Ember's session-32 build against QEMU in the same way.</p>
+  <table>
+    <tr><th>Program</th><th>QEMU</th><th>Ember</th></tr>
+    <tr><td>Recursive binary tree</td><td class="n">1.41 s</td><td class="n">1.16 s</td></tr>
+    <tr><td>Mandelbrot (floating point)</td><td class="n">1.17 s</td><td class="n">1.32 s</td></tr>
+    <tr><td>Hash with divides and byte-reversed loads</td><td class="n">0.41 s</td><td class="n">16.2 s</td></tr>
+  </table>
+  <p>Output matched QEMU on all three. The two fast results show the speed-up is general recompiler work, not tuned to the benchmarks. The slow one comes down to a single instruction: Ember's recompiler does not translate the byte-reversed load (<code>lhbrx</code>), so every one goes back to the slow interpreter. Swap that one instruction for a plain load and Ember runs the same loop in 0.30 s. The benchmarks never used it, so the milestone never asked for it: a recompiler is only as fast as the instructions it covers.</p>
 </main>
 <script defer src="/almanac-back.js"></script>
 </body>
