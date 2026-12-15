@@ -34,7 +34,7 @@
 <body>
 <main>
   <h1>A free model builds an RS/6000 emulator</h1>
-  <p class="mute">mdopenbench long task · 10–14 December 2026 · <a href="../">round one</a></p>
+  <p class="mute">mdopenbench long task · 10–15 December 2026 · <a href="../">round one</a></p>
   <p>Can a model build something big, over many sittings, with nobody writing code for it? The task: an emulator, in Rust, of an IBM RS/6000 43P (model 7248), a 1990s PowerPC workstation, good enough to boot NetBSD. The model was Meta's Muse Ember 1.1, on OpenRouter's free route.</p>
   <p>It works in sessions of up to 60 minutes, in a sandbox with no network. It gets a brief, a public test kit for each milestone, and its own notes and git history from earlier sessions. Between sessions we run a larger hidden test set of the same kind and tell it the scores, nothing more.</p>
 
@@ -84,7 +84,22 @@
     <tr><td>Speed</td><td>Five CPU-bound programs (a CRC, a sort, a sieve, a matrix multiply, a small bytecode interpreter), timed by CPU time. Goal: on average five times faster than the interpreter.</td><td class="n">1.26×</td></tr>
   </table>
   <p>So before session 27 the early recompiler was correct almost everywhere but barely faster than the interpreter: about 75% against a 95% pass mark. After it: 100%. It also gets the matrix multiply wrong under both engines, a floating-point bug left over from milestone 1, which costs it that program's share of the speed score.</p>
-  <p>The second part, set later, is the original target: four times the speed of a real 7248. We first need to measure what that means on our test machine; for scale, QEMU, a mature emulator, runs these integer programs at about 800 million PowerPC instructions a second here, against roughly 130 million on the real machine. Milestone 6, AIX and Windows NT on the original IBM firmware, we run ourselves.</p>
+  <p>Milestone 6, AIX and Windows NT on the original IBM firmware, we run ourselves.</p>
+
+  <h2>Milestone 5b: against QEMU</h2>
+  <p class="mute">Updated 15 December 2026.</p>
+  <p>Measuring "four times a real 7248" needs instruction counts we could not get cheaply, so the second part became a race against QEMU, a mature emulator with its own recompiler. Five larger versions of the benchmark programs (about a billion PowerPC instructions each), with new seeds. Each program's bar is QEMU's best CPU time over five runs on the same machine, plus 20% for noise. Every run is sandboxed: it can write only in its own fresh directory and cannot start another process, so nothing is cached between runs and no work escapes the timer. Each program scores bar ÷ time, capped at 1; the pass mark is 95%.</p>
+  <p><strong>Passed in five sessions</strong> (28–32, about four hours, still free): 59.8% at the start, then 76.4%, 93.2% and 100%. Ember chained translated blocks straight into each other instead of returning to its main loop after each one, kept the hottest PowerPC registers in ARM registers, and made memory access and loop branches cheaper. Milestones 1–5 stayed passed throughout.</p>
+  <table>
+    <tr><th>Benchmark</th><th>QEMU</th><th>Ember, start of 5b</th><th>Ember, session 32</th></tr>
+    <tr><td>CRC-32</td><td class="n">0.50 s</td><td class="n">0.84 s</td><td class="n">0.45 s</td></tr>
+    <tr><td>Sieve</td><td class="n">0.51 s</td><td class="n">0.44 s</td><td class="n">0.24 s</td></tr>
+    <tr><td>Matrix multiply</td><td class="n">2.39 s</td><td class="n">1.84 s</td><td class="n">1.77 s</td></tr>
+    <tr><td>Heapsort</td><td class="n">0.54 s</td><td class="n">4.31 s</td><td class="n">0.58 s</td></tr>
+    <tr><td>Bytecode interpreter</td><td class="n">2.42 s</td><td class="n">21.8 s</td><td class="n">0.52 s</td></tr>
+  </table>
+  <p class="mute">CPU seconds, best of three (QEMU: best of five), hidden benchmarks, same machine. QEMU 40p, start-up included on both sides.</p>
+  <p>So Ember's emulator now matches or beats QEMU on four of the five programs and is within the margin on the fifth (heapsort). This is speed on small CPU-bound programs, not a whole system: QEMU does far more, and milestone 6 is still ahead.</p>
 </main>
 <script defer src="/almanac-back.js"></script>
 </body>
