@@ -135,13 +135,17 @@ export class TrainView {
 { float pz = vCeilP.z / 1.2, fz = fract(pz), jw = max(fwidth(pz) * 1.2, 0.004);
   float joint = smoothstep(0.0, jw, fz) * smoothstep(1.0, 1.0 - jw, fz);
   float ax = abs(vCeilP.x), id = floor(pz);
-  float tone = 0.955 + 0.07 * fract(sin(id * 12.9898 + 4.1) * 43758.5453);
+  float tone = 0.94 + 0.1 * fract(sin(id * 12.9898 + 4.1) * 43758.5453);
+  float lip = smoothstep(jw, jw * 4.0, fz) * (1.0 - smoothstep(jw * 4.0, jw * 9.0, fz));   /* the lit edge of the next panel's moulded return */
+  vec2 mq = vec2(vCeilP.x * 3.1, vCeilP.z * 1.7); float mot = 0.95 + 0.05 * sin(mq.x * 2.3 + sin(mq.y * 1.9)) * sin(mq.y * 2.7 + 1.3) + 0.025 * sin(mq.x * 7.1 - mq.y * 5.3);
+  float fm = fract(pz + 0.5), mid = 1.0 - (smoothstep(0.0, jw, fm) * smoothstep(1.0, 1.0 - jw, fm));   /* each panel in two pressings, a lighter seam between */   /* a low mottle over the moulding */
+  float trim = smoothstep(0.545, 0.55, ax) * (1.0 - smoothstep(0.575, 0.58, ax));   /* a trim strip down the car where the dome meets the cove */
   float gs = vCeilP.z / 0.028, sw = fwidth(gs), slot = mix(0.5, smoothstep(0.35, 0.65, abs(fract(gs) - 0.5) * 2.0), clamp(1.0 - sw * 1.5, 0.0, 1.0));
   float gx = smoothstep(0.395, 0.405, ax) * (1.0 - smoothstep(0.475, 0.485, ax)) * step(0.22, fz) * step(fz, 0.78);
   float spk = length(vec2(ax - 0.27, (fz - 0.5) * 1.2)), sg = smoothstep(0.075, 0.068, spk) * (0.55 + 0.45 * smoothstep(0.3, 0.7, abs(fract(spk / 0.012) - 0.5) * 2.0)) + smoothstep(0.082, 0.077, spk) * smoothstep(0.072, 0.077, spk) * 0.6;   /* a PA speaker grille in each panel, a ring round it */
   float pool = 1.0 + 0.22 * exp(-ax * ax / 0.06) - 0.12 * smoothstep(0.25, 0.6, ax);   /* the light falls off from the LED strips toward the coves */
-  diffuseColor.rgb *= pool * tone * mix(0.8, 1.0, joint) * mix(1.0, 0.7, smoothstep(0.5, 0.77, ax)) * (1.0 - gx * (0.22 + 0.5 * slot)) * (1.0 - 0.55 * sg); }`); };
-          m.customProgramCacheKey = () => prevK + 'ceilpanels3'; m.needsUpdate = true; }   /* (joints at 0.5 read as "a stray dark arc line across the ceiling" - graphics review r86, r89) */   /* (0xc4c2bc from 0xe9e7e1, rougher: the dome clipped to flat white under the LED strips - graphics review r9) */   /* (the perforated-dot map read as the station's acoustic panels, noisy - graphics review r2: smooth moulded panels) */
+  diffuseColor.rgb *= pool * tone * mot * mix(0.55, 1.0, joint) * (1.0 + 0.12 * lip) * (1.0 - 0.35 * trim) * (1.0 - 0.2 * mid) * mix(1.0, 0.7, smoothstep(0.5, 0.77, ax)) * (1.0 - gx * (0.22 + 0.5 * slot)) * (1.0 - 0.55 * sg); }`); };
+          m.customProgramCacheKey = () => prevK + 'ceilpanels5'; m.needsUpdate = true; }   /* (r148: "a bare, untextured grey vault" - the joints deepened to 0.55 with a lit lip, panel tones spread, a mottle and a trim strip) */   /* (joints at 0.5 read as "a stray dark arc line across the ceiling" - graphics review r86, r89) */   /* (0xc4c2bc from 0xe9e7e1, rougher: the dome clipped to flat white under the LED strips - graphics review r9) */   /* (the perforated-dot map read as the station's acoustic panels, noisy - graphics review r2: smooth moulded panels) */
         if (m && m.name === 'livery_white' && !m.userData.shaded) { const g = o.geometry; g.computeBoundingBox(); const y0 = g.boundingBox.min.y, y1 = g.boundingBox.max.y;   // the body read as an unshaded white box clipping to flat white (graphics review r12): darken toward the solebar (the underframe's occlusion) and over the roof curve, and take the base down a touch
           const c = m.clone(); c.userData.shaded = true; c.color.multiplyScalar(0.9); const prevC = m.onBeforeCompile, prevK = m.customProgramCacheKey ? m.customProgramCacheKey() : ''; c.onBeforeCompile = function (sh, r) { if (prevC) prevC.call(this, sh, r); sh.uniforms.uBodyY = { value: new THREE.Vector2(y0, Math.max(y1, y0 + 0.01)) };
             sh.vertexShader = 'varying float vBodyY, vBodyZ;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvBodyY = position.y; vBodyZ = position.z;');
