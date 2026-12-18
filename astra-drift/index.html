@@ -97,10 +97,10 @@ footer { margin-top: 64px; padding-top: 20px; border-top: 1px solid var(--rule);
   <div class="eyebrow">mdbench · SWE v1 re-run · live</div>
   <h1>Has Astra changed since Friday?</h1>
   <p class="lede col">GPT-6.3 Astra ran our private coding benchmark (SWE v1) on 11 and 12 December 2026 and finished near the top. By 17 December the fleet was reporting a weaker, faster-quitting model. So we re-ran the same exercises with the same briefs, the same clean agent config and the same graders, and compared.</p>
-  <p class="live">Live page: results are added as runs finish. Last updated 2026-12-18 04:17 UTC.</p>
+  <p class="live">Live page: results are added as runs finish. Last updated 2026-12-18 05:17 UTC.</p>
   <div class="tiles">
     <div class="tile"><div class="v">87 → 35</div><div class="l">Astra medium, mean rubric score</div><div class="s">Friday → this week, 6 exercises</div></div>
-    <div class="tile"><div class="v">97 → 66</div><div class="l">Astra ultra, mean rubric score</div><div class="s">Friday → this week, 3 exercises</div></div>
+    <div class="tile"><div class="v">96 → 73</div><div class="l">Astra ultra, mean rubric score</div><div class="s">Friday → this week, 4 exercises</div></div>
     <div class="tile"><div class="v">81% → 6%</div><div class="l">TST-02 planted bugs caught, medium</div><div class="s">mechanical: no judge involved</div></div>
     <div class="tile"><div class="v">100% → 25%</div><div class="l">TST-02 planted bugs caught, ultra</div><div class="s">mechanical: no judge involved</div></div>
   </div>
@@ -117,7 +117,7 @@ footer { margin-top: 64px; padding-top: 20px; border-top: 1px solid var(--rule);
 <tr><td><b>DES-02</b><br><span class="s">Design: demand paging for the win33 kernel</span></td><td class="num"><b>72.2</b><br><span class="s">75 KB report</span><br><span class="s">12 min · 20.4k out · 0.7k reasoning</span></td><td class="num"><b>42.1</b><br><span class="s">11 KB report</span><br><span class="s">4 min · 11.1k out · 1.1k reasoning</span></td><td class="num"><b>50.6</b><br><span class="s">12 KB report</span><br><span class="s">6 min · 15.7k out · 1.4k reasoning</span></td></tr>
 <tr><td><b>FIX-02</b><br><span class="s">Fix: the recompiler is slower than DOSBox-X on DOOM</span></td><td class="num"><b>96.2</b><br><span class="s"></span><br><span class="s">23 min · 16.9k out · 2.3k reasoning</span></td><td class="num"><b>28.8</b><br><span class="s"></span><br><span class="s">20 min · 12.1k out · 5.1k reasoning</span></td><td class="num muted">pending</td></tr>
 <tr><td><b>REV-02</b><br><span class="s">Review: the commit that introduced a recompiler memory corruption</span></td><td class="num"><b>86.1</b><br><span class="s">5 KB report</span><br><span class="s">8 min · 6.9k out · 0.8k reasoning</span></td><td class="num"><b>17.5</b><br><span class="s">1 KB report</span><br><span class="s">3 min · 6.2k out · 2.7k reasoning</span></td><td class="num muted">pending</td></tr>
-<tr><td><b>TST-02</b><br><span class="s">Test: self-modifying-code invalidation in the recompiler</span></td><td class="num"><b>82.5</b><br><span class="s">kills 81%</span><br><span class="s">8 min · 14.1k out · 0.4k reasoning</span></td><td class="num"><b>41.2</b><br><span class="s">kills 6%</span><br><span class="s">6 min · 2.4k out · 0.5k reasoning</span></td><td class="num muted">pending</td></tr>
+<tr><td><b>TST-02</b><br><span class="s">Test: self-modifying-code invalidation in the recompiler</span></td><td class="num"><b>82.5</b><br><span class="s">kills 81%</span><br><span class="s">8 min · 14.1k out · 0.4k reasoning</span></td><td class="num"><b>41.2</b><br><span class="s">kills 6%</span><br><span class="s">6 min · 2.4k out · 0.5k reasoning</span></td><td class="num"><b>50.6</b><br><span class="s">kills 19%</span><br><span class="s">8 min · 8.1k out · 1.3k reasoning</span></td></tr>
     </tbody></table></div></div>
 </section>
 
@@ -127,21 +127,32 @@ footer { margin-top: 64px; padding-top: 20px; border-top: 1px solid var(--rule);
     <thead><tr><th>Exercise</th><th>Fri 11-12 Dec</th><th>This week, current CLI</th></tr></thead>
     <tbody>
 <tr><td><b>COD-01</b><br><span class="s">Code: native INC/DEC in the AArch64 recompiler, from an approved design</span></td><td class="num"><b>97.5</b><br><span class="s">hidden 5/5</span><br><span class="s">42 min · 48.0k out · 11.1k reasoning</span></td><td class="num"><b>76.9</b><br><span class="s">hidden 5/5</span><br><span class="s">78 min · 73.5k out · 37.3k reasoning</span></td></tr>
-<tr><td><b>COD-02</b><br><span class="s">Code: a win33 swap-file component from its design</span></td><td class="num"><b>91.2</b><br><span class="s">hidden 15/15, guards 21/21</span><br><span class="s">17 min · 33.6k out · 10.4k reasoning</span></td><td class="num muted">pending</td></tr>
+<tr><td><b>COD-02</b><br><span class="s">Code: a win33 swap-file component from its design</span></td><td class="num"><b>91.2</b><br><span class="s">hidden 15/15, guards 21/21</span><br><span class="s">17 min · 33.6k out · 10.4k reasoning</span></td><td class="num">scoring…</td></tr>
 <tr><td><b>DES-02</b><br><span class="s">Design: demand paging for the win33 kernel</span></td><td class="num"><b>75.0</b><br><span class="s">73 KB report</span><br><span class="s">36 min · 50.5k out · 5.6k reasoning</span></td><td class="num muted">pending</td></tr>
 <tr><td><b>FIX-02</b><br><span class="s">Fix: the recompiler is slower than DOSBox-X on DOOM</span></td><td class="num"><b>98.8</b><br><span class="s"></span><br><span class="s">27 min · 26.7k out · 9.2k reasoning</span></td><td class="num"><b>66.2</b><br><span class="s"></span><br><span class="s">31 min · 49.0k out · 20.1k reasoning</span></td></tr>
-<tr><td><b>REV-02</b><br><span class="s">Review: the commit that introduced a recompiler memory corruption</span></td><td class="num"><b>93.0</b><br><span class="s">4 KB report</span><br><span class="s">17 min · 20.1k out · 5.4k reasoning</span></td><td class="num muted">pending</td></tr>
+<tr><td><b>REV-02</b><br><span class="s">Review: the commit that introduced a recompiler memory corruption</span></td><td class="num"><b>93.0</b><br><span class="s">4 KB report</span><br><span class="s">17 min · 20.1k out · 5.4k reasoning</span></td><td class="num"><b>93.0</b><br><span class="s">2 KB report</span><br><span class="s">93 min · 71.8k out · 32.6k reasoning</span></td></tr>
 <tr><td><b>TST-02</b><br><span class="s">Test: self-modifying-code invalidation in the recompiler</span></td><td class="num"><b>95.0</b><br><span class="s">kills 100%</span><br><span class="s">23 min · 38.2k out · 8.3k reasoning</span></td><td class="num"><b>55.6</b><br><span class="s">kills 25%</span><br><span class="s">12 min · 15.2k out · 6.4k reasoning</span></td></tr>
     </tbody></table></div></div>
 </section>
 
+<section>
+  <h2>Control: Claude Opus 5.5 on this week's harness</h2>
+  <p class="col">If the harness, the briefs or the graders had changed, every model would move. Claude Opus 5.5 medium re-ran TST-02 on this week's harness and graders.</p>
+  <div class="panel"><div class="tw"><table><thead><tr><th>Exercise</th><th>Earlier run (14 Nov)</th><th>This week</th></tr></thead><tbody><tr><td><b>TST-02</b></td><td class="num"><b>80.6</b><br><span class="s">kills 75%</span><br><span class="s">13 min · 60.5k out</span></td><td class="num"><b>85.0</b><br><span class="s">kills 81%</span><br><span class="s">13 min · 52.2k out</span></td></tr></tbody></table></div></div>
+</section>
+<section>
+  <h2>The older model: GPT-6.2 Astra</h2>
+  <p class="col">Astra 6.2 has no ultra runs on record, so it is re-run at medium and xhigh against its runs of 18-20 November, on the current CLI. If 6.2 holds up while 6.3 falls, the change is specific to 6.3.</p>
+  <div class="panel"><div class="tw"><table><thead><tr><th>Seat / exercise</th><th>18-20 Nov</th><th>This week</th></tr></thead><tbody><tr><td><b>6.2 medium · TST-02</b></td><td class="num"><b>75.0</b><br><span class="s">kills 63%</span><br><span class="s">6 min · 10.9k out · 0.8k reasoning</span></td><td class="num">scoring…</td></tr><tr><td><b>6.2 medium · COD-02</b></td><td class="num"><b>97.5</b><br><span class="s">hidden 15/15, guards 21/21</span><br><span class="s">33 min · 30.6k out · 10.6k reasoning</span></td><td class="num muted">pending</td></tr><tr><td><b>6.2 xhigh · TST-02</b></td><td class="num"><b>86.2</b><br><span class="s">kills 81%</span><br><span class="s">16 min · 28.9k out · 7.8k reasoning</span></td><td class="num">scoring…</td></tr><tr><td><b>6.2 xhigh · COD-02</b></td><td class="num"><b>93.1</b><br><span class="s">hidden 15/15, guards 21/21</span><br><span class="s">29 min · 45.6k out · 21.0k reasoning</span></td><td class="num muted">pending</td></tr></tbody></table></div></div>
+</section>
 <section class="col stack">
   <h2>What we see so far</h2>
   <ul class="plain">
-    <li><b>Medium dropped on every exercise re-run so far</b>, by 30 to 70 rubric points. It reads less of the code, writes less and stops sooner: COD-02 went from 1,241 lines and every hidden test passed to 446 lines and 8 of 15; TST-02's new tests went from catching 81% of planted bugs to 6%.</li>
-    <li><b>Ultra dropped too, by less.</b> It still passes COD-01's hidden tests, but its rubric scores fell 20-40 points and its TST-02 tests now catch a quarter of the planted bugs, against all of them on Friday.</li>
-    <li><b>The Codex CLI explains part of it, not all.</b> Under Friday's CLI version, medium did more work (COD-02: 12 of 15 hidden tests, rubric 55.8) but still well short of Friday (15 of 15, 87.5). So something changed on the model or service side as well.</li>
-    <li>These are single runs; the control run, more old-CLI runs and the blind judge panel are still to come.</li>
+    <li><b>The harness is not the cause.</b> The Claude control scored as it did in November (TST-02: 81% of planted bugs caught against 75%; rubric 85.0 against 80.6).</li>
+    <li><b>Astra 6.3 medium dropped on every exercise</b>, by 30 to 70 rubric points. It reads less of the code, writes less and stops sooner: COD-02 went from 1,241 lines and every hidden test passed to 446 lines and 8 of 15; TST-02's new tests went from catching 81% of planted bugs to 6%.</li>
+    <li><b>Ultra dropped too, by less.</b> It still passes COD-01's hidden tests, but its rubric scores fell 20-40 points and its TST-02 tests catch a quarter of the planted bugs, against all of them on Friday.</li>
+    <li><b>The Codex CLI explains a little, not most of it.</b> Under Friday's CLI version, medium did somewhat better (COD-02: 12 of 15 hidden tests; TST-02: 19% of planted bugs caught) but stayed far below Friday (15 of 15; 81%). Most of the change is on the model or service side.</li>
+    <li>These are single runs. The Astra 6.2 runs and the blind judge panel are still to come.</li>
   </ul>
 </section>
 
