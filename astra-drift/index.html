@@ -97,7 +97,7 @@ footer { margin-top: 64px; padding-top: 20px; border-top: 1px solid var(--rule);
   <div class="eyebrow">mdbench · SWE v1 re-run · live</div>
   <h1>Has Astra changed since Friday?</h1>
   <p class="lede col">GPT-6.3 Astra ran <a href="../mdbench/">mdbench</a>, our private coding benchmark (SWE v1), on 11 and 12 December 2026 and finished near the top. By 17 December the fleet was reporting a weaker, faster-quitting model. So we re-ran the same exercises with the same briefs, the same clean agent config and the same graders, and compared.</p>
-  <p class="live">Live page: results are added as runs finish. Last updated 2026-12-19 10:44 UTC.</p>
+  <p class="live">Live page: results are added as runs finish. Last updated 2026-12-19 23:09 UTC.</p>
   <div class="tiles">
     <div class="tile"><div class="v">87 → 35</div><div class="l">Astra medium, mean rubric score</div><div class="s">Friday → this week, 6 exercises</div></div>
     <div class="tile"><div class="v">92 → 70</div><div class="l">Astra ultra, mean rubric score</div><div class="s">Friday → this week, 6 exercises</div></div>
@@ -163,6 +163,18 @@ footer { margin-top: 64px; padding-top: 20px; border-top: 1px solid var(--rule);
   </tbody></table></div></div>
   <p class="col">On the subscription Sol 6.2 slipped (COD-02 97.5 to 76.7, TST-02 69.4 to 61.2) and ran much slower (COD-02 22 to 74 minutes). Through the API it is back at its November level on COD-02 (95.6, all hidden checks, 12 minutes). Smaller than Astra 6.3's drop, but the same pattern. Single runs.</p>
 </section>
+<section>
+  <h2>Recovery check, 19 December</h2>
+  <p class="col">Astra 6.3 medium through the Codex subscription again (deltic pool, all four accounts just reset to 0% weekly use), on the same two exercises. Partly better than this week's low, still well short of Friday and of the API.</p>
+  <div class="panel"><div class="tw"><table><thead><tr><th>Astra 6.3 medium</th><th>COD-02 rubric (hidden checks)</th><th>TST-02 rubric (planted bugs caught)</th></tr></thead><tbody>
+  <tr><td>Subscription, Fri 11 Dec</td><td class="num">87.5 (100%)</td><td class="num">82.5 (81%)</td></tr>
+  <tr><td>Subscription, 17 Dec</td><td class="num">40.4 (39%)</td><td class="num">41.2 (6%)</td></tr>
+  <tr><td>API, 18 Dec</td><td class="num">94.4 (100%)</td><td class="num">86.2 (81%)</td></tr>
+  <tr><td><b>Subscription, 19 Dec</b></td><td class="num"><b>60.2 (78%)</b></td><td class="num"><b>53.1 (25%)</b></td></tr>
+  </tbody></table></div></div>
+  <p class="col">Single runs. It wrote 539 lines on COD-02 (Friday 1,208) and 116 on TST-02 (API run 921).</p>
+</section>
+
 <section>
   <h2>A picture of the drop</h2>
   <p class="col">Outside the benchmark, the same request was given to Astra 6.3 twice: build a 3D model of a classic Mini for a driving simulator. The top row came through the Codex subscription (Astra 6.3 ultra); the bottom row through the OpenAI API (Astra 6.3 max). Same scene, same car, same three camera angles.</p>
