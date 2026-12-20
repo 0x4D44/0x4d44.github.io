@@ -1,6 +1,6 @@
 {
  "schema": "mdbench-site/1",
- "generated": "2026-12-13T05:35:15Z",
+ "generated": "2026-12-20T21:11:10Z",
  "families": [
   {
    "id": "claude",
@@ -145,6 +145,21 @@
    "vendor": "OpenAI",
    "model": "gpt-6-astra",
    "effort": "medium",
+   "harness": "Codex CLI",
+   "billing": "subscription",
+   "cost_basis": "estimate",
+   "cost_note": "estimated from token counts at list price",
+   "released": null,
+   "baseline": false
+  },
+  {
+   "id": "sol-6.2-high",
+   "name": "GPT-6.2 Sol",
+   "label": "GPT-6.2 Sol · high",
+   "family": "gpt",
+   "vendor": "OpenAI",
+   "model": "gpt-6.2-sol",
+   "effort": "high",
    "harness": "Codex CLI",
    "billing": "subscription",
    "cost_basis": "estimate",
@@ -618,6 +633,21 @@
    "baseline": false
   },
   {
+   "id": "gemini-helium-high",
+   "name": "Gemini Helium",
+   "label": "Gemini Helium · high",
+   "family": "gemini",
+   "vendor": "Google",
+   "model": "gemini-helium-high",
+   "effort": "high",
+   "harness": "Antigravity CLI",
+   "billing": "subscription",
+   "cost_basis": "estimate",
+   "cost_note": "estimated from token counts at list price",
+   "released": null,
+   "baseline": false
+  },
+  {
    "id": "gemini-orchestrator-neon",
    "name": "Gemini Orchestrator (Neon + Hydrogen)",
    "label": "Gemini Orchestrator (Neon + Hydrogen)",
@@ -648,6 +678,21 @@
    "baseline": false
   },
   {
+   "id": "astra-6.3-high",
+   "name": "GPT-6.3 Astra",
+   "label": "GPT-6.3 Astra · high",
+   "family": "gpt",
+   "vendor": "OpenAI",
+   "model": "gpt-6.3-astra",
+   "effort": "high",
+   "harness": "Codex CLI",
+   "billing": "subscription",
+   "cost_basis": "estimate",
+   "cost_note": "estimated from token counts at list price",
+   "released": null,
+   "baseline": false
+  },
+  {
    "id": "astra-6.3-xhigh",
    "name": "GPT-6.3 Astra",
    "label": "GPT-6.3 Astra · xhigh",
@@ -655,6 +700,21 @@
    "vendor": "OpenAI",
    "model": "gpt-6.3-astra",
    "effort": "xhigh",
+   "harness": "Codex CLI",
+   "billing": "subscription",
+   "cost_basis": "estimate",
+   "cost_note": "estimated from token counts at list price",
+   "released": null,
+   "baseline": false
+  },
+  {
+   "id": "astra-6.3-max",
+   "name": "GPT-6.3 Astra",
+   "label": "GPT-6.3 Astra · max",
+   "family": "gpt",
+   "vendor": "OpenAI",
+   "model": "gpt-6.3-astra",
+   "effort": "max",
    "harness": "Codex CLI",
    "billing": "subscription",
    "cost_basis": "estimate",
