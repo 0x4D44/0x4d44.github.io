@@ -1,6 +1,6 @@
 {
  "schema": "mdbench-site/1",
- "generated": "2026-12-21T16:20:03Z",
+ "generated": "2026-12-21T17:46:00Z",
  "families": [
   {
    "id": "claude",
@@ -655,6 +655,21 @@
    "vendor": "Google",
    "model": "gemini-helium-xhigh",
    "effort": "xhigh",
+   "harness": "Antigravity CLI",
+   "billing": "subscription",
+   "cost_basis": "estimate",
+   "cost_note": "estimated from token counts at list price",
+   "released": null,
+   "baseline": false
+  },
+  {
+   "id": "gemini-helium-medium",
+   "name": "Gemini Helium",
+   "label": "Gemini Helium · medium",
+   "family": "gemini",
+   "vendor": "Google",
+   "model": "gemini-helium-medium",
+   "effort": "medium",
    "harness": "Antigravity CLI",
    "billing": "subscription",
    "cost_basis": "estimate",
