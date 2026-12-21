@@ -75,7 +75,14 @@ a:hover { color: var(--amber); }
 }
 
 /* ---------- masthead ---------- */
-.masthead { position: relative; }
+/* title and actions share a row while both fit; the actions wrap below it when not */
+.masthead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  column-gap: 24px;
+}
+.masthead .kicker { flex-basis: 100%; }
 
 .kicker {
   font-size: 10px;
@@ -94,10 +101,10 @@ a:hover { color: var(--amber); }
 
 /* top-right action buttons: recent / stats / whoami */
 .masthead-actions {
-  position: absolute;
-  top: 26px;
-  right: 0;
+  position: relative;
+  margin: 11px 0 0 auto;
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
   align-items: center;
 }
@@ -121,7 +128,7 @@ a:hover { color: var(--amber); }
 /* stats popover, anchored under the buttons */
 .stats-pop {
   position: absolute;
-  top: 56px;
+  top: calc(100% + 8px);
   right: 0;
   z-index: 30;
   min-width: 230px;
@@ -143,12 +150,8 @@ a:hover { color: var(--amber); }
 .stats-online { margin-top: 10px; font-size: 11px; letter-spacing: 1.2px; }
 
 @media (max-width: 768px) {
-  .masthead-actions {
-    position: static;
-    margin-top: 16px;
-    flex-wrap: wrap;
-  }
-  .stats-pop { position: static; margin-top: 12px; min-width: 0; box-shadow: none; }
+  .masthead-actions { margin: 16px 0 0; }
+  .stats-pop { position: static; flex-basis: 100%; margin-top: 4px; min-width: 0; box-shadow: none; }
 }
 
 /* ---------- controls ---------- */
