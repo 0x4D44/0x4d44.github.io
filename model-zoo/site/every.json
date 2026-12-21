@@ -61,6 +61,10 @@
    "gemini-4-neon": [
     0.8797,
     0.9571
+   ],
+   "gemini-helium": [
+    0.9008,
+    0.9695
    ]
   },
   "trained_model_out": {
@@ -151,10 +155,10 @@
   "clean_odd_words": 0.0016
  },
  "all": {
-  "line": 0.5421,
-  "n": 6401,
+  "line": 0.5538,
+  "n": 6581,
   "n_human": 1464,
-  "n_model": 4937,
+  "n_model": 5117,
   "kinds": {
    "abstract": {
     "false_alarms": 0.0069,
@@ -163,10 +167,10 @@
      0.0207
     ],
     "n_human": 145,
-    "caught": 0.9621,
+    "caught": 0.9586,
     "caught_range": [
-     0.9483,
-     0.9759
+     0.9431,
+     0.9741
     ],
     "n_model": 580
    },
@@ -185,12 +189,12 @@
      0.0
     ],
     "n_human": 10,
-    "caught": 0.9863,
+    "caught": 0.9833,
     "caught_range": [
-     0.9745,
-     0.9961
+     0.9704,
+     0.9926
     ],
-    "n_model": 510
+    "n_model": 540
    },
    "news": {
     "false_alarms": 0.0333,
@@ -199,12 +203,12 @@
      0.0667
     ],
     "n_human": 150,
-    "caught": 0.7894,
+    "caught": 0.7956,
     "caught_range": [
-     0.7211,
-     0.8482
+     0.7288,
+     0.8545
     ],
-    "n_model": 850
+    "n_model": 900
    },
    "news-fresh": {
     "false_alarms": 0.04,
@@ -221,12 +225,12 @@
      0.0103
     ],
     "n_human": 290,
-    "caught": 0.9894,
+    "caught": 0.989,
     "caught_range": [
      0.9833,
-     0.9947
+     0.9944
     ],
-    "n_model": 1317
+    "n_model": 1367
    },
    "techbook": {
     "false_alarms": 0.0303,
@@ -235,10 +239,10 @@
      0.0645
     ],
     "n_human": 99,
-    "caught": 0.9266,
+    "caught": 0.9215,
     "caught_range": [
-     0.9015,
-     0.9542
+     0.8965,
+     0.947
     ],
     "n_model": 395
    },
@@ -249,10 +253,10 @@
      0.0893
     ],
     "n_human": 109,
-    "caught": 0.8782,
+    "caught": 0.8736,
     "caught_range": [
-     0.8406,
-     0.9124
+     0.8368,
+     0.9078
     ],
     "n_model": 435
    },
@@ -271,12 +275,12 @@
      0.0
     ],
     "n_human": 50,
-    "caught": 0.8341,
+    "caught": 0.8333,
     "caught_range": [
-     0.7717,
-     0.8906
+     0.7678,
+     0.8889
     ],
-    "n_model": 850
+    "n_model": 900
    },
    "wiki-fresh": {
     "false_alarms": 0.01,
@@ -287,8 +291,8 @@
     "n_human": 300
    }
   },
-  "new_models_caught": 0.9216,
-  "caught_all": 0.9099,
-  "auc": 0.9884
+  "new_models_caught": 0.9227,
+  "caught_all": 0.9085,
+  "auc": 0.9885
  }
 }

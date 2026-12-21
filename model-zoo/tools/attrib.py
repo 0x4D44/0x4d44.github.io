@@ -26,7 +26,7 @@ import detect
 import stories
 
 NEW = ["claude-haiku-5-5", "claude-sonnet-5-5", "claude-opus-4-6", "claude-opus-4-7", "claude-opus-4-8", "gemini-4-neon", "gemini-3.8-flash",
-       "gemini-4-hydrogen", "gemini-4-carbon"]
+       "gemini-4-hydrogen", "gemini-4-carbon", "gemini-helium"]
 OPENROUTER = ("gemini-4-neon", "gemini-3.8-flash")   # the rest of Google's come through agy (run.live_models)
 OPUS_RUN = ["claude-opus-4-6", "claude-opus-4-7", "claude-opus-4-8", "claude-opus-5-5"]
 PAIRS = [("claude-haiku-4-5-20251001", "claude-haiku-5-5"), ("claude-sonnet-4-6", "claude-sonnet-5-5"),
