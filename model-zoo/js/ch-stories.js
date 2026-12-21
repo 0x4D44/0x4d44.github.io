@@ -432,7 +432,7 @@ Zoo.chapter("stories", ["stories", "detect", "books", "audit", "facts", "attrib"
         p100(DU.trained_maker_out_all.anthropic) + " of the Claudes (" + p100(DU.trained_model_out_all.anthropic) + " otherwise); without any GPT, " + p100(DU.trained_maker_out_all.openai) +
         " of the GPTs (" + p100(DU.trained_model_out_all.openai) + "). So a new maker is not, by itself, the danger. What slips past is particular models, " +
         hard.map(function (r) { return nmp(r[0]) + " (" + p100(r[1]) + ")"; }).join(" and ") + ", and news writing above all. " +
-        "Gemini 4 Hydrogen and Carbon were asked through Google’s Antigravity command line, which wraps each prompt in instructions of its own; " +
+        "Gemini 4 Hydrogen and Carbon and Gemini Helium were asked through Google’s Antigravity command line, which wraps each prompt in instructions of its own; " +
         "Gemini 4 Neon, asked the same 180 prompts that way as a check, was caught 91% of the time, against " + p100(DU.new["gemini-4-neon"].caught) + " through the plain API: the wrapper changes little." }));
     }
     var FX = data.facts, fxN = FX && FX.news, fxW = FX && FX.nf;
@@ -559,7 +559,7 @@ Zoo.chapter("stories", ["stories", "detect", "books", "audit", "facts", "attrib"
       "claude-haiku-5-5": "Claude Haiku 5.5", "claude-sonnet-4-6": "Claude Sonnet 4.6", "claude-sonnet-5-5": "Claude Sonnet 5.5", "claude-opus-5-5": "Claude Opus 5.5",
       "claude-fable-5-2": "Claude Fable 5.2", "claude-opus-4-6": "Claude Opus 4.6", "claude-opus-4-7": "Claude Opus 4.7",
       "claude-opus-4-8": "Claude Opus 4.8", "gemini-4-neon": "Gemini 4 Neon", "gemini-3.8-flash": "Gemini 3.8 Flash",
-      "gemini-4-hydrogen": "Gemini 4 Hydrogen", "gemini-4-carbon": "Gemini 4 Carbon" }[m] || m;
+      "gemini-4-hydrogen": "Gemini 4 Hydrogen", "gemini-4-carbon": "Gemini 4 Carbon", "gemini-helium": "Gemini Helium" }[m] || m;
   }
 
   function andList(a) { return a.length < 2 ? a.join("") : a.slice(0, -1).join(", ") + " and " + a[a.length - 1]; }

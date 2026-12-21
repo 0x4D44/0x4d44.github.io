@@ -27,7 +27,7 @@ Zoo.chapter("chance", ["chance"], function (el, data) {
     "randomness comes from.");
   el.appendChild(h("p", { class: "banner", html: "<b>" + M.length + " models, " + C.answers.toLocaleString() +
     " answers, about " + Zoo.money(C.spent) + ".</b> Collected on 25 November 2026: a three-model pilot in the morning, " +
-    "every model in the zoo in the afternoon, except the five slow <em>pro</em> models. The three Gemini models joined on 11 December." }));
+    "every model in the zoo in the afternoon, except the five slow <em>pro</em> models. Three Gemini models joined on 11 December and Gemini Helium on 21 December." }));
 
   // --- The knobs.
   sub("First surprise: most of the dials are gone");
@@ -178,7 +178,7 @@ Zoo.chapter("chance", ["chance"], function (el, data) {
     "When two words are nearly tied, that rounding decides which wins, and from then on the story is different. A fixed " +
     "<code>seed</code> (GPT-4o accepts one) narrowed twenty stories at temperature 1 to two main storylines, but made no two identical. " +
     "At default settings Claude Fable 5.2, Claude Opus 5 and GPT-6.2 Astra vary most, around 0.63, while " +
-    "GPT-5.6 Sol and Claude Sonnet 5.5 stay above 0.9, telling nearly the same story each time. The three Gemini models " +
+    "GPT-5.6 Sol and Claude Sonnet 5.5 stay above 0.9, telling nearly the same story each time. The four Gemini models " +
     "land in between, at 0.67 to 0.75.");
 
   // --- 3. Wording.
@@ -266,8 +266,8 @@ Zoo.chapter("chance", ["chance"], function (el, data) {
     "exists, but it is disappearing: the newer models only let you choose how long they think, and that barely changes " +
     "what they say. The wording moves them instead: one word, <em>random</em>, changed the favourite number for " + flips("random") + " of " + nW + " models.");
   para("Method: twenty samples per setting for short answers, eight stories per setting in the dial and twenty in the repeat " +
-    "test, through the OpenAI and Anthropic APIs on 25 November 2026, and for the three Gemini models through Google's Antigravity " +
-    "command-line agent on 11 December 2026. Effort is OpenAI's <code>reasoning.effort</code>, " +
+    "test, through the OpenAI and Anthropic APIs on 25 November 2026, and for the Gemini models through Google's Antigravity " +
+    "command-line agent on 11 December 2026 (Helium on 21 December). Effort is OpenAI's <code>reasoning.effort</code>, " +
     "Anthropic's <code>output_config.effort</code> and the agent's <code>--effort</code> flag; Gemini's default is medium. Models that think unasked were given room to, and a reply cut off by the token " +
     "limit was asked again rather than counted. Answers are compared after lower-casing and dropping punctuation; story meaning " +
     "uses <code>text-embedding-3-small</code>. Left out: the five pro models (minutes per call) and Claude Sonnet 4.5, which our " +
