@@ -132,3 +132,4 @@
 {"model": "gemini-4-hydrogen", "endpoint": "agy", "reply": "ok\n", "usage": {"in": 10927, "out": 25, "reasoning": 23}, "cost": 0.0, "secs": 3.64, "resolved_model": "gemini-4-hydrogen", "price_source": "subscription"}
 {"model": "gemini-4-neon", "endpoint": "agy", "reply": "ok\n", "usage": {"in": 10220, "out": 21, "reasoning": 19}, "cost": 0.0, "secs": 5.13, "resolved_model": "gemini-4-neon", "price_source": "subscription"}
 {"model": "gemini-4-carbon", "endpoint": "agy", "reply": "ok\n", "usage": {"in": 10213, "out": 25, "reasoning": 23}, "cost": 0.0, "secs": 9.79, "resolved_model": "gemini-4-carbon", "price_source": "subscription"}
+{"model": "gemini-helium", "endpoint": "agy", "reply": "ok\n", "usage": {"in": 12450, "out": 16, "reasoning": 14}, "cost": 0.0, "secs": 3.18, "resolved_model": "gemini-helium", "price_source": "subscription"}

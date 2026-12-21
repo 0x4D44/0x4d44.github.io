@@ -786,3 +786,6 @@
 {"n": 1, "tokens": 407, "cost": 8.14e-06, "for": "attrib"}
 {"n": 100, "tokens": 39315, "cost": 0.0007863000000000001, "for": "attrib"}
 {"n": 80, "tokens": 30310, "cost": 0.0006062000000000001, "for": "attrib"}
+{"n": 10, "tokens": 3871, "cost": 7.742e-05}
+{"n": 100, "tokens": 38751, "cost": 0.00077502, "for": "attrib"}
+{"n": 80, "tokens": 29914, "cost": 0.00059828, "for": "attrib"}

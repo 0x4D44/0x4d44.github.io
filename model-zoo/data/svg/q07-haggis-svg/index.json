@@ -353,5 +353,11 @@
   "sample": 0,
   "status": "valid",
   "unsafe": false
+ },
+ "gemini-helium": {
+  "model": "gemini-helium",
+  "sample": 0,
+  "status": "valid",
+  "unsafe": false
  }
 }
