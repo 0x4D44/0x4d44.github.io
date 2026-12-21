@@ -16,6 +16,18 @@
 
 window.ESSAYS = [
   {
+    slug: "imminence",
+    title: "Imminence",
+    tagline: "An ambient browser game about an ordinary suburb beneath an extraordinary arrival. Notice five small things as a vast, unknowable presence changes the sky. Canvas and vanilla JavaScript.",
+    url: "https://0x4d44.github.io/imminence/",
+    illustration: "ill-supernova",
+    date: "2026-12-18T15:20:00",
+    year: 2026,
+    readingMin: 5,
+    tags: ["games", "simulation"],
+    real: true,
+  },
+  {
     slug: "the-invisible-machine",
     title: "The Invisible Machine",
     tagline: "An interactive film about everything it takes to boil a kettle. Follow the switch through the grid, a factory and a hundred shops trusting the same forecast. Interrupt the power, then see what the empty shelves teach an AI.",
@@ -2358,7 +2370,7 @@ window.COLLECTIONS = [
       "token-predictor", "midi-observatory", "cowork"] },
   { id: "games", name: "The Games Room", icon: "ill-cards",
     blurb: "Games you play to win — cards, boards, racers, a flight sim and a rollercoaster.",
-    slugs: ["rift-runner", "mdbridge", "mdhearts", "aotearoa-rally", "southern-cross-rally", "OxAlphaRally", "cairn-run-rally", "opus-rally", "stratego", "game-of-dracula", "lost-valley-dinosaurs", "iron-vertex", "african-star", "vector-gp", "kart-racing", "mdopenbench", "skyblitz", "bogle-castle", "brilliancy", "onu", "quixo", "quarto", "pylos", "focus",
+    slugs: ["imminence", "rift-runner", "mdbridge", "mdhearts", "aotearoa-rally", "southern-cross-rally", "OxAlphaRally", "cairn-run-rally", "opus-rally", "stratego", "game-of-dracula", "lost-valley-dinosaurs", "iron-vertex", "african-star", "vector-gp", "kart-racing", "mdopenbench", "skyblitz", "bogle-castle", "brilliancy", "onu", "quixo", "quarto", "pylos", "focus",
       "salient", "estimation-whist-game", "humanity-retention", "span-of-control",
       "pigeon-protocol", "bunched",
       "coil", "japanese-wordle", "tidecall", "flight", "northern-line-1987",

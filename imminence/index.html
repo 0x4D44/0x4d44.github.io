@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#0a1022" />
+    <title>Imminence — an ordinary evening</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <main class="app" aria-label="Imminence, an ambient game">
+      <canvas id="scene" aria-hidden="true"></canvas>
+
+      <div class="grain" aria-hidden="true"></div>
+      <div class="vignette" aria-hidden="true"></div>
+
+      <header class="topbar">
+        <div class="wordmark" aria-label="Imminence">
+          <span class="wordmark-mark" aria-hidden="true"></span>
+          <span>IMMINENCE</span>
+        </div>
+        <div class="top-meta">
+          <span id="clock">18:43:12</span>
+          <span class="meta-divider" aria-hidden="true"></span>
+          <span>SECTOR 08</span>
+        </div>
+      </header>
+
+      <section class="intro" id="intro" aria-labelledby="intro-title">
+        <p class="eyebrow"><span class="eyebrow-dot"></span> A quiet game about a very large thing</p>
+        <h1 id="intro-title">Something is<br /><em>on its way.</em></h1>
+        <p class="intro-copy">The street is as it has always been.<br />Stay a moment and notice what changes.</p>
+        <button class="primary-button" id="begin" type="button">
+          <span>Begin looking</span>
+          <span class="button-arrow" aria-hidden="true">↗</span>
+        </button>
+        <p class="quiet-note">No score. No wrong turns. Take your time.</p>
+      </section>
+
+      <section class="game-ui" id="game-ui" aria-live="polite" aria-label="Game controls">
+        <div class="status-row">
+          <div>
+            <p class="eyebrow status-eyebrow"><span class="eyebrow-dot"></span> Observation log</p>
+            <p class="status-title" id="status-title">The evening has begun.</p>
+          </div>
+          <div class="progress" aria-label="Observations discovered">
+            <span class="progress-label"><span id="progress-count">0</span> / 5 noticed</span>
+            <div class="progress-track"><span id="progress-fill"></span></div>
+          </div>
+        </div>
+
+        <div class="discovery" id="discovery" role="status">
+          <span class="discovery-symbol" aria-hidden="true">◌</span>
+          <p id="discovery-copy">The light is changing, though nobody has touched the switch.</p>
+        </div>
+
+        <div class="hotspots" aria-label="Things to notice">
+          <button class="hotspot hotspot-porch" data-spot="porch" type="button" aria-label="Notice the porch light"><span class="hotspot-ping"></span><span class="hotspot-label">PORCH LIGHT</span></button>
+          <button class="hotspot hotspot-swing" data-spot="swing" type="button" aria-label="Notice the swing"><span class="hotspot-ping"></span><span class="hotspot-label">SWING</span></button>
+          <button class="hotspot hotspot-mailbox" data-spot="mailbox" type="button" aria-label="Notice the mailbox"><span class="hotspot-ping"></span><span class="hotspot-label">MAILBOX</span></button>
+          <button class="hotspot hotspot-puddle" data-spot="puddle" type="button" aria-label="Notice the puddle"><span class="hotspot-ping"></span><span class="hotspot-label">PUDDLE</span></button>
+          <button class="hotspot hotspot-sky" data-spot="sky" type="button" aria-label="Look up at the sky"><span class="hotspot-ping"></span><span class="hotspot-label">LOOK UP</span></button>
+        </div>
+
+        <div class="bottom-row">
+          <p class="hint"><span class="keycap">TAB</span> move between things <span class="hint-separator">·</span> <span class="keycap">ENTER</span> notice</p>
+          <button class="sound-toggle" id="sound-toggle" type="button" aria-pressed="false"><span class="sound-icon" aria-hidden="true">◒</span> ambient off</button>
+        </div>
+      </section>
+
+      <section class="ending" id="ending" aria-labelledby="ending-title">
+        <p class="eyebrow"><span class="eyebrow-dot"></span> Observation complete</p>
+        <p class="ending-kicker">The distance was only a habit.</p>
+        <h2 id="ending-title">Everything is<br /><em>arriving.</em></h2>
+        <p class="ending-copy">The houses remain. The lawns, the warm windows, the small<br class="desktop-only" /> places where a life can be kept. Above them, something opens.</p>
+        <div class="ending-actions">
+          <button class="primary-button" id="again" type="button"><span>Begin again</span><span class="button-arrow" aria-hidden="true">↗</span></button>
+          <span class="ending-note">There is plenty of time.</span>
+        </div>
+      </section>
+
+      <footer class="footer-note">A SMALL STREET, UNDER A VERY LARGE SKY <span>✦</span></footer>
+    </main>
+    <script src="script.js"></script>
+    <script defer src="/almanac-back.js"></script>
+  </body>
+</html>
