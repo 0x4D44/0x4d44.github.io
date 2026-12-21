@@ -34,7 +34,7 @@
   },
   "subscription": {
     "_source": "Gemini through the Antigravity (agy) subscription: a flat fee, nothing per token",
-    "gemini-4-neon": [0, 0], "gemini-4-hydrogen": [0, 0], "gemini-4-carbon": [0, 0]
+    "gemini-4-neon": [0, 0], "gemini-4-hydrogen": [0, 0], "gemini-4-carbon": [0, 0], "gemini-helium": [0, 0]
   },
   "default_unknown": [15, 60]
 }

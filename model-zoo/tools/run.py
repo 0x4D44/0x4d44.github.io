@@ -29,7 +29,7 @@ SAMPLE_CAP = {"gpt-5-pro": 3, "gpt-5.6-sol@pro": 3}
 VIRTUAL = ["gpt-5.6-sol@pro"]
 # Gemini comes through the Antigravity subscription's CLI (agy), not an API: a flat fee, so cost 0.
 # agy is an agent: every call carries its own system prompt (~17k tokens) and runs in an empty dir.
-GEMINI = ["gemini-4-neon", "gemini-4-hydrogen", "gemini-4-carbon"]
+GEMINI = ["gemini-4-neon", "gemini-4-hydrogen", "gemini-4-carbon", "gemini-helium"]
 AGY_EFFORT = os.environ.get("ZOO_AGY_EFFORT", "medium")
 # A bare HOME keeps the user's GEMINI.md, skills and settings out of the prompt; Library links
 # back so agy still finds its login in the macOS keychain.
@@ -165,6 +165,11 @@ def call(model, endpoint, prompt, max_tokens, effort=None):
         lib = os.path.join(AGY_HOME, "Library")
         if not os.path.lexists(lib):
             os.symlink(os.path.expanduser("~/Library"), lib)
+        # agy 1.6 also wants its unified-session marker (an empty file) to find the login.
+        marker = os.path.join(AGY_HOME, ".gemini", "antigravity-unified-session")
+        if not os.path.lexists(marker) and os.path.exists(os.path.expanduser("~/.gemini/antigravity-unified-session")):
+            os.makedirs(os.path.dirname(marker), exist_ok=True)
+            os.symlink(os.path.expanduser("~/.gemini/antigravity-unified-session"), marker)
         with tempfile.TemporaryDirectory(prefix="zoo-agy-") as d:
             try:
                 p = subprocess.run(["agy", "--model", model, "--effort", effort or AGY_EFFORT, "--output-format", "json",
