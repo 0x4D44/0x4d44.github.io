@@ -1281,7 +1281,7 @@ void main(){
     vec2 e = abs(fract(q / vec2(46., 190.)) - .5); float hedge = smoothstep(.45, .49, max(e.x, e.y)), ridge = sin(q.x * .78) * smoothstep(2.5, .8, px);
     crop = mix(crop, vec3(.150, .150, .084), .28) * mix(1., .70, hedge) * (.94 + .16 * ridge) * mix(1., .72 + .56 * n5.g, close);
     farm = uFarm * smoothstep(.30, .16, slope) * smoothstep(1.5, 4., y) * smoothstep(.36, .46, n1.g + .12) * (1. - smoothstep(.02, .12, ct.a));
-    c = mix(c, crop, farm * .9); g += vec2(ca, -sa) * cos(q.x * .78) * .16 * farm * (1. - hedge) * step(.35, h) * smoothstep(1.6, .4, px);
+    c = mix(c, crop, farm * .9); g += vec2(ca, -sa) * cos(q.x * .78) * .16 * farm * (1. - sat(ct.r * 1.6) * on) * (1. - hedge) * step(.35, h) * smoothstep(1.6, .4, px);
   }
   // the shore: shingle and sand above the water, mud where it stays wet
   float shore = smoothstep(2.0, .5, y + (n2.g - .5) * 1.6 + (n4.r - .5) * .5) * (1. - steep) * uGround.z; vec3 sand = mix(${v3(GROUND_COL.sand[0])}, ${v3(GROUND_COL.sand[1])}, n2.r * .6 + n4.g * .4);
@@ -1603,13 +1603,13 @@ function route(pts, soft = 2) {       // a path of x, n and, if it does not lie 
   routes.push({ s, L }); return routes.length - 1;
 }
 // a cast member: which model, on which route, from when to when
-function cast(model, rt, on, off, o = {}) { // speed m/s | time (one pass), phase, side m, along m, dir, scale, on: 'ground' | 'water' | 'route', spin (radians, when standing)
+function cast(model, rt, on, off, o = {}) { // now: a loop is peopled along its whole length from the start, instead of filling from one end; speed m/s | time (one pass), phase, side m, along m, dir, scale, on: 'ground' | 'water' | 'route', spin (radians, when standing)
   const L = Math.max(routes[rt].L, .01), still = L < .5, per = still ? 0 : o.once ? -(o.time || L / (o.speed || 2.4)) : (o.time || L / (o.speed || 2.4));
-  (casts[model] = casts[model] || []).push([rt, o.side || 0, o.along || 0, o.dir || 1, on, off, per, o.phase === undefined ? Rl() : o.phase, o.seed === undefined ? Rl() * 97 : o.seed, o.scale || 1, { ground: 0, water: 1, route: 2 }[o.at || 'ground'], o.spin || 0]);
+  (casts[model] = casts[model] || []).push([rt, o.side || 0, o.along || 0, o.dir || 1, on, off, per, (o.phase === undefined ? Rl() : o.phase) + (o.now ? 64 : 0), o.seed === undefined ? Rl() * 97 : o.seed, o.scale || 1, { ground: 0, water: 1, route: 2 }[o.at || 'ground'], o.spin || 0]);
 }
 const Rl = rng(1843), RL = (a, b) => a + (b - a) * Rl(), pick = a => a[Math.min(a.length - 1, Rl() * a.length | 0)];
 const spot = (x, n) => route([[x, n], [x + .02, n]], 0);
-function crowd(kinds, rts, n, on, off, o = {}) { for (let i = 0; i < n; i++) { const w = o.width || 5; cast(pick(kinds), pick(rts), on + Rl() * (o.ramp || 1.5), off, { ...o, speed: (o.speed || 2.3) * RL(.75, 1.3), side: RL(-w, w), dir: Rl() < .5 ? 1 : -1, scale: (o.scale || PEOPLE) * RL(.92, 1.08) }); } }
+function crowd(kinds, rts, n, on, off, o = {}) { for (let i = 0; i < n; i++) { const w = o.width || 5; cast(pick(kinds), pick(rts), on + Rl() * (o.ramp || 1.5), off + (CITY.throng ? Rl() * 1.4 : 0), { now: CITY.throng, ...o, speed: (o.speed || 2.3) * RL(.75, 1.3), side: RL(-w, w), dir: Rl() < .5 ? 1 : -1, scale: (o.scale || PEOPLE) * RL(.92, 1.08) }); } }
 function gather(kinds, x, n, rx, rn, k, on, off, o = {}) { for (let i = 0; i < k; i++) { const a = Rl() * TAU, r = Math.sqrt(Rl()), X = x + Math.cos(a) * r * rx, N = n + Math.sin(a) * r * rn; cast(pick(kinds), spot(X, N), on + Rl() * (o.ramp || 1.2), off + Rl(), { spin: o.face ? Math.atan2(o.face[1] - N, o.face[0] - X) + RL(-.3, .3) : Rl() * TAU, scale: (o.scale || PEOPLE) * RL(.92, 1.08) }); } }
 function march(model, pts, files, ranks, on, o = {}) { const r = route(pts), sp = o.speed || 3, L = routes[r].L, gap = o.gap || 2.2; for (let i = 0; i < ranks; i++) for (let j = 0; j < files; j++) cast(pick([].concat(model)), r, on, o.off || 999, { once: 1, time: (L + ranks * gap) / sp, along: -i * gap, side: (j - (files - 1) / 2) * (o.width || 1.7) + RL(-.15, .15), phase: (L + ranks * gap) / L, scale: (o.scale || PEOPLE) * RL(.95, 1.05), at: o.at }); return r; }
 const PEOPLE = CITY.people || 1.45;   // figures a little over scale, as on any model
@@ -1618,7 +1618,7 @@ vec4 way(float r, float s){ float u = clamp(s, 0., 1.) * ${RW - 1}., i = min(flo
 // s along the route, and whether anyone is there: loops are born at the start and leave at the end, single passes happen once
 float when(vec4 A, vec4 B, float L, float t, out float there){
   if (B.z == 0.) { there = smoothstep(B.x, B.x + .5, t) * (1. - smoothstep(B.y, B.y + .5, t)); return 0.; }
-  float s; if (B.z > 0.) { float life = t / B.z + B.w; s = fract(life); float born = t - s * B.z; there = step(B.x, born) * step(born, B.y); }
+  float s; if (B.z > 0.) { float life = t / B.z + B.w; s = fract(life); float born = t - s * B.z; there = B.w > 32. ? smoothstep(B.x, B.x + .5, t) * (1. - smoothstep(B.y, B.y + .5, t)) : step(B.x, born) * step(born, B.y); }
   else { s = (t - B.x) / -B.z * B.w; there = step(0., s + A.z / L) * step(s + A.z / L, 1.) * step(t, B.y); }
   s += A.z / L; there *= smoothstep(0., .012, s) * smoothstep(1., .988, s); return A.w > 0. ? s : 1. - s;
 }`;
@@ -1753,7 +1753,7 @@ const LITE = 210, vs = V3(0, 0, 0);
 function callOnStage(t) {             // who can be seen from here, and how plainly. Mirrors when() above, near enough
   const ty = Math.tan(camera.fov * DEG / 2), tx = ty * camera.aspect, kx = Math.hypot(1, tx), ky = Math.hypot(1, ty), V = camera.matrixWorldInverse;
   for (const q of troupes) { const A = q.full, B = q.lite || A; A.n = B.n = 0; if (t >= q.from && t <= q.to) for (let i = 0; i < q.list.length; i++) { const c = q.list[i]; if (c[4] > t) break; const r = routes[c[0]], per = c[6]; let s = 0;
-      if (per === 0) { if (t > c[5] + .6) continue; } else if (per > 0) { const life = t / per + c[7]; s = life - Math.floor(life); const born = t - s * per; if (born < c[4] || born > c[5]) continue; s += c[2] / r.L; } else { s = (t - c[4]) / -per * c[7] + c[2] / r.L; if (s < 0 || s > 1 || t > c[5]) continue; }
+      if (per === 0) { if (t > c[5] + .6) continue; } else if (per > 0) { const life = t / per + c[7]; s = life - Math.floor(life); const born = t - s * per; if (c[7] > 32 ? t > c[5] + .6 : born < c[4] || born > c[5]) continue; s += c[2] / r.L; } else { s = (t - c[4]) / -per * c[7] + c[2] / r.L; if (s < 0 || s > 1 || t > c[5]) continue; }
       if (c[3] < 0) s = 1 - s; const u = clamp(s) * (r.s.length - 1), k = u | 0, p = r.s[k], o = r.s[Math.min(k + 1, r.s.length - 1)], y = c[10] === 0 ? r.y[Math.min(k >> 3, r.y.length - 1)] * VE : c[10] === 1 ? U.uSea.value * VE : p[2] * VE, m = q.R * c[9] + Math.abs(c[1]) + 14;
       vs.set(lerp(p[0], o[0], u - k), y, -lerp(p[1], o[1], u - k)).applyMatrix4(V); if (vs.z > m || Math.abs(vs.x) > -vs.z * tx + m * kx || Math.abs(vs.y) > -vs.z * ty + m * ky) continue;
       const z = vs.length() > LITE ? B : A; z.who.array[z.n++] = q.first + i; }

@@ -16,6 +16,18 @@
 
 window.ESSAYS = [
   {
+    slug: "aberdeen-assembling",
+    title: "Aberdeen, Assembling",
+    tagline: "Aberdeen builds itself in two minutes, from molten granite to the northern lights. One panning shot past masons at the Brig o' Balgownie, market day in the Castlegate, clippers at the quays, a river being moved, and boats for the oil rigs. One file of three.js, no models or images.",
+    url: "https://0x4d44.github.io/aberdeen-assembling/",
+    illustration: "ill-aberdeen-assembling",
+    date: "2026-12-22T08:15:00",
+    year: 2026,
+    readingMin: 2,
+    tags: ["simulation", "history"],
+    real: true,
+  },
+  {
     slug: "dundee-assembling",
     title: "Dundee, Assembling",
     tagline: "Dundee builds itself in two minutes, from a fort on the Law to lights on the firth. One panning shot past market crowds, Monck's redcoats, whalers leaving the docks, the night the Tay Bridge fell, and a hillside of smoking jute mills. One file of three.js, no models or images.",
@@ -2448,7 +2460,7 @@ window.COLLECTIONS = [
       "ocean-currents", "influence", "leaked-signals"] },
   { id: "maps", name: "Maps & Nations", icon: "ill-map",
     blurb: "Atlases, isochrones, cities and the past.",
-    slugs: ["dundee-assembling", "perth-assembling", "edinburgh-assembling", "arran-deep-time", "mdisochrone", "uk-isochrone", "edinburgh-isochrone", "worldviewer",
+    slugs: ["aberdeen-assembling", "dundee-assembling", "perth-assembling", "edinburgh-assembling", "arran-deep-time", "mdisochrone", "uk-isochrone", "edinburgh-isochrone", "worldviewer",
       "barcelona", "the-second-world-war", "world-population", "lothian", "perth", "bunched", "la-ladera"] },
   { id: "engine", name: "The Engine Room", icon: "ill-engine",
     blurb: "Engines, motors, turbines and the power plants behind them.",
