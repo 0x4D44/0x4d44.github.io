@@ -1534,7 +1534,7 @@ function buildKit() {
  * E6b. Shapes shared by the landmarks: walls, churches, bridges, works
  * ------------------------------------------------------------------ */
 const keep = (x, n, d, l, w, year = 0) => KEEP.push([x, n, d, l, w, year]), rise = (y, d, fn, axis) => grow(T(y), T(y) + d, fn, axis);
-const until = (year, fn, flood) => { const o = die, s = sweep; die = typeof year === 'number' && year > 121 ? T(year) : year; sweep = flood ? 1 : 0; fn(); die = o; sweep = s; };     // built inside fn, gone by then; flood: carried off
+const until = (year, fn, flood) => { const o = die, s = sweep; die = typeof year === 'number' && year > 121 && year !== 999 ? T(year) : year; sweep = flood ? 1 : 0; fn(); die = o; sweep = s; };     // built inside fn, gone by then; flood: carried off
 function pinnacles(r, y, s, h, q = r) { for (const a of [-1, 1]) for (const b of [-1, 1]) { box(a * r, b * q, y, s, s, h * .4); spire(a * r, b * q, y + h * .4, s * 1.15, h * .6, 3); } }
 function buttress(a0, a1, step, b, y, h, w = .9, d = 1.3) { for (let a = a0; a <= a1 + .01; a += step) for (const s of [-1, 1]) frustum(a, s * (b + d / 2), y, w, d, h, w, d * .5); }
 function hall(a, b, L, W, h, o = {}) { // walls and a roof in the current frame; o: win, col, roof height, slate, t [from, to], y, hip, across, flood
