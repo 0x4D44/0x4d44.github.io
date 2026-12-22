@@ -16,6 +16,19 @@
 
 window.ESSAYS = [
   {
+    slug: "white-heat",
+    title: "White Heat",
+    tagline: "A live presentation on the intelligence explosion and the world on the other side of it. Twenty-two slides forged from one bar of iron, each hotter than the last, until the quench. WebGL, synthesised sound, sources in the notes.",
+    url: "https://0x4d44.github.io/white-heat/",
+    illustration: "ill-white-heat",
+    date: "2026-12-22T02:10:00",
+    year: 2027,
+    readingMin: 20,
+    words: 3974,
+    tags: ["simulation", "science"],
+    real: true,
+  },
+  {
     slug: "imminence",
     title: "Imminence",
     tagline: "An ambient browser game about an ordinary suburb beneath an extraordinary arrival. Notice five small things as a vast, unknowable presence changes the sky. Canvas and vanilla JavaScript.",
@@ -2382,7 +2395,7 @@ window.COLLECTIONS = [
       "chief-engineer"] },
   { id: "ai", name: "Minds & Models", icon: "ill-ai",
     blurb: "AI, language models and the writing around them.",
-    slugs: ["the-invisible-machine", "the-last-human-programmer", "last-tokens", "what-happens-next", "model-zoo", "model-welfare", "j-space", "ai-history", "mdtoken", "cold-cache", "chasing-dosbox-x",
+    slugs: ["white-heat", "the-invisible-machine", "the-last-human-programmer", "last-tokens", "what-happens-next", "model-zoo", "model-welfare", "j-space", "ai-history", "mdtoken", "cold-cache", "chasing-dosbox-x",
       "claude-workflows", "the-ai-who-watched", "influence", "three-clocks"] },
   { id: "benchmarks", name: "Benchmarks", icon: "ill-mdbench",
     blurb: "Putting AI models to the test — leaderboards, seat trials and what the models make.",
