@@ -16,6 +16,18 @@
 
 window.ESSAYS = [
   {
+    slug: "edinburgh-assembling",
+    title: "Edinburgh, Assembling",
+    tagline: "Edinburgh builds itself in two minutes, from volcano and ice to a lit winter skyline, in one unbroken shot over Calton Hill. Castle Rock and Salisbury Crags stand on surveyed cliff lines; the rest rises course by course. Pause it and orbit. One file of three.js, no models or images.",
+    url: "https://0x4d44.github.io/edinburgh-assembling/",
+    illustration: "ill-edinburgh-assembling",
+    date: "2026-12-22T01:55:00",
+    year: 2026,
+    readingMin: 2,
+    tags: ["simulation", "history"],
+    real: true,
+  },
+  {
     slug: "white-heat",
     title: "White Heat",
     tagline: "A live presentation on the intelligence explosion and the world on the other side of it. Twenty-two slides forged from one bar of iron, each hotter than the last, until the quench. WebGL, synthesised sound, sources in the notes.",
@@ -2412,7 +2424,7 @@ window.COLLECTIONS = [
       "ocean-currents", "influence", "leaked-signals"] },
   { id: "maps", name: "Maps & Nations", icon: "ill-map",
     blurb: "Atlases, isochrones, cities and the past.",
-    slugs: ["arran-deep-time", "mdisochrone", "uk-isochrone", "edinburgh-isochrone", "worldviewer",
+    slugs: ["edinburgh-assembling", "arran-deep-time", "mdisochrone", "uk-isochrone", "edinburgh-isochrone", "worldviewer",
       "barcelona", "the-second-world-war", "world-population", "lothian", "perth", "bunched", "la-ladera"] },
   { id: "engine", name: "The Engine Room", icon: "ill-engine",
     blurb: "Engines, motors, turbines and the power plants behind them.",
