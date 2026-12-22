@@ -16,6 +16,18 @@
 
 window.ESSAYS = [
   {
+    slug: "dundee-assembling",
+    title: "Dundee, Assembling",
+    tagline: "Dundee builds itself in two minutes, from a fort on the Law to lights on the firth. One panning shot past market crowds, Monck's redcoats, whalers leaving the docks, the night the Tay Bridge fell, and a hillside of smoking jute mills. One file of three.js, no models or images.",
+    url: "https://0x4d44.github.io/dundee-assembling/",
+    illustration: "ill-dundee-assembling",
+    date: "2026-12-22T07:35:00",
+    year: 2026,
+    readingMin: 2,
+    tags: ["simulation", "history"],
+    real: true,
+  },
+  {
     slug: "perth-assembling",
     title: "Perth, Assembling",
     tagline: "Perth builds itself in two minutes, and the Tay keeps taking its bridges. One panning shot, low enough to see people: market day in 1171, sixty clansmen fighting on the North Inch, masons, ferries, and at last a bridge that stays. One file of three.js, no models or images.",
@@ -2436,7 +2448,7 @@ window.COLLECTIONS = [
       "ocean-currents", "influence", "leaked-signals"] },
   { id: "maps", name: "Maps & Nations", icon: "ill-map",
     blurb: "Atlases, isochrones, cities and the past.",
-    slugs: ["perth-assembling", "edinburgh-assembling", "arran-deep-time", "mdisochrone", "uk-isochrone", "edinburgh-isochrone", "worldviewer",
+    slugs: ["dundee-assembling", "perth-assembling", "edinburgh-assembling", "arran-deep-time", "mdisochrone", "uk-isochrone", "edinburgh-isochrone", "worldviewer",
       "barcelona", "the-second-world-war", "world-population", "lothian", "perth", "bunched", "la-ladera"] },
   { id: "engine", name: "The Engine Room", icon: "ill-engine",
     blurb: "Engines, motors, turbines and the power plants behind them.",
