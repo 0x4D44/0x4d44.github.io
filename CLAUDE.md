@@ -160,13 +160,18 @@ hand-editable.
    landing; anything left off every shelf falls into a trailing "Unshelved"
    group (and `app.js` warns in the console), so it won't silently vanish.
 
-## Edinburgh, Assembling
+## Edinburgh, Assembling, and its sister films
 
 `edinburgh-assembling/index.html` is its own source: edit it directly. The film is
 the module script; the last script block is three.js r180, tree-shaken to the
 classes the film imports, so a class it does not already use needs a new bundle.
 Every frame is a function of film time, and `#t=95` opens paused at 95 s, which is
 the way to check a change: look at each beat, not just the one you edited.
+
+`perth-assembling/`, `dundee-assembling/` and `aberdeen-assembling/` work the same way
+but share an engine: the sections headed `E` are the same text in every one of them, and
+the rest (`CITY`, the survey data, the landmarks, town and people) belongs to that city.
+Fix the engine in one and copy the change to the others.
 
 ## Do not publish
 

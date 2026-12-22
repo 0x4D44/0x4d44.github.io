@@ -16,6 +16,18 @@
 
 window.ESSAYS = [
   {
+    slug: "perth-assembling",
+    title: "Perth, Assembling",
+    tagline: "Perth builds itself in two minutes, and the Tay keeps taking its bridges. One panning shot, low enough to see people: market day in 1171, sixty clansmen fighting on the North Inch, masons, ferries, and at last a bridge that stays. One file of three.js, no models or images.",
+    url: "https://0x4d44.github.io/perth-assembling/",
+    illustration: "ill-perth-assembling",
+    date: "2026-12-22T07:15:00",
+    year: 2026,
+    readingMin: 2,
+    tags: ["simulation", "history"],
+    real: true,
+  },
+  {
     slug: "edinburgh-assembling",
     title: "Edinburgh, Assembling",
     tagline: "Edinburgh builds itself in two minutes, from volcano and ice to a lit winter skyline, in one unbroken shot over Calton Hill. Castle Rock and Salisbury Crags stand on surveyed cliff lines; the rest rises course by course. Pause it and orbit. One file of three.js, no models or images.",
@@ -2424,7 +2436,7 @@ window.COLLECTIONS = [
       "ocean-currents", "influence", "leaked-signals"] },
   { id: "maps", name: "Maps & Nations", icon: "ill-map",
     blurb: "Atlases, isochrones, cities and the past.",
-    slugs: ["edinburgh-assembling", "arran-deep-time", "mdisochrone", "uk-isochrone", "edinburgh-isochrone", "worldviewer",
+    slugs: ["perth-assembling", "edinburgh-assembling", "arran-deep-time", "mdisochrone", "uk-isochrone", "edinburgh-isochrone", "worldviewer",
       "barcelona", "the-second-world-war", "world-population", "lothian", "perth", "bunched", "la-ladera"] },
   { id: "engine", name: "The Engine Room", icon: "ill-engine",
     blurb: "Engines, motors, turbines and the power plants behind them.",
