@@ -1,0 +1,38 @@
+{
+	"dims": [
+		160,
+		44,
+		160
+	],
+	"min": [
+		-560,
+		-136,
+		-560
+	],
+	"max": [
+		560,
+		216,
+		560
+	],
+	"cols": 10,
+	"rows": 16,
+	"width": 1600,
+	"height": 1496,
+	"blocks": [
+		"A",
+		"B",
+		"C"
+	],
+	"half": [
+		80,
+		22,
+		80
+	],
+	"halfCols": 20,
+	"bounces": 2,
+	"scale": 13.5,
+	"rays": 144,
+	"lacusY": -150,
+	"lacusRange": 2400,
+	"format": "RGB8, linear data. Blocks A, B and, at half resolution, C, from top to bottom. Each block is a grid of z-slices, left to right then top to bottom; a tile is dims.x wide and dims.y high, its first row is the lowest y. A.rgb = 0.5 + 0.5 * c, c = 2 * mean(V(d) * d) for sky visibility V. B.r = mean(V). B.g = 2 * lacus fraction. B.b = sqrt(E * scale), E = mean hard light over the sphere, its brightest component. C.rgb = colour of E, brightest component 1. V counts light that came back from the stone."
+}

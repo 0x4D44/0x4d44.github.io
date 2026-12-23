@@ -16,6 +16,19 @@
 
 window.ESSAYS = [
   {
+    slug: "tessera",
+    title: "Tessera, a Lacunar City",
+    tagline: "A science-fiction city centre in live 3D: grey stone and hard light, Ancient Rome crossed with the Beaux-Arts and StarCraft's xel'naga. The city is one slice of a four-dimensional one, and a slider moves the slice. Below it, the pattern book of the style. three.js, no models or textures from outside.",
+    url: "https://0x4d44.github.io/tessera/",
+    illustration: "ill-tessera",
+    date: "2026-12-23T06:44:00",
+    year: 2026,
+    readingMin: 15,
+    words: 3558,
+    tags: ["simulation", "design"],
+    real: true,
+  },
+  {
     slug: "aberdeen-assembling",
     title: "Aberdeen, Assembling",
     tagline: "Aberdeen builds itself in two minutes, from molten granite to the northern lights. One panning shot past masons at the Brig o' Balgownie, market day in the Castlegate, clippers at the quays, a river being moved, and boats for the oil rigs. One file of three.js, no models or images.",
@@ -2460,7 +2473,7 @@ window.COLLECTIONS = [
       "ocean-currents", "influence", "leaked-signals"] },
   { id: "maps", name: "Maps & Nations", icon: "ill-map",
     blurb: "Atlases, isochrones, cities and the past.",
-    slugs: ["aberdeen-assembling", "dundee-assembling", "perth-assembling", "edinburgh-assembling", "arran-deep-time", "mdisochrone", "uk-isochrone", "edinburgh-isochrone", "worldviewer",
+    slugs: ["tessera", "aberdeen-assembling", "dundee-assembling", "perth-assembling", "edinburgh-assembling", "arran-deep-time", "mdisochrone", "uk-isochrone", "edinburgh-isochrone", "worldviewer",
       "barcelona", "the-second-world-war", "world-population", "lothian", "perth", "bunched", "la-ladera"] },
   { id: "engine", name: "The Engine Room", icon: "ill-engine",
     blurb: "Engines, motors, turbines and the power plants behind them.",
@@ -2468,7 +2481,7 @@ window.COLLECTIONS = [
       "mercury-arc-rectifiers", "hydro", "fifty-hertz", "chief-engineer"] },
   { id: "drawing", name: "The Drawing Office", icon: "ill-higher-graphics",
     blurb: "How things are drawn, modelled, laid out and printed — from third-angle projection to the colour bar.",
-    slugs: ["higher-graphic-communication", "plan-to-build"] },
+    slugs: ["higher-graphic-communication", "plan-to-build", "tessera"] },
   { id: "built", name: "The Built World", icon: "ill-road",
     blurb: "The civil engineering underfoot and overhead — how the everyday built environment is made, loaded and worn out.",
     slugs: ["road-wear", "plan-to-build"] },

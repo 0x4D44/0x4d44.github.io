@@ -1,0 +1,37 @@
+/* Only for this copy in the almanac: room at the top left for the shared "← Almanac" button, 110 by 42 px.
+   Everything else is page.css, which comes unchanged from the source repository. */
+.skip:focus {
+  top: 56px;
+}
+@media (min-width: 900px) {
+  nav {
+    padding-left: 108px;
+  }
+}
+@media (min-width: 900px) and (max-width: 1400px) {
+  nav {
+    gap: 0;
+  }
+  nav b {
+    display: none;
+  }
+}
+@media (max-width: 640px) and (min-height: 481px), (max-width: 640px) and (max-aspect-ratio: 1249/1000) {
+  :root.free #corner {
+    top: 52px;
+  }
+  :root.free #load {
+    top: 106px;
+  }
+  :root.free #mapbox {
+    top: 104px;
+  }
+}
+@media (max-width: 345px) {
+  #corner {
+    top: 52px;
+  }
+  #load {
+    top: 106px;
+  }
+}

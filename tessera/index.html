@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Tessera, a Lacunar city</title>
+<meta name="description" content="A science-fiction city centre in live 3D, and the pattern book of the style it is built in: Ancient Rome and the Beaux-Arts crossed with the xel'naga stone of StarCraft, every joint left open.">
+<meta property="og:title" content="Tessera, a Lacunar city">
+<meta property="og:description" content="A city centre in live 3D, cut from a four-dimensional one, and the pattern book of its architecture.">
+<meta property="og:image" content="https://0x4d44.github.io/tessera/img/poster.webp">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rosario:ital,wght@0,400;0,500;0,600;1,400&family=Sirin+Stencil&display=swap">
+<link rel="stylesheet" href="./page.css">
+<link rel="stylesheet" href="./almanac.css">
+</head>
+<body>
+<a class="skip" href="#idea">Skip to the pattern book</a>
+
+<section id="city" aria-label="The live city">
+  <div id="view">
+    <canvas id="stage" tabindex="0" role="application" aria-describedby="say" aria-label="Live view of the city. The arrow keys turn it, plus and minus bring it closer or farther away."></canvas>
+    <img id="poster" src="./img/poster.webp" width="1600" height="900" alt="The centre of Tessera from the south: octagonal terraces of grey stone over a sea-green lake, each with a building on it. In the middle a rotunda opens round the white cable of a space elevator. Behind it stand a split pyramid and a great ring of violet light, under a pale moon.">
+    <div id="names"></div>
+    <p id="load" role="status" aria-live="off"></p>
+    <div id="corner"><button type="button" id="tour" aria-pressed="false">Take the tour</button><button type="button" id="bare" hidden>Hide panels</button><button type="button" id="free">Explore the city</button></div>
+  </div>
+  <div id="plate" aria-live="polite">
+    <h1 id="where">Tessera</h1>
+    <p id="say">The centre of an invented city, live in 3D, built in a new style called <b>Lacunar</b>: Ancient Rome and nineteenth-century Paris crossed with the xel'naga temples of StarCraft, and every joint left open. <span class="alive">Drag to look round, or choose a place. What you see is one 3D slice of a 4D city, and the Slice slider moves the slice. </span>The <a href="#idea">pattern book of the style</a> follows below.</p>
+    <div id="near"></div>
+    <p id="how">Drag to look round, scroll or pinch to come closer, double-click a spot to go there. The violet rings on the map are teleport pads.</p>
+  </div>
+  <div id="dock">
+    <div id="chips" class="scroll" role="group" aria-label="Places"></div>
+    <label class="slide" for="slice"><span>Slice <output id="sliceOut" for="slice" aria-live="off">here</output></span><input id="slice" type="range" min="-1" max="1" step="0.01" value="0"><i aria-hidden="true"><b>closed (kata)</b><b>open (ana)</b></i></label>
+    <label class="slide" for="hour"><span>Hour <output id="hourOut" for="hour" aria-live="off">17:06</output></span><input id="hour" type="range" min="0" max="23.95" step="0.05" value="17.1"><i aria-hidden="true"><b>night</b><b>noon</b><b>night</b></i></label>
+  </div>
+  <div id="mapbox"><svg id="map" class="map" role="group" aria-label="Map of the city. The pads and monuments are buttons."></svg><p id="key">Violet rings are teleport pads. Pick one to stand on it.</p></div>
+</section>
+
+<nav class="scroll" aria-label="Sections of the pattern book">
+  <b>The style:</b><a href="#idea">The idea</a><a href="#laws">Laws</a><a href="#ancestors">Ancestors</a><a href="#orders">Orders</a><a href="#lights">Lights</a><a href="#technology">Technology</a><a href="#parts">Parts</a><a href="#pattern">Pattern</a><a href="#plan">Plan</a><a href="#buildings">Buildings</a><a href="#section">Cross-section</a><a href="#yours">Design your own</a>
+</nav>
+
+<main>
+<section id="idea" class="course">
+  <div class="two">
+    <div>
+      <h2 class="name">Lacunar</h2>
+      <p class="lead">A new architectural style, and the rules that the city above is built by.</p>
+      <h3>Stones that never touch</h3>
+      <p>A Roman wall of cut stone stands by its own weight, and the joint is the thinnest thing in it. The people of this city have mastered gravity, so their walls do not need weight. In Lacunar every stone stops short of the next one, the gap is designed as carefully as the stone, and light fills the gap.</p>
+      <p><i>Lacunar</i> is Latin for a ceiling of sunken panels, from <i>lacuna</i>, a pit or gap. The city is named after the <i>tessera</i>, the small square tile of a Roman mosaic, a word that probably goes back to the Greek for four.</p>
+      <p>Four is also the number of directions the city is built in. Each building is a solid with four dimensions, and what you see is one three-dimensional slice of it, as a floor plan is one flat slice of a house. A stone that seems to be missing is a little way along the fourth axis. The others only look as if they float: they are joined in a direction you cannot point to.</p>
+    </div>
+    <div>
+      <h3>What a slice is</h3>
+      <div id="sliced">
+        <figure><svg role="img" aria-label="A cube standing on one corner, cut across by a flat sheet. The cut is lit."></svg><figcaption>Cut a cube with a sheet and the slice is flat. Here it is <b>a hexagon</b>.</figcaption></figure>
+        <figure><svg role="img" aria-label="A solid made of flat sides with lit joints: the slice of a tesseract."></svg><figcaption>Cut a four-dimensional cube with our space and the slice is solid. Here it is <b>an octahedron</b>.</figcaption></figure>
+      </div>
+      <label class="slide" for="slice3"><span>Slice <output id="sliceOut3" for="slice3" aria-live="off">here</output></span><input id="slice3" type="range" min="-1" max="1" step="0.01" value="0"><i aria-hidden="true"><b>kata</b><b>ana</b></i></label>
+      <p class="aside">A cube with four dimensions is called a <i>tesseract</i>. The word goes back to a book of 1888 by Charles Howard Hinton, and so do the names of the two ways along the fourth dimension: <i>ana</i> and <i>kata</i>, roughly up and down. This slider and the one under the live city are the same. At kata the city's joints are closed, at ana they are wide open.</p>
+    </div>
+  </div>
+  <div class="three">
+    <figure><img src="./img/slice-kata.webp" width="900" height="700" loading="lazy" alt="The Arch of Return with its joints closed: it looks like a solid Roman triumphal arch."><figcaption><b>Kata.</b> The joints close, and the arch is almost Roman.</figcaption></figure>
+    <figure><img src="./img/slice-here.webp" width="900" height="700" loading="lazy" alt="The same arch with narrow lit gaps between its parts."><figcaption><b>Here.</b> The slice the citizens live in, with the gaps as designed.</figcaption></figure>
+    <figure><img src="./img/slice-ana.webp" width="900" height="700" loading="lazy" alt="The same arch with its stones drifting apart, light showing between them."><figcaption><b>Ana.</b> Each stone moves off along its own line, and the light comes through.</figcaption></figure>
+  </div>
+</section>
+
+<section id="laws" class="course">
+  <h2>Five laws</h2>
+  <dl class="laws">
+    <div><dt>Nothing touches</dt><dd>Every stone stops short of its neighbour. Between the stones of a stack the gap is about a fourteenth of the stone's short side. Between a wall and the slab hung in front of it, it is about a sixth.</dd></div>
+    <div><dt>One grey</dt><dd>All stone is the same grey, without veins. Only light and weather change it. Whatever is not stone is crystal or light, and there is no metal to be seen.</dd></div>
+    <div><dt>Rank shows in what is left out</dt><dd>A quay keeps nearly all of its stone. A palace lets go of its roof. The most important building in the city has columns with no shafts.</dd></div>
+    <div><dt>The axis stays open</dt><dd>The middle line of a plan is left free. The avenues are split down the centre, the pediment (the gable) is split too, the dome has an eye, and the rotunda in the middle of the city has a door on every axis.</dd></div>
+    <div><dt>Pattern is a slice</dt><dd>Ornament comes from a slice through a perfectly regular grid in four dimensions. It is made of straight lines, squares and rhombs, and it never repeats.</dd></div>
+  </dl>
+</section>
+
+<section id="ancestors" class="course">
+  <h2>Three ancestors</h2>
+  <p class="lead">This is the front of the Arch of Return. The numbers say where each piece of it comes from.</p>
+  <div class="pan"><figure class="wide anatomy"><img src="./img/anatomy.webp" width="1800" height="1130" loading="lazy" alt="Front elevation of the Arch of Return: three arched passages between paired columns, a portal in the middle one, a row of separate stone plates above, a winged figure on top, and tall curved blades at both ends."><b aria-hidden="true" style="left:50%;top:86%">1</b><b aria-hidden="true" style="left:42.8%;top:62%">2</b><b aria-hidden="true" style="left:20.1%;top:91.6%">3</b><b aria-hidden="true" style="left:20.1%;top:71%">4</b><b aria-hidden="true" style="left:37%;top:65.4%">5</b><b aria-hidden="true" style="left:44.4%;top:20.8%">6</b><b aria-hidden="true" style="left:9.4%;top:67.3%">7</b><b aria-hidden="true" style="left:29%;top:41.8%">8</b><b aria-hidden="true" style="left:50%;top:54%">9</b></figure></div>
+  <div class="three text">
+    <div><h3>Ancient Rome</h3><p>The masses and the parts.</p>
+      <ol><li>Three passages, the middle one tallest, and medallions over the side ones, as on the Arch of Constantine.</li><li>Arches of real wedge stones, with coffered vaults behind them.</li><li>Columns that stand forward of the wall on a podium of their own.</li></ol></div>
+    <div><h3>The Beaux-Arts</h3><p>The way of composing, as the École des Beaux-Arts in Paris taught it: one governing idea to a building, called its <i>parti</i>.</p>
+      <ol start="4"><li>Columns in pairs, as on the front of the Paris Opera.</li><li>Garlands between them, here strung from small lights.</li><li>Sculpture against the sky, with a Victory in the middle.</li></ol></div>
+    <div><h3>The xel'naga</h3><p>The stone itself. In the StarCraft games the xel'naga are the ancient race that left temples and watch towers behind. From those, and from the Ihan-rii ruins, come the single grey, the sloping faces with cut corners, and the way separate pieces stand round a light.</p>
+      <ol start="7"><li>Tall fins at the ends, leaning apart and cut into four.</li><li>An attic of loose plates, with pyramids raised on their faces.</li><li>A lit crystal for a keystone, which makes the passage a portal.</li></ol></div>
+  </div>
+  <p>Two more peoples of science fiction were a further influence: the Forerunners of the Halo games, for their angular halls and bridges of light, and the necrons of Warhammer 40,000, whose Monolith is a pyramid that hovers and carries a portal.</p>
+</section>
+
+<section id="orders" class="course">
+  <h2>Four orders, told apart by what is missing</h2>
+  <p class="lead">An order is a type of column with its own proportions. Vignola's rule book of 1562 sorts the classical ones by slenderness: the Tuscan is seven times as tall as it is thick, the Corinthian ten times. Lacunar keeps those proportions and adds a second scale, how much of the column is left.</p>
+  <figure class="wide"><img src="./img/orders.webp" width="1800" height="1180" loading="lazy" alt="Elevation of four columns side by side, from a nearly whole one on the left to one on the right whose shaft is only light."></figure>
+  <div class="four">
+    <div><h3>Seated</h3><p><b>7 diameters, one gap.</b> The shaft hovers just above its base. The capital is a plain block with cut corners. For harbours, bridges and side wings.</p></div>
+    <div><h3>Parted</h3><p><b>8 diameters, two gaps.</b> The shaft stops short of its capital too, and the scrolls of the Ionic capital have uncurled into a pair of arms. For palaces and arches.</p></div>
+    <div><h3>Scattered</h3><p><b>9 diameters, five drums.</b> The gaps widen towards the top. The acanthus leaves of the capital have become eight leaning blades round a crystal. For the rotunda, the archive and top storeys.</p></div>
+    <div><h3>Absent</h3><p><b>10 diameters, no shaft.</b> A base, a capital, and a shaft of light between them. Used in one place only: round the opening in the Umbilicus where the cable comes down.</p></div>
+  </div>
+  <p>Where orders are stacked they run Seated, Parted, Scattered from the ground up, so a building comes apart as it rises. The beam that the columns carry has three layers that do not touch. The middle one, the frieze, is a ribbon of light with small grooved blocks, the triglyphs, hovering in it.</p>
+</section>
+
+<section id="lights" class="gap">
+  <h2>Only light has colour, and each colour means one thing</h2>
+  <div class="lights">
+    <div><img src="./img/light-stand.webp" width="900" height="600" loading="lazy" alt="A bridge at night. Stone slabs lie on a floor of green light that runs to a portal in the distance."><h3>Stand: sea green</h3><p>It will hold you. Bridges, floors, stairs and glass. The lake far below has the same colour, but it is only mist.</p></div>
+    <div><img src="./img/light-cross.webp" width="900" height="600" loading="lazy" alt="A teleport pad at night: rings of violet light rise round a thin beam between dark stone blades."><h3>Cross: violet</h3><p>It will move you. Teleport pads, portals and the ring gate. Only the eighty doors of the amphitheatre differ: each takes the colour of the world behind it.</p></div>
+    <div><img src="./img/light-watch.webp" width="900" height="600" loading="lazy" alt="The amber crystal eye of the Tabularium, held in three broken rings of grey stone."><h3>Watch: amber</h3><p>It can see you. Lamps at doors and on bridges, and the eyes of the vigils, the floating stone sentries shown among the parts below. Used sparingly.</p></div>
+    <div><img src="./img/light-rise.webp" width="900" height="600" loading="lazy" alt="Looking up through the rotunda: shafts of white light stand where the columns should be, and the coffered dome opens above them."><h3>Rise: white</h3><p>It goes up. The cable of the space elevator, its cars, and the shafts of light round it.</p></div>
+  </div>
+  <p>This page keeps to the same code: a violet button takes you somewhere, and the amber mark on the map is you. Crystal is free of the rule. It may be smoke grey, sea green, or the pink of the crystal plane trees along the avenues. Holograms stand outside it too. They are pale as the moon, and your hand goes through them.</p>
+</section>
+
+<section id="technology" class="course">
+  <h2>What its builders can do, and where to see it</h2>
+  <div class="tech">
+    <div><img src="./img/tech-gravity.webp" width="1800" height="700" loading="lazy" alt="A terrace seen from below. Rows of stone prisms hang under it, and between them and the lake of mist there is nothing but air."><h3>Anti-gravity</h3><p>The terraces hang over the lake and rest on nothing. People drift a hand's breadth above the paving, and the stone on the barges never touches the deck. At the baths, water gathers into globes and stays in the air.</p><a class="go" href="#by-thermae">Stand at the pool</a></div>
+    <div><img src="./img/tech-hardlight.webp" width="900" height="600" loading="lazy" alt="On a bridge at dusk: stone slabs lie in a sheet of green light, and two more ribbons of light curve overhead."><h3>Hard light</h3><p>Light that bears weight. It carries the bridges and the stairs, glazes the windows, and closes the great dome where its stones have drifted off.</p><a class="go" href="#by-arch">Stand on a bridge</a></div>
+    <div><img src="./img/tech-hologram.webp" width="900" height="600" loading="lazy" alt="A Roman surveyor made of pale bands of light, several storeys tall, holds up a cross-shaped instrument in front of the rotunda."><h3>Holograms</h3><p>Light that bears nothing. Four Roman surveyors, sixteen metres tall, stand on the Forum with the instrument that towns were laid out with, and a map of the stars turns over the arena of the Eighty.</p><a class="go" href="#by-umbilicus">Meet a surveyor</a></div>
+    <div data-still="pad"><img src="./img/tech-teleport.webp" width="900" height="600" loading="lazy" alt="A teleport pad on the edge of the Forum at night. A column of violet light flares up on it between blades of stone, with the rotunda behind."><h3>Teleportation</h3><p>Sixteen pads, one on each corner of the tesseract that the city is laid out on. Watch the crowd: people step on a pad, go in a flash of violet light, and at the same moment walk off another one.</p><a class="go" href="#pad-14">Step on a pad</a></div>
+    <div><img src="./img/tech-portal.webp" width="900" height="600" loading="lazy" alt="A curved row of tall arched doors, each filled with the sky of a different world: violet, amber, blue."><h3>Portals</h3><p>An arch whose keystone is lit is a door to another world. One stands in the Arch of Return, and eighty more run round the amphitheatre.</p><a class="go" href="#by-eighty">Look through a few</a></div>
+    <div data-still="gate"><img src="./img/tech-gate.webp" width="900" height="600" loading="lazy" alt="A great ring of stone and violet light over the lake, with the city behind it at sunset. A ship leaves through it as a long pale violet streak."><h3>Faster-than-light travel</h3><p>Starships leave through the Ring Gate, 950&nbsp;m out, beyond the harbour. One goes every twenty seconds.</p><a class="go" href="#at-gate">Watch one jump</a></div>
+    <div data-still="lift"><img src="./img/tech-lift.webp" width="900" height="600" loading="lazy" alt="The white cable of the space elevator rises out of the open crown of the rotunda into the night."><h3>A space elevator</h3><p>The white line in the middle of everything. Its cars run up through the eye of the Umbilicus to a ring that goes right round the planet.</p><a class="go" href="#at-lift">Ride up</a></div>
+  </div>
+</section>
+
+<section id="parts" class="course">
+  <h2>The parts</h2>
+  <p class="lead">Each one crosses something Roman or Parisian with something from the xel'naga.</p>
+  <div id="partlist">
+    <figure><img src="./img/part-suspensura.webp" width="840" height="700" loading="lazy" alt="An octagonal floor of square and rhombic tiles hovering over a sheet of green light."><figcaption><b>Suspensura.</b> Roman baths stood their hot floors on little brick piers. The piers are gone, and each tile hovers over the light.</figcaption></figure>
+    <figure><img src="./img/part-eye.webp" width="840" height="700" loading="lazy" alt="A ring of separate wedge stones round a disc of light with a crystal at its centre."><figcaption><b>Eye.</b> The oculus of the Pantheon crossed with the eye of a watch tower. One to a building, looking up at the sky or out at you.</figcaption></figure>
+    <figure><img src="./img/part-coffer.webp" width="840" height="700" loading="lazy" alt="Two square panels: one sunk in steps round a small pyramid, the other raised in steps to a larger one."><figcaption><b>Coffer.</b> The sunk panel of a Roman vault. From below it is a hollow, and from above the same figure is a raised pyramid.</figcaption></figure>
+    <figure><img src="./img/part-pediment.webp" width="840" height="700" loading="lazy" alt="Two columns carrying a gable whose two halves do not meet, with a crystal hanging between them."><figcaption><b>Split pediment.</b> The broken gable of the Baroque. The slopes stop short of each other, and a crystal hangs where they would have met.</figcaption></figure>
+    <figure><img src="./img/part-blade.webp" width="840" height="700" loading="lazy" alt="A pair of tall curved stone fins, each in three separate pieces."><figcaption><b>Blade.</b> Part obelisk, part xel'naga fin. Blades come in pairs, lean apart, and are cut into separate stones.</figcaption></figure>
+    <figure><img src="./img/part-mantle.webp" width="840" height="700" loading="lazy" alt="A tapering stone pier with patterned slabs hovering in front of each face."><figcaption><b>Mantle.</b> The heavy facing of a palace's ground floor (rustication), come away from the wall. Each slab stays parallel to the face it left, with light behind it.</figcaption></figure>
+    <figure><img src="./img/part-keystone.webp" width="840" height="700" loading="lazy" alt="A round arch of separate stones with a violet crystal at the top and another sky inside."><figcaption><b>Keystone.</b> The top stone of an arch is always a crystal, or missing altogether. In a portal it takes the colour of the world on the other side.</figcaption></figure>
+    <figure><img src="./img/part-mansard.webp" width="840" height="700" loading="lazy" alt="A curved roof of green crystal facets between three stone ribs, above a cornice."><figcaption><b>Crystal mansard.</b> The steep roof of Paris, with the slate turned into facets of crystal between ribs of stone.</figcaption></figure>
+    <figure><img src="./img/part-festoon.webp" width="840" height="700" loading="lazy" alt="Two stone posts with amber crystals on top and two garlands of light hanging between them."><figcaption><b>Festoon.</b> The carved garland of a Roman altar, hung as a chain of small lights.</figcaption></figure>
+    <figure><img src="./img/part-victory.webp" width="840" height="700" loading="lazy" alt="A winged figure made of separate stones, with a crystal in place of a head."><figcaption><b>Victory.</b> A winged figure of triumph, with stone slats for feathers. Like the Winged Victory in the Louvre she has lost her head, so a crystal hangs in its place.</figcaption></figure>
+    <figure><img src="./img/part-vigil.webp" width="840" height="700" loading="lazy" alt="A floating stone urn with an amber eye, two upright blades and two hooked arms."><figcaption><b>Vigil.</b> Named after the vigiles, the night watch of Rome. A floating urn with two blades and one amber eye.</figcaption></figure>
+    <figure><img src="./img/part-fret.webp" width="840" height="700" loading="lazy" alt="A stone panel scored with straight lines in four directions, a few of its cells lit."><figcaption><b>Fret.</b> Straight lines in four directions, 45 degrees apart, scored into a plain face. A few of the cells are filled with light.</figcaption></figure>
+  </div>
+</section>
+
+<section id="pattern" class="gap">
+  <h2>A floor that never repeats</h2>
+  <div class="two">
+    <p>Take a perfectly regular grid of cubes, but in four dimensions, and lay a flat sheet through it at one particular angle. Press the faces nearest the sheet flat onto it, and they join up in a pattern of squares and 45-degree rhombs without a gap. Any patch of it, however large, turns up again somewhere else, yet the pattern as a whole never repeats.</p>
+    <p>Robert Ammann found this tiling in the 1970s, and F. P. M. Beenker showed in 1982 that it is the shadow of a slice of the four-dimensional cubic lattice. The Forum, the octagonal square in the middle of the city, is paved with it. The lines scored into the walls follow it, and the towers round the centre stand on its corners. Move the slider and whole rows of tiles change places.</p>
+  </div>
+  <canvas id="paving" role="img" aria-label="The paving of the Forum: squares and rhombs with narrow gaps, in a pattern that never repeats."></canvas>
+  <label class="slide" for="slice2"><span>Slice <output id="sliceOut2" for="slice2" aria-live="off">here</output></span><input id="slice2" type="range" min="-1" max="1" step="0.01" value="0"><i aria-hidden="true"><b>kata</b><b>ana</b></i></label>
+</section>
+
+<section id="plan" class="course">
+  <div class="two wideleft">
+    <figure><img src="./img/plan.webp" width="1500" height="1500" loading="lazy" alt="The city from directly above: an octagonal forum, eight terraces round it, and lines of light joining sixteen pads."><figcaption>The centre from above, north at the top. The lines of light are the 32 edges of a tesseract seen corner-on, 320&nbsp;m each.</figcaption></figure>
+    <div>
+      <h2>The plan is a tesseract</h2>
+      <p>A planned Roman town had two main streets, the cardo and the decumanus. This one has streets in four directions, one for each axis of a tesseract, the four-dimensional cube. Drawn corner-on, the 16 corners of a tesseract fall on two rings of eight, one 2.414 times the size of the other. The corners are teleport pads, and the edges are streets, bridges and lines of light.</p>
+      <p>Each pad opens on its four neighbours. Because no two corners of a tesseract are more than four edges apart, any pad reaches any other in four hops or fewer.</p>
+      <h3>Why things are where they are</h3>
+      <ul id="reasons">
+        <li><b>The space elevator is in the exact middle.</b> Its cable can hang straight down only at the equator, so that is where the city stands. The cable comes down through the eye of the rotunda, the one opening that has to look straight up. At its upper end it is tied to a ring that goes right round the planet.</li>
+        <li><b>Pads keep off the main axes.</b> Someone arriving by teleport needs a space that nobody can be standing in, so a pad always hangs at a corner, away from the avenues and the crowds.</li>
+        <li><b>Portals are at the edge.</b> Crowds come in through the Arch of Return and the arches of the Eighty, each on a terrace of its own, and not in the Forum.</li>
+        <li><b>Faster-than-light traffic is farthest out.</b> The ring gate stands about 950&nbsp;m to the north-east and faces away, so a misjudged departure points at nothing.</li>
+        <li><b>Air lanes stay outside the outer pads,</b> so nothing ever flies near the cable. Heavy stone goes by barge, low under the bridges, where a Roman city had its river.</li>
+        <li><b>The next cities are due east and west.</b> Their cables stand on the same equator, and on a clear day you can see two of them.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section id="buildings" class="course">
+  <h2>The buildings</h2>
+  <p class="lead">Around 1800 J. N. L. Durand published a book of famous buildings drawn side by side at one scale. Here are the nine of Tessera, treated the same way.</p>
+  <figure class="wide sheet"><div><div><img src="./img/parallel.webp" width="2498" height="1074" loading="lazy" alt="The fronts of the nine buildings drawn at one scale in two rows. The archive and the elevator's light are the tallest; the ring gate rises behind the harbour."><span style="left:11.66%;top:63.6%">Eighty</span><span style="left:37.8%;top:63.6%">Tabularium</span><span style="left:61.35%;top:63.6%">Umbilicus</span><span style="left:86.88%;top:63.6%">Portus</span><span style="left:10.85%;top:95.73%">Basilica</span><span style="left:30.36%;top:95.73%">Arch</span><span style="left:50.99%;top:95.73%">Thermae</span><span style="left:70.63%;top:95.73%">Castellum</span><span style="left:89.15%;top:95.73%">Odeon</span><i style="width:11.14%">100&nbsp;m</i></div></div></figure>
+  <div id="houses">
+    <article class="house" data-still="umbilicus">
+      <img src="./img/at-umbilicus.webp" width="1800" height="772" loading="lazy" alt="A round temple with a ring of columns and a coffered dome. Towards the top the dome comes apart, stone by stone, round a white shaft of light with a sea-green crystal on it. Tall stone blades stand round the building, and two carved columns in front of it.">
+      <div><h3>The Umbilicus</h3><p>The rotunda round the foot of the space elevator, named after the Umbilicus Romae, the navel that marked the symbolic centre of ancient Rome. Think of the Pantheon with its eye opened so wide that the sunken panels of the dome have begun to drift off. The cable comes down through the opening, and the columns round it are a base, a capital, and light.</p><p class="void"><b>Left out:</b> the crown of the dome, and the shafts of the inner columns.</p><a class="go" href="#by-umbilicus">Stand in front of the Umbilicus</a></div>
+    </article>
+    <article class="house" data-still="arch">
+      <img src="./img/at-arch.webp" width="1200" height="800" loading="lazy" alt="A triumphal arch with three passages and paired columns. A violet portal fills the middle passage. Separate stone plates hover over the cornice with a winged figure on top, and tall blades stand at both ends.">
+      <div><h3>The Arch of Return</h3><p>The gate for anyone on foot. A portal stands in the middle passage of a triple triumphal arch, so you arrive from another world the way a legion once came home. The higher you look, the less there is: solid piers, columns with two gaps, a frieze of stones hovering in light, an attic of eight loose plates round an open court, and a Victory made of slats.</p><p class="void"><b>Left out:</b> whatever held the attic up.</p><a class="go" href="#by-arch">Stand in front of the Arch</a></div>
+    </article>
+    <article class="house" data-still="tabularium">
+      <img src="./img/at-tabularium.webp" width="1200" height="800" loading="lazy" alt="The front of a steep stone pyramid, seen from the bridge that leads to it. Broad stairs climb to a Roman porch of banded columns. A cleft with stones hanging in it splits porch and gable down the middle, and above it sits an amber crystal in broken rings of stone.">
+      <div><h3>The Tabularium</h3><p>The archive, after the Roman word for a record office. It is a steep pyramid on a Roman podium, cut crosswise into four round a shaft of light. The stones that the other buildings leave out have to be somewhere, and this is where they are kept, hanging in the cleft, row above row.</p><p class="void"><b>Left out:</b> the middle.</p><a class="go" href="#by-tabularium">Stand in front of the Tabularium</a></div>
+    </article>
+    <article class="house" data-still="eighty">
+      <img src="./img/at-eighty.webp" width="1200" height="800" loading="lazy" alt="An oval amphitheatre from the air. The arches of its ground floor glow violet, blue, green, red and orange. The upper storeys stand complete at the back and are gone in front.">
+      <div><h3>The Eighty</h3><p>The Colosseum had eighty arches at street level, and its tickets were probably numbered tokens that told you which one to use. Here each arch opens on a different world, so an audience walks straight from home to its seat. Towards the Forum the wall comes apart bay by bay along one falling line.</p><p class="void"><b>Left out:</b> half of the rim.</p><a class="go" href="#by-eighty">Stand in front of the Eighty</a></div>
+    </article>
+    <article class="house" data-still="thermae">
+      <img src="./img/at-thermae.webp" width="1200" height="800" loading="lazy" alt="Great arched windows between buttresses that end in blades, over a hall of columns. Drops of water, the largest as wide as a house, hang in the air in front, each on a thread of water that rises from its basin.">
+      <div><h3>The Thermae</h3><p>The baths. Three cross vaults seen end on, like three half suns on one horizon, stand between buttresses that carry on above the roof as blades. The vaults part at the top to let steam and light out. Over the pool in front, water climbs in thin threads and hangs in the air as great round drops.</p><p class="void"><b>Left out:</b> the crown of every vault.</p><a class="go" href="#by-thermae">Stand in front of the Thermae</a></div>
+    </article>
+    <article class="house" data-still="portus">
+      <img src="./img/at-portus.webp" width="1200" height="800" loading="lazy" alt="Night on a quay of the harbour: a stone walk edged with green light, long grey starships moored on both sides, and at the far end a great ring of stone and violet light.">
+      <div><h3>The Portus</h3><p>A harbour that opens on empty air. The line through its middle is left free: the gateway has a slit, the middle pier is split like a tuning fork, and far out on the same line hangs the ring gate. Starships dock along the piers and leave for other stars through the ring.</p><p class="void"><b>Left out:</b> the water. The ships dock in the air, high above the lake.</p><a class="go" href="#by-portus">Stand on a quay of the Portus</a></div>
+    </article>
+    <article class="house" data-still="castellum">
+      <img src="./img/at-castellum.webp" width="1200" height="800" loading="lazy" alt="A fountain front like a triumphal arch. Water falls in broad steps into a pool. Above the top step a twisted column of water rises through the crown of the arch and holds a green crystal between the halves of the gable.">
+      <div><h3>The Castellum</h3><p>Where the aqueduct arrives and its water is shared out, as at Nîmes, where the Pont du Gard's water ended. The front is a triumphal arch under a split gable. The water falls from it in steps, each 2.414 times shorter than the one before. Only from the top pool does it go up instead, in one twisted column through the gap at the crown of the arch.</p><p class="void"><b>Left out:</b> the keystone of the great arch. The rising water holds it up between the halves of the gable.</p><a class="go" href="#by-castellum">Stand in front of the Castellum</a></div>
+    </article>
+    <article class="house" data-still="basilica">
+      <img src="./img/at-basilica.webp" width="1200" height="800" loading="lazy" alt="A long palace front with crystal roofs and a domed pavilion at each end. In the middle the cornice bends up into one giant arch, with two scale pans hanging in it.">
+      <div><h3>The Basilica</h3><p>The law courts. In Rome a basilica was a hall for trials and business, long before the word meant a church. This one has a Paris palace front in five parts, with heavy masonry below, columns in pairs above and a pavilion at each end, under crystal roofs that have come loose. In the middle the cornice bends up into one giant arch. Two scale pans hang in it, on cords of light.</p><p class="void"><b>Left out:</b> the beam of the scales.</p><a class="go" href="#by-basilica">Stand in front of the Basilica</a></div>
+    </article>
+    <article class="house" data-still="odeon">
+      <img src="./img/at-odeon.webp" width="1200" height="800" loading="lazy" alt="A long palace front with crystal roofs, domed pavilions and a rounded bow in the middle. Above the bow six stone arches, each open at the top, stand one in front of the other.">
+      <div><h3>The Odeon</h3><p>The concert hall, twin to the Basilica and built on the same grid. Here the cornice bends outward instead of up, into a bow that carries an open-air stage. Over the stage the pediment steps forward as six arches, one in front of the other, like sound leaving the hall.</p><p class="void"><b>Left out:</b> the top of every arch.</p><a class="go" href="#by-odeon">Stand in front of the Odeon</a></div>
+    </article>
+  </div>
+</section>
+
+<section id="section" class="course">
+  <h2>A section through the Umbilicus</h2>
+  <p class="lead">A section shows a building cut in two. Beaux-Arts students filled in solid whatever the cut went through, which they called <i>poché</i>. Do that to a Lacunar building and you see how little of it there is. Round the cable the floor goes down in steps, like the dome turned over.</p>
+  <figure class="wide"><img src="./img/section.webp" width="1800" height="1238" loading="lazy" alt="Section through the Umbilicus: separate stones in black outline a dome that comes apart round a shaft of light, and a floor that steps down to the foot of it."></figure>
+</section>
+
+<section id="yours" class="course">
+  <h2>Design your own</h2>
+  <div class="two">
+    <ol class="steps">
+      <li><b>Decide what is missing.</b> Name the void first: a cleft, an eye, a passage, a nave. The building is what stands round it.</li>
+      <li><b>Give it its rank.</b> The more important it is, the more you leave out. Pick the order to match.</li>
+      <li><b>Compose it as the École would.</b> One big idea, a clear axis, a front in three or five parts, a skyline with sculpture on it.</li>
+      <li><b>Cut every corner at 45 degrees.</b> No mass keeps a square edge. Walls stand upright, blades lean out by 6 to 12 degrees.</li>
+      <li><b>Open the joints.</b> Give each stone the direction it would leave in: domes and drums outward, facing slabs away from the wall, upper courses up.</li>
+      <li><b>Put light in the gaps and nowhere else.</b> Choose its colour for what it means. An outline drawn in light is a mistake.</li>
+      <li><b>Score the plain faces.</b> Four families of parallel lines at 45 degrees, spaced 1 and √2, in an order that never repeats.</li>
+      <li><b>Cover the light with your hand.</b> If what is left is not a good stone building, start again.</li>
+    </ol>
+    <div>
+      <h3>Working numbers</h3>
+      <table>
+        <tbody>
+          <tr><th scope="row">Ratio of one size to the next</th><td>1 : 2.414 (that is 1&nbsp;+&nbsp;√2)</td></tr>
+          <tr><th scope="row">Plan angles</th><td>multiples of 45°</td></tr>
+          <tr><th scope="row">Sides of a pyramid</th><td>67.5° from level</td></tr>
+          <tr><th scope="row">Gap inside a stack</th><td>0.07 of the short side</td></tr>
+          <tr><th scope="row">Gap behind a mantle</th><td>0.17 of the short side</td></tr>
+          <tr><th scope="row">Smallest gap on a monument</th><td>0.25&nbsp;m, or nobody sees it</td></tr>
+          <tr><th scope="row">Stone</th><td><span class="dot" style="background:#72787B"></span>#72787B</td></tr>
+          <tr><th scope="row">Stand, sea green</th><td><span class="dot" style="background:#6EE7CF"></span>#6EE7CF</td></tr>
+          <tr><th scope="row">Cross, violet</th><td><span class="dot" style="background:#9A8CFF"></span>#9A8CFF</td></tr>
+          <tr><th scope="row">Watch, amber</th><td><span class="dot" style="background:#FFA24D"></span>#FFA24D</td></tr>
+          <tr><th scope="row">Rise, white</th><td><span class="dot" style="background:#FFF6E4"></span>#FFF6E4</td></tr>
+          <tr><th scope="row">Pink crystal</th><td><span class="dot" style="background:#FF9DB8"></span>#FF9DB8</td></tr>
+        </tbody>
+      </table>
+      <h3>What to avoid</h3>
+      <p>Bare boxes. Light drawn along edges. Anything that looks like chrome or painted panels. Columns without a base and capital, arches without wedge stones, domes without coffers: the classical parts have to be real before you may take them apart. And metal: Rome tied the stones of the Colosseum together with hidden iron clamps, but here nothing touches, so there is nothing to tie.</p>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer class="gap">
+  <p>Tessera and the Lacunar style are invented. The Roman and Parisian buildings, the tiling and the geometry are real. StarCraft, the xel'naga and the Ihan-rii belong to Blizzard Entertainment, the Forerunners to the Halo games, and the necrons to Games Workshop. They are named here as inspiration, and nothing is copied from any of them.</p>
+</footer>
+<script type="module" src="./src/app/main.js" onerror="const l=document.getElementById('load');l.textContent='Part of this page did not arrive. Reload it to try again.';l.className='stay';document.getElementById('corner').remove()"></script>
+<script defer src="/almanac-back.js"></script>
+</body>
+</html>
