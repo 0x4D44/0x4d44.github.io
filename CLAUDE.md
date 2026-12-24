@@ -110,8 +110,8 @@ undo it.
   `npm run build`, copy `dist/*` here. The live-ships relay is server-side, so
   that toggle stays inert on Pages; live aircraft and everything else work.
 
-- `tessera/` ← `github.com/0x4D44/emdcity`, `site/` subdir (private) — "Tessera, a
-  Lacunar City", plain ES modules and vendored three.js, no build step. To refresh it,
+- `tessera/` ← `github.com/0x4D44/mdworld`, `models/tessera/site/` (private; until
+  24 Dec 2026 `0x4D44/emdcity`) — "Tessera, a Lacunar City", plain ES modules and vendored three.js, no build step. To refresh it,
   copy `site/*` over it without `dev.html`, and keep what only this copy has:
   `almanac.css` (room for the back button) and, in `index.html`, its `<link>`, the
   description/`og:`/icon lines in place of `claude:search`, and the back-button script.
