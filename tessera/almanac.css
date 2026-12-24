@@ -35,3 +35,11 @@
     top: 106px;
   }
 }
+/* the sound button would lie under the back button here, so it hangs below its neighbours */
+@media (min-width: 346px) and (max-width: 420px) {
+  :root:not(.free) #sound {
+    position: absolute;
+    right: 0;
+    top: calc(100% + 6px);
+  }
+}

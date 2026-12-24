@@ -24,7 +24,7 @@ window.ESSAYS = [
     date: "2026-12-23T06:44:00",
     year: 2026,
     readingMin: 15,
-    words: 3558,
+    words: 3628,
     tags: ["simulation", "design"],
     real: true,
   },

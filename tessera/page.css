@@ -442,6 +442,28 @@ a {
 #corner button[aria-pressed='true'] {
   background: var(--ink);
 }
+#corner #sound {
+  flex: none;
+  width: 44px;
+  padding: 0;
+}
+#sound svg {
+  display: block;
+  width: 24px;
+  margin: auto;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+}
+#sound path:first-child {
+  fill: currentColor;
+}
+#sound[aria-pressed='true'] .off,
+#sound[aria-pressed='false'] .on,
+.dead #sound,
+#sound[hidden] {
+  display: none;
+}
 #load {
   position: absolute;
   left: 50%;
@@ -1237,6 +1259,14 @@ footer p {
     width: min(calc(100vw - 16px), 400px);
   }
 }
+/* no room for four in a row */
+@media (max-width: 389px) {
+  :root.free #sound {
+    position: absolute;
+    left: 0;
+    top: calc(100% + 6px);
+  }
+}
 @media (max-width: 345px) {
   #corner button {
     padding-inline: 5px;
@@ -1258,6 +1288,12 @@ footer p {
 }
 /* a phone held sideways: the name in one corner, the map in the other, everything else in one low row */
 @media (max-height: 480px) and (min-aspect-ratio: 5/4) {
+  :root.free #sound {
+    position: absolute;
+    right: 0;
+    left: auto;
+    top: calc(100% + 6px);
+  }
   #chips {
     flex-wrap: nowrap;
     overflow-x: auto;

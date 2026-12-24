@@ -384,7 +384,7 @@ tourButton.addEventListener('click', () => tour(!touring));
 // ---------------------------------------------------------------- names in the view
 const names = $('names'),
   tags = [],
-  panels = ['plate', 'mapbox', 'dock', 'corner'].map($);
+  panels = ['plate', 'mapbox', 'dock', 'corner', 'sound'].map($);
 let covered = [],
   round = 0,
   peek = 0;
@@ -486,7 +486,8 @@ async function start() {
   try {
     load.textContent = 'Loading the city';
     const { City } = await import('./live.js'),
-      { bindHands } = await import('./rig.js');
+      { bindHands } = await import('./rig.js'),
+      { Sound } = await import('./sound.js');
     const c = new City(canvas, { still, small });
     c.hour = +hour.value;
     c.w = +slice.value || 0;
@@ -524,6 +525,10 @@ async function start() {
       c.approach(e.clientX, e.clientY);
     });
     for (const k of ['pointerenter', 'pointerleave']) view.addEventListener(k, () => c.wake()); // names come and go with the pointer, also where nothing else moves
+    const sound = new Sound(c),
+      speaker = $('sound');
+    speaker.hidden = !(window.AudioContext || window.webkitAudioContext);
+    speaker.addEventListener('click', () => speaker.setAttribute('aria-pressed', sound.toggle()));
     c.on('place', told)
       .on('frame', () => {
         const n = c.camera.position;
@@ -531,7 +536,10 @@ async function start() {
         tag();
       })
       .on('lost', () => giveUp('The graphics driver stopped the live city. If it does not come back by itself, reload the page.'))
-      .on('back', goOn);
+      .on('back', () => {
+        goOn();
+        sound.check();
+      });
     c.on('w', (w) => {
       if (touring || !twins.includes(document.activeElement)) setSlice(w);
     }).on('hour', (h) => {
@@ -544,7 +552,13 @@ async function start() {
       centre();
       c.resize();
     }).observe(canvas);
-    new IntersectionObserver((l) => c.show(l.at(-1).isIntersecting), { rootMargin: '80px' }).observe(view); // out and back within a frame come together
+    new IntersectionObserver(
+      (l) => {
+        c.show(l.at(-1).isIntersecting); // out and back within a frame come together
+        sound.check();
+      },
+      { rootMargin: '80px' },
+    ).observe(view);
     c.resize();
     if (pending) {
       c.meet = 0;
