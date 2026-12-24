@@ -107,6 +107,8 @@ export class Rig {
     this.flash = 0;
     this.warp = 0;
     this.still = false;
+    this.ride = null;
+    this.clock = 0;
     this.floor = this.roof = null;
   }
   squeeze = 1; // widens the lens in a narrow window, so that a building still fits
@@ -119,6 +121,25 @@ export class Rig {
   get busy() {
     return !!this.flight;
   }
+  /** Get on a ride: way = { at(t), length, eye, back, through, watch() }, see ride.js. It moves by itself, and the hands only turn the head. */
+  board(way, t = 0) {
+    this.cancel();
+    this.ride = { way, t, go: this.still ? 0 : 1, rate: 0, off: [0, 0], want: [0, 0], fov: 64, idle: 9, blink: null };
+    if (!this.still) this.flash = 1;
+    this.along(0);
+    this.goal = this.copy(this.now);
+  }
+  /** Go on with the ride somewhere else, by a blink. */
+  skip(t) {
+    const r = this.ride;
+    if (!r) return;
+    r.want = [0, 0];
+    r.go = this.still ? 0 : 1;
+    if (this.still) {
+      r.t = t;
+      r.off = [0, 0];
+    } else r.blink = { t: 0, to: t };
+  }
   get gliding() {
     return abs(this.fling[0]) + abs(this.fling[1]) > 0.01;
   }
@@ -130,6 +151,11 @@ export class Rig {
     this.now = this.copy(q);
   }
   cancel() {
+    if (this.ride) {
+      this.ride = null;
+      this.flash = this.warp = 0;
+      this.goal = this.copy(this.now);
+    }
     if (this.flight) {
       const f = this.flight;
       this.flight = null;
@@ -168,6 +194,14 @@ export class Rig {
   // ---------------------------------------------------------------- hands
   /** Drag by a fraction of the view's height. */
   drag(dx, dy) {
+    if (this.ride) {
+      const r = this.ride,
+        k = (r.fov * PI) / 180;
+      r.want[0] += dx * k;
+      r.want[1] = clamp(r.want[1] + dy * k, -1.2, 1.35);
+      r.idle = 0;
+      return;
+    }
     if (this.flight && !this.flight.hops) {
       this.cancel();
       this.goal = this.copy(this.now);
@@ -180,7 +214,7 @@ export class Rig {
     this.limit();
   }
   pan(dx, dy) {
-    if (this.busy || this.standing) return;
+    if (this.busy || this.standing || this.ride) return;
     const g = this.goal,
       k = g.dist * 2 * Math.tan((g.fov * PI) / 360),
       r = [cos(g.yaw), -sin(g.yaw)],
@@ -192,7 +226,8 @@ export class Rig {
   }
   /** factor < 1 comes closer. When standing it narrows the view instead. */
   zoom(factor) {
-    if (this.busy) return;
+    if (this.ride) this.ride.fov = clamp(this.ride.fov * factor ** 0.6, 26, 82);
+    if (this.busy || this.ride) return;
     const g = this.goal;
     if (this.standing) g.fov = clamp(g.fov * factor ** 0.6, 22, 78);
     else g.dist *= factor;
@@ -219,9 +254,84 @@ export class Rig {
   }
 
   // ---------------------------------------------------------------- frame
+  /** One step of the ride: the stone goes on, and the head follows the visitor's hand, or in time the guide's. */
+  along(dt) {
+    const r = this.ride,
+      { way } = r;
+    this.clock += dt;
+    r.rate = mix(r.rate, r.go, 1 - exp(-dt * 1.6));
+    r.t = min(way.length, r.t + dt * r.rate);
+    if (r.blink) {
+      const b = r.blink;
+      b.t += dt;
+      if (b.to !== null) {
+        const s = clamp(b.t / 0.3, 0, 1);
+        this.flash = s ** 3;
+        this.warp = s * s * 0.85;
+        if (s === 1) {
+          r.t = b.to;
+          r.off = [0, 0];
+          r.blink = { t: 0, to: null };
+        }
+      } else {
+        const s = clamp(b.t / 0.8, 0, 1);
+        this.flash = (1 - s) ** 2;
+        this.warp = -(1 - ease(s)) * 0.5;
+        if (s === 1) r.blink = null;
+      }
+    } else {
+      // through the portal of the Arch: the light grows before it and fades behind it
+      const s = r.t - way.through;
+      this.flash = this.still ? 0 : max(this.flash - dt * 1.4, s < 0 ? clamp(1 + s / 0.35, 0, 1) ** 2 : clamp(1 - s / 0.9, 0, 1) ** 2);
+      this.warp = this.still ? 0 : s < 0 ? clamp(1 + s / 1.2, 0, 1) ** 2 * 0.7 : clamp(1 - s / 1.1, 0, 1) ** 2 * -0.5;
+    }
+    if (!this.held) r.idle += dt * r.rate;
+    const [x, y] = this.fling,
+      e = exp(-dt * 3.2);
+    if (!this.held && abs(x) + abs(y) > 1e-4) {
+      this.drag(x * dt, y * dt);
+      this.fling = [x * e, y * e];
+    }
+    // whoever has let go for a while looks ahead again; not while the stone waits, and not at its journey's end
+    if (r.idle > 5 && r.t < way.length - 3) {
+      const b = exp(-dt * 0.7);
+      r.want = [shortest(r.want[0]) * b, r.want[1] * b];
+    }
+    const k = this.still ? 1 : 1 - exp(-dt * 13);
+    r.off = [mix(r.off[0], r.want[0], k), mix(r.off[1], r.want[1], k)];
+    const q = (r.at = way.at(r.t)),
+      calm = this.still ? 0 : 1,
+      seen = !this.still && way.watch?.(),
+      bob = calm * (0.045 * sin(this.clock * 1.35) + 0.02 * sin(this.clock * 2.9 + 1)),
+      roll = q.bank * r.rate + calm * 0.007 * sin(this.clock * 0.9),
+      up = way.eye,
+      sy = sin(q.yaw),
+      cy = cos(q.yaw);
+    // where the ride ends the eyes follow the play, softly, and stay with the last place they saw it
+    if (seen) r.seen = r.seen ? r.seen.map((v, i) => mix(v, seen[i], 1 - exp(-dt * 1.8))) : seen.slice();
+    const near = r.seen ? ease(clamp((r.t - way.length + 8) / 7, 0, 1)) * 0.7 : 0;
+    if (near) {
+      const d = [r.seen[0] - q.p[0], r.seen[1] - q.p[1] - up, r.seen[2] - q.p[2]];
+      q.gaze += shortest(atan2(d[0], d[2]) - q.gaze) * near;
+      q.tilt = mix(q.tilt, atan2(d[1], hypot(d[0], d[2])) + 0.1, near); // a little above the ball: the stands and the scoreboards are up there
+    }
+    q.p[1] += bob;
+    q.bank = roll;
+    r.speed = q.v * r.rate;
+    // the eye stands on the stone and leans with it
+    this.now = {
+      p: [q.p[0] - sy * way.back + cy * sin(roll) * up, q.p[1] + cos(roll) * up, q.p[2] - cy * way.back - sy * sin(roll) * up],
+      yaw: q.gaze + r.off[0] + PI,
+      pitch: clamp(-q.tilt - r.off[1], -1.5, 1.5),
+      dist: 0,
+      fov: mix(this.now.fov, r.fov + clamp((r.speed - 14) * 0.5, 0, 9), calm ? 1 - exp(-dt * 3) : 1),
+    };
+    this.lean = [sy, cy, -roll * 0.62];
+  }
   update(dt) {
     const f = this.flight;
-    if (f && f.hops) this.teleport(f, dt);
+    if (this.ride) this.along(dt);
+    else if (f && f.hops) this.teleport(f, dt);
     else if (f) {
       f.t = min(f.T, f.t + dt);
       this.now = along(f, f.t / f.T);
@@ -256,6 +366,12 @@ export class Rig {
       o = out(n.yaw, n.pitch);
     c.position.set(...e);
     c.lookAt(e[0] - o[0], e[1] - o[1], e[2] - o[2]);
+    if (this.ride) {
+      const [x, z, a] = this.lean,
+        q = (this._q ||= c.quaternion.clone());
+      q.set(x * sin(a / 2), 0, z * sin(a / 2), cos(a / 2));
+      c.quaternion.premultiply(q);
+    }
     c.fov = this.squeeze === 1 ? n.fov : (360 / PI) * Math.atan(Math.tan((n.fov * PI) / 360) * this.squeeze);
     c.near = n.dist > 60 ? 1.5 : clamp(e[1] / 400, 0.25, 2);
     c.updateProjectionMatrix(); // high up the depth buffer runs out of steps, and the light under the paving would show through

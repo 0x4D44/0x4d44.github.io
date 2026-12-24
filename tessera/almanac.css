@@ -43,3 +43,10 @@
     top: calc(100% + 6px);
   }
 }
+/* on a phone held sideways the title of a place stands in that corner: it moves over */
+@media (max-height: 480px) and (min-aspect-ratio: 5/4) {
+  :root.free h1 {
+    padding-left: 100px;
+    font-size: 18px;
+  }
+}

@@ -377,6 +377,45 @@ a {
 #near button:hover {
   background: #b9aeff;
 }
+.ride #near {
+  margin-top: 10px;
+}
+.ride #near button {
+  margin-top: 0;
+}
+#plate #score {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-top: 10px;
+  font-size: 16px;
+}
+#score b {
+  min-width: 34px;
+  padding: 3px 8px;
+  background: var(--ink);
+  color: #b3a8ff;
+  font-size: 24px;
+  line-height: 1.2;
+  text-align: center;
+}
+#score b ~ b {
+  color: #ffb066;
+}
+#pause {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+#pause svg {
+  width: 16px;
+  height: 16px;
+  fill: currentColor;
+}
+#pause.held .stop,
+#pause:not(.held) .go {
+  display: none;
+}
 .pad #near button {
   margin-top: 0;
   padding: 4px 8px;

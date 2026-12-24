@@ -1,5 +1,6 @@
 // The page's own script: controls, map, labels, and the hand-over from the poster to the live city.
 import { PLACES, PADS, placeOf, placeTop } from './places.js';
+import { PARTS } from './parts.js';
 import { drawMap } from './map.js';
 import { pavingFigure, slicedFigure } from './figures.js';
 
@@ -19,6 +20,8 @@ const box = $('city'),
   hour = $('hour');
 const intro = { title: title.innerHTML, say: say.innerHTML, src: poster.src, alt: poster.alt };
 if (touch) $('how').textContent = $('how').textContent.replace('scroll or pinch', 'pinch').replace('double-click', 'double-tap');
+const how = $('how'),
+  HOW = how.textContent;
 let city = null,
   free = false,
   back = null,
@@ -46,7 +49,9 @@ chips.replaceChildren(...PLACES.map((p) => button(p.name.replace(/^The (?!whole)
 let steps = 0;
 const onto = button('Step on a pad', () => step(now.pad === null ? 14 : now.pad ^ (1 << (steps++ % 4))));
 onto.className = 'move';
-chips.children[1].after(onto);
+const mount = button('Ride a paving stone', () => ride());
+mount.className = 'move';
+chips.children[1].after(mount, onto);
 const map = drawMap($('map'), {
   place: (id) => {
     tour(false);
@@ -89,15 +94,76 @@ function step(id) {
   } else pending = () => city.stand(id, { instant: true });
   told({ place: null, pad: id });
 }
+/** The hover tour: a stone of the paving carries the visitor through the city, indoors and out. */
+function ride(part = 0) {
+  if (dead) return;
+  if (!free) open(mount);
+  ownHour = false;
+  if (city) {
+    giveBack();
+    city.board(part);
+    if (document.activeElement === mount) canvas.focus({ preventScroll: true }); // so that the space bar pauses, and does not begin anew
+  } else {
+    pending = () => city.board(part);
+    told({ place: 'ride', pad: null, part });
+  }
+}
+const pause = button('', () => hold(!waiting()));
+pause.id = 'pause';
+pause.innerHTML =
+  '<svg viewBox="0 0 24 24" aria-hidden="true"><path class="stop" d="M6 4h4.4v16H6zM13.6 4H18v16h-4.4z"/><path class="go" d="M7 3.6 20 12 7 20.4z"/></svg><span></span>';
+const halts = () => now.place === 'ride' && !still && !!PARTS[(now.part || 0) + 1];
+/** The pause button stands with the text of the ride, or in the corner while the panels are hidden. */
+function seat() {
+  if (!halts()) pause.remove();
+  else if (root.classList.contains('bare')) $('corner').prepend(pause);
+  else if (pause.parentNode !== near) near.prepend(pause);
+}
+const waiting = () => !!city?.rig.ride && city.rig.ride.go === 0;
+/** Pause the ride, or resume it. */
+function hold(yes) {
+  const r = city?.rig.ride;
+  if (!r || still) return;
+  r.go = yes ? 0 : 1;
+  pause.lastChild.textContent = yes ? 'Resume the ride' : 'Pause the ride';
+  pause.classList.toggle('held', yes);
+  city.wake();
+}
+const chase = button('', () => follows(!city.chase));
+/** Let the slice go with the ball. */
+function follows(yes) {
+  if (!city) return;
+  if (city.chase !== yes) city.follow(yes);
+  chase.textContent = yes ? 'Let the ball go' : 'Follow the ball';
+  chase.setAttribute('aria-pressed', yes);
+}
+// the score of the match, for those who are at it
+const tally = document.createElement('p');
+tally.id = 'score';
+tally.innerHTML = '<span>Violet</span><b></b><i>:</i><b></b><span>Amber</span>';
+/** Brings the score up to date. */
+function count() {
+  if (!tally.parentNode || !city) return;
+  tally.querySelectorAll('b').forEach((b, k) => {
+    const n = String(city.score[k]);
+    if (b.textContent !== n) b.textContent = n;
+  });
+}
 /** Says where the visitor is: title, text, pressed buttons, the map and the address. */
 function told(at) {
   now = at;
   map.set(at);
-  $('plate').className = at.place === 'city' ? 'home' : at.pad !== null ? 'pad' : '';
+  $('plate').className = at.place === 'city' ? 'home' : at.place === 'ride' ? 'ride' : at.pad !== null ? 'pad' : '';
+  how.textContent =
+    at.place === 'ride'
+      ? still
+        ? 'Drag to look round.'
+        : `Drag to look round.${touch || !halts() ? '' : ' The space bar pauses the ride and resumes it.'}`
+      : HOW;
   const p = at.place && placeOf(at.place),
     held = near.contains(document.activeElement);
   for (const b of chips.children) {
-    const on = b === onto ? at.pad !== null : b.dataset.place === at.place;
+    const on = b === onto ? at.pad !== null : b === mount ? at.place === 'ride' : b.dataset.place === at.place;
     b.setAttribute('aria-pressed', on);
     if (on && free) b.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }
@@ -114,17 +180,38 @@ function told(at) {
           return b;
         }),
       ); // on a phone every word has a line of its own
+  } else if (at.place === 'ride') {
+    const i = at.part || 0,
+      q = PARTS[i],
+      next = PARTS[i + 1];
+    title.textContent = q.name;
+    say.textContent = q.say;
+    hold(waiting());
+    if (q.id === 'match' && !still) {
+      follows(!!city?.chase);
+      near.append(chase);
+    }
+    if (next) near.append(button(`On to ${next.to}`, () => ride(i + 1)));
+    else near.append(button('Ride again', () => ride()));
+    near.append(button('Get off', () => visit(q.at || 'city')));
   } else if (p && p.id !== 'city') {
     title.textContent = p.name;
     say.textContent = p.say;
     if (p.foot && !dead) near.append(button(at.foot ? 'Back up into the air' : p.foot.say || 'Stand in front of it', () => visit(p.id, !at.foot)));
+    if (p.id === 'eighty' && !dead) near.append(button('Watch the match', () => ride(PARTS.length - 1)));
   } else if (p) {
     title.innerHTML = intro.title;
     say.innerHTML = intro.say;
+    if (!small && !dead) near.append(button('Ride through the city', () => ride()));
   } else {
     title.textContent = 'A closer look';
     say.textContent = `Double-${touch ? 'tap' : 'click'} again to come nearer, or choose a place.`;
   }
+  if (!dead && city && (at.place === 'eighty' || (at.place === 'ride' && PARTS[at.part || 0].id === 'match'))) near.before(tally);
+  else tally.remove();
+  count();
+  seat();
+  if (at.place !== 'ride' || PARTS[at.part || 0].id !== 'match') follows(false);
   if (held) (near.firstElementChild || canvas).focus({ preventScroll: true });
   requestAnimationFrame(centre);
   const h = at.pad !== null ? `pad-${at.pad}` : at.place && at.place !== 'city' ? `${at.foot ? 'by' : 'at'}-${at.place}` : '';
@@ -141,9 +228,10 @@ let quiet = '';
 const PLACE = /^#(at|by|pad)-([a-z0-9]+)$/;
 function follow(h) {
   const [, k, id] = PLACE.exec(h) || [];
-  if (!k || (k === 'pad' ? !PADS[+id] : !placeOf(id))) return false;
+  if (!k || (k === 'pad' ? !PADS[+id] : id !== 'ride' && !placeOf(id))) return false;
   tour(false);
   if (k === 'pad') step(+id);
+  else if (id === 'ride') ride();
   else visit(id, k === 'by');
   return true;
 }
@@ -172,6 +260,7 @@ for (const s of twins)
   s.addEventListener('input', () => {
     tour(false);
     lent = false;
+    if (city?.chase) follows(false);
     const w = +s.value;
     setSlice(w, s);
     city?.setW(Math.abs(w) < 0.025 ? 0 : w);
@@ -212,6 +301,7 @@ const bare = $('bare'),
 bare.addEventListener('click', () => {
   const on = root.classList.toggle('bare');
   bare.textContent = on ? 'Show panels' : 'Hide panels';
+  seat();
   centre();
 });
 function open(from) {
@@ -258,6 +348,7 @@ function close(gone) {
   bare.hidden = true;
   bare.textContent = 'Hide panels';
   $('free').textContent = 'Explore the city';
+  seat();
   back?.focus?.({ preventScroll: true });
 }
 /** On a narrow screen the panels cover the foot of the view: the middle of the picture moves up into the open part. */
@@ -288,6 +379,10 @@ lens?.addEventListener('resize', () => root.classList.toggle('zoomed', lens.scal
 $('free').addEventListener('click', () => (free ? close() : open($('free'))));
 addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && free) close();
+  if (e.key === ' ' && now.place === 'ride' && (e.target === canvas || e.target === document.body)) {
+    e.preventDefault();
+    hold(!waiting());
+  }
 });
 for (const a of document.querySelectorAll('a[href^="#at-"], a[href^="#by-"], a[href^="#pad-"]'))
   a.addEventListener('click', (e) => {
@@ -378,7 +473,8 @@ async function tour(on) {
   }
   tour(false);
 }
-let tourId = 0;
+let tourId = 0,
+  rideHour = null;
 tourButton.addEventListener('click', () => tour(!touring));
 
 // ---------------------------------------------------------------- names in the view
@@ -452,7 +548,7 @@ function picture(id) {
   poster.src = f ? f.currentSrc || f.src : intro.src;
   poster.alt = f ? f.alt : intro.alt;
 }
-const onlyLive = [onto, ...chips.querySelectorAll('[data-place=lift], [data-place=gate]'), tourButton];
+const onlyLive = [onto, mount, ...chips.querySelectorAll('[data-place=lift], [data-place=gate]'), tourButton];
 function giveUp(text) {
   dead = true;
   tour(false);
@@ -473,7 +569,8 @@ function goOn() {
   slice.disabled = hour.disabled = false;
   for (const b of onlyLive) b.hidden = false;
   poster.classList.add('gone');
-  if (now.pad !== null) city.stand(now.pad, { instant: true });
+  if (now.place === 'ride') city.board(now.part);
+  else if (now.pad !== null) city.stand(now.pad, { instant: true });
   else if (now.place) city.go(now.place, { foot: now.foot, instant: true });
   told(now);
 }
@@ -520,7 +617,7 @@ async function start() {
       },
     }); // a finger on a name may also turn the city, so names let it through and get only the tap. In the page a tap shows them for a while
     canvas.addEventListener('dblclick', (e) => {
-      if (dead) return;
+      if (dead || c.rig.ride) return;
       tour(false);
       c.approach(e.clientX, e.clientY);
     });
@@ -534,6 +631,12 @@ async function start() {
         const n = c.camera.position;
         map.look(n.x, n.z, c.rig.now.yaw);
         tag();
+        count();
+        if (c.rig.ride && now.place === 'ride') {
+          if (c.part !== now.part) told({ place: 'ride', pad: null, part: c.part });
+          const h = c.rig.ride.at.hour;
+          if (!ownHour && h !== null && h !== rideHour) c.setHour((rideHour = h), 6);
+        } else rideHour = null;
       })
       .on('lost', () => giveUp('The graphics driver stopped the live city. If it does not come back by itself, reload the page.'))
       .on('back', () => {

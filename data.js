@@ -18,7 +18,7 @@ window.ESSAYS = [
   {
     slug: "tessera",
     title: "Tessera, a Lacunar City",
-    tagline: "A science-fiction city centre in live 3D: grey stone and hard light, Ancient Rome crossed with the Beaux-Arts and StarCraft's xel'naga. The city is one slice of a four-dimensional one, and a slider moves the slice. Below it, the pattern book of the style. three.js, no models or textures from outside.",
+    tagline: "A science-fiction city centre in live 3D: grey stone and hard light, Ancient Rome crossed with the Beaux-Arts and StarCraft's xel'naga. The city is one slice of a four-dimensional one, and a slider moves the slice. Ride a hovering paving stone through its buildings to a ball game in four dimensions. Below the city, the pattern book of its style. three.js, no models or textures from outside.",
     url: "https://0x4d44.github.io/tessera/",
     illustration: "ill-tessera",
     date: "2026-12-23T06:44:00",

@@ -68,6 +68,15 @@ export const TIERS = {
   high: { samples: 4, shadow: 2048, ao: true, shafts: true, pixels: 4.2e6, dpr: 2 },
 };
 
+/** The same model, sharing its data, with an iDrift for its copies: see SLIDE in shaders.js. */
+const riding = (g, drift) => {
+  const s = new THREE.BufferGeometry();
+  for (const n in g.attributes) s.setAttribute(n, g.attributes[n]);
+  s.setIndex(g.index);
+  s.boundingSphere = g.boundingSphere;
+  s.setAttribute('iDrift', drift);
+  return s;
+};
 export class Stage {
   constructor(canvas, { tier = 'high' } = {}) {
     this.canvas = canvas;
@@ -410,14 +419,7 @@ export class Stage {
         const D = new Float32Array(p.drifts);
         let far = 0;
         for (let i = 0; i < D.length; i += 3) far = Math.max(far, Math.hypot(D[i], D[i + 1], D[i + 2]));
-        if (far) {
-          const s = new THREE.BufferGeometry();
-          for (const n in g.attributes) s.setAttribute(n, g.attributes[n]);
-          s.setIndex(g.index);
-          s.boundingSphere = g.boundingSphere;
-          s.setAttribute('iDrift', new THREE.InstancedBufferAttribute(D, 3));
-          g = s;
-        }
+        if (far) g = riding(g, new THREE.InstancedBufferAttribute(D, 3)); // the fourth number is 1 when it is not given
         const m = new THREE.InstancedMesh(g, this.matI[k], p.matrices.length);
         p.matrices.forEach((x, i) => m.setMatrixAt(i, x));
         m.computeBoundingSphere();
@@ -427,7 +429,11 @@ export class Stage {
     for (const a of kit.assemblies)
       for (const v of a.movers) {
         const meshes = Object.keys(v.proto.assembly.meshes).map((k) => {
-          const m = new THREE.InstancedMesh(v.proto.geo[k], this.matI[k], v.n);
+          const m = new THREE.InstancedMesh(
+            riding(v.proto.geo[k], new THREE.InstancedBufferAttribute(new Uint8Array(4), 4, false, v.n)),
+            this.matI[k],
+            v.n,
+          );
           m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
           m.frustumCulled = false;
           put(m, k, v.proto.key + '*', v.n);
@@ -532,7 +538,7 @@ export class Stage {
     u.uTime.value = time;
     camera.updateMatrixWorld();
     u.uCam.value.setFromMatrixPosition(camera.matrixWorld);
-    const env = { w: this.w, hour: this.hour, night: this.day.night },
+    const env = { w: this.w, hour: this.hour, night: this.day.night, eye: u.uCam.value.toArray() },
       m = this._m4 || (this._m4 = new THREE.Matrix4());
     for (const v of this.movers) {
       if (v.still && v.at === this.w) continue;
@@ -545,9 +551,15 @@ export class Stage {
         for (const q of v.meshes) q.setMatrixAt(n, m);
         n++;
       }
+      // only what is drawn goes to the graphics card
       for (const q of v.meshes) {
         q.count = n;
-        q.instanceMatrix.needsUpdate = true;
+        q.visible = n > 0;
+        if (!n) continue;
+        const b = q.instanceMatrix;
+        b.clearUpdateRanges();
+        b.addUpdateRange(0, n * 16);
+        b.needsUpdate = true;
       }
     }
     for (const c of this.cells) {
@@ -582,7 +594,7 @@ export class Stage {
     }
     // the eye opens in the shade of a hall
     const open = this.openness(camera.getWorldPosition(this._v || (this._v = V3()))),
-      want = 1 + 2 * Math.pow(1 - open, 1.6) * (1 - 0.62 * this.day.night);
+      want = Math.min(this.eyeMax || 3, 1 + 2 * Math.pow(1 - open, 1.6) * (1 - 0.62 * this.day.night));
     this.eye = dt === null || !this.eye ? want : this.eye + (want - this.eye) * (1 - Math.exp(-dt / 0.7));
     this.u.uFrame.value = (this.u.uFrame.value + 1) % 64;
     const settle = this.post.jitter(camera);
@@ -592,6 +604,7 @@ export class Stage {
     camera.layers.set(0);
     r.render(this.scene, camera);
     this.post.run(camera, {
+      carried: this.carried,
       exposure: this.day.exposure * this.eye,
       time,
       flash: this.flash,

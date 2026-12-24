@@ -91,6 +91,7 @@ void main() {
 // thinner than a pixel settle into their true strength instead of sparkling.
 const TAA = /* glsl */ `
 varying vec2 vUv; uniform sampler2D tSrc, tHist, tDepth; uniform mat4 uPrev, uInv; uniform vec2 uPx; uniform float uKeep;
+uniform mat4 uBox[2], uWas[2]; uniform int uBoxes;                           // the stones of the hover tour: from the world into each, and back to where it was
 vec3 Y(vec3 c) { return vec3(dot(c, vec3(.25, .5, .25)), (c.r - c.b) * .5, dot(c, vec3(-.25, .5, -.25))); }
 vec3 R(vec3 c) { return vec3(c.x + c.y - c.z, c.x + c.z, c.x - c.y - c.z); }
 vec3 past(vec2 uv) {                                                      // sharp (Catmull-Rom) lookup in five taps
@@ -108,7 +109,9 @@ void main() {
     float d = texture(tDepth, o).r; if (d < near) { near = d; at = o; }
   }
   m /= 9.; q = sqrt(max(q / 9. - m * m, 0.)) * 1.4; lo = max(lo, m - q); hi = min(hi, m + q);
-  vec4 w = uInv * vec4(vec3(at, near) * 2. - 1., 1.), v = uPrev * vec4(w.xyz / w.w, 1.); vec2 uv = vUv + v.xy / v.w * .5 + .5 - at;
+  vec4 w = uInv * vec4(vec3(at, near) * 2. - 1., 1.); w /= w.w;
+  for (int i = 0; i < 2; i++) if (i < uBoxes) { vec3 b = (uBox[i] * w).xyz - vec3(0., .7, .3); if (all(lessThan(abs(b), vec3(1.8, 1.55, 2.9)))) { w = uWas[i] * uBox[i] * w; break; } }
+  vec4 v = uPrev * w; vec2 uv = vUv + v.xy / v.w * .5 + .5 - at;
   float speed = length((uv - vUv) / uPx), calm = 1. - smoothstep(.0, 1.2, speed);
   vec3 h = Y(past(uv)), slack = vec3(.10, .05, .05) * calm;                 // at rest, what is remembered may stand a little outside its neighbours: that is a thin line
   h = clamp(h, lo - slack, hi + slack);
@@ -172,7 +175,18 @@ export class Post {
         uAspect: u(1),
         uFlashCol: u(new THREE.Color(1, 1, 1)),
       }),
-      taa: M(TAA, { tSrc: u(), tHist: u(), tDepth: u(), uPrev: u(new THREE.Matrix4()), uInv: u(new THREE.Matrix4()), uPx: v2(), uKeep: u(0) }),
+      taa: M(TAA, {
+        tSrc: u(),
+        tHist: u(),
+        tDepth: u(),
+        uPrev: u(new THREE.Matrix4()),
+        uInv: u(new THREE.Matrix4()),
+        uPx: v2(),
+        uKeep: u(0),
+        uBox: u([new THREE.Matrix4(), new THREE.Matrix4()]),
+        uWas: u([new THREE.Matrix4(), new THREE.Matrix4()]),
+        uBoxes: u(0),
+      }),
       show: M(SHOW, { tSrc: u(), uPx: v2(), uTime: u(0), uSharp: u(0.55) }),
       depthAt: M(DEPTH_AT, { tDepth: u(), uAt: v2() }),
     };
@@ -263,7 +277,7 @@ export class Post {
     this.r.readRenderTargetPixels(t, 0, 0, 1, 1, b);
     return b[0] / 255 + b[1] / 65025 + b[2] / 16581375 + b[3] / 4228250625;
   }
-  run(camera, { exposure, time, flash = 0, flashColor, warp = 0, keep = 1 }) {
+  run(camera, { exposure, time, flash = 0, flashColor, warp = 0, keep = 1, carried = null }) {
     const { m } = this,
       [w, h] = this.size,
       U = m.final.uniforms;
@@ -332,6 +346,14 @@ export class Post {
     t.uPx.value.set(1 / w, 1 / h);
     t.uPrev.value.copy(this.fresh ? this.now : this.vp);
     t.uInv.value.copy(this.now).invert();
+    // what travels with the visitor is looked up where it was itself, not where the city behind it was
+    const all = carried || [];
+    all.forEach((m, i) => {
+      t.uBox.value[i].copy(m).invert();
+      t.uWas.value[i].copy(this.boxes === all.length && !this.fresh ? this.was[i] : m);
+      (this.was ||= [new THREE.Matrix4(), new THREE.Matrix4()])[i].copy(m);
+    });
+    t.uBoxes.value = this.boxes = all.length;
     this.age = this.fresh ? 0 : Math.min(this.age + 1, 40);
     t.uKeep.value = (keep * this.age) / (this.age + 1);
     this.pass(m.taa, to);

@@ -4,6 +4,10 @@ import { Stage } from '../engine/stage.js';
 import { loadLightVolume } from '../engine/volume.js';
 import { buildCity } from '../city/index.js';
 import { Rig, clamp, ease, eyeOf } from './rig.js';
+import { RIDE, CHAPTERS, STANDS } from './ride.js';
+import { SLAB } from '../city/slab.js';
+import { ballAt, matchAt, radiusAt } from '../city/match.js';
+import { toWorld } from '../city/layout.js';
 import { PLACES, PADS, setPads, placeOf, placePose, padPose, floorAt, roofAt, route } from './places.js';
 
 const after = (ms) => new Promise((r) => setTimeout(r, ms)),
@@ -226,12 +230,47 @@ export class City {
     this.wake();
     return this.rig.fly(top, 4);
   }
+  /** The hover tour (ride.js). part: where to get on. */
+  async board(part = 0) {
+    this.wake();
+    this.rig.drift = 0;
+    this.place = 'ride';
+    this.pad = null;
+    this.foot = false;
+    this.meet = 0;
+    const t = this.still ? STANDS[part] : CHAPTERS[part].t;
+    if (this.rig.ride) this.rig.skip(t);
+    else this.rig.board({ ...RIDE, watch: () => this.ball() }, t);
+    this.tell('place', this.where());
+  }
+  /** Where the ball of the match is, in the city's frame, or null while it is out of our slice. */
+  ball() {
+    const b = ballAt(this.time, (this._b ||= [0, 0, 0, 0]));
+    return radiusAt(b[3], this.w) > 0 ? toWorld('e', b) : null;
+  }
+  /** Goals of violet and of amber, in the match that is on. */
+  get score() {
+    return matchAt(this.time).score;
+  }
+  /** The slice goes with the ball of the match when it leaves, and comes home with it. */
+  follow(yes) {
+    this.chase = yes;
+    if (!yes && Math.abs(this.w) > 0.001 && !this.tweens.w) this.setW(0, 1.2);
+    this.wake();
+  }
+  /** Which part of the ride one is in: 0, 1, .. or -1. A skip counts at once. */
+  get part() {
+    const r = this.rig.ride;
+    if (!r) return -1;
+    const t = (r.blink?.to ?? r.t) + 0.05;
+    return CHAPTERS.findLastIndex((c) => c.t <= t);
+  }
   /** How long to wait at the ring gate, in s, until a ship has jumped and its streak has faded: one goes every 20 s, 26 s into its round. */
   nextJump() {
     return ((((26 - this.time) % 20) + 20) % 20) + 4;
   }
   where() {
-    return { place: this.place, pad: this.pad, foot: this.foot };
+    return { place: this.place, pad: this.pad, foot: this.foot, ...(this.place === 'ride' && { part: Math.max(0, this.part) }) };
   }
 
   // ---------------------------------------------------------------- the two sliders
@@ -292,8 +331,16 @@ export class City {
       if (this.dense) this.resize();
       this.dense = devicePixelRatio;
     } // the window went to a screen with other pixels: no event tells the canvas
+    if (this.rig.ride && !this.still && !this.slow) this.awake = performance.now(); // whoever rides is looking
     const idle = performance.now() - this.awake,
-      moving = this.rig.busy || this.rig.held || this.rig.gliding || this.meet > 0 || this.low !== this.raised || Object.keys(this.tweens).length;
+      moving =
+        (this.rig.ride && !this.still) ||
+        this.rig.busy ||
+        this.rig.held ||
+        this.rig.gliding ||
+        this.meet > 0 ||
+        this.low !== this.raised ||
+        Object.keys(this.tweens).length;
     // nothing moves for people who asked for that, nor on machines that cannot keep up: then a frame is drawn when something changed
     // (a dozen frames more, so that the edges can settle)
     this.rest = moving || idle < 60 ? 0 : (this.rest || 0) + 1;
@@ -316,6 +363,17 @@ export class City {
         this.easy = 8;
       }
       this.apply(k);
+    }
+    if (this.chase && !this.still) {
+      const b = ballAt(this.time + 0.12, (this._b ||= [0, 0, 0, 0]))[3],
+        want = Math.abs(b) < 0.06 ? 0 : clamp(b, -1, 1),
+        w = this.w + (want - this.w) * (1 - Math.exp(-dt * 5));
+      if (Math.abs(w - this.w) > 0.0006) {
+        delete this.tweens.w;
+        this.w = Math.abs(w) < 0.004 && !want ? 0 : w;
+        this.apply('w');
+        this.easy = 8;
+      }
     }
     this.stage.easy = (this.easy = Math.max(0, (this.easy || 0) - 1)) > 0 || Object.keys(this.tweens).length > 0;
     if (this.hand && !this.rig.held && !this.met) {
@@ -345,6 +403,9 @@ export class City {
     r.squeeze = lens + (Math.min(1, 16 / 9 / s.aspect) - lens) * ease(this.meet);
     const n = r.update(dt ?? 0),
       e = eyeOf(n);
+    SLAB.ride = r.ride;
+    this.stage.carried = r.ride && SLAB.at.length ? SLAB.at : null;
+    s.eyeMax = Math.hypot(e[0], e[2]) < 46 && e[1] > 2 && e[1] < 80 ? 0.72 : r.ride && !r.ride.at.in ? 1.35 : 3; // round the well it is light enough, and so it is outside
     const was = this.from;
     if (!was || Math.hypot(e[0] - was[0], e[1] - was[1], e[2] - was[2]) > Math.max(30, n.dist * 0.3)) s.post.cut();
     this.from = e;
@@ -473,7 +534,16 @@ export class City {
 const NAMES = Object.fromEntries(PLACES.map((p) => [p.id, p.name.replace(/^The /, 'the ')]));
 const plan0 = (n) =>
   NAMES[n] ||
-  { terraces: 'the terraces', bridges: 'the bridges', pads: 'the pads', insulae: 'the towers', streets: 'the streets', life: 'the people and ships' }[
-    n
-  ] ||
+  {
+    terraces: 'the terraces',
+    bridges: 'the bridges',
+    pads: 'the pads',
+    insulae: 'the towers',
+    streets: 'the streets',
+    life: 'the people and ships',
+    indoors: 'the people indoors',
+    arena: 'the match',
+    crowd: 'the spectators',
+    ride: 'the hover slab',
+  }[n] ||
   n;

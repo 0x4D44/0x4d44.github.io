@@ -27,5 +27,9 @@ export const BUILDINGS = {
   insulae: { slot: 'forum' },
   streets: { slot: 'forum' },
   life: { slot: 'forum' },
+  indoors: { slot: 'forum' },
+  arena: { slot: 'e' },
+  crowd: { slot: 'e' },
+  ride: { slot: 'forum' },
 };
 export { SILVER };

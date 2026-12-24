@@ -9,6 +9,7 @@ import { EDGE, TES, FORUM, SLOTS } from './plan.js';
 import { PADS } from './pads.js';
 import { RADIALS, LINKS, GANGS, STOPS } from './bridges.js';
 import { CLEAR } from './streets.js';
+import { person, troop, WALKERS, CHILD } from './folk.js';
 
 const { sin, cos, PI, atan2, abs, max, min, hypot, floor, round, ceil, sign } = Math,
   TAU = 2 * PI;
@@ -321,95 +322,6 @@ function ways() {
 }
 
 // ------------------------------------------------------------------ people
-const HUES = ['stand', 'watch', 'cross', 'rise'];
-/** A figure 1.9 m tall, faceless: a long robe, a mantle whose hem runs askew from one hip to the other knee, wide sleeves that meet at a lamp
- *  held before the breast, a seam of light down the front, a clasp of it behind. 1 is hooded and carries a staff, 2 wears the mantle over the other shoulder. */
-const figure =
-  (kind, tile = true) =>
-  (P) => {
-    const color = HUES[kind],
-      f = kind % 2 ? -1 : 1,
-      hood = kind === 1;
-    // rows of n points from the hem upward: [y, half width, half depth, how far forward, how much the left side hangs]
-    const skin = (n, rows, close) => {
-      const R = rows.map(([y, w, d, z = 0, k = 0]) => ngon(n, 1).map(([x, q]) => [x * w, y + x * k * f, q * d + z]));
-      for (let i = 1; i < R.length; i++)
-        for (let j = 0; j < n; j++) {
-          const l = (j + 1) % n;
-          P.quad(R[i - 1][j], R[i - 1][l], R[i][l], R[i][j]);
-        }
-      if (close) P.face(R[R.length - 1].slice());
-    };
-    P.style({ edge: 0, strength: 0.15 }, () =>
-      skin(6, [
-        [0.12, 0.25, 0.32, -0.08],
-        [1.12, 0.14, 0.11, 0.01],
-      ]),
-    );
-    P.style({ edge: 0.9 }, () => {
-      skin(6, [[0.8, 0.235, 0.215, -0.03, 0.17], [1.41, 0.222, 0.135, 0.01, 0.02], hood ? [1.56, 0.12, 0.12, 0.0] : [1.6, 0.06, 0.07, 0.02]]);
-      for (const s of [1, -1]) {
-        const e = [s * 0.27, 1.11, -0.02],
-          h = [s * 0.045, 1.23, 0.33],
-          d = [s * 0.16, 0.86, 0.15],
-          u = [s * 0.17, 1.35, 0.08],
-          t = (a, b, c) => (s > 0 ? P.tri(a, b, c) : P.tri(a, c, b));
-        t(u, h, e);
-        t(e, h, d);
-        t(d, h, u);
-      } // a sleeve
-      if (hood)
-        skin(6, [
-          [1.5, 0.14, 0.14, -0.01],
-          [1.76, 0.115, 0.145, 0.0],
-          [1.98, 0.025, 0.05, -0.08],
-        ]);
-    });
-    if (hood) P.quad([-0.065, 1.58, 0.136], [0.065, 1.58, 0.136], [0.045, 1.83, 0.112], [-0.045, 1.83, 0.112], { ao: 0.15 });
-    else
-      P.style({ edge: 1 }, () =>
-        skin(
-          5,
-          [
-            [1.6, 0.045, 0.05, 0.02],
-            [1.71, 0.074, 0.095, 0.03],
-            [1.84, 0.08, 0.102, 0.005],
-            [1.925, 0.04, 0.055, -0.015],
-          ],
-          true,
-        ),
-      );
-    if (hood)
-      P.loft(
-        rect(0.045, 0.045).map(([x, z]) => [x - 0.36, z + 0.2]),
-        [
-          [0, 0.12],
-          [0, 2.15],
-        ],
-        { cap: [false, false] },
-      );
-    P.use('glow', { color, strength: 0.75 }, () => {
-      P.quad([-0.025, 0.17, 0.2], [0.025, 0.17, 0.2], [0.025, 1.0, 0.125], [-0.025, 1.0, 0.125]);
-      P.diamond({
-        h: hood ? 0.34 : 0.22,
-        w: 0.14,
-        d: 0.13,
-        mat: 'glow',
-        color,
-        strength: 1,
-        ...(hood ? { x: -0.36, y: 2.34, z: 0.2 } : { y: 1.28, z: 0.35 }),
-      });
-    });
-    P.use('glow', { color, strength: 0.75 }, () => P.quad([0, 1.12, -0.17], [-0.06, 1.25, -0.148], [0, 1.38, -0.124], [0.06, 1.25, -0.148])); // a clasp between the shoulders, so that nobody is lost from behind
-    if (tile)
-      P.use('light', { color, strength: 0.6 }, () =>
-        P.face(
-          ngon(6, 0.42).map(([x, z]) => [x, 0.05, z - 0.02]),
-          { edge: 0.8 },
-        ),
-      );
-  };
-
 /** Where people stand: [x, y, z, how many, the way they look (null: at each other)]. */
 function standing() {
   const S = [],
@@ -430,7 +342,6 @@ function standing() {
     );
     put(p, 2 + floor(R() * 3));
   } // on the Forum, out of everybody's way
-  for (const a of [0.4, 3.4]) put(polar(a, 29, 3.8), 3, a + PI); // under the oculus
   for (const r of RADIALS) {
     const q = inSlot(r.k),
       b = on(r),
@@ -457,7 +368,7 @@ function standing() {
 function people(A) {
   const R = rng(5),
     hi = A.detail > 0,
-    folk = HUES.map(() => []),
+    folk = [...WALKERS, CHILD].map(() => []),
     leave = [];
   const kind = () => [0, 0, 0, 1, 2, 2, 3][floor(R() * 7)];
   for (const W of ways()) {
@@ -469,15 +380,18 @@ function people(A) {
         party = { W, T, phase: (i + 0.55 * R()) / n + v0, hash: R() };
       if (W.kind === 'star' || W.kind === 'link' || W.kind === 'ring') leave.push(party);
       const m = hi ? [1, 2, 1, 2, 3][floor(R() * 5)] : 1;
-      for (let j = 0; j < m; j++)
-        folk[kind()].push({
+      for (let j = 0; j < m; j++) {
+        const child = m === 3 && j === 2,
+          v = kind();
+        folk[child ? WALKERS.length : v].push({
           party,
           lon: -j * 0.5 - R() * 0.4,
           lat: m > 1 ? (j % 2 ? 1 : -1) * (W.kind === 'link' || W.kind === 'ring' ? 0.36 : 0.5) : 0,
-          k: m === 3 && j === 2 ? 0.64 : lerp(0.95, 1.05, R()),
+          k: child ? 1 : lerp(0.95, 1.05, R()),
           hash: party.hash,
           t0: R() * TAU,
         });
+      }
     }
   }
   for (const [x, y, z, n0, look] of standing()) {
@@ -486,7 +400,7 @@ function people(A) {
       r = n > 1 ? 0.42 + 0.17 * n : 0;
     for (let j = 0; j < n; j++) {
       const a = look === null ? (j * TAU) / n + h * 6 : look + PI / 2 + j * PI,
-        d = look === null ? r : j ? 0.5 : 0.35;
+        d = look === null ? r : ([0.35, 0.5, 1.2][j] ?? 1.35);
       folk[kind()].push({
         p: [x + sin(a) * d, y, z + cos(a) * d],
         face: look === null ? a + PI + (R() - 0.5) * 0.7 : look + (R() - 0.5) * 0.5,
@@ -496,27 +410,35 @@ function people(A) {
       });
     }
   }
-  folk.forEach((F, v) =>
-    A.mover('life.person' + v, figure(v), F.length, (i, t, m, env) => {
-      const f = F[i];
-      if (f.hash < env.night * 0.62) return false; // most of them go home
-      const up = 0.1 + 0.03 * sin(t * 1.5 + f.t0);
-      let k = f.k;
-      if (f.p) {
-        m.makeRotationY(f.face + 0.16 * sin(t * 0.21 + f.t0)).scale({ x: k, y: k, z: k });
-        return m.setPosition(f.p[0], f.p[1] + up, f.p[2]);
-      }
-      const { W, T, phase } = f.party,
-        u = (t / T + phase) % 1,
-        s = u * W.len + f.lon;
-      if (!W.loop && (s < 0 || s > W.len)) return false;
-      const [x, y, z, dx, dz] = W.at(s);
-      if (!W.loop) k *= smooth(0, 1.2, s) * smooth(0, 1.2, W.len - s);
-      if (k < 0.01) return false;
-      m.makeRotationY(atan2(dx, dz)).scale({ x: k, y: k, z: k });
-      m.setPosition(x - dz * f.lat, y + up, z + dx * f.lat);
-    }),
-  );
+  const put = (F) => (i, t, m, env) => {
+    const f = F[i];
+    if (f.hash < env.night * 0.62) return false; // most of them go home
+    const up = 0.1 + 0.03 * sin(t * 1.5 + f.t0);
+    let k = f.k;
+    if (f.p) {
+      m.makeRotationY(f.face + 0.16 * sin(t * 0.21 + f.t0)).scale({ x: k, y: k, z: k });
+      return m.setPosition(f.p[0], f.p[1] + up, f.p[2]);
+    }
+    const { W, T, phase } = f.party,
+      u = (t / T + phase) % 1,
+      s = u * W.len + f.lon;
+    if (!W.loop && (s < 0 || s > W.len)) return false;
+    const [x, y, z, dx, dz] = W.at(s);
+    if (!W.loop) k *= smooth(0, 1.2, s) * smooth(0, 1.2, W.len - s);
+    if (k < 0.01) return false;
+    m.makeRotationY(atan2(dx, dz)).scale({ x: k, y: k, z: k });
+    m.setPosition(x - dz * f.lat, y + up, z + dx * f.lat);
+  };
+  // from afar the hooded are told from the others, and children by their size
+  const seen = [0, 1, 2, 0, 4],
+    all = [...WALKERS, CHILD];
+  for (const f of [0, 1, 2, 4])
+    troop(
+      A,
+      'life.far' + f,
+      all[f](0),
+      folk.map((F, v) => ({ v, key: 'life.person' + v, shape: all[v](2), n: F.length, put: put(F), room: 20 })).filter((g) => seen[g.v] === f),
+    );
   // the light in which a party leaves one pad and arrives on the other: it swells as they go and is gone
   const age = (q, t) => {
       const u = (t / q.T + q.phase) % 1;
@@ -592,7 +514,10 @@ function hull(P, S, { edges = [], caps = true } = {}) {
 }
 
 // ------------------------------------------------------------------ the tram
-const CAR = 5.2,
+const RIDERS = ['stand', 'cross'].map((color, i) =>
+    person({ color, dress: i ? 'girdled' : 'toga', cover: i ? 'bun' : 'cap', seed: 71 + i, tile: false })(1),
+  ),
+  CAR = 5.2,
   CARS = 5;
 // one car: a stone sled, two raking frames, a pane between them on each side, a ridge that hovers over it all, and two people. The first
 // and the last car run out into a point, sled below and ridge above, with the glass drawn down between them
@@ -677,9 +602,9 @@ const car = (nose) => (P) => {
   if (hi)
     for (const [x, z, k] of [
       [0.4, 1.0, 0],
-      [-0.45, -0.9, 2],
+      [-0.45, -0.9, 1],
     ])
-      P.at({ p: [x, 0.92, nose ? z - 0.7 : z], s: 0.9, ry: x * 3 }, () => figure(k, false)(P));
+      P.at({ p: [x, 0.92, nose ? z - 0.7 : z], s: 0.9, ry: x * 3 }, () => RIDERS[k](P));
 };
 function tram(A) {
   // the line at each pad, by length. A tour: in through the gate, brake, wait, away through the other gate; the next pad follows at once
@@ -934,4 +859,4 @@ export function build(A) {
   tram(A);
   traffic(A);
 }
-export { ways, standing }; // so that the ways can be walked by a test, against every building
+export { way, ways, standing }; // so that the ways can be walked by a test, against every building

@@ -60,7 +60,7 @@ export const PLACES = [
     fov: 42,
     hour: 19.2,
     foot: { pos: [74, 1.9, 64], target: [30, 12, 40], fov: 60, hour: 16.5 },
-    say: 'An amphitheatre with eighty arches. Each one is a portal to a different world, so every visitor walks from home straight to a seat. The hologram over the arena is a map of the stars they come from.',
+    say: 'An amphitheatre with eighty arches. Each one is a portal to a different world, so every visitor walks from home straight to a seat. The hologram over the arena is a map of the stars they come from, and below it a match is on: violet against amber, with a ball that can leave our slice.',
   },
   {
     id: 'thermae',

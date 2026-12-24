@@ -21,12 +21,12 @@ attribute vec4 aAttr;
 attribute vec4 aCol;
 attribute float aSid;
 #ifdef USE_INSTANCING
-attribute vec3 iDrift;               // a copy rides on the stone it stands on
+attribute vec4 iDrift;               // xyz: a copy rides on the stone it stands on. w: 1 if it stays there, 0 if it goes about by itself
 #endif
 float along() { return uW <= 0. ? uW : uW + 2.2 * uW * uW; }
 vec4 ride(vec4 p) {
 #ifdef USE_INSTANCING
-  p.xyz += iDrift * along();
+  p.xyz += iDrift.xyz * along();
 #endif
   return p;
 }
@@ -49,7 +49,7 @@ mat4 worldOf() {
 
 export const CITY_VERT = /* glsl */ `
 ${SLIDE}
-varying vec3 vP, vN;
+varying vec3 vP, vN, vO;        // vO: where the grain of the material is looked up: in the city, or in the thing itself if it moves, so that it moves along
 varying vec2 vUv;
 centroid varying vec4 vA, vC;
 varying float vOwn;             // a random number that belongs to this stone
@@ -60,8 +60,12 @@ void main() {
 #else
   vOwn = fract(sin(aSid * 12.9898) * 43758.5453);
 #endif
-  vec4 wp = ride(M * vec4(slide(position), 1.));
-  vP = wp.xyz;
+  vec3 own = slide(position);
+  vec4 wp = ride(M * vec4(own, 1.));
+  vP = vO = wp.xyz;
+#ifdef USE_INSTANCING
+  if (iDrift.w < .5) vO = own + 7.;
+#endif
   mat3 T = mat3(M);
   vN = normalize(T * (normal / vec3(dot(T[0], T[0]), dot(T[1], T[1]), dot(T[2], T[2]))));      // right for copies stretched in one direction too
   vUv = uv;
@@ -173,7 +177,7 @@ float sunShadow(vec3 wp, vec3 n) {
 `;
 
 const VARY = /* glsl */ `
-varying vec3 vP, vN;
+varying vec3 vP, vN, vO;
 varying vec2 vUv;
 centroid varying vec4 vA, vC;
 varying float vOwn;
@@ -192,8 +196,8 @@ void main() {
   float near = saturate(1.2 - dist / 420.), close = saturate(1.1 - dist / 120.);
 
   // one grey, mottled by value only
-  vec3 q = vP;
-  float a = n3(q * .0052) - .5, b = n3(q * .031 + .3) - .5, c = n3(q * vec3(.17, .29, .17)) - .5, d = n3(q * .83) - .5;
+  vec3 q = vO;
+  float a = n3(vP * .0052) - .5, b = n3(vP * .031 + .3) - .5, c = n3(q * vec3(.17, .29, .17)) - .5, d = n3(q * .83) - .5;
   float tone = 1. + .20 * a + .15 * b + .12 * c * (.35 + .65 * near) + .10 * d * near;
   tone *= (1. + .15 * (vOwn - .5)) * (.55 + .45 * vC.a);                     // each stone its own value; strength darkens it
   // rain and age run down vertical faces
@@ -313,11 +317,11 @@ void main() {
   float F = .05 + .95 * pow(1. - nv, 4.);
   float sky, lac; vec3 hard; sampleVolume(vP, n, sky, lac, hard);
   // the inside: false facets seen through the surface, each a flat tone, so that the eye reads depth
-  float lod = smoothstep(70., 25., dist), f1 = facet(vP * .042 + T * .36), f2 = f1;
-  if (lod > 0.) f2 = facet(vP * .15 + T * .36);
-  float lod2 = smoothstep(46., 14., dist); if (lod2 > 0.) f2 = mix(f2, facet(vP * .55 + T * .5), lod2);
+  float lod = smoothstep(70., 25., dist), f1 = facet(vO * .042 + T * .36), f2 = f1;
+  if (lod > 0.) f2 = facet(vO * .15 + T * .36);
+  float lod2 = smoothstep(46., 14., dist); if (lod2 > 0.) f2 = mix(f2, facet(vO * .55 + T * .5), lod2);
   f1 = mix(f1, f2, lod); float f3 = fract(f1 * 7.31);
-  float inside = .14 + .85 * f1 * f1 + .35 * f3 * f3 + .3 * n3(vP * .06 + T * .4);
+  float inside = .14 + .85 * f1 * f1 + .35 * f3 * f3 + .3 * n3(vO * .06 + T * .4);
   vec3 through = skyDome(normalize(vec3(T.x, abs(T.y) + .15, T.z)));
   float sun = sunShadow(vP, n);
   float fwd = pow(saturate(dot(-V, uSunDir)), 3.);

@@ -1,0 +1,72 @@
+// What the plate says on the hover tour, part by part: in step with the `say` marks of ride.js.
+export const PARTS = [
+  {
+    id: 'arch',
+    name: 'Riding a paving stone',
+    say: 'One stone of the paving has come loose, and you are standing on it. It finds its own way, so drag to look round. Ahead is the Arch of Return, and the portal in its middle passage is the way into the city.',
+    at: 'arch',
+  },
+  {
+    id: 'street',
+    name: 'The ring street',
+    to: 'the street',
+    say: 'Morning on the street that runs round the Forum. Your guide rides ahead and waits when you wait.',
+    at: 'arch',
+  },
+  {
+    id: 'odeon',
+    name: 'Inside the Odeon',
+    to: 'the Odeon',
+    say: 'The orchestra is rehearsing for tonight. With the sound on, you may know the tune: it is the one that goes round the city.',
+    at: 'odeon',
+  },
+  {
+    id: 'thermae',
+    name: 'Inside the Thermae',
+    to: 'the Thermae',
+    say: 'The great hall of the baths, under three vaults that never quite close. People come here to swim, to be oiled, and mostly to talk.',
+    at: 'thermae',
+  },
+  {
+    id: 'castellum',
+    name: 'Past the Castellum',
+    to: 'the Castellum',
+    say: 'The aqueduct ends here, and its water comes down in steps. The city fetches its drinking water at the lowest one.',
+    at: 'castellum',
+  },
+  {
+    id: 'umbilicus',
+    name: 'Round the Umbilicus',
+    to: 'the Umbilicus',
+    say: 'Across the Forum and in between the columns. The bright line in the middle is the cable of the space elevator. Look up.',
+    at: 'umbilicus',
+  },
+  {
+    id: 'dive',
+    name: 'Over the edge',
+    to: 'the plunge',
+    say: 'The Forum ends here and the lake lies 150 metres below. Hold on: the stone will hold you too.',
+    at: 'city',
+  },
+  {
+    id: 'basilica',
+    name: 'Inside the Basilica',
+    to: 'the Basilica',
+    say: 'The court is sitting. The judges are on the dais, and the case hangs in the air for everyone to see.',
+    at: 'basilica',
+  },
+  {
+    id: 'eighty',
+    name: 'Into the Eighty',
+    to: 'the Eighty',
+    say: 'Evening, and a full house. Every spectator has walked here straight from home, through an arch of their own.',
+    at: 'eighty',
+  },
+  {
+    id: 'match',
+    name: 'The match',
+    to: 'the match',
+    say: 'Harpastum, violet against amber: put the ball through the other side\u2019s hoop. The ball can leave our slice of the world. Then it shrinks, is gone, and comes back somewhere else, unless you follow it.',
+    at: 'eighty',
+  },
+];

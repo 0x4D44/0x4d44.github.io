@@ -2282,7 +2282,7 @@ export function build(A) {
   {
     const T = tesseract(16.6),
       r = 0.16;
-    A.use('glow', { color: 'stand', strength: 0.5 }, () => {
+    A.use('glow', { color: 'stand', strength: 0.22 }, () => {
       for (const e of T.edges) {
         const a = T.vertices[e.a],
           b = T.vertices[e.b],

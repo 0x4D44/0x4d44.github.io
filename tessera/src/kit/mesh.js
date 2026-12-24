@@ -214,7 +214,7 @@ export class Assembly {
   }
   /**
    * n copies of a shared shape that move. fn(i, t, m, env) fills the Matrix4 m (in the current frame) for time t in
-   * seconds and returns false to hide copy i. env = { w, hour, night }.
+   * seconds and returns false to hide copy i. env = { w, hour, night, eye: [x, y, z] of the viewer in the city's frame }.
    * still: true for copies that move with w alone and not with time. They are worked out once per w and cast shadows.
    */
   mover(key, build, n, fn, { still = false } = {}) {
