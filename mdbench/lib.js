@@ -26,7 +26,7 @@ export function validateIndex(ix) {
     for (const k of ["id", "name", "label", "family", "vendor", "model", "harness", "billing", "cost_basis"])
       if (!isStr(s[k])) p.push(`seat ${s.id}: ${k} missing`);
     if (!fams.has(s.family)) p.push(`seat ${s.id}: unknown family ${s.family}`);
-    if (!["subscription", "api"].includes(s.billing)) p.push(`seat ${s.id}: billing ${s.billing}`);
+    if (!["subscription", "api", "none"].includes(s.billing)) p.push(`seat ${s.id}: billing ${s.billing}`);
     if (!["reported", "estimate", "none"].includes(s.cost_basis)) p.push(`seat ${s.id}: cost_basis ${s.cost_basis}`);
     if (typeof s.baseline !== "boolean") p.push(`seat ${s.id}: baseline not boolean`);
     if (s.released != null && !/^\d{4}-\d{2}(-\d{2})?$/.test(s.released)) p.push(`seat ${s.id}: released ${s.released}`);

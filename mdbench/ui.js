@@ -284,7 +284,8 @@ export function scatter(el, ix, su, { xMetric, xValue, xLabel }) {
   }
 }
 
-export const familyLegend = (ix) => `<div class="legend">${ix.families.map((f) => `<span><span class="dot ${esc(f.id)}"></span>${esc(f.label)} (${esc(f.vendor)})</span>`).join("")}</div>`;
+/** The families with a seat on this suite's board. */
+export const familyLegend = (ix, su) => `<div class="legend">${ix.families.filter((f) => su.agg.seats.some((s) => ix.seatById[s.seat]?.family === f.id)).map((f) => `<span><span class="dot ${esc(f.id)}"></span>${esc(f.label)} (${esc(f.vendor)})</span>`).join("")}</div>`;
 
 /** Per-seat detail: settings plus one row per task with every metric that has a value. */
 export function seatDetail(ix, su, seatId) {
@@ -292,7 +293,7 @@ export function seatDetail(ix, su, seatId) {
   const a = su.agg.seats.find((x) => x.seat === seatId);
   const cells = su.agg.cells[seatId] || {};
   const used = su.metrics.filter((m) => su.tasks.some((t) => cells[t.id]?.[m.id]));
-  let h = `<div class="seathead"><span><b>${esc(s.label)}</b></span><span>model <code>${esc(s.model)}</code></span><span>effort <b>${esc(s.effort || "–")}</b></span><span>${esc(s.harness)}</span><span>${s.billing === "api" ? "pay-per-token API" : "subscription"}</span><span>cost ${esc(s.cost_note)}</span>${s.released ? `<span>released ${esc(s.released)}</span>` : ""}${s.baseline ? '<span class="badge flag">older baseline</span>' : ""}</div>`;
+  let h = `<div class="seathead"><span><b>${esc(s.label)}</b></span><span>model <code>${esc(s.model)}</code></span><span>effort <b>${esc(s.effort || "–")}</b></span><span>${esc(s.harness)}</span>${s.billing === "none" ? "" : `<span>${s.billing === "api" ? "pay-per-token API" : "subscription"}</span>`}<span>cost ${esc(s.cost_note)}</span>${s.released ? `<span>released ${esc(s.released)}</span>` : ""}${s.baseline ? '<span class="badge flag">older baseline</span>' : ""}</div>`;
   if (a) h += `<p class="note">Rank ${su.agg.seats.indexOf(a) + 1} of ${su.agg.seats.length} by mean ${esc(su.agg.head.label.toLowerCase())}: ${fmt(su.agg.head, a.per[su.agg.head.id])} over ${a.n} of ${su.agg.ntasks} tasks.</p>`;
   else return h + `<p class="note">No results for this seat in this suite yet.</p>`;
   h += `<div class="tw"><table><thead><tr><th scope="col">Task</th>${used.map((m) => `<th class="num" scope="col" title="${esc(m.description || "")}">${esc(m.label)}</th>`).join("")}<th scope="col">Notes</th></tr></thead><tbody>`;

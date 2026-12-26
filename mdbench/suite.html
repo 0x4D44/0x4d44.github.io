@@ -107,7 +107,7 @@ try {
     (A.cost ? "Cost is list price, reported or estimated per seat; see methodology." : "");
   const seatLink = (sid) => `?s=${encodeURIComponent(id)}&seat=${encodeURIComponent(sid)}#seat`;
   document.getElementById("leaderboard").innerHTML = leaderboard(ix, su, { seatLink });
-  document.getElementById("board-legend").innerHTML = familyLegend(ix);
+  document.getElementById("board-legend").innerHTML = familyLegend(ix, su);
 
   const sel = document.getElementById("heat-metric");
   sel.innerHTML = su.metrics.filter((m) => su.results.some((r) => r.metrics[m.id] != null))
@@ -146,7 +146,7 @@ try {
   else document.getElementById("sc-cost").innerHTML = '<p class="note">This suite records no cost.</p>';
   if (A.time) scatter(document.getElementById("sc-time"), ix, su, { xMetric: A.time, xValue: (s) => s.per[A.time.id], xLabel: `${A.time.label} per task` });
   else document.getElementById("sc-time").innerHTML = '<p class="note">This suite records no time.</p>';
-  document.getElementById("sc-legend").innerHTML = familyLegend(ix);
+  document.getElementById("sc-legend").innerHTML = familyLegend(ix, su);
 
   document.getElementById("groups-title").textContent = `By ${su.group.label.toLowerCase()}`;
   document.getElementById("group-table").innerHTML = groupTable(ix, su);

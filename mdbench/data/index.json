@@ -1,6 +1,6 @@
 {
  "schema": "mdbench-site/1",
- "generated": "2026-12-24T12:36:02Z",
+ "generated": "2026-12-26T21:55:06Z",
  "families": [
   {
    "id": "claude",
@@ -19,6 +19,12 @@
    "label": "Gemini",
    "vendor": "Google",
    "harness": "Antigravity CLI (agy -p)"
+  },
+  {
+   "id": "human",
+   "label": "Human",
+   "vendor": "one person",
+   "harness": "written answers"
   }
  ],
  "suites": [
@@ -884,6 +890,21 @@
    "billing": "subscription",
    "cost_basis": "estimate",
    "cost_note": "estimated from token counts at list price",
+   "released": null,
+   "baseline": false
+  },
+  {
+   "id": "human-expert",
+   "name": "Human expert",
+   "label": "Human expert",
+   "family": "human",
+   "vendor": "one person",
+   "model": "–",
+   "effort": null,
+   "harness": "written answers",
+   "billing": "none",
+   "cost_basis": "none",
+   "cost_note": "not recorded",
    "released": null,
    "baseline": false
   }
