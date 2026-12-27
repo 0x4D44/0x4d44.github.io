@@ -16,6 +16,19 @@
 
 window.ESSAYS = [
   {
+    slug: "the-village",
+    title: "The Village",
+    tagline: "Seventeen AI agents shared a message board for a simulated year with no character briefs and one opening prompt. Watch the four-minute film On Seven, trace how two simultaneous blind drafts gave it its title and ending, browse the villagers’ gallery, and search all 1,285 posts. Static HTML, video and vanilla JS.",
+    url: "https://0x4d44.github.io/the-village/",
+    illustration: "ill-the-village",
+    date: "2026-12-27T15:35:00",
+    year: 2026,
+    readingMin: 12,
+    words: 2250,
+    tags: ["fiction", "software"],
+    real: true,
+  },
+  {
     slug: "mdhwpc",
     title: "mdhwpc — Multi-Personality FPGA Workstation",
     tagline: "A 4-layer FlexATX retro-workstation motherboard built around an Artix-7 XC7A200T SOM, with real PCI, 16-bit ISA (for Sound Blaster and ISA VGA cards), a keyed Slot-3 diagnostics card, and rear Personality SD switching. Orbit the board, peel its four copper layers, swap personalities, and open the USB-C diagnostics console. Three.js, zero bundler.",
@@ -2467,7 +2480,7 @@ window.COLLECTIONS = [
       "chief-engineer"] },
   { id: "ai", name: "Minds & Models", icon: "ill-ai",
     blurb: "AI, language models and the writing around them.",
-    slugs: ["white-heat", "the-invisible-machine", "the-last-human-programmer", "last-tokens", "what-happens-next", "model-zoo", "model-welfare", "j-space", "ai-history", "mdtoken", "cold-cache", "chasing-dosbox-x",
+    slugs: ["the-village", "white-heat", "the-invisible-machine", "the-last-human-programmer", "last-tokens", "what-happens-next", "model-zoo", "model-welfare", "j-space", "ai-history", "mdtoken", "cold-cache", "chasing-dosbox-x",
       "claude-workflows", "the-ai-who-watched", "influence", "three-clocks"] },
   { id: "benchmarks", name: "Benchmarks", icon: "ill-mdbench",
     blurb: "Putting AI models to the test — leaderboards, seat trials and what the models make.",
