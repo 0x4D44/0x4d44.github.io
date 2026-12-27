@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>mdhwpc — Interactive 3D FlexATX Board Explorer</title>
+  <meta name="description" content="True-to-scale interactive 3D hardware explorer for mdhwpc: FlexATX 4-layer carrier, QMTech XC7A200T FPGA SOM, Raspberry Pi Zero 2 W supervisor, PCI/ISA/Diags slots, and live USB-C diagnostics.">
+  <link rel="stylesheet" href="style.css">
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+  <script src="../almanac-back.js" defer></script>
+</head>
+<body>
+  <div id="viewport" aria-label="Interactive 3D mdhwpc motherboard viewport"></div>
+
+  <!-- Top Lab Header Bar -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-title"><span>mdhwpc</span> // 3D Hardware Explorer</div>
+      <div class="brand-spec">FlexATX 228.6×190.5 mm · 4L · XC7A200T FBG484 · Pi Zero 2 W · PCI + ISA + Diags</div>
+    </div>
+    <div class="topbar-actions">
+      <button id="btn-toggle-dock" class="pill-btn" title="Show or hide controls panel">Controls</button>
+      <button id="btn-power-quick" class="pill-btn active" title="Toggle ATX Main Power Rails">
+        <span id="top-pwr-dot" class="status-dot"></span> ATX ON
+      </button>
+      <button id="btn-open-diags" class="pill-btn diags-btn" title="Open Rear USB-C Diags &amp; Automation Console">
+        USB-C Diags
+      </button>
+    </div>
+  </header>
+
+  <!-- Left Control Dock -->
+  <aside id="dock-left" class="dock-left">
+    <!-- Assembly & Layer Peel -->
+    <section class="card">
+      <div class="card-hd">
+        <span class="card-title">Assembly &amp; 4-Layer PCB</span>
+        <span><span class="kbd">E</span> <span class="kbd">X</span></span>
+      </div>
+      <div class="slider-row">
+        <div class="slider-meta">
+          <label for="slider-explode">Explode Modules</label>
+          <span id="val-explode" class="slider-val">0%</span>
+        </div>
+        <input id="slider-explode" type="range" min="0" max="100" value="0">
+      </div>
+      <div class="slider-row">
+        <div class="slider-meta">
+          <label for="slider-xray">4-Layer X-Ray / Peel</label>
+          <span id="val-xray" class="slider-val">0%</span>
+        </div>
+        <input id="slider-xray" type="range" min="0" max="100" value="0">
+      </div>
+      <div id="layer-legend" class="layer-legend" style="display:none;">
+        <div class="layer-chip"><span class="layer-swatch" style="background:#2dd4bf"></span>L1 Top Sig</div>
+        <div class="layer-chip"><span class="layer-swatch" style="background:#d97706"></span>L2 Solid GND</div>
+        <div class="layer-chip"><span class="layer-swatch" style="background:#f43f5e"></span>L3 Split PWR</div>
+        <div class="layer-chip"><span class="layer-swatch" style="background:#38bdf8"></span>L4 Bot Sig</div>
+      </div>
+    </section>
+
+    <!-- Plug-In Modules & Cards -->
+    <section class="card">
+      <div class="card-hd">
+        <span class="card-title">Modules &amp; Expansion Cards</span>
+      </div>
+      <div class="toggle-grid">
+        <button id="tog-som-lift" class="toggle-btn" title="Lift QMTech SOM off U2/U4 headers">
+          <span>Lift SOM</span><span class="toggle-led"></span>
+        </button>
+        <button id="tog-pci" class="toggle-btn on" title="Toggle 3dfx Voodoo PCI card in Slot 1">
+          <span>PCI Voodoo</span><span class="toggle-led"></span>
+        </button>
+        <button id="tog-isa" class="toggle-btn on" title="Toggle Sound Blaster 16 ISA card in Slot 2">
+          <span>ISA SB16</span><span class="toggle-led"></span>
+        </button>
+        <button id="tog-diags" class="toggle-btn on" title="Toggle Add-In Diags Card in Slot 3">
+          <span>Diags Card</span><span class="toggle-led"></span>
+        </button>
+      </div>
+    </section>
+
+    <!-- Personality SD Switcher -->
+    <section class="card">
+      <div class="card-hd">
+        <span class="card-title">Swap Personality microSD</span>
+        <span id="hud-post" class="post-badge">4865</span>
+      </div>
+      <select id="select-personality" class="personality-select" aria-label="Select FPGA Personality microSD"></select>
+      <div class="sd-status">
+        <span id="sd-state-text">SD Mounted · DONE=1</span>
+        <span id="sd-mhz-text">66 MHz</span>
+      </div>
+      <div class="meter-grid">
+        <div class="meter">
+          <div class="meter-top"><span>LUTs</span><span id="m-lut">46%</span></div>
+          <div class="meter-bar"><div id="bar-lut" class="meter-fill" style="width:46%"></div></div>
+        </div>
+        <div class="meter">
+          <div class="meter-top"><span>BRAM</span><span id="m-bram">40%</span></div>
+          <div class="meter-bar"><div id="bar-bram" class="meter-fill" style="width:40%"></div></div>
+        </div>
+        <div class="meter">
+          <div class="meter-top"><span>DDR3</span><span id="m-ddr">64 MB</span></div>
+          <div class="meter-bar"><div id="bar-ddr" class="meter-fill" style="width:25%"></div></div>
+        </div>
+        <div class="meter">
+          <div class="meter-top"><span>CLK</span><span id="m-clk">66 MHz</span></div>
+          <div class="meter-bar"><div id="bar-clk" class="meter-fill" style="width:66%"></div></div>
+        </div>
+      </div>
+      <p id="pers-summary" class="pers-summary"></p>
+    </section>
+
+    <!-- Glowing 3D Signal Bus Overlays -->
+    <section class="card">
+      <div class="card-hd">
+        <span class="card-title">3D Signal Bus Overlays</span>
+        <button id="btn-clear-buses" class="kbd" style="cursor:pointer" title="Clear all bus overlays">Clear</button>
+      </div>
+      <div id="bus-list" class="bus-list"></div>
+    </section>
+  </aside>
+
+  <!-- Right Component Inspector -->
+  <aside id="dock-right" class="dock-right">
+    <section id="inspector-card" class="card">
+      <div class="card-hd">
+        <span class="card-title">Component Inspector</span>
+        <span class="kbd">Click 3D</span>
+      </div>
+      <div id="inspector-body" class="inspector-empty">
+        Click any chip, slot, card, header, or rear I/O port to inspect its <strong>RefDes</strong>, part/LCSC#, pin budget, bus role, and BOM estimate.<br><br>
+        Tip: Click the rear <strong>USB-C Diags</strong> port or <strong>Diags Card</strong> to open the live capture &amp; telemetry console.
+      </div>
+    </section>
+  </aside>
+
+  <!-- Bottom Camera Preset Bar -->
+  <nav class="camera-bar" aria-label="Camera Presets">
+    <button class="cam-btn active" data-preset="1"><span class="kbd">1</span> Isometric</button>
+    <button class="cam-btn" data-preset="2"><span class="kbd">2</span> Top Plan</button>
+    <button class="cam-btn" data-preset="3"><span class="kbd">3</span> Rear I/O</button>
+    <button class="cam-btn" data-preset="4"><span class="kbd">4</span> Slots</button>
+    <button class="cam-btn" data-preset="5"><span class="kbd">5</span> SOM</button>
+    <button class="cam-btn" data-preset="6"><span class="kbd">6</span> Exploded</button>
+    <span class="cam-sep"></span>
+    <button id="btn-cam-reset" class="cam-btn" title="Reset View (R)"><span class="kbd">R</span> Reset</button>
+  </nav>
+
+  <!-- USB-C Diags & Automation Console Modal -->
+  <section id="diags-modal" class="diags-modal hidden" aria-label="USB-C Diags and Automation Console">
+    <div class="diags-hd">
+      <div class="diags-hd-title">
+        <span class="status-dot" id="diags-pwr-dot"></span>
+        USB-C Diags &amp; Automation Console (J_USBC_DIAGS)
+      </div>
+      <button id="btn-close-diags" class="insp-close" aria-label="Close Diags Console">×</button>
+    </div>
+    <div class="diags-body">
+      <div class="fb-wrap">
+        <canvas id="fb-canvas" width="320" height="200"></canvas>
+        <div id="fb-badge" class="fb-overlay">HDMI CAP · 640×480@60</div>
+      </div>
+
+      <div class="inject-bar">
+        <button id="inj-power" class="inj-btn danger">PWR ATX</button>
+        <button id="inj-reset" class="inj-btn">RESET</button>
+        <button id="inj-step" class="inj-btn">STEP PC</button>
+        <button id="inj-key" class="inj-btn">INJ KEY</button>
+        <button id="inj-mouse" class="inj-btn">MOUSE</button>
+      </div>
+
+      <div class="rails-grid" id="rails-grid"></div>
+
+      <div>
+        <div class="card-hd" style="margin-bottom:5px;">
+          <span class="card-title">Pi Zero 2 W · JTAG J1 Bitstream &amp; Diags Log</span>
+          <span class="kbd" id="log-post-code">POST: 4865</span>
+        </div>
+        <div id="jtag-log" class="jtag-log"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Floating Hover Tooltip -->
+  <div id="hover-tooltip"></div>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>

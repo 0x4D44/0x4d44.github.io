@@ -16,6 +16,17 @@
 
 window.ESSAYS = [
   {
+    slug: "mdhwpc",
+    title: "mdhwpc — Multi-Personality FPGA Workstation",
+    tagline: "A 4-layer FlexATX retro-workstation motherboard built around an Artix-7 XC7A200T SOM, with real PCI, 16-bit ISA (for Sound Blaster and ISA VGA cards), a keyed Slot-3 diagnostics card, and rear Personality SD switching. Orbit the board, peel its four copper layers, swap personalities, and open the USB-C diagnostics console. Three.js, zero bundler.",
+    url: "https://0x4d44.github.io/mdhwpc/",
+    illustration: "ill-relay-computer",
+    date: "2026-12-27T07:02:00",
+    year: 2026,
+    tags: ["simulation", "engineering"],
+    real: true,
+  },
+  {
     slug: "tessera",
     title: "Tessera, a Lacunar City",
     tagline: "A science-fiction city centre in live 3D: grey stone and hard light, Ancient Rome crossed with the Beaux-Arts and StarCraft's xel'naga. The city is one slice of a four-dimensional one, and a slider moves the slice. Ride a hovering paving stone through its buildings to a ball game in four dimensions. Below the city, the pattern book of its style. three.js, no models or textures from outside.",
@@ -2493,7 +2504,7 @@ window.COLLECTIONS = [
   { id: "machine", name: "The Machine Room", icon: "ill-pc",
     blurb: "Emulators, retro hardware and vanished software, brought back.",
     slugs: ["f1gp-internals", "mos-6502", "winrisk", "triangle-engine", "x86-evolution", "win2k", "world-in-640k", "picoem", "mddskimg", "mdminecraft", "mddosem", "chasing-dosbox-x", "mddosem-win16",
-      "mdrll", "lighthouse", "spectrum-analyzer", "netmeeting", "data-logger", "pigeon-protocol", "third-party-bugs", "relay-computer"] },
+      "mdrll", "lighthouse", "spectrum-analyzer", "netmeeting", "data-logger", "pigeon-protocol", "third-party-bugs", "relay-computer", "mdhwpc"] },
   { id: "code", name: "Code", icon: "ill-loc",
     blurb: "Code walkthroughs, Rust and libraries.",
     slugs: ["linux-hardening", "higher-computing", "f1gp-internals", "mos-6502", "winrisk", "mdtpw", "mdmdview", "mdkloc", "readex", "ropus", "mdmcp", "nonogram",

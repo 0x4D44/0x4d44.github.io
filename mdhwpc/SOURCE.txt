@@ -1,0 +1,3 @@
+Source: github.com/0x4D44/mdhardware (private), mdhwpc/explorer/
+Commit: 053eee62fe39e7c56948922261ef1c959136a285
+Date: 2026-12-27
