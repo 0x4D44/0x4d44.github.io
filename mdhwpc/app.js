@@ -6,6 +6,9 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import {
   BOARD,
+  DIAGS_LAYOUT,
+  BOM_STATS,
+  COPPER_TRACES,
   PCB_LAYERS,
   CAMERA_PRESETS,
   SIGNAL_BUSES,
@@ -44,6 +47,7 @@ const state = {
   selectedComponentId: null,
   hoveredObject: null,
   diagsOpen: false,
+  fbVideoMode: false,
   fbTypedText: '',
   fbCursorX: 160,
   fbCursorY: 100,
@@ -101,72 +105,26 @@ function makeBoardTexture(layerId) {
       ctx.beginPath(); ctx.moveTo(0, j); ctx.lineTo(W, j); ctx.stroke();
     }
 
-    // Copper traces under solder mask (bright teal-green tint)
-    ctx.strokeStyle = '#184b3a';
-    ctx.lineWidth = 2.4;
-    // PCI bus traces from SOM U2 (X=-3.2) to CB3T (X=-42) to J_PCI (X=-99)
-    for (let i = 0; i < 28; i++) {
-      const z = -39 + i * 2.75;
-      ctx.beginPath();
-      ctx.moveTo(mx(-3.2), mz(z));
-      ctx.lineTo(mx(-38), mz(z));
-      ctx.lineTo(mx(-46), mz(z - 8));
-      ctx.lineTo(mx(BOARD.slotX.pci), mz(z - 8));
-      ctx.stroke();
-    }
-    // ISA mux bus traces
-    ctx.strokeStyle = '#1d5642';
-    for (let i = 0; i < 16; i++) {
-      const z = 18 + i * 3.1;
-      ctx.beginPath();
-      ctx.moveTo(mx(-3.2), mz(Math.min(36, z - 24)));
-      ctx.lineTo(mx(-28), mz(z));
-      ctx.lineTo(mx(BOARD.slotX.isa), mz(z));
-      ctx.stroke();
-    }
-    // HDMI 4x differential pairs from U4 (X=+55.2) to Rear HDMI (X=-32, Z=-90)
-    ctx.strokeStyle = '#1c6352';
+    // Real KiCad routed F.Cu copper traces synced from mdhwpc/hw/carrier/out/routes.json
+    ctx.strokeStyle = '#1b5a46';
     ctx.lineWidth = 2.0;
-    for (let p = 0; p < 4; p++) {
-      const dz = p * 3.0;
-      for (const off of [-0.6, 0.6]) {
-        ctx.beginPath();
-        ctx.moveTo(mx(55.2), mz(-34 + dz + off));
-        ctx.lineTo(mx(64 + p * 1.8), mz(-34 + dz + off));
-        ctx.lineTo(mx(64 + p * 1.8), mz(-72 - dz + off));
-        ctx.lineTo(mx(-32 + p * 2.2 + off), mz(-72 - dz + off));
-        ctx.lineTo(mx(-32 + p * 2.2 + off), mz(-90));
-        ctx.stroke();
-      }
-    }
-    // RMII Ethernet & Audio traces from U4 to Rear I/O
-    ctx.strokeStyle = '#175442';
-    for (let i = 0; i < 10; i++) {
-      const z = -22 + i * 2.2;
+    const l1Traces = (COPPER_TRACES && COPPER_TRACES.L1) || [];
+    for (let i = 0; i < l1Traces.length; i++) {
+      const [x1, z1, x2, z2] = l1Traces[i];
       ctx.beginPath();
-      ctx.moveTo(mx(55.2), mz(z));
-      ctx.lineTo(mx(74 + (i % 4) * 2), mz(z - 12));
-      ctx.lineTo(mx(74 + (i % 4) * 2), mz(-60));
-      ctx.stroke();
-    }
-    // Supervisor QSPI traces from U4 to Pi Zero 2 W
-    for (let i = 0; i < 8; i++) {
-      const x = 55.2 + i * 2.6;
-      ctx.beginPath();
-      ctx.moveTo(mx(55.2), mz(12 + i * 2.8));
-      ctx.lineTo(mx(x), mz(38));
-      ctx.lineTo(mx(x + 12), mz(50));
+      ctx.moveTo(mx(x1), mz(z1));
+      ctx.lineTo(mx(x2), mz(z2));
       ctx.stroke();
     }
 
-    // Gold ENIG pads for SOM U2 & U4 headers
+    // Gold ENIG pads for SOM J_U2 & J_U4 headers at exact KiCad coordinates
     ctx.fillStyle = '#d4af37';
-    for (const hx of [BOARD.som.centerX - BOARD.som.headerPitchX / 2, BOARD.som.centerX + BOARD.som.headerPitchX / 2]) {
+    for (const hx of [BOARD.som.u2X, BOARD.som.u4X]) {
       for (let pin = 0; pin < 32; pin++) {
         const pz = BOARD.som.centerZ - 39.37 + pin * 2.54;
         for (const dx of [-1.27, 1.27]) {
           ctx.beginPath();
-          ctx.arc(mx(hx + dx), mz(pz), 4.2, 0, Math.PI * 2);
+          ctx.arc(mx(hx + dx), mz(pz), 4.0, 0, Math.PI * 2);
           ctx.fill();
         }
       }
@@ -194,25 +152,23 @@ function makeBoardTexture(layerId) {
     ctx.strokeRect(mx(BOARD.rearIO.startX), mz(BOARD.rearZ), mw(BOARD.rearIO.width), mh(22));
     ctx.setLineDash([]);
 
-    // Crisp silkscreen typography
+    // Crisp silkscreen typography positioned from synced coordinates
     ctx.fillStyle = 'rgba(241, 245, 249, 0.85)';
-    ctx.font = '700 22px monospace';
-    ctx.fillText('mdhwpc Rev A — FlexATX (228.6×190.5mm)', mx(-32), mz(86));
+    ctx.font = '700 21px monospace';
+    ctx.fillText(`mdhwpc Rev A — FlexATX (${BOARD.width}×${BOARD.depth}mm)`, mx(-34), mz(86));
     ctx.font = '600 15px monospace';
     ctx.fillStyle = 'rgba(226, 232, 240, 0.78)';
-    ctx.fillText('QMTECH XC7A200T FBG484 SOM', mx(BOARD.som.centerX - 28), mz(BOARD.som.centerZ - 34));
-    ctx.fillText('U2 (B14/15)', mx(-16), mz(-46));
-    ctx.fillText('U4 (B34/35)', mx(45), mz(-46));
-    ctx.fillText('RPi ZERO 2 W SUPERVISOR', mx(BOARD.piZero.centerX - 28), mz(BOARD.piZero.centerZ - 17));
-    ctx.fillText('J_PCI (32b 33MHz)', mx(-108), mz(22));
-    ctx.fillText('J_ISA (16b 98p)', mx(-88), mz(62));
-    ctx.fillText('J_DIAGS (x4)', mx(-66), mz(-16));
-    ctx.fillText('7x SN74CB3T3245', mx(-49), mz(-64));
-    ctx.fillText('ISA MUX BRIDGE', mx(-48), mz(76));
-    ctx.fillText('J_ATX24', mx(92), mz(-42));
-    ctx.fillText('0x4D44 // 4-LAYER ENIG', mx(42), mz(86));
+    ctx.fillText('QMTECH XC7A200T FBG484 SOM', mx(BOARD.som.centerX - 28), mz(BOARD.som.centerZ - 45));
+    ctx.fillText('J_U2', mx(BOARD.som.u2X - 4), mz(BOARD.som.centerZ - 44));
+    ctx.fillText('J_U4', mx(BOARD.som.u4X - 4), mz(BOARD.som.centerZ - 44));
+    ctx.fillText('RPi ZERO 2 W SUPERVISOR', mx(BOARD.piZero.centerX - 28), mz(BOARD.piZero.centerZ - 18));
+    ctx.fillText('J_DIAGS1', mx(BOARD.slotX.diags - 9), mz(BOARD.slotZ.diags + 24));
+    ctx.fillText('J_ISA1', mx(BOARD.slotX.isa - 7), mz(BOARD.slotZ.isa + 74));
+    ctx.fillText('J_PCI1', mx(BOARD.slotX.pci - 7), mz(BOARD.slotZ.pci + 47));
+    ctx.fillText('J_ATX1', mx(86), mz(-42));
+    ctx.fillText(`0x4D44 // 4L ENIG · ${BOM_STATS.carrier.bomParts} PARTS`, mx(36), mz(86));
 
-    // Gold mounting hole rings
+    // Gold mounting hole rings (6 ATX holes + 4 Pi standoffs)
     for (const [hx, hz] of BOARD.mountingHoles) {
       ctx.beginPath();
       ctx.arc(mx(hx), mz(hz), mw(3.6), 0, Math.PI * 2);
@@ -223,11 +179,20 @@ function makeBoardTexture(layerId) {
       ctx.fillStyle = '#05080d';
       ctx.fill();
     }
+    for (const ph of (BOARD.piMountingHoles || [])) {
+      ctx.beginPath();
+      ctx.arc(mx(ph.x), mz(ph.z), mw(2.4), 0, Math.PI * 2);
+      ctx.fillStyle = '#d4af37';
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(mx(ph.x), mz(ph.z), mw(1.2), 0, Math.PI * 2);
+      ctx.fillStyle = '#05080d';
+      ctx.fill();
+    }
   } else if (layerId === 'L2') {
     // Solid Copper GND Plane with anti-pad thermal reliefs
     ctx.fillStyle = '#9c5a27';
     ctx.fillRect(0, 0, W, H);
-    // Copper sheen bands
     const grad = ctx.createLinearGradient(0, 0, W, H);
     grad.addColorStop(0, 'rgba(255,210,140,0.16)');
     grad.addColorStop(0.5, 'rgba(120,55,15,0.08)');
@@ -235,20 +200,18 @@ function makeBoardTexture(layerId) {
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, W, H);
 
-    // Clearance border
     ctx.strokeStyle = '#1f160f';
     ctx.lineWidth = 18;
     ctx.strokeRect(9, 9, W - 18, H - 18);
 
-    // Anti-pads along PCI, ISA, Diags slots and SOM headers
+    // Anti-pads along synced J_PCI1, J_ISA1, J_DIAGS1 slots
     ctx.fillStyle = '#24180f';
-    for (const sx of [BOARD.slotX.pci, BOARD.slotX.isa, BOARD.slotX.diags]) {
-      const len = sx === BOARD.slotX.isa ? 132 : sx === BOARD.slotX.pci ? 80 : 36;
-      const cz = sx === BOARD.slotX.isa ? -14 : sx === BOARD.slotX.pci ? -30 : -46;
+    for (const s of (BOARD.keyParts.slots || [])) {
+      const len = s.d - 4;
       for (let p = -len / 2; p <= len / 2; p += 3.5) {
         ctx.beginPath();
-        ctx.arc(mx(sx - 1.5), mz(cz + p), 4.2, 0, Math.PI * 2);
-        ctx.arc(mx(sx + 1.5), mz(cz + p), 4.2, 0, Math.PI * 2);
+        ctx.arc(mx(s.x - 1.5), mz(s.z + p), 4.2, 0, Math.PI * 2);
+        ctx.arc(mx(s.x + 1.5), mz(s.z + p), 4.2, 0, Math.PI * 2);
         ctx.fill();
       }
     }
@@ -280,40 +243,32 @@ function makeBoardTexture(layerId) {
       ctx.fillText(label, mx(x1 + 4), mz(z1 + 14));
     };
 
-    drawZone(-110, -90, -52, 22, '#991b1b', '+5V PCI/ISA');
-    drawZone(-110, 24, -52, 88, '#0e7490', '-5V SB16 + ±12V');
-    drawZone(-49, -90, 62, 34, '#b45309', '+3.3V LOGIC / CB3T / HDMI');
-    drawZone(65, -90, 110, 24, '#9f1239', '+5V SOM VIN / ATX');
-    drawZone(34, 37, 110, 88, '#6d28d9', '+5VSB SUPERVISOR');
-    drawZone(-49, 37, 31, 88, '#065f46', '+12V / -12V AUX');
+    drawZone(-110, -80, -55, 88, '#991b1b', '+5V PCI/ISA');
+    drawZone(-54, -80, 18, 48, '#b45309', '+3V3_IO / CB3T / HDMI');
+    drawZone(20, -80, 110, 16, '#6d28d9', '3V3SB / +5VSB');
+    drawZone(-32, 50, 40, 88, '#9f1239', '+3V3 RAW / SOM VIN');
+    drawZone(42, 18, 110, 88, '#065f46', '+5VSB PI SUPERVISOR');
 
     ctx.fillStyle = 'rgba(255,255,255,0.8)';
     ctx.font = '700 28px monospace';
-    ctx.fillText('L3 — SPLIT POWER PLANE', mx(-42), mz(-12));
+    ctx.fillText('L3 — SPLIT POWER PLANE (In2.Cu)', mx(-48), mz(-12));
   } else {
-    // L4 Bottom Signals
+    // L4 Bottom Signals — real KiCad B.Cu routed segments
     ctx.fillStyle = '#0b1c26';
     ctx.fillRect(0, 0, W, H);
-    ctx.strokeStyle = '#1c4d6e';
-    ctx.lineWidth = 2.4;
-    for (let i = 0; i < 36; i++) {
-      const z = -82 + i * 4.6;
+    ctx.strokeStyle = '#2570a3';
+    ctx.lineWidth = 2.0;
+    const l4Traces = (COPPER_TRACES && COPPER_TRACES.L4) || [];
+    for (let i = 0; i < l4Traces.length; i++) {
+      const [x1, z1, x2, z2] = l4Traces[i];
       ctx.beginPath();
-      ctx.moveTo(mx(-104), mz(z));
-      ctx.lineTo(mx(104), mz(z));
+      ctx.moveTo(mx(x1), mz(z1));
+      ctx.lineTo(mx(x2), mz(z2));
       ctx.stroke();
     }
-    ctx.strokeStyle = '#266996';
-    for (let i = 0; i < 20; i++) {
-      const x = -96 + i * 10.2;
-      ctx.beginPath();
-      ctx.moveTo(mx(x), mz(-86));
-      ctx.lineTo(mx(x), mz(86));
-      ctx.stroke();
-    }
-    ctx.fillStyle = 'rgba(186, 230, 253, 0.72)';
-    ctx.font = '700 30px monospace';
-    ctx.fillText('L4 — BOTTOM SIGNALS & STITCHED GND', mx(-54), mz(6));
+    ctx.fillStyle = 'rgba(186, 230, 253, 0.78)';
+    ctx.font = '700 28px monospace';
+    ctx.fillText(`L4 — B.Cu SIGNALS (${(BOM_STATS.carrier.copper.layerCounts['B.Cu'] || 0).toLocaleString()} SEGS)`, mx(-62), mz(6));
   }
 
   const tex = new THREE.CanvasTexture(canvas);
@@ -696,152 +651,235 @@ for (const [hx, hz] of BOARD.mountingHoles) {
 }
 
 // ============================================================================
-// 2. Carrier Fixed Headers, Bus Glue Logic, Power & Peripherals
+// 2. Carrier Fixed Headers, Bus Glue Logic, Power & Peripherals (Synced KiCad)
 // ============================================================================
 const carrierParts = new THREE.Group();
 scene.add(carrierParts);
 
-// Dual 2×32 SOM carrier receptacles (U2 & U4)
-const u2X = BOARD.som.centerX - BOARD.som.headerPitchX / 2; // -3.21 mm
-const u4X = BOARD.som.centerX + BOARD.som.headerPitchX / 2; // +55.21 mm
+// Helper to place a labeled SMD IC from BOARD.keyParts
+function addSyncedChip(group, part, topMat, fallbackMat = MAT.icPackage) {
+  const h = Math.max(part.h || 1.0, 0.7);
+  const mesh = new THREE.Mesh(
+    new THREE.BoxGeometry(part.w, h, part.d),
+    topMat ? [MAT.icPackage, MAT.icPackage, topMat, MAT.icPackage, MAT.icPackage, MAT.icPackage] : fallbackMat
+  );
+  mesh.position.set(part.x, h / 2 + 0.05, part.z);
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  group.add(mesh);
+  return mesh;
+}
+
+// Dual 2×32 SOM carrier receptacles (J_U2 & J_U4) at synced KiCad coordinates
+const u2X = BOARD.som.u2X;
+const u4X = BOARD.som.u4X;
 for (const hx of [u2X, u4X]) {
   const hdr = new THREE.Group();
-  addBox(hdr, 5.2, 8.6, 81.5, hx, 4.3, BOARD.som.centerZ, MAT.blackPlastic);
-  // Gold pin socket rows
+  addBox(hdr, 5.2, 8.5, 81.3, hx, 4.25, BOARD.som.centerZ, MAT.blackPlastic);
   for (let i = 0; i < 32; i++) {
     const pz = BOARD.som.centerZ - 39.37 + i * 2.54;
-    addBox(hdr, 0.7, 0.5, 0.7, hx - 1.27, 8.7, pz, MAT.gold, false);
-    addBox(hdr, 0.7, 0.5, 0.7, hx + 1.27, 8.7, pz, MAT.gold, false);
+    addBox(hdr, 0.7, 0.5, 0.7, hx - 1.27, 8.6, pz, MAT.gold, false);
+    addBox(hdr, 0.7, 0.5, 0.7, hx + 1.27, 8.6, pz, MAT.gold, false);
   }
   carrierParts.add(tagPickable(hdr, 'som'));
 }
 
-// Carrier 6-pin JTAG Supervisor header (J_JTAG_SUP) near SOM top-right
-const jtagCarrierPos = new THREE.Vector3(64.5, 5.0, -32.0);
-addBox(carrierParts, 4.0, 6.0, 15.6, jtagCarrierPos.x, 3.0, jtagCarrierPos.z, MAT.blackPlastic);
+// Carrier 6-pin JTAG Supervisor header (J_JTAG_SOM1) at synced KiCad coordinates
+const jtagSpec = BOARD.som.jtagCarrier;
+const jtagCarrierPos = new THREE.Vector3(jtagSpec.x, 5.5, jtagSpec.z);
+addBox(carrierParts, jtagSpec.w, 6.0, Math.max(jtagSpec.d, 3.0), jtagSpec.x, 3.0, jtagSpec.z, MAT.blackPlastic);
 
-// 7× SN74CB3T3245PWR (TSSOP-20) PCI Clamping Switches (U10–U16)
+// 7× SN74CB3T3245PWR (U1–U7) + CDCLVC1104 (U8) + 33.333 MHz Osc (Y1) + U9
 const cb3tGroup = new THREE.Group();
 const cbTex = makeChipTexture('CB3T3245', '5V→3.3V', 'TSSOP-20');
 const cbTopMat = new THREE.MeshStandardMaterial({ map: cbTex, roughness: 0.45, metalness: 0.12 });
-for (let i = 0; i < 7; i++) {
-  const z = -56 + i * 9.8;
-  const chip = new THREE.Mesh(
-    new THREE.BoxGeometry(5.2, 1.3, 6.8),
-    [MAT.icPackage, MAT.icPackage, cbTopMat, MAT.icPackage, MAT.icPackage, MAT.icPackage]
-  );
-  chip.position.set(-41.5, 0.75, z);
-  chip.castShadow = true;
-  cb3tGroup.add(chip);
-  // Gull-wing lead strips
-  addBox(cb3tGroup, 0.9, 0.4, 6.2, -44.4, 0.25, z, MAT.steel, false);
-  addBox(cb3tGroup, 0.9, 0.4, 6.2, -38.6, 0.25, z, MAT.steel, false);
+for (const part of BOARD.keyParts.cb3t) {
+  if (part.ref.startsWith('Y')) {
+    addSyncedChip(cb3tGroup, part, null, MAT.steel);
+  } else if (part.label.includes('CB3T')) {
+    addSyncedChip(cb3tGroup, part, cbTopMat);
+    addBox(cb3tGroup, 0.7, 0.35, part.d - 0.6, part.x - part.w / 2 - 0.35, 0.2, part.z, MAT.steel, false);
+    addBox(cb3tGroup, 0.7, 0.35, part.d - 0.6, part.x + part.w / 2 + 0.35, 0.2, part.z, MAT.steel, false);
+  } else {
+    addSyncedChip(cb3tGroup, part, null, MAT.icPackage);
+  }
 }
-// CDCLVC1102 PCI Clock Buffer + 33.33 MHz Osc
-addBox(cb3tGroup, 4.4, 1.2, 3.4, -31.0, 0.7, -64.0, MAT.icPackage);
-addBox(cb3tGroup, 3.4, 1.1, 2.6, -24.5, 0.65, -64.0, MAT.steel);
 carrierParts.add(tagPickable(cb3tGroup, 'cb3t_bank'));
 
-// ISA Bridge Array (3× 74HCT573 + 2× 74LVC4245 + 2× 74HC165/595)
+// ISA Bridge Array (U10–U25 + Y2 14.31818 MHz) at synced KiCad coordinates
 const isaBridgeGroup = new THREE.Group();
-const isaIcLabels = [
-  ['74HCT573', 'ADDR LO', -41.5, 22],
-  ['74HCT573', 'ADDR MI', -41.5, 34],
-  ['74HCT573', 'ADDR HI', -41.5, 46],
-  ['74LVC4245', 'DATA LO', -27.0, 26],
-  ['74LVC4245', 'DATA HI', -27.0, 40],
-  ['74HC165', 'IRQ SER', -41.5, 60],
-  ['74HC595', 'DMA CTRL', -27.0, 56],
-];
-for (const [l1, l2, x, z] of isaIcLabels) {
-  const mat = new THREE.MeshStandardMaterial({ map: makeChipTexture(l1, l2), roughness: 0.45 });
-  const m = new THREE.Mesh(
-    new THREE.BoxGeometry(6.0, 1.5, 8.2),
-    [MAT.icPackage, MAT.icPackage, mat, MAT.icPackage, MAT.icPackage, MAT.icPackage]
-  );
-  m.position.set(x, 0.85, z);
-  m.castShadow = true;
-  isaBridgeGroup.add(m);
-  addBox(isaBridgeGroup, 1.0, 0.4, 7.5, x - 3.4, 0.25, z, MAT.steel, false);
-  addBox(isaBridgeGroup, 1.0, 0.4, 7.5, x + 3.4, 0.25, z, MAT.steel, false);
+const isaLabelMats = new Map();
+for (const part of BOARD.keyParts.isaBridge) {
+  if (part.ref.startsWith('Y')) {
+    addSyncedChip(isaBridgeGroup, part, null, MAT.steel);
+    continue;
+  }
+  if (!isaLabelMats.has(part.label)) {
+    isaLabelMats.set(
+      part.label,
+      new THREE.MeshStandardMaterial({ map: makeChipTexture(part.label, part.ref, 'ISA'), roughness: 0.45 })
+    );
+  }
+  addSyncedChip(isaBridgeGroup, part, isaLabelMats.get(part.label));
 }
 carrierParts.add(tagPickable(isaBridgeGroup, 'isa_bridge'));
 
-// ATX 24-Pin Main Power Connector (J_ATX24)
+// Power Subsystem: J_ATX1 (24-pin), U34 (AMS1117-3.3), U42 (TPS22965), Q11, JP2, J_FP1
 const atxGroup = new THREE.Group();
-addBox(atxGroup, 10.2, 13.0, 51.8, 101.0, 6.5, -10.0, MAT.blackPlastic);
-addBox(atxGroup, 2.2, 8.0, 8.0, 106.5, 8.0, -10.0, MAT.blackPlastic); // latch
-for (let i = 0; i < 12; i++) {
-  const z = -33.1 + i * 4.2;
-  addBox(atxGroup, 1.6, 1.5, 1.6, 98.8, 13.1, z, MAT.gold, false);
-  addBox(atxGroup, 1.6, 1.5, 1.6, 103.2, 13.1, z, MAT.gold, false);
+for (const part of BOARD.keyParts.power) {
+  if (part.ref === 'J_ATX1') {
+    addBox(atxGroup, part.w, part.h, part.d, part.x, part.h / 2, part.z, MAT.blackPlastic);
+    addBox(atxGroup, 2.0, 8.0, 8.0, part.x + part.w / 2 + 1.0, 8.0, part.z, MAT.blackPlastic);
+    for (let i = 0; i < 12; i++) {
+      const pz = part.z - 23.1 + i * 4.2;
+      addBox(atxGroup, 1.5, 1.4, 1.5, part.x - 2.1, part.h + 0.2, pz, MAT.gold, false);
+      addBox(atxGroup, 1.5, 1.4, 1.5, part.x + 2.1, part.h + 0.2, pz, MAT.gold, false);
+    }
+  } else if (part.ref === 'J_FP1' || part.ref === 'JP2') {
+    addBox(atxGroup, part.w, 6.5, part.d, part.x, 3.25, part.z, MAT.blackPlastic);
+  } else {
+    addSyncedChip(atxGroup, part, null, MAT.icPackage);
+  }
 }
 carrierParts.add(tagPickable(atxGroup, 'atx24'));
 
-// LM79L05 -5V Sound Blaster Regulator (U30) + electrolytic filter caps
+// LM79L05 -5V Sound Blaster Regulator (U26) at synced KiCad coordinates
 const regGroup = new THREE.Group();
-const regMat = new THREE.MeshStandardMaterial({ map: makeChipTexture('LM79L05', '-5V SB16', '100mA'), roughness: 0.45 });
-const regBody = new THREE.Mesh(
-  new THREE.BoxGeometry(7.2, 2.6, 6.2),
-  [MAT.icPackage, MAT.icPackage, regMat, MAT.icPackage, MAT.icPackage, MAT.icPackage]
-);
-regBody.position.set(86.0, 1.4, 18.0);
-regGroup.add(regBody);
-addBox(regGroup, 7.2, 0.6, 2.5, 86.0, 0.5, 14.0, MAT.steel); // heatsink tab
-for (const dx of [-7, 7]) {
-  const cap = new THREE.Mesh(new THREE.CylinderGeometry(2.6, 2.6, 6.0, 16), MAT.darkMetal);
-  cap.position.set(86.0 + dx, 3.0, 18.0);
-  regGroup.add(cap);
-  const capTop = new THREE.Mesh(new THREE.CylinderGeometry(2.3, 2.3, 0.2, 16), MAT.steel);
-  capTop.position.set(86.0 + dx, 6.05, 18.0);
-  regGroup.add(capTop);
+const regMat = new THREE.MeshStandardMaterial({ map: makeChipTexture('LM79L05', '-5V SB16', 'U26'), roughness: 0.45 });
+for (const part of BOARD.keyParts.lm79l05) {
+  addSyncedChip(regGroup, part, regMat);
+  addBox(regGroup, part.w, 0.5, 1.8, part.x, 0.4, part.z - part.d / 2 - 0.8, MAT.steel, false);
 }
 carrierParts.add(tagPickable(regGroup, 'lm79l05'));
 
-// 4-Port USB 2.0 Hub IC (USB2514B) + 24 MHz crystal
+// 4-Port USB 2.0 Hub IC (U31 USB2514B) + 24 MHz crystal (Y4) + TPS2051C + USBLC6
 const hubGroup = new THREE.Group();
-const hubTop = new THREE.MeshStandardMaterial({ map: makeChipTexture('USB2514B', '4x USB2', 'QFN-36'), roughness: 0.42 });
-const hubMesh = new THREE.Mesh(
-  new THREE.BoxGeometry(7.0, 1.2, 7.0),
-  [MAT.icPackage, MAT.icPackage, hubTop, MAT.icPackage, MAT.icPackage, MAT.icPackage]
-);
-hubMesh.position.set(16.0, 0.7, -60.0);
-hubGroup.add(hubMesh);
-addBox(hubGroup, 3.4, 1.0, 2.4, 24.0, 0.6, -60.0, MAT.steel);
+const hubTop = new THREE.MeshStandardMaterial({ map: makeChipTexture('USB2514B', '4x USB2', 'U31'), roughness: 0.42 });
+for (const part of BOARD.keyParts.usbHub) {
+  if (part.ref === 'U31') addSyncedChip(hubGroup, part, hubTop);
+  else if (part.ref === 'Y4') addSyncedChip(hubGroup, part, null, MAT.steel);
+  else addSyncedChip(hubGroup, part, null, MAT.icPackage);
+}
 carrierParts.add(tagPickable(hubGroup, 'usb_hub'));
 
-// ES8388 Audio Codec (U33)
+// ES8388 Audio Codec (U28) + Y6 (12.288 MHz) + Y5 (11.2896 MHz DNP!)
 const codecGroup = new THREE.Group();
-const codecTop = new THREE.MeshStandardMaterial({ map: makeChipTexture('ES8388', 'I2S CODEC', 'QFN-28'), roughness: 0.42 });
-const codecMesh = new THREE.Mesh(
-  new THREE.BoxGeometry(5.6, 1.1, 5.6),
-  [MAT.icPackage, MAT.icPackage, codecTop, MAT.icPackage, MAT.icPackage, MAT.icPackage]
-);
-codecMesh.position.set(36.0, 0.65, -60.0);
-codecGroup.add(codecMesh);
+const codecTop = new THREE.MeshStandardMaterial({ map: makeChipTexture('ES8388', 'I2S CODEC', 'U28'), roughness: 0.42 });
+const y5DnpGroup = new THREE.Group();
+for (const part of BOARD.keyParts.es8388) {
+  if (part.ref === 'Y5' || part.dnp) {
+    // Unpopulated DNP footprint: 4 ENIG gold pads + translucent amber outline box so user can inspect Y5 DNP
+    for (const dx of [-0.9, 0.9]) {
+      for (const dz of [-1.1, 1.1]) {
+        addBox(y5DnpGroup, 0.75, 0.16, 0.8, part.x + dx, 0.08, part.z + dz, MAT.gold, false);
+      }
+    }
+    const ghostMat = new THREE.MeshStandardMaterial({
+      color: 0xf59e0b,
+      emissive: 0xf59e0b,
+      emissiveIntensity: 0.45,
+      transparent: true,
+      opacity: 0.35,
+      roughness: 0.4,
+    });
+    addBox(y5DnpGroup, part.w + 0.4, 0.85, part.d + 0.4, part.x, 0.45, part.z, ghostMat, false);
+  } else if (part.ref === 'U28') {
+    addSyncedChip(codecGroup, part, codecTop);
+  } else if (part.ref.startsWith('Y')) {
+    addSyncedChip(codecGroup, part, null, MAT.steel);
+  } else if (part.ref === 'JP1') {
+    addBox(codecGroup, part.w, 6.0, part.d, part.x, 3.0, part.z, MAT.blackPlastic);
+  } else {
+    addSyncedChip(codecGroup, part, null, MAT.icPackage);
+  }
+}
 carrierParts.add(tagPickable(codecGroup, 'es8388'));
+carrierParts.add(tagPickable(y5DnpGroup, 'y5_dnp'));
 
-// LAN8720A RMII Ethernet PHY (U32) + 50 MHz osc
+// LAN8720A RMII Ethernet PHY (U27) + 50 MHz osc (Y3)
 const ethPhyGroup = new THREE.Group();
-const phyTop = new THREE.MeshStandardMaterial({ map: makeChipTexture('LAN8720A', 'RMII PHY', 'QFN-24'), roughness: 0.42 });
-const phyMesh = new THREE.Mesh(
-  new THREE.BoxGeometry(5.6, 1.1, 5.6),
-  [MAT.icPackage, MAT.icPackage, phyTop, MAT.icPackage, MAT.icPackage, MAT.icPackage]
-);
-phyMesh.position.set(60.0, 0.65, -60.0);
-ethPhyGroup.add(phyMesh);
-addBox(ethPhyGroup, 3.4, 1.0, 2.6, 68.0, 0.6, -60.0, MAT.steel);
+const phyTop = new THREE.MeshStandardMaterial({ map: makeChipTexture('LAN8720A', 'RMII PHY', 'U27'), roughness: 0.42 });
+for (const part of BOARD.keyParts.lan8720a) {
+  if (part.ref === 'U27') addSyncedChip(ethPhyGroup, part, phyTop);
+  else addSyncedChip(ethPhyGroup, part, null, MAT.steel);
+}
 carrierParts.add(tagPickable(ethPhyGroup, 'lan8720a'));
 
-// Pi Zero 2 W 2x20 GPIO Header on carrier
+// USB-C UART Bridge (U30 CP2102N + U40/U41/D7)
+const usbcBridgeGroup = new THREE.Group();
+const cpTop = new THREE.MeshStandardMaterial({ map: makeChipTexture('CP2102N', 'USB-UART', 'U30'), roughness: 0.42 });
+for (const part of BOARD.keyParts.usbcBridge) {
+  addSyncedChip(usbcBridgeGroup, part, part.ref === 'U30' ? cpTop : null, MAT.icPackage);
+}
+carrierParts.add(tagPickable(usbcBridgeGroup, 'rear_usbc_diags'));
+
+// Supervisor I2C Expander (U29 TCA9535) + J_PIUSB1
+const supGlueGroup = new THREE.Group();
+const tcaTop = new THREE.MeshStandardMaterial({ map: makeChipTexture('TCA9535', 'I2C GPIO', 'U29'), roughness: 0.45 });
+for (const part of BOARD.keyParts.supervisorGlue) {
+  if (part.ref === 'U29') addSyncedChip(supGlueGroup, part, tcaTop);
+  else if (part.ref === 'J_PIUSB1') addBox(supGlueGroup, part.w, 6.5, part.d, part.x, 3.25, part.z, MAT.blackPlastic);
+  else addSyncedChip(supGlueGroup, part, null, MAT.icPackage);
+}
+carrierParts.add(tagPickable(supGlueGroup, 'pi_zero'));
+
+// HDMI ESD & Protection Switches (U35/U36 TMUX1574 + U37/U38/D1/D2/Q1/Q2)
+const hdmiGlueGroup = new THREE.Group();
+for (const part of BOARD.keyParts.hdmiGlue) {
+  addSyncedChip(hdmiGlueGroup, part, null, MAT.icPackage);
+}
+carrierParts.add(tagPickable(hdmiGlueGroup, 'rear_hdmi'));
+
+// Onboard Piezo PC Speaker (LS1) + Q5 Driver
+const spkrGroup = new THREE.Group();
+for (const part of BOARD.keyParts.pcSpeaker) {
+  if (part.ref === 'LS1') {
+    const cyl = new THREE.Mesh(new THREE.CylinderGeometry(part.w / 2, part.w / 2, part.h, 22), MAT.blackPlastic);
+    cyl.position.set(part.x, part.h / 2, part.z);
+    cyl.castShadow = true;
+    spkrGroup.add(cyl);
+    const hole = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.5, 0.4, 12), MAT.steel);
+    hole.position.set(part.x, part.h + 0.1, part.z);
+    spkrGroup.add(hole);
+  } else {
+    addSyncedChip(spkrGroup, part, null, MAT.icPackage);
+  }
+}
+carrierParts.add(tagPickable(spkrGroup, 'pc_speaker'));
+
+// Pi Zero 2 W 2×20 GPIO Header (J_PI1) on carrier at synced coordinates
 const piHdr = new THREE.Group();
-addBox(piHdr, 51.0, 7.6, 5.2, BOARD.piZero.centerX, 3.8, BOARD.piZero.centerZ - 11.2, MAT.blackPlastic);
+addBox(piHdr, 50.8, 7.6, 5.1, BOARD.piZero.headerX, 3.8, BOARD.piZero.headerZ, MAT.blackPlastic);
 for (let i = 0; i < 20; i++) {
-  const px = BOARD.piZero.centerX - 24.13 + i * 2.54;
-  addBox(piHdr, 0.65, 1.4, 0.65, px, 8.2, BOARD.piZero.centerZ - 12.4, MAT.gold, false);
-  addBox(piHdr, 0.65, 1.4, 0.65, px, 8.2, BOARD.piZero.centerZ - 10.0, MAT.gold, false);
+  const px = BOARD.piZero.headerX - 24.13 + i * 2.54;
+  addBox(piHdr, 0.65, 1.4, 0.65, px, 8.2, BOARD.piZero.headerZ - 1.27, MAT.gold, false);
+  addBox(piHdr, 0.65, 1.4, 0.65, px, 8.2, BOARD.piZero.headerZ + 1.27, MAT.gold, false);
 }
 carrierParts.add(tagPickable(piHdr, 'pi_zero'));
+
+// Real Synced SMD Passives (~260 C/R/FB/RN parts) via single fast InstancedMesh
+if (BOARD.passives && BOARD.passives.length > 0) {
+  const pGeom = new THREE.BoxGeometry(1, 1, 1);
+  const pMat = new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 0.25, roughness: 0.5 });
+  const inst = new THREE.InstancedMesh(pGeom, pMat, BOARD.passives.length);
+  const dummy = new THREE.Object3D();
+  const colR = new THREE.Color(0x1f2937); // dark resistor
+  const colC = new THREE.Color(0x9a6b3e); // tan MLCC capacitor
+  const colFb = new THREE.Color(0x334155); // ferrite bead
+  BOARD.passives.forEach((p, idx) => {
+    const [x, z, w, d, h, kind] = p;
+    const hh = Math.max(h || 0.6, 0.45);
+    dummy.position.set(x, hh / 2 + 0.02, z);
+    dummy.scale.set(Math.max(w, 0.8), hh, Math.max(d, 0.8));
+    dummy.updateMatrix();
+    inst.setMatrixAt(idx, dummy.matrix);
+    inst.setColorAt(idx, kind === 1 ? colC : kind === 2 ? colFb : colR);
+  });
+  inst.instanceMatrix.needsUpdate = true;
+  if (inst.instanceColor) inst.instanceColor.needsUpdate = true;
+  inst.receiveShadow = true;
+  carrierParts.add(inst);
+}
 
 // ============================================================================
 // 3. QMTech Artix-7 XC7A200T FBG484 Core Board SOM (84.1 × 67.1 mm)
@@ -861,7 +899,7 @@ somPcb.castShadow = true;
 somPcb.receiveShadow = true;
 somGroup.add(tagPickable(somPcb, 'som'));
 
-// Underside pin strips mating into U2/U4
+// Underside pin strips mating into J_U2/J_U4
 for (const dx of [-BOARD.som.headerPitchX / 2, BOARD.som.headerPitchX / 2]) {
   addBox(somGroup, 4.6, 3.2, 80.5, dx, -2.4, 0, MAT.blackPlastic);
 }
@@ -897,14 +935,12 @@ ddrMesh.castShadow = true;
 somGroup.add(tagPickable(ddrMesh, 'som_ddr3'));
 
 // Onboard SOM chips: IS25LP128 SPI Flash, 50 MHz Osc (SG-310SCN), MP8712 + Inductors, TPS563201s
-addBox(somGroup, 5.2, 1.3, 6.0, -16.0, 1.45, -19.0, MAT.icPackage); // SPI Flash
-addBox(somGroup, 3.6, 1.2, 2.8, -16.5, 1.4, 8.0, MAT.steel);        // 50 MHz Osc
-// Shielded power inductors (MP8712 1.0V + 3x TPS563201)
+addBox(somGroup, 5.2, 1.3, 6.0, -16.0, 1.45, -19.0, MAT.icPackage);
+addBox(somGroup, 3.6, 1.2, 2.8, -16.5, 1.4, 8.0, MAT.steel);
 for (let i = 0; i < 4; i++) {
-  addBox(somGroup, 5.4, 3.2, 5.4, -15.0 + i * 9.5, 2.4, 29.0, MAT.darkMetal);
+  addBox(somGroup, 5.4, 3.2, 5.4, -15.0 + i * 9.5, 2.4, 24.0, MAT.darkMetal);
 }
-// User tactile key SW2 + User LEDs D5/D6
-addBox(somGroup, 4.2, 2.2, 4.2, 18.0, 1.9, 29.0, MAT.steel);
+addBox(somGroup, 4.2, 2.2, 4.2, 18.0, 1.9, 24.0, MAT.steel);
 for (let i = 0; i < 2; i++) {
   const lMat = new THREE.MeshStandardMaterial({
     color: i === 0 ? 0x22d3ee : 0x10b981,
@@ -917,11 +953,11 @@ for (let i = 0; i < 2; i++) {
   somLeds.push(lMat);
 }
 
-// SOM J1 6-Pin JTAG Header
-const somJ1Local = new THREE.Vector3(21.0, 4.2, -29.0);
-addBox(somGroup, 3.2, 5.4, 15.6, somJ1Local.x, 3.4, somJ1Local.z, MAT.blackPlastic);
+// SOM J1 6-Pin JTAG Header along front edge facing J_JTAG_SOM1
+const somJ1Local = new THREE.Vector3(jtagSpec.x - BOARD.som.centerX, 4.2, 34.0);
+addBox(somGroup, 15.6, 5.4, 3.2, somJ1Local.x, 3.4, somJ1Local.z, MAT.blackPlastic);
 
-// Dynamic 6-Pin JTAG Ribbon Cable (carrier J_JTAG_SUP ↔ SOM J1)
+// Dynamic 6-Pin JTAG Ribbon Cable (carrier J_JTAG_SOM1 ↔ SOM J1)
 const jtagRibbonMat = new THREE.MeshStandardMaterial({
   color: 0x94a3b8,
   roughness: 0.72,
@@ -946,17 +982,16 @@ function rebuildJtagRibbon(somY) {
     somY + somJ1Local.y + 1.5,
     BOARD.som.centerZ + somJ1Local.z
   );
-  const archH = Math.max(p0.y, p3.y) + 12.0 + Math.abs(p3.y - p0.y) * 0.25;
-  const p1 = new THREE.Vector3(p0.x + 2, archH, p0.z - 2);
-  const p2 = new THREE.Vector3(p3.x + 4, archH, p3.z + 2);
+  const archH = Math.max(p0.y, p3.y) + 10.0 + Math.abs(p3.y - p0.y) * 0.25;
+  const p1 = new THREE.Vector3(p0.x, archH, p0.z + 2);
+  const p2 = new THREE.Vector3(p3.x, archH, p3.z - 2);
   const curve = new THREE.CatmullRomCurve3([p0, p1, p2, p3]);
 
-  // 6 parallel thin insulated conductors (Pin 1 = red stripe)
   for (let w = 0; w < 6; w++) {
-    const zOff = (w - 2.5) * 2.1;
-    const pts = curve.getPoints(20).map((v) => new THREE.Vector3(v.x, v.y, v.z + zOff));
+    const xOff = (w - 2.5) * 2.1;
+    const pts = curve.getPoints(20).map((v) => new THREE.Vector3(v.x + xOff, v.y, v.z));
     const subCurve = new THREE.CatmullRomCurve3(pts);
-    const geom = new THREE.TubeGeometry(subCurve, 20, 0.78, 6, false);
+    const geom = new THREE.TubeGeometry(subCurve, 20, 0.76, 6, false);
     const wire = new THREE.Mesh(geom, w === 0 ? jtagStripeMat : jtagRibbonMat);
     wire.castShadow = true;
     wire.userData.componentId = 'jtag_ribbon';
@@ -966,7 +1001,7 @@ function rebuildJtagRibbon(somY) {
 rebuildJtagRibbon(BOARD.som.standoffY);
 
 // ============================================================================
-// 4. Plug-in Raspberry Pi Zero 2 W Supervisor (65 × 30 mm)
+// 4. Plug-in Raspberry Pi Zero 2 W Supervisor (65 × 30 mm, inverted mount)
 // ============================================================================
 const piGroup = new THREE.Group();
 piGroup.position.set(BOARD.piZero.centerX, BOARD.piZero.standoffY, BOARD.piZero.centerZ);
@@ -974,7 +1009,6 @@ scene.add(piGroup);
 
 const piPcbMat = new THREE.MeshStandardMaterial({ color: 0x166534, metalness: 0.14, roughness: 0.45 });
 addBox(piGroup, BOARD.piZero.width, BOARD.piZero.thickness, BOARD.piZero.depth, 0, 0, 0, piPcbMat);
-// RP3A0-AU Silver SiP
 const rpMat = new THREE.MeshStandardMaterial({
   map: makeChipTexture('RP3A0-AU', 'RPi Zero 2W', '4x A53', '#b8c4d4', '#1e293b'),
   metalness: 0.72,
@@ -984,102 +1018,103 @@ const rpSip = new THREE.Mesh(
   new THREE.BoxGeometry(14.0, 1.4, 14.0),
   [MAT.steel, MAT.steel, rpMat, MAT.steel, MAT.steel, MAT.steel]
 );
-rpSip.position.set(-4.0, 1.4, 2.0);
+rpSip.position.set(-4.0, 1.4, -2.0);
 piGroup.add(rpSip);
-// Wi-Fi RF Shield Can
-addBox(piGroup, 11.5, 1.8, 10.5, 14.5, 1.6, 2.0, MAT.steel);
-// Mini-HDMI & Dual micro-USB ports along front edge
-addBox(piGroup, 11.0, 3.2, 6.8, -18.0, 2.2, 12.2, MAT.steel);
-addBox(piGroup, 7.8, 2.6, 5.2, 2.0, 1.9, 12.5, MAT.steel);
-addBox(piGroup, 7.8, 2.6, 5.2, 14.0, 1.9, 12.5, MAT.steel);
-// 40-pin underside socket strip
-addBox(piGroup, 51.0, 3.0, 5.2, 0, -2.0, -11.2, MAT.blackPlastic);
-// Pi ACT LED
+addBox(piGroup, 11.5, 1.8, 10.5, 14.5, 1.6, -2.0, MAT.steel);
+addBox(piGroup, 11.0, 3.2, 6.8, -18.0, 2.2, -12.0, MAT.steel);
+addBox(piGroup, 7.8, 2.6, 5.2, 2.0, 1.9, -12.3, MAT.steel);
+addBox(piGroup, 7.8, 2.6, 5.2, 14.0, 1.9, -12.3, MAT.steel);
+// 40-pin underside socket strip aligned directly over J_PI1
+addBox(piGroup, 51.0, 3.0, 5.2, 0, -2.0, BOARD.piZero.headerZ - BOARD.piZero.centerZ, MAT.blackPlastic);
 const piLedMat = new THREE.MeshStandardMaterial({ color: 0x22c55e, emissive: 0x22c55e, emissiveIntensity: 1.8 });
-addBox(piGroup, 2.0, 0.8, 1.2, -26.0, 1.1, 8.0, piLedMat, false);
+addBox(piGroup, 2.0, 0.8, 1.2, -26.0, 1.1, 6.0, piLedMat, false);
 tagPickable(piGroup, 'pi_zero');
 
 // ============================================================================
-// 5. Three Expansion Slots at Exact 20.32 mm ATX Pitch + Removable Cards
+// 5. Three Expansion Slots at Real Synced FlexATX Coordinates + Removable Cards
 // ============================================================================
-// Slot 1: 32-bit 5V PCI Connector (J_PCI)
+const slotByRef = Object.fromEntries((BOARD.keyParts.slots || []).map((s) => [s.ref, s]));
+const pciSpec = slotByRef.J_PCI1 || { x: BOARD.slotX.pci, z: BOARD.slotZ.pci, w: 8.9, d: 84.8, h: 15.0 };
+const isaSpec = slotByRef.J_ISA1 || { x: BOARD.slotX.isa, z: BOARD.slotZ.isa, w: 8.6, d: 138.6, h: 15.0 };
+const diagsSpec = slotByRef.J_DIAGS1 || { x: BOARD.slotX.diags, z: BOARD.slotZ.diags, w: 8.8, d: 39.0, h: 11.2 };
+
+// Slot 1: 32-bit 5V PCI Connector (J_PCI1)
 const pciSlotGroup = new THREE.Group();
-addBox(pciSlotGroup, 7.6, 11.2, 84.8, BOARD.slotX.pci, 5.6, -30.0, MAT.creamPlastic);
-addBox(pciSlotGroup, 2.4, 11.4, 80.0, BOARD.slotX.pci, 5.7, -30.0, MAT.blackPlastic, false); // card slot groove
-addBox(pciSlotGroup, 2.6, 11.5, 2.4, BOARD.slotX.pci, 5.7, 0.5, MAT.creamPlastic, false); // 5V key bridge
+addBox(pciSlotGroup, pciSpec.w, 11.2, pciSpec.d, pciSpec.x, 5.6, pciSpec.z, MAT.creamPlastic);
+addBox(pciSlotGroup, 2.4, 11.4, pciSpec.d - 4.8, pciSpec.x, 5.7, pciSpec.z, MAT.blackPlastic, false);
+addBox(pciSlotGroup, 2.6, 11.5, 2.4, pciSpec.x, 5.7, pciSpec.z + 25.0, MAT.creamPlastic, false);
 carrierParts.add(tagPickable(pciSlotGroup, 'pci_slot'));
 
-// Slot 2: 16-bit 98-Pin ISA Connector (J_ISA)
+// Slot 2: 16-bit 98-Pin ISA Connector (J_ISA1)
 const isaSlotGroup = new THREE.Group();
-addBox(isaSlotGroup, 8.4, 15.0, 86.0, BOARD.slotX.isa, 7.5, -40.0, MAT.blackPlastic); // 62-pin 8-bit
-addBox(isaSlotGroup, 8.4, 15.0, 49.0, BOARD.slotX.isa, 7.5, 31.0, MAT.blackPlastic);  // 36-pin 16-bit
-addBox(isaSlotGroup, 2.6, 15.2, 82.0, BOARD.slotX.isa, 7.6, -40.0, MAT.gold, false);
-addBox(isaSlotGroup, 2.6, 15.2, 45.0, BOARD.slotX.isa, 7.6, 31.0, MAT.gold, false);
+const isa8Z = isaSpec.z - 25.0;
+const isa16Z = isaSpec.z + 44.0;
+addBox(isaSlotGroup, isaSpec.w, 15.0, 86.0, isaSpec.x, 7.5, isa8Z, MAT.blackPlastic);
+addBox(isaSlotGroup, isaSpec.w, 15.0, 49.0, isaSpec.x, 7.5, isa16Z, MAT.blackPlastic);
+addBox(isaSlotGroup, 2.6, 15.2, 82.0, isaSpec.x, 7.6, isa8Z, MAT.gold, false);
+addBox(isaSlotGroup, 2.6, 15.2, 45.0, isaSpec.x, 7.6, isa16Z, MAT.gold, false);
 carrierParts.add(tagPickable(isaSlotGroup, 'isa_slot'));
 
-// Slot 3: Keyed PCIe-x4 Diags Slot (J_DIAGS)
+// Slot 3: Keyed PCIe-x4 Diags Slot (J_DIAGS1)
 const diagsSlotGroup = new THREE.Group();
-addBox(diagsSlotGroup, 7.8, 11.0, 39.0, BOARD.slotX.diags, 5.5, -46.0, MAT.cobaltPlastic);
-addBox(diagsSlotGroup, 2.4, 11.2, 35.0, BOARD.slotX.diags, 5.6, -46.0, MAT.blackPlastic, false);
-addBox(diagsSlotGroup, 2.6, 11.3, 2.0, BOARD.slotX.diags, 5.6, -54.0, MAT.cobaltPlastic, false); // PCIe key
+addBox(diagsSlotGroup, diagsSpec.w, diagsSpec.h, diagsSpec.d, diagsSpec.x, diagsSpec.h / 2, diagsSpec.z, MAT.cobaltPlastic);
+addBox(diagsSlotGroup, 2.4, diagsSpec.h + 0.2, diagsSpec.d - 4.0, diagsSpec.x, diagsSpec.h / 2 + 0.1, diagsSpec.z, MAT.blackPlastic, false);
+addBox(diagsSlotGroup, 2.6, diagsSpec.h + 0.3, 2.0, diagsSpec.x, diagsSpec.h / 2 + 0.1, diagsSpec.z - 8.0, MAT.cobaltPlastic, false);
 carrierParts.add(tagPickable(diagsSlotGroup, 'diags_slot'));
 
-// --- Removable Card 1: 3dfx Voodoo / Retro PCI Graphics Card ---
+// --- Removable Card 1: 3dfx Voodoo / Retro PCI Graphics Card (components face -X per verify.py) ---
 const pciCardGroup = new THREE.Group();
-pciCardGroup.position.set(BOARD.slotX.pci, 11.0, 0);
+pciCardGroup.position.set(pciSpec.x, 11.0, 0);
 scene.add(pciCardGroup);
 {
   const pcbMat = new THREE.MeshStandardMaterial({ color: 0x0f4c45, metalness: 0.16, roughness: 0.44 });
   addBox(pciCardGroup, 1.6, 94.0, 154.0, 0, 47.0, -17.0, pcbMat);
-  // Gold PCI edge finger tab
-  addBox(pciCardGroup, 1.7, 7.0, 78.0, 0, -2.5, -30.0, MAT.gold);
+  // Gold PCI edge finger tab aligned to J_PCI1
+  addBox(pciCardGroup, 1.7, 7.0, 78.0, 0, -2.5, pciSpec.z, MAT.gold);
   // Metal ATX rear bracket at Z = -95.25
-  addBox(pciCardGroup, 18.0, 114.0, 1.4, 0, 50.0, BOARD.rearZ, MAT.steel);
-  addBox(pciCardGroup, 18.0, 1.5, 11.0, 0, 107.0, BOARD.rearZ + 5.0, MAT.steel); // top mounting tab
-  // VGA DE-15 connector on rear bracket
-  addBox(pciCardGroup, 11.0, 30.0, 10.0, 0, 46.0, BOARD.rearZ - 3.5, new THREE.MeshStandardMaterial({ color: 0x1d4ed8, roughness: 0.45 }));
-  // 3dfx SST-1 GPU + TMU chips (facing +X)
+  addBox(pciCardGroup, 18.0, 114.0, 1.4, -3.5, 50.0, BOARD.rearZ, MAT.steel);
+  addBox(pciCardGroup, 18.0, 1.5, 11.0, -3.5, 107.0, BOARD.rearZ + 5.0, MAT.steel);
+  addBox(pciCardGroup, 11.0, 30.0, 10.0, -3.5, 46.0, BOARD.rearZ - 3.5, new THREE.MeshStandardMaterial({ color: 0x1d4ed8, roughness: 0.45 }));
+  // 3dfx SST-1 GPU + TMU chips (mounted on -X component side)
   const voodooMat = new THREE.MeshStandardMaterial({
     map: makeChipTexture('3dfx', 'Voodoo SST-1', 'FBI + TMU'),
     roughness: 0.4,
   });
   const gpu1 = new THREE.Mesh(
     new THREE.BoxGeometry(2.4, 24.0, 24.0),
-    [voodooMat, MAT.icPackage, MAT.icPackage, MAT.icPackage, MAT.icPackage, MAT.icPackage]
+    [MAT.icPackage, voodooMat, MAT.icPackage, MAT.icPackage, MAT.icPackage, MAT.icPackage]
   );
-  gpu1.position.set(1.8, 52.0, -34.0);
+  gpu1.position.set(-1.8, 52.0, -34.0);
   pciCardGroup.add(gpu1);
   const gpu2 = gpu1.clone();
-  gpu2.position.set(1.8, 52.0, 4.0);
+  gpu2.position.set(-1.8, 52.0, 4.0);
   pciCardGroup.add(gpu2);
-  // 4× EDO DRAM chips
   for (let i = 0; i < 4; i++) {
-    addBox(pciCardGroup, 1.8, 12.0, 16.0, 1.5, 22.0, -56.0 + i * 24.0, MAT.icPackage);
+    addBox(pciCardGroup, 1.8, 12.0, 16.0, -1.5, 22.0, -56.0 + i * 24.0, MAT.icPackage);
   }
 }
 tagPickable(pciCardGroup, 'pci_card');
 
-// --- Removable Card 2: Sound Blaster 16 ISA Card ---
+// --- Removable Card 2: Sound Blaster 16 ISA Card (components face +X per verify.py) ---
 const isaCardGroup = new THREE.Group();
-isaCardGroup.position.set(BOARD.slotX.isa, 14.5, 0);
+isaCardGroup.position.set(isaSpec.x, 14.5, 0);
 scene.add(isaCardGroup);
 {
   const sbPcbMat = new THREE.MeshStandardMaterial({ color: 0x12472d, metalness: 0.16, roughness: 0.46 });
   addBox(isaCardGroup, 1.6, 102.0, 166.0, 0, 51.0, -11.0, sbPcbMat);
-  // Authentic 62-pin + 36-pin Gold ISA Edge Fingers
-  addBox(isaCardGroup, 1.7, 9.0, 81.0, 0, -3.5, -40.0, MAT.gold);
-  addBox(isaCardGroup, 1.7, 9.0, 44.0, 0, -3.5, 31.0, MAT.gold);
-  // Metal Rear Bracket (Gameport DA-15 + 3x Audio Jacks + Volume Wheel)
-  addBox(isaCardGroup, 18.0, 114.0, 1.4, 0, 47.0, BOARD.rearZ, MAT.steel);
-  addBox(isaCardGroup, 18.0, 1.5, 11.0, 0, 104.0, BOARD.rearZ + 5.0, MAT.steel);
-  addBox(isaCardGroup, 10.5, 34.0, 10.0, 0, 68.0, BOARD.rearZ - 3.5, MAT.gold); // DA-15 gameport
+  // Authentic 62-pin + 36-pin Gold ISA Edge Fingers aligned to J_ISA1
+  addBox(isaCardGroup, 1.7, 9.0, 81.0, 0, -3.5, isa8Z, MAT.gold);
+  addBox(isaCardGroup, 1.7, 9.0, 44.0, 0, -3.5, isa16Z, MAT.gold);
+  // Metal Rear Bracket (Gameport DA-15 + 3x Audio Jacks)
+  addBox(isaCardGroup, 18.0, 114.0, 1.4, 3.5, 47.0, BOARD.rearZ, MAT.steel);
+  addBox(isaCardGroup, 18.0, 1.5, 11.0, 3.5, 104.0, BOARD.rearZ + 5.0, MAT.steel);
+  addBox(isaCardGroup, 10.5, 34.0, 10.0, 3.5, 68.0, BOARD.rearZ - 3.5, MAT.gold);
   for (let j = 0; j < 3; j++) {
     const jack = new THREE.Mesh(new THREE.CylinderGeometry(3.2, 3.2, 8.0, 14), MAT.darkMetal);
     jack.rotation.x = Math.PI / 2;
-    jack.position.set(0, 22.0 + j * 11.5, BOARD.rearZ - 3.0);
+    jack.position.set(3.5, 22.0 + j * 11.5, BOARD.rearZ - 3.0);
     isaCardGroup.add(jack);
   }
-  // Creative CT1741 DSP + Yamaha YMF262 OPL3 + CT1745A Mixer
   const dspMat = new THREE.MeshStandardMaterial({ map: makeChipTexture('CREATIVE', 'CT1741 DSP', 'SB16'), roughness: 0.4 });
   const dsp = new THREE.Mesh(
     new THREE.BoxGeometry(2.6, 22.0, 22.0),
@@ -1104,7 +1139,6 @@ scene.add(isaCardGroup);
   mix.position.set(1.8, 62.0, 6.0);
   isaCardGroup.add(mix);
 
-  // Radial gold/black audio electrolytic caps
   const capBodyMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.45, roughness: 0.3 });
   for (let c = 0; c < 6; c++) {
     const cap = new THREE.Mesh(new THREE.CylinderGeometry(3.1, 3.1, 7.5, 14), capBodyMat);
@@ -1112,36 +1146,41 @@ scene.add(isaCardGroup);
     cap.position.set(4.6, 20.0 + (c % 2) * 14.0, -76.0 + Math.floor(c / 2) * 10.0);
     isaCardGroup.add(cap);
   }
-  // 40-pin IDE CD-ROM header
   addBox(isaCardGroup, 6.5, 8.6, 52.0, 3.8, 72.0, 42.0, MAT.blackPlastic);
 }
 tagPickable(isaCardGroup, 'isa_card');
 
-// --- Removable Card 3: Add-In Hardware Diagnostics Card (100 × 95 mm) ---
+// --- Removable Card 3: Add-In Hardware Diagnostics Card (Synced from diags-card/out/layout-3d.json) ---
+// Component side faces -X (outer left side, clearly visible in Slots view & 3.22 mm clear of ISA card!)
 const diagsCardGroup = new THREE.Group();
-diagsCardGroup.position.set(BOARD.slotX.diags, 11.0, 0);
+diagsCardGroup.position.set(diagsSpec.x, 11.0, 0);
 scene.add(diagsCardGroup);
 {
+  const dw = DIAGS_LAYOUT.width;   // 100.0 mm along +Z from bracketZ
+  const dh = DIAGS_LAYOUT.height;  // 95.0 mm tall (y=0 top -> Y=dh, y=95 bottom -> Y=0)
+  const z0 = DIAGS_LAYOUT.bracketZ;
   const diagsPcbMat = new THREE.MeshStandardMaterial({ color: 0x11151d, metalness: 0.22, roughness: 0.45 });
-  // 100 mm along Z (-92 to +8), 95 mm tall along Y (0 to 95)
-  addBox(diagsCardGroup, 1.6, BOARD.diagsCard.height, BOARD.diagsCard.length, 0, BOARD.diagsCard.height / 2, -42.0, diagsPcbMat);
-  // Gold PCIe-x4 edge fingers
-  addBox(diagsCardGroup, 1.7, 7.0, 34.0, 0, -2.5, -46.0, MAT.gold);
 
-  // Brushed Aluminum Rear Bracket + Reset & Single-Step Tactile Buttons
-  addBox(diagsCardGroup, 18.0, 114.0, 1.5, 0, 50.0, BOARD.rearZ, MAT.steel);
-  addBox(diagsCardGroup, 18.0, 1.5, 11.0, 0, 107.0, BOARD.rearZ + 5.0, MAT.steel);
-  // Red Reset button + Cyan Step button protruding out rear bracket (-Z)
-  const rstBtn = new THREE.Mesh(new THREE.CylinderGeometry(2.6, 2.6, 5.0, 14), new THREE.MeshStandardMaterial({ color: 0xef4444, roughness: 0.35 }));
-  rstBtn.rotation.x = Math.PI / 2;
-  rstBtn.position.set(0, 62.0, BOARD.rearZ - 2.6);
-  diagsCardGroup.add(rstBtn);
-  const stepBtn = new THREE.Mesh(new THREE.CylinderGeometry(2.6, 2.6, 5.0, 14), new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.35 }));
-  stepBtn.rotation.x = Math.PI / 2;
-  stepBtn.position.set(0, 48.0, BOARD.rearZ - 2.6);
-  diagsCardGroup.add(stepBtn);
+  // Main card body (100 × 86.6 mm above edge shoulder) + gold PCIe-x4 edge finger tab
+  addBox(diagsCardGroup, DIAGS_LAYOUT.thickness, dh - 8.4, dw, 0, 8.4 + (dh - 8.4) / 2, z0 + dw / 2, diagsPcbMat);
+  addBox(diagsCardGroup, 1.7, 9.4, 35.3, 0, 1.8, diagsSpec.z, MAT.gold);
 
-  // Live 4-Digit 7-Segment POST Display (mounted on +X face for clear legibility)
+  // Brushed Aluminum Rear Bracket at Z = BOARD.rearZ
+  addBox(diagsCardGroup, 18.0, 114.0, 1.5, -3.5, 50.0, BOARD.rearZ, MAT.steel);
+  addBox(diagsCardGroup, 18.0, 1.5, 11.0, -3.5, 107.0, BOARD.rearZ + 5.0, MAT.steel);
+
+  // Map real diags-card layout-3d.json coordinates (dx: 0..100 -> Z=z0+dx, dy: 0..95 -> Y=dh-dy)
+  const railColorMap = {
+    '+3V3': { name: '+3.3V', col: 0x38bdf8 },
+    '+5V': { name: '+5V', col: 0x10b981 },
+    '+5VSB': { name: '+5VSB', col: 0xf59e0b },
+    '+12V': { name: '+12V', col: 0x22c55e },
+    '-12V': { name: '-12V', col: 0xa855f7 },
+    '-5V': { name: '-5V', col: 0x06b6d4 },
+  };
+  const inaMat = new THREE.MeshStandardMaterial({ map: makeChipTexture('INA3221', '3-CH I2C', 'SENSE'), roughness: 0.4 });
+  const htMat = new THREE.MeshStandardMaterial({ map: makeChipTexture('HT16K33', '7-SEG DRV', 'U3'), roughness: 0.4 });
+
   renderSevenSeg(state.postCode, true);
   const segDisplayMat = new THREE.MeshStandardMaterial({
     map: segTexture,
@@ -1150,65 +1189,72 @@ scene.add(diagsCardGroup);
     emissiveIntensity: 1.4,
     roughness: 0.2,
   });
-  const segBox = new THREE.Mesh(
-    new THREE.BoxGeometry(5.2, 18.0, 52.0),
-    [segDisplayMat, MAT.blackPlastic, MAT.blackPlastic, MAT.blackPlastic, MAT.blackPlastic, MAT.blackPlastic]
-  );
-  segBox.position.set(3.2, 62.0, -44.0);
-  diagsCardGroup.add(segBox);
 
-  // 6× Glowing Power-Rail LEDs (+3.3V, +5V, +5VSB, +12V, -12V, -5V)
-  const railColors = [
-    { name: '+3.3V', col: 0x38bdf8 },
-    { name: '+5V', col: 0x10b981 },
-    { name: '+5VSB', col: 0xf59e0b },
-    { name: '+12V', col: 0x22c55e },
-    { name: '-12V', col: 0xa855f7 },
-    { name: '-5V', col: 0x06b6d4 },
-  ];
-  railColors.forEach((r, idx) => {
-    const lMat = new THREE.MeshStandardMaterial({
-      color: r.col,
-      emissive: r.col,
-      emissiveIntensity: 2.0,
-      roughness: 0.25,
-    });
-    const led = new THREE.Mesh(new THREE.CylinderGeometry(2.1, 2.1, 3.6, 12), lMat);
-    led.rotation.z = Math.PI / 2;
-    led.position.set(2.4, 34.0, -76.0 + idx * 12.5);
-    diagsCardGroup.add(led);
-    diagsRailLeds.push({ name: r.name, mat: lMat, col: r.col });
-  });
-
-  // 2× INA3221 Telemetry Sensors + Current Shunt Resistors
-  const inaMat = new THREE.MeshStandardMaterial({ map: makeChipTexture('INA3221', '3-CH I2C', 'SENSE'), roughness: 0.4 });
-  for (let i = 0; i < 2; i++) {
-    const ina = new THREE.Mesh(
-      new THREE.BoxGeometry(1.8, 7.5, 7.5),
-      [inaMat, MAT.icPackage, MAT.icPackage, MAT.icPackage, MAT.icPackage, MAT.icPackage]
-    );
-    ina.position.set(1.6, 16.0, -64.0 + i * 24.0);
-    diagsCardGroup.add(ina);
-    addBox(diagsCardGroup, 1.6, 4.0, 7.0, 1.5, 16.0, -52.0 + i * 24.0, MAT.darkMetal); // 10mΩ shunt
-  }
-
-  // 2×20 Interleaved-GND Logic Analyzer Probe Header along top edge of Diags Card
-  addBox(diagsCardGroup, 8.8, 9.0, 58.0, 0, BOARD.diagsCard.height + 4.5, -42.0, MAT.blackPlastic);
-  for (let p = 0; p < 20; p++) {
-    const pz = -66.1 + p * 2.54;
-    addBox(diagsCardGroup, 0.7, 5.5, 0.7, -1.3, BOARD.diagsCard.height + 7.2, pz, MAT.gold, false);
-    addBox(diagsCardGroup, 0.7, 5.5, 0.7, 1.3, BOARD.diagsCard.height + 7.2, pz, MAT.gold, false);
+  for (const dp of DIAGS_LAYOUT.majorParts) {
+    const cz = z0 + dp.x;
+    const cy = dh - dp.y;
+    if (dp.ref === 'DS1') {
+      // Live 4-Digit 7-Segment POST Display mounted on -X face
+      const segBox = new THREE.Mesh(
+        new THREE.BoxGeometry(dp.z || 7.2, dp.h || 14.0, dp.w || 30.2),
+        [MAT.blackPlastic, segDisplayMat, MAT.blackPlastic, MAT.blackPlastic, MAT.blackPlastic, MAT.blackPlastic]
+      );
+      segBox.position.set(-(dp.z || 7.2) / 2 - 0.8, cy, cz);
+      diagsCardGroup.add(segBox);
+    } else if (dp.ref.startsWith('LED')) {
+      const rInfo = railColorMap[dp.label] || { name: dp.label, col: 0x38bdf8 };
+      const lMat = new THREE.MeshStandardMaterial({
+        color: rInfo.col,
+        emissive: rInfo.col,
+        emissiveIntensity: 2.0,
+        roughness: 0.25,
+      });
+      const led = new THREE.Mesh(new THREE.CylinderGeometry(1.9, 1.9, 3.2, 12), lMat);
+      led.rotation.z = Math.PI / 2;
+      led.position.set(-2.2, cy, cz);
+      diagsCardGroup.add(led);
+      diagsRailLeds.push({ name: rInfo.name, mat: lMat, col: rInfo.col });
+    } else if (dp.ref === 'U1' || dp.ref === 'U2') {
+      const ina = new THREE.Mesh(
+        new THREE.BoxGeometry(1.8, Math.max(dp.h, 5.5), Math.max(dp.w, 5.5)),
+        [MAT.icPackage, inaMat, MAT.icPackage, MAT.icPackage, MAT.icPackage, MAT.icPackage]
+      );
+      ina.position.set(-1.6, cy, cz);
+      diagsCardGroup.add(ina);
+    } else if (dp.ref === 'U3') {
+      const ht = new THREE.Mesh(
+        new THREE.BoxGeometry(dp.z || 2.6, dp.h, dp.w),
+        [MAT.icPackage, htMat, MAT.icPackage, MAT.icPackage, MAT.icPackage, MAT.icPackage]
+      );
+      ht.position.set(-(dp.z || 2.6) / 2 - 0.8, cy, cz);
+      diagsCardGroup.add(ht);
+    } else if (dp.ref.startsWith('RS')) {
+      addBox(diagsCardGroup, 1.2, Math.max(dp.h, 2.2), Math.max(dp.w, 2.2), -1.3, cy, cz, MAT.darkMetal);
+    } else if (dp.ref === 'J_LA1' || dp.ref === 'J_LA2' || dp.ref === 'J_OLED1' || dp.ref === 'J_PSON1') {
+      const hdrH = dp.z || 8.5;
+      addBox(diagsCardGroup, hdrH, dp.h, dp.w, -hdrH / 2 - 0.8, cy, cz, MAT.blackPlastic);
+    } else if (dp.ref.startsWith('SW')) {
+      const btnCol = dp.label === 'RESET' ? 0xef4444 : dp.label === 'NMI' ? 0xf59e0b : 0x38bdf8;
+      const btn = new THREE.Mesh(
+        new THREE.CylinderGeometry(2.4, 2.4, 5.0, 14),
+        new THREE.MeshStandardMaterial({ color: btnCol, roughness: 0.35 })
+      );
+      btn.rotation.x = Math.PI / 2;
+      btn.position.set(-3.5, cy, BOARD.rearZ - 2.4);
+      diagsCardGroup.add(btn);
+    }
   }
 }
 tagPickable(diagsCardGroup, 'diags_card');
 
 // ============================================================================
-// 6. Full Rear I/O Panel (158.75 × 44.45 mm ATX Opening along Z = -95.25)
+// 6. Full Rear I/O Panel (Synced Coordinates along Z = -95.25)
 // ============================================================================
 const rearIOGroup = new THREE.Group();
 scene.add(rearIOGroup);
+const rio = BOARD.rearIoCoords;
 
-// Subtle brushed-steel ATX Rear I/O Bezel Frame (outline so ports stay clearly visible)
+// Subtle brushed-steel ATX Rear I/O Bezel Frame
 const bezelFrameMat = new THREE.MeshStandardMaterial({
   color: 0x64748b,
   metalness: 0.78,
@@ -1221,138 +1267,142 @@ addBox(rearIOGroup, BOARD.rearIO.width, 1.6, 1.6, rioCenterX, BOARD.rearIO.heigh
 addBox(rearIOGroup, 1.6, BOARD.rearIO.height, 1.6, BOARD.rearIO.startX, BOARD.rearIO.height / 2, BOARD.rearZ, bezelFrameMat, false);
 addBox(rearIOGroup, 1.6, BOARD.rearIO.height, 1.6, BOARD.rearIO.endX, BOARD.rearIO.height / 2, BOARD.rearZ, bezelFrameMat, false);
 
-// 6.1 HDMI Type-A (J_HDMI) at X = -32
+// 6.1 HDMI Type-A (J_HDMI1)
 {
+  const p = rio.J_HDMI1;
   const g = new THREE.Group();
-  addBox(g, 15.2, 6.4, 11.4, -32.0, 3.4, BOARD.rearZ + 5.2, MAT.steel);
-  addBox(g, 13.4, 4.2, 2.0, -32.0, 3.4, BOARD.rearZ - 0.1, MAT.blackPlastic, false);
-  addBox(g, 10.6, 1.2, 2.4, -32.0, 3.4, BOARD.rearZ - 0.2, MAT.gold, false);
+  addBox(g, p.w, p.h, p.d, p.x, p.h / 2 + 0.2, p.z, MAT.steel);
+  addBox(g, p.w - 1.8, 4.0, 2.0, p.x, p.h / 2 + 0.2, BOARD.rearZ - 0.1, MAT.blackPlastic, false);
+  addBox(g, p.w - 4.4, 1.1, 2.4, p.x, p.h / 2 + 0.2, BOARD.rearZ - 0.2, MAT.gold, false);
   rearIOGroup.add(tagPickable(g, 'rear_hdmi'));
 }
 
-// 6.2 Dual Stacked USB-A #1 (Keyboard + Mouse) & #2 (Mic + Camera)
-function buildStackedUsb(xPos, compId) {
+// 6.2 Dual Stacked USB-A #1 (J_USB1) & #2 (J_USB2)
+function buildStackedUsb(part, compId) {
   const g = new THREE.Group();
-  addBox(g, 14.6, 16.0, 17.0, xPos, 8.1, BOARD.rearZ + 8.0, MAT.steel);
-  for (const yOff of [4.2, 12.0]) {
-    addBox(g, 12.6, 5.2, 2.0, xPos, yOff, BOARD.rearZ - 0.2, MAT.blackPlastic, false);
-    addBox(g, 11.2, 1.4, 2.5, xPos, yOff + 1.0, BOARD.rearZ - 0.3, new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.4 }), false);
+  addBox(g, part.w, part.h, part.d, part.x, part.h / 2 + 0.1, part.z, MAT.steel);
+  for (const yOff of [4.2, 11.8]) {
+    addBox(g, part.w - 2.2, 5.0, 2.0, part.x, yOff, BOARD.rearZ - 0.2, MAT.blackPlastic, false);
+    addBox(g, part.w - 3.6, 1.4, 2.5, part.x, yOff + 1.0, BOARD.rearZ - 0.3, new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.4 }), false);
   }
   rearIOGroup.add(tagPickable(g, compId));
 }
-buildStackedUsb(-10.0, 'rear_usb12');
-buildStackedUsb(9.0, 'rear_usb34');
+buildStackedUsb(rio.J_USB1, 'rear_usb12');
+buildStackedUsb(rio.J_USB2, 'rear_usb34');
 
-// 6.3 2× 3.5 mm Audio Jacks (Pink Line/Mic IN + Lime Line OUT)
+// 6.3 Dual 3.5 mm Audio Jacks (J_LINEIN1 Pink + J_LINEOUT1 Lime)
 {
   const g = new THREE.Group();
-  const audioSpecs = [
-    { x: 28.0, col: 0xec4899 },
-    { x: 40.0, col: 0x84cc16 },
-  ];
-  for (const a of audioSpecs) {
-    addBox(g, 9.6, 11.0, 14.5, a.x, 5.6, BOARD.rearZ + 7.2, MAT.blackPlastic);
+  for (const [part, col] of [[rio.J_LINEIN1, 0xec4899], [rio.J_LINEOUT1, 0x84cc16]]) {
+    addBox(g, part.w, Math.max(part.h, 6.2), part.d, part.x, 3.6, part.z, MAT.blackPlastic);
     const barrel = new THREE.Mesh(
-      new THREE.CylinderGeometry(3.4, 3.4, 3.2, 16),
-      new THREE.MeshStandardMaterial({ color: a.col, roughness: 0.35 })
+      new THREE.CylinderGeometry(2.8, 2.8, 3.0, 16),
+      new THREE.MeshStandardMaterial({ color: col, roughness: 0.35 })
     );
     barrel.rotation.x = Math.PI / 2;
-    barrel.position.set(a.x, 5.6, BOARD.rearZ - 1.2);
+    barrel.position.set(part.x, 3.6, BOARD.rearZ - 1.1);
     g.add(barrel);
-    const hole = new THREE.Mesh(new THREE.CylinderGeometry(1.8, 1.8, 3.4, 12), MAT.blackPlastic);
+    const hole = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.5, 3.2, 12), MAT.blackPlastic);
     hole.rotation.x = Math.PI / 2;
-    hole.position.set(a.x, 5.6, BOARD.rearZ - 1.3);
+    hole.position.set(part.x, 3.6, BOARD.rearZ - 1.2);
     g.add(hole);
   }
   rearIOGroup.add(tagPickable(g, 'rear_audio'));
 }
 
-// 6.4 RJ45 Ethernet MagJack (HR911105A) with Live Link & Activity LEDs
+// 6.4 RJ45 Ethernet MagJack (J_ETH1) with Live Link & Activity LEDs
 {
+  const p = rio.J_ETH1;
   const g = new THREE.Group();
-  addBox(g, 16.4, 13.8, 21.5, 58.0, 7.0, BOARD.rearZ + 10.4, MAT.steel);
-  addBox(g, 12.0, 8.6, 2.0, 58.0, 6.2, BOARD.rearZ - 0.1, MAT.blackPlastic, false);
-  // Link (Green) & Activity (Amber) LEDs on top corners of RJ45 rear face
+  addBox(g, p.w, p.h, p.d, p.x, p.h / 2 + 0.1, p.z, MAT.steel);
+  addBox(g, 12.0, 8.6, 2.0, p.x, 6.2, BOARD.rearZ - 0.1, MAT.blackPlastic, false);
   const linkMat = new THREE.MeshStandardMaterial({ color: 0x22c55e, emissive: 0x22c55e, emissiveIntensity: 2.0 });
   const actMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, emissive: 0xf59e0b, emissiveIntensity: 1.5 });
-  addBox(g, 2.4, 1.8, 1.2, 52.4, 12.0, BOARD.rearZ - 0.4, linkMat, false);
-  addBox(g, 2.4, 1.8, 1.2, 63.6, 12.0, BOARD.rearZ - 0.4, actMat, false);
+  addBox(g, 2.4, 1.8, 1.2, p.x - 5.4, p.h - 1.8, BOARD.rearZ - 0.4, linkMat, false);
+  addBox(g, 2.4, 1.8, 1.2, p.x + 5.4, p.h - 1.8, BOARD.rearZ - 0.4, actMat, false);
   rj45Leds.link = linkMat;
   rj45Leds.act = actMat;
   rearIOGroup.add(tagPickable(g, 'rear_rj45'));
 }
 
-// 6.5 Dual Rear microSD Slots (Personality SD + Disk SD) with Animated Card!
+// 6.5 Dual Rear microSD Slots (J_SD1 Personality SD + J_SD2 Disk SD) with Animated Card
 const persSdCardGroup = new THREE.Group();
 let persSdCardMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.4 });
 {
-  // Personality SD Cage (X = 78.0)
+  const sd1 = rio.J_SD1;
+  const sd2 = rio.J_SD2;
   const cage1 = new THREE.Group();
-  addBox(cage1, 14.0, 2.4, 15.0, 78.0, 2.4, BOARD.rearZ + 7.2, MAT.steel);
+  addBox(cage1, sd1.w, Math.max(sd1.h, 2.2), sd1.d, sd1.x, 1.3, sd1.z, MAT.steel);
   rearIOGroup.add(tagPickable(cage1, 'rear_sd_pers'));
 
-  // Animated removable Personality microSD card
-  persSdCardGroup.position.set(78.0, 2.3, BOARD.rearZ + 3.0);
+  persSdCardGroup.position.set(sd1.x, 1.4, BOARD.rearZ + 3.0);
   const cardMesh = new THREE.Mesh(new THREE.BoxGeometry(11.0, 1.0, 15.0), persSdCardMat);
   cardMesh.userData.componentId = 'rear_sd_pers';
   persSdCardGroup.add(cardMesh);
-  // Subtle colored rear grip ridge
   const lip = new THREE.Mesh(new THREE.BoxGeometry(11.0, 1.4, 2.0), persSdCardMat);
   lip.position.set(0, 0.1, -7.2);
   lip.userData.componentId = 'rear_sd_pers';
   persSdCardGroup.add(lip);
   rearIOGroup.add(tagPickable(persSdCardGroup, 'rear_sd_pers'));
 
-  // Disk SD Cage + Card (X = 94.0)
   const cage2 = new THREE.Group();
-  addBox(cage2, 14.0, 2.4, 15.0, 94.0, 2.4, BOARD.rearZ + 7.2, MAT.steel);
-  addBox(cage2, 11.0, 1.0, 15.0, 94.0, 2.3, BOARD.rearZ + 3.0, new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.45 }));
+  addBox(cage2, sd2.w, Math.max(sd2.h, 2.2), sd2.d, sd2.x, 1.3, sd2.z, MAT.steel);
+  addBox(cage2, 11.0, 1.0, 15.0, sd2.x, 1.4, BOARD.rearZ + 3.0, new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.45 }));
   rearIOGroup.add(tagPickable(cage2, 'rear_sd_disk'));
 }
 
-// 6.6 Rear USB-C Diags Port (J_USBC_DIAGS) at X = 108.0
+// 6.6 Rear USB-C Diags Port (J_USBC1)
 {
+  const p = rio.J_USBC1;
   const g = new THREE.Group();
-  addBox(g, 9.4, 3.8, 9.0, 108.0, 2.8, BOARD.rearZ + 4.2, MAT.steel);
-  addBox(g, 8.2, 2.4, 1.6, 108.0, 2.8, BOARD.rearZ - 0.1, MAT.blackPlastic, false);
-  // Glowing lime/cyan ring around USB-C Diags port so it stands out as interactive!
-  const ringMat = new THREE.MeshStandardMaterial({ color: 0x84cc16, emissive: 0x84cc16, emissiveIntensity: 1.5 });
-  addBox(g, 10.6, 0.9, 1.0, 108.0, 5.2, BOARD.rearZ - 0.1, ringMat, false);
+  addBox(g, p.w, Math.max(p.h, 3.6), p.d, p.x, 2.0, p.z, MAT.steel);
+  addBox(g, p.w - 1.2, 2.2, 1.6, p.x, 2.0, BOARD.rearZ - 0.1, MAT.blackPlastic, false);
+  const ringMat = new THREE.MeshStandardMaterial({ color: 0x84cc16, emissive: 0x84cc16, emissiveIntensity: 1.6 });
+  addBox(g, p.w + 1.4, 0.9, 1.0, p.x, 4.4, BOARD.rearZ - 0.1, ringMat, false);
   rearIOGroup.add(tagPickable(g, 'rear_usbc_diags'));
 }
 
-// 6.7 8× Rear Diagnostic LEDs (5VSB, PWR_OK, FPGA_DONE, ACT, PCI_ACT, ISA_ACT, SUP_OK, FAULT)
+// 6.7 8× Rear Diagnostic LEDs (LED1–LED8) + Rear MENU Switch (SW1)
 {
   const g = new THREE.Group();
-  // Vertical light-pipe housing right above the microSD/USB-C block
-  addBox(g, 41.0, 7.6, 8.0, 92.0, 13.5, BOARD.rearZ + 4.0, MAT.blackPlastic);
-  const rearLedDefs = [
-    { id: '5VSB', col: 0xf59e0b },
-    { id: 'PWR_OK', col: 0x10b981 },
-    { id: 'FPGA_DONE', col: 0x38bdf8 },
-    { id: 'ACT', col: 0xfbbf24 },
-    { id: 'PCI_ACT', col: 0x22c55e },
-    { id: 'ISA_ACT', col: 0xa3e635 },
-    { id: 'SUP_OK', col: 0x818cf8 },
-    { id: 'FAULT', col: 0xef4444 },
-  ];
-  rearLedDefs.forEach((def, idx) => {
+  const ledColors = {
+    '5VSB': 0xf59e0b,
+    'PWR_OK': 0x10b981,
+    'DONE': 0x38bdf8,
+    'ACT': 0xfbbf24,
+    'ST1': 0x22c55e,
+    'ST2': 0xa3e635,
+    'ST3': 0x818cf8,
+    'FAULT': 0xef4444,
+  };
+  for (let i = 1; i <= 8; i++) {
+    const p = rio[`LED${i}`];
+    if (!p) continue;
+    const col = ledColors[p.label] || 0x38bdf8;
     const lMat = new THREE.MeshStandardMaterial({
-      color: def.col,
-      emissive: def.col,
-      emissiveIntensity: def.id === 'FAULT' ? 0.08 : 2.0,
+      color: col,
+      emissive: col,
+      emissiveIntensity: p.label === 'FAULT' ? 0.08 : 2.0,
       roughness: 0.25,
     });
-    const lens = new THREE.Mesh(new THREE.SphereGeometry(1.45, 12, 10), lMat);
-    lens.position.set(74.8 + idx * 4.9, 13.5, BOARD.rearZ - 0.3);
+    const lens = new THREE.Mesh(new THREE.BoxGeometry(1.6, 1.4, 1.2), lMat);
+    lens.position.set(p.x, 1.2, BOARD.rearZ + 0.6);
     g.add(lens);
-    rearLedMeshes.push({ id: def.id, mat: lMat, col: def.col });
-  });
+    rearLedMeshes.push({ id: p.label, mat: lMat, col });
+  }
+  if (rio.SW1) {
+    const sw = rio.SW1;
+    addBox(g, sw.w, sw.h, sw.d, sw.x, sw.h / 2, sw.z, MAT.darkMetal);
+    const plunger = new THREE.Mesh(new THREE.CylinderGeometry(1.8, 1.8, 3.2, 12), new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.35 }));
+    plunger.rotation.x = Math.PI / 2;
+    plunger.position.set(sw.x, sw.h / 2, BOARD.rearZ - 1.2);
+    g.add(plunger);
+  }
   rearIOGroup.add(tagPickable(g, 'rear_leds'));
 }
 
 // ============================================================================
-// 7. Glowing 3D Signal Bus Overlays (5 Toggleable Animated Buses)
+// 7. Glowing 3D Signal Bus Overlays (5 Toggleable Animated Buses, Synced Coords)
 // ============================================================================
 function buildSignalBus(busDef, paths) {
   const grp = new THREE.Group();
@@ -1375,7 +1425,6 @@ function buildSignalBus(busDef, paths) {
     const tube = new THREE.Mesh(new THREE.TubeGeometry(curve, 36, 0.85, 8, false), tubeMat);
     grp.add(tube);
 
-    // Travelling pulse bead along each trace
     for (let k = 0; k < 2; k++) {
       const bead = new THREE.Mesh(pulseGeom, pulseMat);
       grp.add(bead);
@@ -1392,42 +1441,46 @@ function buildSignalBus(busDef, paths) {
   busGroups[busDef.id] = grp;
 }
 
+const atxRef = BOARD.keyParts.power.find((p) => p.ref === 'J_ATX1') || { x: 103.6, z: -10.3 };
+const hubRef = BOARD.keyParts.usbHub.find((p) => p.ref === 'U31') || { x: 32.7, z: -57.2 };
+const lmRef = BOARD.keyParts.lm79l05[0] || { x: -88.0, z: -63.0 };
+
 buildSignalBus(SIGNAL_BUSES[0], [
   // Shared AD[15:0] PCI+ISA
-  [[u2X, 9.5, -24], [-22, 6.0, -24], [-41.5, 4.0, -24], [BOARD.slotX.pci, 12.0, -28]],
-  [[u2X, 9.5, -10], [-22, 6.0, -10], [-41.5, 4.0, -10], [BOARD.slotX.pci, 12.0, -14]],
-  [[-41.5, 4.0, 2], [-41.5, 4.5, 32], [-27.0, 4.5, 34], [BOARD.slotX.isa, 15.0, 24]],
-  [[u2X, 9.5, 14], [-27.0, 5.0, 26], [BOARD.slotX.isa, 15.0, -22]],
+  [[u2X, 9.5, -20], [-40.0, 4.0, -20], [pciSpec.x, 12.0, -20]],
+  [[u2X, 9.5, 12], [-40.0, 4.0, 12], [pciSpec.x, 12.0, 12]],
+  [[pciSpec.x, 11.0, -2], [-64.8, 4.5, -2], [isaSpec.x, 15.0, -2]],
+  [[u2X, 9.5, 24], [-64.8, 5.0, 24], [isaSpec.x, 15.0, 24]],
 ]);
 
 buildSignalBus(SIGNAL_BUSES[1], [
-  // HDMI TMDS_33 (4 diff pairs from U4 Bank 34 to J_HDMI)
-  [[u4X, 9.5, -34], [62, 7.0, -48], [62, 7.0, -76], [-32, 6.0, -76], [-32, 4.5, -90]],
-  [[u4X, 9.5, -28], [66, 7.0, -44], [66, 7.0, -72], [-29, 6.0, -72], [-29, 4.5, -90]],
+  // HDMI TMDS_33 (4 diff pairs from U4 Bank 34 to J_HDMI1)
+  [[u4X, 9.5, -34], [18, 7.0, -56], [rio.J_HDMI1.x, 5.5, -76], [rio.J_HDMI1.x, 4.0, -90]],
+  [[u4X, 9.5, -28], [22, 7.0, -52], [rio.J_HDMI1.x + 3, 5.5, -72], [rio.J_HDMI1.x + 3, 4.0, -90]],
 ]);
 
 buildSignalBus(SIGNAL_BUSES[2], [
-  // Supervisor QSPI + JTAG J1 + 4x USB
-  [[BOARD.piZero.centerX - 10, 12.0, BOARD.piZero.centerZ - 10], [64, 10.0, 22], [u4X, 9.5, 16]],
-  [[BOARD.piZero.centerX - 18, 12.0, BOARD.piZero.centerZ - 12], [65, 9.0, -10], [jtagCarrierPos.x, 8.0, jtagCarrierPos.z]],
-  [[BOARD.piZero.centerX - 24, 12.0, BOARD.piZero.centerZ - 4], [18, 6.0, 24], [16, 4.0, -60], [-10, 8.0, -88]],
-  [[16, 4.0, -60], [9, 8.0, -88]],
-  [[BOARD.piZero.centerX + 20, 12.0, BOARD.piZero.centerZ - 12], [108, 6.0, -40], [108, 4.0, -90]],
+  // Supervisor QSPI + JTAG J1 + 4x USB + USB-C Diags
+  [[BOARD.piZero.centerX - 10, 11.0, BOARD.piZero.centerZ], [48, 9.5, 26], [u4X, 9.5, 16]],
+  [[BOARD.piZero.centerX - 18, 11.0, BOARD.piZero.centerZ + 6], [20, 8.5, 48], [jtagCarrierPos.x, 8.0, jtagCarrierPos.z]],
+  [[BOARD.piZero.centerX - 20, 11.0, BOARD.piZero.centerZ - 10], [hubRef.x, 4.5, hubRef.z], [rio.J_USB1.x, 7.5, -88]],
+  [[hubRef.x, 4.5, hubRef.z], [rio.J_USB2.x, 7.5, -88]],
+  [[BOARD.piZero.centerX + 12, 11.0, BOARD.piZero.centerZ - 12], [rio.J_USBC1.x, 5.5, -40], [rio.J_USBC1.x, 3.5, -90]],
 ]);
 
 buildSignalBus(SIGNAL_BUSES[3], [
   // Power Rails (+3.3/+5/±12/-5V)
-  [[101, 13.0, -14], [78, 8.0, -14], [u4X, 11.0, -38]],
-  [[101, 13.0, -4], [86, 6.0, 18], [BOARD.slotX.isa, 14.0, 26]],
-  [[101, 13.0, -24], [20, 5.0, -52], [BOARD.slotX.pci, 11.0, -48]],
-  [[101, 13.0, 6], [BOARD.piZero.centerX + 12, 11.0, BOARD.piZero.centerZ]],
+  [[atxRef.x, 13.0, atxRef.z - 8], [60, 8.0, -20], [u4X, 10.5, -34]],
+  [[atxRef.x, 13.0, atxRef.z + 6], [BOARD.piZero.centerX + 12, 10.5, BOARD.piZero.centerZ]],
+  [[atxRef.x, 13.0, atxRef.z - 18], [0, 5.5, -52], [pciSpec.x, 11.5, -40]],
+  [[lmRef.x, 4.5, lmRef.z], [isaSpec.x, 14.5, -52], [diagsSpec.x, 11.5, -44]],
 ]);
 
 buildSignalBus(SIGNAL_BUSES[4], [
   // Diags Snoop Bus (0 extra pins)
-  [[BOARD.slotX.pci, 11.5, -42], [BOARD.slotX.diags, 11.5, -44], [BOARD.slotX.diags, 34.0, -44]],
-  [[BOARD.slotX.isa, 14.5, -48], [BOARD.slotX.diags, 12.0, -50]],
-  [[jtagCarrierPos.x, 6.0, jtagCarrierPos.z], [0, 5.0, -76], [BOARD.slotX.diags, 11.5, -56]],
+  [[pciSpec.x, 11.5, -32], [diagsSpec.x, 11.5, -32], [diagsSpec.x, 34.0, -32]],
+  [[isaSpec.x, 14.5, -38], [diagsSpec.x, 12.0, -38]],
+  [[jtagCarrierPos.x, 6.0, jtagCarrierPos.z], [-44, 5.0, 56], [diagsSpec.x, 11.5, -18]],
 ]);
 
 // ============================================================================
@@ -1448,6 +1501,92 @@ const elJtagLog = document.getElementById('jtag-log');
 const elRailsGrid = document.getElementById('rails-grid');
 const fbCanvas = document.getElementById('fb-canvas');
 const fbCtx = fbCanvas.getContext('2d');
+const elRtlVideo = document.getElementById('rtl-demo-video');
+const elRtlCaption = document.getElementById('rtl-demo-caption');
+const elBtnFbSynth = document.getElementById('btn-fb-synth');
+const elBtnFbRtl = document.getElementById('btn-fb-rtl');
+const elBtnPlayRtlDemo = document.getElementById('btn-play-rtl-demo');
+
+// Render synced KiCad BOM & Copper summary in left dock and topbar
+(function renderSyncedBomSummary() {
+  const cb = BOM_STATS.carrier;
+  const db = BOM_STATS.diags;
+  const brandSpec = document.getElementById('brand-spec');
+  if (brandSpec) {
+    brandSpec.textContent = `FlexATX ${BOARD.width}×${BOARD.depth} mm · 4L · ${cb.bomParts}+${db.bomParts} parts (~$${cb.est2AssembledUsd}+$${db.est2AssembledUsd}) · XC7A200T + Pi Zero 2 W`;
+  }
+  const shaEl = document.getElementById('bom-sha');
+  if (shaEl && cb.copper.placementSha) {
+    shaEl.textContent = `sha:${cb.copper.placementSha.slice(0, 8)}`;
+  }
+  const body = document.getElementById('bom-sync-body');
+  if (body) {
+    const dnpText = cb.dnpParts.length
+      ? cb.dnpParts.map((d) => `${d.ref} ${d.value} DNP`).join(', ')
+      : 'All SMT parts assigned LCSC#';
+    const drcStr = cb.copper.drcViolations === 0 && cb.copper.unconnectedItems === 0
+      ? '0 DRC / 0 unconn'
+      : `${cb.copper.drcViolations ?? '?'} DRC / ${cb.copper.unconnectedItems ?? '?'} unconn`;
+    body.innerHTML = `
+      <div class="bom-sync-row"><span>Carrier (${cb.bomParts} parts)</span><strong class="bom-price">~$${cb.est2AssembledUsd} est.</strong></div>
+      <div class="bom-sync-row"><span>Diags Card (${db.bomParts} parts)</span><strong class="bom-price">~$${db.est2AssembledUsd} est.</strong></div>
+      <div class="bom-sync-row"><span>Carrier Copper</span><strong>${cb.copper.trackSegments.toLocaleString()} segs · ${cb.copper.routedNets} nets</strong></div>
+      <div class="bom-sync-row"><span>Route Check</span><strong>${drcStr}</strong></div>
+      <div class="bom-dnp-pill">BOM Note: ${dnpText}</div>
+    `;
+  }
+})();
+
+function setFbVideoMode(enabled, { autoPlay = true, logEvent = false } = {}) {
+  const canPlay = Boolean(enabled && state.atxPowerOn);
+  state.fbVideoMode = Boolean(enabled);
+
+  fbCanvas.classList.toggle('hidden', canPlay);
+  elRtlVideo.classList.toggle('hidden', !canPlay);
+  elRtlCaption.classList.toggle('hidden', !canPlay);
+  elBtnFbSynth.classList.toggle('active', !canPlay);
+  elBtnFbSynth.setAttribute('aria-selected', String(!canPlay));
+  elBtnFbRtl.classList.toggle('active', canPlay);
+  elBtnFbRtl.setAttribute('aria-selected', String(canPlay));
+  if (elBtnPlayRtlDemo) elBtnPlayRtlDemo.classList.toggle('active', canPlay);
+
+  const p = PERSONALITIES[state.activePersonalityIdx];
+  const badge = document.getElementById('fb-badge');
+  if (canPlay) {
+    badge.textContent = 'RTL CAPTURE · 640×480 · 370M CLKS · 0 FAULTS';
+    if (autoPlay && state.diagsOpen) {
+      const playPromise = elRtlVideo.play();
+      if (playPromise && typeof playPromise.catch === 'function') {
+        playPromise.catch(() => {});
+      }
+    }
+    if (logEvent) {
+      appendJtagLog('mdhwpc-ctl: Playing Verilated Win33 FreeCell Game #1 capture (370M clocks, 5 mouse moves, 0 faults)', 'log-ok');
+    }
+  } else {
+    elRtlVideo.pause();
+    badge.textContent = state.atxPowerOn
+      ? `HDMI CAP · ${p.short.toUpperCase()} @ ${p.mhz} MHz`
+      : 'HDMI CAP · STANDBY';
+    drawFramebuffer();
+  }
+}
+
+function launchRtlDemo() {
+  const mdttlpcIdx = PERSONALITIES.findIndex((p) => p.id === 'mdttlpc');
+  const alreadyVideo = state.fbVideoMode && state.diagsOpen;
+  if (!state.atxPowerOn) {
+    toggleAtxPower();
+  }
+  if (mdttlpcIdx >= 0 && state.activePersonalityIdx !== mdttlpcIdx) {
+    state.activePersonalityIdx = mdttlpcIdx;
+    elPersSelect.value = String(mdttlpcIdx);
+    runBootSequence(PERSONALITIES[mdttlpcIdx], true);
+  }
+  state.fbVideoMode = true;
+  setDiagsOpen(true);
+  setFbVideoMode(true, { autoPlay: true, logEvent: !alreadyVideo });
+}
 
 function appendJtagLog(msg, cls = '') {
   const now = new Date();
@@ -1524,7 +1663,9 @@ function runBootSequence(p, animateSd = true) {
   document.getElementById('bar-clk').style.width = `${Math.min(100, p.mhz)}%`;
   document.getElementById('sd-mhz-text').textContent = `${p.mhz} MHz`;
   document.getElementById('pers-summary').textContent = p.summary;
-  document.getElementById('fb-badge').textContent = `HDMI CAP · ${p.short.toUpperCase()} @ ${p.mhz} MHz`;
+  if (!state.fbVideoMode) {
+    document.getElementById('fb-badge').textContent = `HDMI CAP · ${p.short.toUpperCase()} @ ${p.mhz} MHz`;
+  }
 
   if (!state.atxPowerOn) {
     appendJtagLog(`Swapped Personality SD -> ${p.name} (standby, ATX OFF)`, 'log-warn');
@@ -1556,8 +1697,29 @@ function runBootSequence(p, animateSd = true) {
 
 elPersSelect.addEventListener('change', () => {
   state.activePersonalityIdx = Number(elPersSelect.value);
-  runBootSequence(PERSONALITIES[state.activePersonalityIdx], true);
+  const p = PERSONALITIES[state.activePersonalityIdx];
+  runBootSequence(p, true);
+  if (p.hasRtlDemo) {
+    setFbVideoMode(true, { autoPlay: state.diagsOpen, logEvent: state.diagsOpen });
+  } else if (state.fbVideoMode) {
+    setFbVideoMode(false, { autoPlay: false });
+  }
 });
+
+elBtnFbSynth.addEventListener('click', () => {
+  setFbVideoMode(false, { autoPlay: false });
+  appendJtagLog('HDMI Monitor: Switched to Live Synth HDMI framebuffer');
+});
+
+elBtnFbRtl.addEventListener('click', () => {
+  launchRtlDemo();
+});
+
+if (elBtnPlayRtlDemo) {
+  elBtnPlayRtlDemo.addEventListener('click', () => {
+    launchRtlDemo();
+  });
+}
 
 // Sliders
 function setExplode(pct) {
@@ -1627,6 +1789,16 @@ function setDiagsOpen(open) {
   state.diagsOpen = open;
   elDiagsModal.classList.toggle('hidden', !open);
   document.getElementById('btn-open-diags').classList.toggle('active', open);
+  const activePers = PERSONALITIES[state.activePersonalityIdx];
+  if (open) {
+    if ((state.fbVideoMode || activePers.hasRtlDemo) && state.atxPowerOn) {
+      setFbVideoMode(true, { autoPlay: true, logEvent: !state.fbVideoMode });
+    } else {
+      drawFramebuffer();
+    }
+  } else {
+    elRtlVideo.pause();
+  }
 }
 document.getElementById('btn-open-diags').addEventListener('click', () => setDiagsOpen(!state.diagsOpen));
 document.getElementById('btn-close-diags').addEventListener('click', () => setDiagsOpen(false));
@@ -1642,10 +1814,17 @@ function toggleAtxPower() {
   if (state.atxPowerOn) {
     appendJtagLog('PS_ON# asserted low -> ATX PWR_OK high', 'log-ok');
     runBootSequence(PERSONALITIES[state.activePersonalityIdx], false);
+    if (state.fbVideoMode) {
+      setFbVideoMode(true, { autoPlay: state.diagsOpen });
+    }
   } else {
     setPostCode('----');
     document.getElementById('sd-state-text').textContent = 'ATX Standby (+5VSB only)';
     appendJtagLog('PS_ON# released -> Main rails OFF (Pi Zero 2 W alive on +5VSB)', 'log-warn');
+    if (state.fbVideoMode) {
+      setFbVideoMode(false, { autoPlay: false });
+      state.fbVideoMode = true; // remember preference for power-on
+    }
   }
 }
 
@@ -2119,12 +2298,12 @@ function animate() {
 
   for (const l of rearLedMeshes) {
     let intensity = 0.06;
-    if (l.id === '5VSB' || l.id === 'SUP_OK') intensity = 2.0;
+    if (l.id === '5VSB' || l.id === 'SUP_OK' || l.id === 'ST3') intensity = 2.0;
     else if (l.id === 'PWR_OK') intensity = pwr ? 2.1 : 0.05;
-    else if (l.id === 'FPGA_DONE') intensity = pwr && !jtagBusy ? 2.2 : 0.06;
+    else if (l.id === 'FPGA_DONE' || l.id === 'DONE') intensity = pwr && !jtagBusy ? 2.2 : 0.06;
     else if (l.id === 'ACT') intensity = pwr ? (jtagBusy ? (Math.sin(elapsed * 42) > 0 ? 2.6 : 0.1) : (Math.sin(elapsed * 9) > 0.2 ? 2.0 : 0.2)) : 0.05;
-    else if (l.id === 'PCI_ACT') intensity = pwr && state.cards.pci && Math.sin(elapsed * 14 + 1) > 0.4 ? 2.0 : 0.12;
-    else if (l.id === 'ISA_ACT') intensity = pwr && state.cards.isa && Math.sin(elapsed * 11 + 2.4) > 0.35 ? 2.0 : 0.12;
+    else if (l.id === 'PCI_ACT' || l.id === 'ST1') intensity = pwr && state.cards.pci && Math.sin(elapsed * 14 + 1) > 0.4 ? 2.0 : 0.12;
+    else if (l.id === 'ISA_ACT' || l.id === 'ST2') intensity = pwr && state.cards.isa && Math.sin(elapsed * 11 + 2.4) > 0.35 ? 2.0 : 0.12;
     else if (l.id === 'FAULT') intensity = faultActive ? 2.8 : 0.06;
     l.mat.emissiveIntensity = intensity;
   }
