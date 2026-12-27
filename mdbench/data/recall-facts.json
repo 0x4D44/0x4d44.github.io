@@ -1276,7 +1276,7 @@
    "id": "facts-control-rooms-1967",
    "group": "control",
    "title": "Control rooms 1967",
-   "description": "In 1967, how many control rooms manned by engineers did the Hydro Board still have? Answer: 11 control rooms",
+   "description": "In 1967, how many hydro generation control rooms manned by engineers did the Hydro Board still have? Answer: 11 control rooms",
    "tags": [
     "obscure"
    ]
@@ -71921,7 +71921,7 @@
    "run": 1,
    "date": "2026-12-26",
    "metrics": {
-    "points": -200.0
+    "points": 100.0
    },
    "flags": []
   },
@@ -72311,7 +72311,7 @@
    "run": 1,
    "date": "2026-12-26",
    "metrics": {
-    "points": -200.0
+    "points": 100.0
    },
    "flags": []
   },
@@ -72599,7 +72599,7 @@
    "Cost is a list-price figure, not what was paid. Claude Code reports its own list-price cost; the Codex and Antigravity CLIs report only tokens, so GPT and Gemini costs are estimates from token counts at published list prices (standard tier; one GPT price was taken from third-party trackers).",
    "One capped Opus 4.5 run (FIX-01) reported no cost; its figure is estimated from transcript tokens at list price.",
    "The questions were mined from private research notes and books on the North of Scotland Hydro-Electric Board, then trimmed from 250 candidates on a three-seat pilot; most are obscure on purpose.",
-   "The human expert is one person with specialist knowledge of the subject, who sent written answers to the same 151 questions. A blank counts as \"don't know\"; they gave no confidences, and the closed-book checks do not apply. Some questions, mostly on transmission and control, rest on first-hand accounts, the expert's own among them.",
+   "The human expert is one person with specialist knowledge of the subject, who sent written answers to the same 151 questions. A blank counts as \"don't know\"; they gave no confidences, and the closed-book checks do not apply. Some questions, mostly on transmission and control, rest on first-hand accounts, the expert's own among them. Two of the expert's answers the judge had marked wrong (how Foyers starts its pumps, and what SALOME was) were allowed on appeal; no AI run gave either answer.",
    "The first 17 seats answered in the 250-question pilot's batches plus a top-up batch, scored on the final 151; later seats get the final 151 directly. Same questions and marking, different grouping."
   ]
  }
