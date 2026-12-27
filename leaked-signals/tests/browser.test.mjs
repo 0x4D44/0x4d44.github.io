@@ -54,7 +54,10 @@ try {
     await p.waitForTimeout(700);
     const ov = await p.evaluate(() => { const c = document.querySelector("#caption").getBoundingClientRect(), d = document.querySelector("#dock").getBoundingClientRect(); return { c: c.bottom, d: d.top, on: document.querySelector("#caption").classList.contains("on") }; });
     assert.ok(ov.on && ov.c <= ov.d + 2, `caption overlaps dock at ${vp.width}px: ${JSON.stringify(ov)}`);
-    for (const f of ["leaked-signals-tour.mp4", "poster.jpg"]) { const r = await p.request.get(`http://localhost:${port}/leaked-signals/${f}`); assert.equal(r.status(), 200, f); }
+    const posterRes = await p.request.get(`http://localhost:${port}/leaked-signals/poster.jpg`);
+    assert.equal(posterRes.status(), 200, "poster.jpg");
+    const vidSrc = await p.evaluate(() => document.querySelector("#demoVideo source")?.getAttribute("src"));
+    assert.equal(vidSrc, "https://0x4d44.github.io/media/leaked-signals/leaked-signals-tour.mp4");
     assert.deepEqual(errs, [], "console errors / failed requests");
     await p.close();
   }

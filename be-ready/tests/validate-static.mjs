@@ -24,8 +24,8 @@ for (const id of ["calc", "checklist", "water", "power", "cooking", "stove", "wh
 }
 assert.ok(!/target="_blank"/.test(html), "same-tab navigation");
 assert.match(html, /<video[^>]+poster="poster\.jpg"/);
-assert.match(html, /<source src="be-ready-explainer\.mp4"/);
-for (const f of ["be-ready-explainer.mp4", "poster.jpg"]) assert.ok(existsSync(resolve(dir, f)), `${f} is committed`);
+assert.match(html, /<source src="https:\/\/0x4d44\.github\.io\/media\/be-ready\/be-ready-explainer\.mp4"/);
+assert.ok(existsSync(resolve(dir, "poster.jpg")), "poster.jpg is committed");
 assert.match(css, /prefers-color-scheme:\s*dark/);
 assert.match(css, /@media print/);
 assert.match(css, /prefers-reduced-motion/);

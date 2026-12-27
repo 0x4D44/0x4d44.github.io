@@ -791,7 +791,7 @@ function drawAnatomyNow() {
 function renderAbout() {
   $("#body-about").innerHTML = `
   <h2>Demo video</h2>
-  <video id="demoVideo" controls preload="none" poster="poster.jpg" playsinline aria-label="Demo: a tour of Earth's radio leakage"><source src="leaked-signals-tour.mp4" type="video/mp4"></video>
+  <video id="demoVideo" controls preload="none" poster="poster.jpg" playsinline aria-label="Demo: a tour of Earth's radio leakage"><source src="https://0x4d44.github.io/media/leaked-signals/leaked-signals-tour.mp4" type="video/mp4"></video>
   <p class="faint">Rendered frame by frame from this very simulator (the Guided tour button plays the same script live).</p>
   <h2>How it works</h2>
   <p><b>Emission.</b> For every transmitter and every moment, a mast sends power along its horizon: all azimuths, elevations from just below the geometric horizon (a mast sees a bit over the curve, the "dip") up through a lobe a few degrees wide (Gaussian, σ = 4°), plus a 2% share of rays scattered isotropically upward at low intensity (sidelobes). The direction in space of each ray is fixed by Earth's actual orientation at that second (sidereal time) and the mast's latitude and longitude.</p>

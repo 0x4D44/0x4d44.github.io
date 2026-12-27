@@ -12,7 +12,7 @@ const fail = (msg) => {   // says why, and offers the recording
 };
 if (q.has("video")) {     // the film as a recording (film.mp4, 720p): for a browser that cannot draw it live, or a viewer who prefers it
   document.body.className = "video";
-  $("stage").innerHTML = '<video controls autoplay playsinline src="film.mp4"><track kind="captions" srclang="en" label="English" src="film.vtt"></video>';
+  $("stage").innerHTML = '<video controls autoplay playsinline crossorigin="anonymous" src="https://0x4d44.github.io/media/what-happens-next/film.mp4"><track kind="captions" srclang="en" label="English" src="film.vtt"></video>';
   await never();
 }
 const unpack = async (buf) => {   // text.bin.gz, unless the server has already unpacked it
@@ -39,13 +39,13 @@ const ctx = canvas.getContext("webgpu");
 ctx.configure({ device, format, alphaMode: "opaque" });
 
 // ---- the clock: the soundtrack when it plays, the wall clock otherwise ----
-const audio = new Audio("mix.mp3");
+const audio = new Audio("https://0x4d44.github.io/media/what-happens-next/mix.mp3");
 audio.preload = "auto";
 let started = false, playing = false, t = Math.min(Number(q.get("t") ?? 0), tl.total - 0.1), wall = performance.now(), drift = 0, silent = q.has("auto"), soundWait = 0, askAt = 0, asked = 0;
 let lab = null, labClock = 0;   // a simulation opened as a lab; seconds spent in it
 audio.addEventListener("error", () => { silent = true; });   // no soundtrack: the film runs on the wall clock
 const wholeSound = async () => {   // a stream cannot seek on a server without range requests: fetch the soundtrack whole, once, and seek in the copy
-  audio.src = URL.createObjectURL(await (await fetch("mix.mp3")).blob());
+  audio.src = URL.createObjectURL(await (await fetch("https://0x4d44.github.io/media/what-happens-next/mix.mp3")).blob());
   audio.currentTime = t;
   if (playing && !stalled) audio.play().catch(() => { silent = true; });
 };

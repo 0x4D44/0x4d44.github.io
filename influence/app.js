@@ -168,10 +168,10 @@
         "<h2>Four minutes, with tea</h2>" +
         '<p class="lede" style="max-width:44rem;margin-bottom:26px">The whole guide as a painted explainer: the turkey and the polecat, the seven levers, the machines that yield to them, and the ledger that keeps everyone honest. Narrated, scored and captioned.</p>' +
         '<figure class="film">' +
-          '<video class="film-player" controls preload="metadata" playsinline poster="video/click-whirr-poster.jpg" aria-label="Click, Whirr: a four-minute painted film about the seven levers of influence">' +
-            '<source src="video/click-whirr.mp4" type="video/mp4">' +
+          '<video class="film-player" controls preload="metadata" playsinline crossorigin="anonymous" poster="video/click-whirr-poster.jpg" aria-label="Click, Whirr: a four-minute painted film about the seven levers of influence">' +
+            '<source src="https://0x4d44.github.io/media/influence/click-whirr.mp4" type="video/mp4">' +
             '<track kind="captions" src="video/click-whirr.en.vtt" srclang="en" label="English (subtitles are also burned in)">' +
-            '<p>Your browser cannot play this video. <a href="video/click-whirr.mp4">Download the film</a> instead.</p>' +
+            '<p>Your browser cannot play this video. <a href="https://0x4d44.github.io/media/influence/click-whirr.mp4">Download the film</a> instead.</p>' +
           "</video>" +
           '<figcaption class="faint">Gouache on p5.js and p5.brush; music, sound effects and score composed for the film. Subtitles are burned in; a caption track is also available.</figcaption>' +
         "</figure>" +
