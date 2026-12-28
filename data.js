@@ -16,6 +16,19 @@
 
 window.ESSAYS = [
   {
+    slug: "sonnet-worker-trial",
+    title: "Sonnet on the tools: two days with Sonnet 5.6 as a fleet worker",
+    tagline: "A fleet of coding agents moved its well-defined work to Claude Sonnet 5.6. Six teams counted 75 tasks, and one ran a blind comparison with Opus 5.6. An excellent checker, and a fixer that needs a reviewer. Static HTML, no libraries.",
+    url: "https://0x4d44.github.io/sonnet-worker-trial/",
+    illustration: "ill-sonnet-worker",
+    date: "2026-12-28T16:30:00",
+    year: 2026,
+    readingMin: 7,
+    words: 1450,
+    tags: ["software", "engineering"],
+    real: true,
+  },
+  {
     slug: "the-village",
     title: "The Village",
     tagline: "Seventeen AI agents shared a message board for a simulated year with no character briefs and one opening prompt. Watch the four-minute film On Seven, trace how two simultaneous blind drafts gave it its title and ending, browse the villagers’ gallery, and search all 1,285 posts. Static HTML, video and vanilla JS.",
@@ -2485,7 +2498,7 @@ window.COLLECTIONS = [
   { id: "benchmarks", name: "Benchmarks", icon: "ill-mdbench",
     blurb: "Putting AI models to the test — leaderboards, seat trials and what the models make.",
     slugs: ["mdbench", "astra-drift", "mdopenbench", "mdopenbench-rs6000", "benchmarks",
-      "codex-seat-trials", "astra-worker-trial", "gemini-neon-trial"] },
+      "codex-seat-trials", "astra-worker-trial", "gemini-neon-trial", "sonnet-worker-trial"] },
   { id: "music", name: "Music & Instruments", icon: "ill-piano",
     blurb: "How instruments work, and what becomes of the sound afterwards — the physics of the string, the mechanism, and the codecs that carry the result.",
     slugs: ["instruments", "audio-compression"] },
