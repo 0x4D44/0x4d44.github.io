@@ -21,6 +21,7 @@ import { CLEAR_STATE, createWeatherFeed, weatherState } from './weather.ts';
 import type { WeatherFeedOptions, WeatherObservation, WeatherState } from './weather.ts';
 import { addWorld } from './world.ts';
 import type { WaverleyView } from './waverley.ts';
+import { w54PoolDecals } from './waverley-platnight-w54.ts';
 
 /** The existing URL pin and replay/live policy, shared by both scenes. */
 export function sceneWeatherOptions(forced: string | null, replayDate: string | null, location?: LatLon): WeatherFeedOptions {
@@ -179,6 +180,7 @@ export function addWaverleyPlatformLights(scene: THREE.Scene, rings: readonly (r
   const open = fittings?.openPlatformLamps as OpenPlatformLamp[] | undefined;
   const platforms = createPlatformLamps(heads ?? [],rings,WAVERLEY_LEVELS.platform,'wv',true,open);
   platforms.group.name='waverley-platform-lamps'; scene.add(platforms.group);
+  w54PoolDecals(platforms.group); // wave 54: the pendants' pool decals tighter (waverley-platnight-w54.ts W54_DECK.decal)
   const unregister = registerLights(scene, platforms.sources);
   return { ...platforms, dispose() { unregister(); platforms.dispose(); } };
 }

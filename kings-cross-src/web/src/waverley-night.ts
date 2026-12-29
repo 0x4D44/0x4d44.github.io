@@ -78,6 +78,7 @@ import { nightW45Castle } from './waverley-castle-night-w45.ts';
 import { nightW46Front } from './waverley-frontnight-w46.ts';
 import { nightW49Floodgrade } from './waverley-floodgrade-w49.ts';
 import { nightW50Steps } from './waverley-balmoral-w50.ts';
+import { nightW54Platnight } from './waverley-platnight-w54.ts';
 
 /** The share of the roof underside's daylight glow left at full night (waverley-underside-night). ASSUMED: dark glass, a trace of sky. */
 export const WAVERLEY_UNDERSIDE_NIGHT_GLOW = .1;
@@ -2025,6 +2026,7 @@ vWaverleyRoofAirWorld = (modelMatrix*roofAirPosition).xyz;`);
   nightW46Front(scene, hasNight, nightPrograms, undo); // wave 46: frontage night faults: bridge-east glow, North Bridge arcade pools, Balmoral stage (waverley-frontnight-w46.ts)
   nightW49Floodgrade(scene, hasNight, nightPrograms, undo); // wave 49: the hotel's flood base, the tower shaft, the North Bridge arcade uplight and the Steps' head spill graded (waverley-floodgrade-w49.ts)
   nightW50Steps(scene, hasNight, nightPrograms, undo); // wave 50: the Steps' hotel skin lit as ashlar, its joints softened (waverley-balmoral-w50.ts)
+  nightW54Platnight(scene, level, hasNight, nightPrograms, undo); // wave 54: deck pools, footbridge balustrade grading, Steps canopy glass and bars (waverley-platnight-w54.ts)
   return {
     setLevel(next) {
       const wasNight = hasNight();
