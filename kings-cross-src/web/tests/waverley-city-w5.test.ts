@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import {buildWaverleyScene} from '../src/waverley-scene.ts';
 import {CITY_BANDS,cityBandTone,cityToned,SCOTT_SOOT,SCOTT_PINNACLE,WAVERLEY_CITY_OMIT_IDS,inCastle} from '../src/waverley-city.ts';
+import {oldTownLotsW55} from '../src/waverley-oldtown-w55.ts';
 import {centre} from '../src/waverley-mesh.ts';
 import {CASTLE_CRAG} from '../src/waverley-city-monuments.ts';
 import {unpackWaverleyScene} from '../../core/waverley-data.ts';
@@ -45,12 +46,21 @@ test('W5 C5: each fabric block takes one tone whole (CITY_BANDS), about a quarte
  // (every wall triangle lying along the long frontage, whose three corners are on its line: the frontage's own wall; a frontage
  // split into several faces, as a creased roof splits it, must still take one tone)
  const ix=walls.geometry.index,tri=(t:number,j:number)=>ix?ix.getX(t*3+j):t*3+j,nTri=(ix?ix.count:pos.count)/3;
- let checked=0;for(const {b}of long){const r=b.outer,k=r.findIndex((p,i)=>{const q=r[(i+1)%r.length];return Math.hypot(q[0]-p[0],q[1]-p[1])>60;}),a=r[k],q=r[(k+1)%r.length];const seen=new Set<string>();
+ let checked=0;for(const {b}of long){if(oldTownLotsW55(b))continue; // a cut block is held house by house, below
+  const r=b.outer,k=r.findIndex((p,i)=>{const q=r[(i+1)%r.length];return Math.hypot(q[0]-p[0],q[1]-p[1])>60;}),a=r[k],q=r[(k+1)%r.length];const seen=new Set<string>();
   if(blocks.some(o=>o!==b&&o.outer.filter(p=>pip(p[0],p[1],[a,q],.02)).length>=2))continue; // a neighbour's wall on the same line
   for(let t=0;t<nTri;t++){const v=[0,1,2].map(j=>tri(t,j));if(!v.every(i=>pip(pos.getX(i),pos.getZ(i),[a,q],.02)))continue;
    for(const i of v)seen.add((col.getX(i)/col.getZ(i)).toFixed(3)+','+(col.getY(i)/col.getZ(i)).toFixed(3));}
   if(seen.size)checked++;assert.ok(seen.size<=1,`${b.id}: ${seen.size} wall tones along its frontage`);}
  assert.ok(checked>=5,`${checked} frontages checked`);
+ // re-pinned 2026-12-29, Waverley wave 55 (owner's ruling: the Old Town may be stepped to match the photos): the ridge blocks that wave 55
+ // cuts into tenements (oldTownLotsW55) take one tone a whole house, so there the same rule holds along every outside wall of every house;
+ // a wall another house or block stands against, over any part of it, is left out (its own wall is on the same line)
+ let houses=0;for(const b of blocks){const lots=oldTownLotsW55(b);if(!lots)continue;for(const l of lots){let faces=0;for(const [i,a] of l.outer.entries()){const q=l.outer[(i+1)%l.outer.length]!;
+  if(Math.hypot(q[0]-a[0],q[1]-a[1])<2||[...lots.filter(o=>o!==l),...blocks.filter(o=>o!==b)].some(o=>Array.from({length:19},(_,j)=>(j+1)/20).some(t=>pip(a[0]+(q[0]-a[0])*t,a[1]+(q[1]-a[1])*t,o.outer,.05))))continue;const seen=new Set<string>();
+  for(let t=0;t<nTri;t++){const v=[0,1,2].map(j=>tri(t,j));if(v.every(i=>pip(pos.getX(i),pos.getZ(i),[a,q],.02)))for(const i of v)seen.add((col.getX(i)/col.getZ(i)).toFixed(3)+','+(col.getY(i)/col.getZ(i)).toFixed(3));}
+  if(seen.size)faces++;assert.ok(seen.size<=1,`${l.id}: ${seen.size} wall tones along one house's front`);}if(faces)houses++;}}
+ assert.ok(houses>=50,`${houses} houses checked`);
 });
 
 test('W5 C3: no knot or fold: a massed crown is one icosahedron again, and every crown wobbles gently by its place in the world',()=>{
