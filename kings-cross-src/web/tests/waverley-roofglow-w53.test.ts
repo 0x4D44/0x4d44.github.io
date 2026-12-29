@@ -16,7 +16,9 @@ const luma=(c:readonly number[])=>.2126*c[0]!+.7152*c[1]!+.0722*c[2]!;
 const P=WAVERLEY_ROOF_PROFILE,F=WAVERLEY_W53_ROOFGLOW,G=WAVERLEY_W52_ROOFGLOW,JP=P.pitch/2/WAVERLEY_W49_JOINTS.joints;
 const code=new Glsl('').snippet(between(w52RoofGlowChunk(WAVERLEY_W29_ROOF_NIGHT_BARS),'waverley-roofglow-w52'));
 const IN=[.11,.12,.14]; // BASE's displayed pane (MEASURED b772c898 night, wv-roof-from-north-bridge, near panes ~31 luma, cool)
-const X=P.phase+2.5*JP,Z=.465; // mid-slope, clear of every bar and joint (as in the wave 52 tests)
+// Re-pinned (Waverley wave 54 roofglow3, deliberately; same assertions and tolerances; Z was .465): wave 54 pools the glow along the row
+// at the pendants' pitch, and z .465 in this bay is midway between two pendant rows; sampled at a pool's peak, two 2.4 m bar cycles over.
+const X=P.phase+2.5*JP,Z=.465-2*2.4; // mid-slope, clear of every bar and joint (as in the wave 52 tests)
 /** the displayed colour after the block, the eye `dist` m off to the east and up the 22 degree line of sight; the light map holds `own`
  *  under the pane and `ref` at the two reference columns; wave 48's closed light is `closed` */
 const run=({own=0,ref=0,closed=own,dist=30,x=X,rgb=IN,fw=1/9}:{own?:number;ref?:number;closed?:number;dist?:number;x?:number;rgb?:number[];fw?:number}={})=>{

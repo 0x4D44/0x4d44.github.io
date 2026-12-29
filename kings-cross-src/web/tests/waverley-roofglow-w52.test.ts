@@ -27,7 +27,11 @@ const run=(x:number,z:number,{level=1,snow=0,nx=.37,eye=[30,12,0],fw=1/9,light=.
  code({vars:vars as never,fns:{texture2D:()=>[light,0,0,1]}});return (vars.gl_FragColor as number[]).slice(0,3);});
 const xAt=(up:number)=>P.phase+up*P.pitch/2; // up 0 at the gutter, 1 at the ridge
 const X=P.phase+2.5*JP; // mid-slope, halfway between two of wave 49's cross-joints
-const PANE=.465; // clear of every bar: U 1.55 of the .3 m period, .775 of the .6 m one
+// Re-pinned (Waverley wave 54 roofglow3, deliberately; same assertions and tolerances; was .465): wave 54 pools the glow along the row
+// at the pendants' 10.7 m pitch (waverley-roofglow-w54.ts), and z .465 in this bay sits midway between two pendant rows, where the
+// glow is .3 of its level. These tests are about the lit glass, so they sample at a pool's peak, two 2.4 m bar cycles over (the same
+// place in every bar period: still clear of every bar).
+const PANE=.465-2*2.4; // clear of every bar: U 1.55 of the .3 m period, .775 of the .6 m one
 
 test('W52 S1 night: wired right after wave 49\'s glass block, in the mapped roofs\' night program',()=>{
  const src=readFileSync(new URL('../src/waverley-night.ts',import.meta.url),'utf8');

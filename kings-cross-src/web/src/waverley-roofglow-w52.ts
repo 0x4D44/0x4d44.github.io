@@ -5,6 +5,7 @@
 //    where the glow is, so the ruling, the ridges and the gutters read dark against the lit glass.
 import {WAVERLEY_ROOF_BANDS,WAVERLEY_ROOF_PROFILE,WAVERLEY_W39_NIGHT_BARS} from './waverley-roof.ts';
 import {WAVERLEY_W49_JOINTS,WAVERLEY_W49_ROOFGLASS} from './waverley-roofglass-w49.ts';
+import {WAVERLEY_W54_ROOFGLOW,w54RoofPool} from './waverley-roofglow-w54.ts';
 
 const f=(v:number)=>v.toFixed(4);
 
@@ -59,11 +60,13 @@ export function w52RoofGlowChunk(bars:{period:number;width:number;maxPx:number})
   float w52A${id} = w52U${id}-0.5*w52F${id};
   float w52B${id} = w52U${id}+0.5*w52F${id};
   w52Bar = max(w52Bar,(1.0-smoothstep(${f(1/px[1])},${f(1/px[0])},w52F${id}))*clamp(((floor(w52B${id})*w52W${id}+min(fract(w52B${id}),w52W${id}))-(floor(w52A${id})*w52W${id}+min(fract(w52A${id}),w52W${id})))/w52F${id},0.0,1.0));`;
- return `// waverley-roofglow-w52-begin (wave 52, WAVERLEY_W52_ROOFGLOW; wave 53, WAVERLEY_W53_ROOFGLOW)
+ return `// waverley-roofglow-w52-begin (wave 52, WAVERLEY_W52_ROOFGLOW; wave 53, WAVERLEY_W53_ROOFGLOW; wave 54, WAVERLEY_W54_ROOFGLOW)
 if (abs(vStationLampNormal.x) > 0.10 && uStationLampSnow < 1.0) {
   vec3 w52Eye = cameraPosition-vStationLampWorld;
   float w52Cos = abs(dot(normalize(vStationLampNormal),normalize(w52Eye)));
-  float w52Gate = uStationLampLevel*(1.0-uStationLampSnow)*smoothstep(${f(G.see[0])},${f(G.see[1])},w52Cos)
+  // wave 54: the far rows, seen at a grazing angle, pass at a lower cosine (WAVERLEY_W54_ROOFGLOW.see) over W53's distance fall
+  float w54See = smoothstep(${f(F.fall[0])},${f(F.fall[1])},length(w52Eye));
+  float w52Gate = uStationLampLevel*(1.0-uStationLampSnow)*smoothstep(mix(${f(G.see[0])},${f(WAVERLEY_W54_ROOFGLOW.see[0])},w54See),mix(${f(G.see[1])},${f(WAVERLEY_W54_ROOFGLOW.see[1])},w54See),w52Cos)
     *smoothstep(${f(G.above[0])},${f(G.above[1])},w52Eye.y)*(1.0-smoothstep(${f(G.dist[0])},${f(G.dist[1])},length(w52Eye)));
   // 0 at the gutter, 1 at the ridge, on either slope
   float w52Up = 1.0-2.0*abs(fract((vStationLampWorld.x-${f(P.phase)})/${f(P.pitch)})-0.5);
@@ -78,14 +81,15 @@ ${cover('j',`(vStationLampWorld.x-${f(P.phase)})/${f(h/J.joints)}`,`min(${f(J.wi
     +texture2D(uWaverleyRoofLight,vec2(${f(F.ref[1])}-uWaverleyRoofRect.x,0.0)*uWaverleyRoofRect.zw+vec2(0.0,roofLightUv.y)).r);
   float w53Own = mix(texture2D(uWaverleyRoofLight,roofLightUv).r,w48RoofLight,${f(F.closed)});
   float w53Fall = smoothstep(${f(F.fall[0])},${f(F.fall[1])},length(w52Eye));
-  float w53Lit = smoothstep(${f(G.lit[0])},${f(G.lit[1])},max(w53Own,${f(F.share)}*w53Ref)*mix(1.0,${f(F.lift)},w53Fall));
+  float w53Lit = smoothstep(${f(G.lit[0])},${f(G.lit[1])},max(max(w53Own,${f(F.share)}*w53Ref),${f(WAVERLEY_W54_ROOFGLOW.floor)}*w53Fall)*mix(1.0,${f(F.lift)},w53Fall));
   float w53Far = mix(1.0,${f(F.far)},w53Fall);
   // pass 2: 0 to 1 over the glazing from its foot to its head; the glow ramps in over its last metre at either end and crowns mid-slope
   float w53S = clamp((w52Up-${f(BD.gutter/h)})/${f(1-(BD.gutter+BD.ridge)/h)},0.0,1.0);
   float w53Ends = smoothstep(0.0,${f(F.ramp/(h-BD.gutter-BD.ridge))},w53S)*smoothstep(0.0,${f(F.ramp/(h-BD.gutter-BD.ridge))},1.0-w53S);
   float w53Crown = mix(${f(F.crown)},1.0,1.0-(2.0*w53S-1.0)*(2.0*w53S-1.0));
   float w52T = w52Gate*w52Slope*w53Ends*w53Lit;
-  float w52Glow = w52Gate*w52Slope*mix(w53Ends*w53Crown,1.0,w53Fall)*w53Far*mix(${f(G.glow[0])},${f(G.glow[1])},w53Lit);
+${w54RoofPool('vStationLampWorld',P.pitch,P.phase)}
+  float w52Glow = w52Gate*w52Slope*mix(w53Ends*w53Crown,1.0,w53Fall)*w53Far*w54Pool*mix(${f(G.glow[0])},${f(G.glow[1])},w53Lit);
   // the bars take none of the glow; wave 49's cross-joints take a share of it (WAVERLEY_W53_ROOFGLOW.joint), so they fade where it is lit
   float w53Shut = max(w53Bars,${f(1-F.joint)}*w52Bar)*(1.0-0.5*w53Fall);
   gl_FragColor.rgb = min(gl_FragColor.rgb*(1.0-${f(G.bar)}*w52Bar*w52T)+(1.0-w53Shut)*w52Glow*vec3(${G.warm.map(v=>f(v/wl)).join(',')}),vec3(1.0));
