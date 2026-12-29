@@ -6,15 +6,16 @@
 - **Area:** kings-cross-src/web train
 - **Raised:** 2026-12-29T01:41:52Z
 - **Discovery source:** Agent
-- **Owner:** -
-- **Owner role:** -
-- **Owner run:** -
-- **Owner host:** -
-- **Owner branch:** -
-- **Owner base:** -
+- **Owner:** deltic:manual
+- **Owner role:** fix
+- **Owner run:** fix-20261229T150555Z-849ad5b8
+- **Owner host:** flux
+- **Owner branch:** task/bug-ALM-BUG-FLU-00029-run-fix-20261229T150555Z-849ad5b8
+- **Owner base:** f6ecfffb09b174c5581ce467fd87c86d4576bf54
 - **Owner fingerprint:** -
-- **Owner since:** -
-- **Owner until:** -
+- **Owner since:** 2026-12-29T15:05:55Z
+- **Owner until:** 2026-12-29T19:05:55Z
+- **Owner session:** flux/6cdfe552-8774-4c7e-a478-e451f5ff339d (run fix-20261229T150555Z-849ad5b8)
 - **Verify retry after:** -
 - **Held branch:** -
 - **Legacy fixed run:** -
