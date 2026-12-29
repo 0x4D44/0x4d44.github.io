@@ -11,6 +11,8 @@ import * as THREE from 'three';
 import {CASTLE_CRAG} from './waverley-city-monuments.ts';
 import {CRAG_UPPER_W50,cragUpperGlsl} from './waverley-cragupper-w50.ts';
 import {cragBreakLine} from './waverley-cragbreak-w51.ts';
+import {cragTuftGlsl,CRAG_TUFT_CALL} from './waverley-cragscrub-w53.ts'; // W53 C6: scrub masses on the W52 outcrops and blocks
+import {cragLiftGlsl,CRAG_LIFT_CALL,CRAG_BARE_CALL} from './waverley-cragscrub-w54.ts'; // W54 C6: the lit rock
 
 /** ASSUMED forms, after R-wv3-a (MEASURED in memory there: the rock under the walls mostly bare grey-brown, green olive scrub and grass
  *  on the slopes and ledges, more of it low down where the trees climb in). `top` the world y band (m) over which the scrub thins from
@@ -63,16 +65,20 @@ export function cragCreaseWeights(g:THREE.BufferGeometry):void{
 export function cragScrubGlsl():string{
  const S=CRAG_SCRUB_W49;
  return `varying float vCragCrease;
+varying float vCragTopMark; // W52 (waverley-cragtop-w52.ts): 0 elsewhere (no such attribute: the default 0)
 float cragScrubM = 0.0;
 float cragScrubHash( vec3 p ) { p = fract( p * 0.3183099 + 0.13 ); p *= 17.0; return fract( p.x * p.y * p.z * ( p.x + p.y + p.z ) ); }
 float cragScrubNoise( vec3 x ) { vec3 i = floor( x ), q = fract( x ); q = q * q * ( 3.0 - 2.0 * q );
  return mix( mix( mix( cragScrubHash( i ), cragScrubHash( i + vec3( 1, 0, 0 ) ), q.x ), mix( cragScrubHash( i + vec3( 0, 1, 0 ) ), cragScrubHash( i + vec3( 1, 1, 0 ) ), q.x ), q.y ),
   mix( mix( cragScrubHash( i + vec3( 0, 0, 1 ) ), cragScrubHash( i + vec3( 1, 0, 1 ) ), q.x ), mix( cragScrubHash( i + vec3( 0, 1, 1 ) ), cragScrubHash( i + vec3( 1, 1, 1 ) ), q.x ), q.y ), q.z ); }
 ${cragUpperGlsl(S.night)}
+${cragTuftGlsl()}
+${cragLiftGlsl()}
 float cragScrubField( vec3 p ) { return 0.66 * cragScrubNoise( p / ${f(S.cells[0])} + 11.3 ) + 0.34 * cragScrubNoise( p / ${f(S.cells[1])} + 5.9 ); }
 vec3 cragScrubW49( vec3 rock, vec3 w, vec3 n, float crease, float k, float day ) {
  cragScrubM = 0.0;
  if ( k <= 0.0 ) return rock;
+ ${CRAG_LIFT_CALL}
  float cr = clamp( crease, 0.0, 1.0 );
  // the creases' soft occlusion
  rock *= 1.0 - ${f(S.crease)} * cr * k;
@@ -82,9 +88,12 @@ vec3 cragScrubW49( vec3 rock, vec3 w, vec3 n, float crease, float k, float day )
  float cover = fall * min( 0.95, ${f(S.low)} + ${f(S.ledge)} * smoothstep( ${f(S.ledgeUp[0])}, ${f(S.ledgeUp[1])}, n.y ) + ${f(S.cleft)} * cr );
  // W50 (cragupper): only on slopes under about 60 degrees and in creases that are not sheer, rock showing between (CRAG_UPPER_W50)
  cover = min( ${f(CRAG_UPPER_W50.cap)}, cover * cragUpperSlope( w, n, cr ) );
- // W51 (cragbreak): broad cushions of scrub on the stepped ledges, lit on top (waverley-cragbreak-w51.ts)
- vec4 cush = cragBreakCushionW51( w, k * ( 1.0 - smoothstep( ${f(CRAG_UPPER_W50.steep[0])}, ${f(CRAG_UPPER_W50.steep[1])}, n.y ) ) * ( 1.0 - smoothstep( ${f(CRAG_UPPER_W50.fade[0])}, ${f(CRAG_UPPER_W50.fade[1])}, clamp( fwidth( w.x / ${f(CRAG_UPPER_W50.period)} ), 1e-4, 0.5 ) ) ), ${v3(S.dark)}, mix( ${v3(S.light)}, ${v3(CRAG_UPPER_W50.crown)}, day ), mix( cragUpperNight( w.y ), 1.0, day ) );
+ // W51 (cragbreak): broad cushions of scrub on the stepped ledges, lit on top (waverley-cragbreak-w51.ts); none on the W52 outcrops and
+ // blocks, which carry a mark (waverley-cragtop-w52.ts CRAG_TOP_MARK)
+ vec4 cush = cragBreakCushionW51( w, k * step( vCragTopMark, 0.5 ) * ( 1.0 - smoothstep( ${f(CRAG_UPPER_W50.steep[0])}, ${f(CRAG_UPPER_W50.steep[1])}, n.y ) ) * ( 1.0 - smoothstep( ${f(CRAG_UPPER_W50.fade[0])}, ${f(CRAG_UPPER_W50.fade[1])}, clamp( fwidth( w.x / ${f(CRAG_UPPER_W50.period)} ), 1e-4, 0.5 ) ) ), ${v3(S.dark)}, mix( ${v3(S.light)}, ${v3(CRAG_UPPER_W50.crown)}, day ), mix( cragUpperNight( w.y ), 1.0, day ) );
  rock = mix( rock, cush.rgb, cush.a ); cragScrubM = cush.a;
+ ${CRAG_BARE_CALL}
+ ${CRAG_TUFT_CALL}
  if ( cover <= 0.0 ) return rock;
  float thr = 1.0 - cover;
  vec3 up = vec3( 0.0, ${f(S.lift)}, 0.0 );
@@ -95,7 +104,7 @@ vec3 cragScrubW49( vec3 rock, vec3 w, vec3 n, float crease, float k, float day )
  rock *= 1.0 - ${f(S.shadow)} * k * mUp * ( 1.0 - m );
  // lit at its crown (the clump ends just above), shaded at its foot, a leaf mottle through it
  float lit = clamp( 0.5 + ${f(S.grad)} * ( fd - fu ), 0.0, 1.0 );
- vec3 bush = mix( ${v3(S.dark)}, mix( ${v3(S.light)}, ${v3(CRAG_UPPER_W50.crown)}, day ), lit ) * ( 1.0 - ${f(S.leaf[1])} * ( cragScrubNoise( w / ${f(S.leaf[0])} + 7.1 ) - 0.5 ) );
+ vec3 bush = mix( ${v3(S.dark)}, mix( ${v3(S.light)}, ${v3(CRAG_UPPER_W50.crown)}, day * ( 1.0 - cragMossOlive ) ), lit ) /* W53: olive on the right-hand W52 faces (waverley-cragscrub-w53.ts) */ * ( 1.0 - ${f(S.leaf[1])} * ( cragScrubNoise( w / ${f(S.leaf[0])} + 7.1 ) - 0.5 ) );
  bush *= mix( cragUpperNight( hy ), 1.0, day ); // W50 (cragupper): under the wall the flood's spill
  cragScrubM = max( m * k, cragScrubM );
  return mix( rock, bush, cragScrubM );
@@ -123,8 +132,8 @@ export function insertCragScrub(frag:string):string{
 export function cragScrubW49<M extends THREE.Material>(m:M):M{
  const before=m.onBeforeCompile,key=m.customProgramCacheKey();
  m.onBeforeCompile=(sh,r)=>{before.call(m,sh,r);
-  sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute float cragCrease;\nvarying float vCragCrease;')
-   .replace('#include <project_vertex>','#include <project_vertex>\nvCragCrease = cragCrease;');
+  sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute float cragCrease;\nvarying float vCragCrease;\nattribute float cragTopMark;\nvarying float vCragTopMark;')
+   .replace('#include <project_vertex>','#include <project_vertex>\nvCragCrease = cragCrease;\nvCragTopMark = cragTopMark;');
   sh.fragmentShader=insertCragScrub(sh.fragmentShader.replace('#include <common>',`#include <common>\n${cragScrubGlsl()}`));};
  m.customProgramCacheKey=()=>`${key}+crag-scrub-w49`;
  return m;

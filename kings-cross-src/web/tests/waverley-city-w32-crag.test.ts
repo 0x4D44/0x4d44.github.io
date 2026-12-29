@@ -71,8 +71,11 @@ test('W32 C6 pass 2: no drawn scrub added (pass 1\'s cleft clumps read as green 
  const crag=scene.group.getObjectByName('waverley-castle-crag') as THREE.Mesh,cg=crag.geometry;
  // re-pinned W33 (deliberately, the wave-33 brief: the left slab's two 14-15 m cells filled with sections, CRAG_FAN at -598, 340): 2992 to 3118
  // re-pinned W52 (deliberately, the wave-52 cragtop brief and both 18d8ca11 city baselines: the crag's top "still runs at one even height"):
- // 3118 to 3586, the twelve outcrops at the wall foot (CRAG_TOP_W52, 39 triangles each)
- assert.equal((cg.index?cg.index.count:cg.attributes.position.count)/3,3586,'MEASURED: 2992, the W33 fan\'s 126 (the fans decided without the columns too) and the W52 outcrops\' 468');
+ // 3118 to 3912: the fifteen outcrops at the wall foot (CRAG_TOP_W52, 39 triangles each, 585) and, pass 2 (landing scorer on
+ // cbc2ba0a2: the face a palisade of one depth), the nineteen face blocks (11 each, 209)
+ // re-pinned W54 (deliberately, the wave-54 cragscrub brief and the W53 pass-3 landing scorer on b08836336: BASE's moss mass at x 870-1000
+ // gone under the blocks, and olive panels on two block faces at x 783-841): five blocks dropped (sx 800, 820, 900, 950, 975; 55), 3912 to 3857
+ assert.equal((cg.index?cg.index.count:cg.attributes.position.count)/3,3857,'MEASURED: 2992, the W33 fan\'s 126 (the fans decided without the columns too) and the W52 outcrops\' and blocks\' 739');
 });
 
 test('W32 C1: the curtains greyer, each wall run its own tone',()=>{

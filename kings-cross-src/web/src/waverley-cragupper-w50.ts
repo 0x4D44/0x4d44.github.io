@@ -57,7 +57,8 @@ vec3 cragUpperJointW50( vec3 rock, vec3 w, vec3 n, float k, float veg ) {
  if ( k <= 0.0 ) return rock;
  rock *= mix( vec3( 1.0 ), vec3( ${C.warm.map(f).join(', ')} ), k );
  rock *= mix( 1.0, mix( ${f(C.shade)}, 1.0, smoothstep( ${f(C.shadeAt[0])}, ${f(C.shadeAt[1])}, dot( rock, vec3( 0.2126, 0.7152, 0.0722 ) ) ) ), k );
- float g = k * ( 1.0 - smoothstep( ${f(C.steep[0])}, ${f(C.steep[1])}, n.y ) ) * ( 1.0 - smoothstep( ${f(C.veg[0])}, ${f(C.veg[1])}, veg ) );
+ // W52 (cragtop): no jointing on the right-hand outcrops and blocks, marked 2 (waverley-cragtop-w52.ts CRAG_TOP_MARK)
+ float g = k * ( 1.0 - smoothstep( ${f(C.steep[0])}, ${f(C.steep[1])}, n.y ) ) * ( 1.0 - smoothstep( ${f(C.veg[0])}, ${f(C.veg[1])}, veg ) ) * step( vCragTopMark, 1.5 );
  if ( g <= 0.0 ) return rock;
  float u = abs( n.x ) > 0.91 ? w.z : w.x;
  float c = cragBreakColW51( u, w.y, ${f(C.period)}, ${f(C.wander)} ); // W51: the columns bunched (waverley-cragbreak-w51.ts)
