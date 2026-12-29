@@ -102,7 +102,6 @@ export const WAVERLEY_FOOTBRIDGE={
  *  photo it was read from ('' where no photo shows it: OSM alone). Lengths in metres along the OSM ways (ASSUMED, OSM geometry). */
 export const WAVERLEY_FOOTBRIDGE_COUNT:readonly {what:string;ways:readonly string[];span:number;photos:readonly string[]}[]=[
  {what:'main bridge',ways:['way/233937572'],span:170,photos:['R-wv1-d','R-wv1-b']},
- {what:'enclosed span',ways:['way/226874677'],span:32,photos:[]},
  {what:'east bridge',ways:['way/323457477','way/226878991'],span:52,photos:[]},
  {what:'north ramp',ways:['way/7836760','way/69971483'],span:141,photos:['R-wv2-b','R-wv1-b3']},
  {what:'south ramp',ways:['way/69971477','way/683506966'],span:143,photos:['R-wv2-b','R-wv1-b3']},
@@ -152,7 +151,9 @@ export const WAVERLEY_FOOTBRIDGE_DECKS:readonly DeckPath[]=[
 ];
 /** The stair from the main bridge down to the concourse (way 380552929's west leg): from the deck at its first point to the floor at its last. */
 export const WAVERLEY_FOOTBRIDGE_STAIR={id:'way/380552929',path:[[78.2,12.6],[74.4,-0.8]] as Pt[]};
-/** The enclosed span over platforms 8w and 9w (way 226874677, man_made=bridge, covered, ~32.0 x 9.8 m). */
+/** The enclosed span over platforms 8w and 9w (way 226874677, man_made=bridge, covered, ~32.0 x 9.8 m). Wave 55 (owner ruling 2026-12-29: "the
+ *  glazed walkway on the roof comes out"; no reference photo from North Bridge shows it): not drawn, nor its two lifts. The main bridge ends on
+ *  this ring under the roof's edge; the platforms' fit-out still keeps clear of it, so nothing on them moved. */
 export const WAVERLEY_ENCLOSED_SPAN={id:'way/226874677',ring:[[91.9,32.9],[100.7,63.3],[98.2,64.1],[94.1,65.4],[91.4,66.3],[82.9,35.4],[87.5,34.1]] as Pt[]};
 /** Lift and stair nodes (OSM highway=elevator, and the two street entrances the east bridge reaches at its ends). The main bridge's north lift
  *  (node 4547677759, "access from roof garden level") is the mapped city block way/458824572 the city layer draws, so it gets no shaft here. */
@@ -440,13 +441,14 @@ export function waverleyFootbridges(input:WaverleyFootbridgeInput):{plan:Waverle
  const shaftFree=(p:Pt)=>!plan.shafts.some(s=>Math.max(Math.abs(s.at[0]-p[0]),Math.abs(s.at[1]-p[1]))<F.shaftHalf+.4);
  // Shafts first, so columns keep clear of them. A shaft stands only where its whole footprint clears every train.
  for(const s of WAVERLEY_FOOTBRIDGE_SHAFTS){
+  if(inRing(s.at,WAVERLEY_ENCLOSED_SPAN.ring))continue; // wave 55: the lifts up to the enclosed span went with it
   const h=F.shaftHalf,corners:Pt[]=[[s.at[0]-h,s.at[1]-h],[s.at[0]+h,s.at[1]-h],[s.at[0]+h,s.at[1]+h],[s.at[0]-h,s.at[1]+h]];
   if(Math.min(...corners.map(trackDist),trackDist(s.at))<F.envelopeHalf+.2||blocked.some(r=>inRing(s.at,r)))continue;
-  const y0=Math.min(...corners.map(floorAt)),inSpan=inRing(s.at,WAVERLEY_ENCLOSED_SPAN.ring),y1=inSpan?F.soffit:top;
+  const y0=Math.min(...corners.map(floorAt)),y1=top;
   plan.shafts.push({id:s.id,at:s.at,y0,y1});
   const sky=!!roof&&[[-1,-1],[1,-1],[1,1],[-1,1]].every(([x,z])=>{const q:Pt=[s.at[0]+x*(F.shaftHalf+.5),s.at[1]+z*(F.shaftHalf+.5)];return !underRoof(q)&&ringDist(q,roof)>.5;});
   const landing=waverleyW44LiftFace(s.at,WAVERLEY_FOOTBRIDGE_DECKS.map(d=>d.path));
-  const k0=paint.count;shaftCase(paint,caseGlass,s.at,y0,y1,inSpan?undefined:deckTop,([nx,nz])=>trackDist([s.at[0]+nx*3,s.at[1]+nz*3]),sky,landing);
+  const k0=paint.count;shaftCase(paint,caseGlass,s.at,y0,y1,deckTop,([nx,nz])=>trackDist([s.at[0]+nx*3,s.at[1]+nz*3]),sky,landing);
   // wave 37: the case's frame carries its height over the case floor (v = W37_CASE_CODE + metres) for the cab's night light on it
   for(let i=k0;i<paint.count;i++){paint.uvs[2*i]=0;paint.uvs[2*i+1]=W37_CASE_CODE+Math.max(0,paint.positions[3*i+1]!-y0);}
   // wave 44: the landing doors on the face toward the deck it serves, a head band under the soffit, a second glazing band
@@ -504,7 +506,7 @@ export function waverleyFootbridges(input:WaverleyFootbridgeInput):{plan:Waverle
   const spur=d.width===F.spur,path=spur?trim(d.path,F.main/2-.05,WAVERLEY_FOOTBRIDGE_SHAFTS.some(s=>s.at===d.path.at(-1)||(s.at[0]===d.path.at(-1)![0]&&s.at[1]===d.path.at(-1)![1]))?F.shaftHalf-.05:0):[...d.path];
   if(!path)continue;const run=until(path,WAVERLEY_ENCLOSED_SPAN.ring);
   // wave 37: a spur that ends free (no lift case at its tail: a stair head) ends on its end posts and portal
-  const free=spur&&!plan.shafts.some(s=>Math.hypot(s.at[0]-d.path.at(-1)![0],s.at[1]-d.path.at(-1)![1])<F.shaftHalf+.5);
+  const free=run.length<path.length||spur&&!plan.shafts.some(s=>Math.hypot(s.at[0]-d.path.at(-1)![0],s.at[1]-d.path.at(-1)![1])<F.shaftHalf+.5);
   deckRun(run,d.width,d.columns,undefined,free);
   if(free){const e=run.at(-1)!,q=run.at(-2)!,l=Math.hypot(e[0]-q[0],e[1]-q[1]);endPortal(paint,e,[(e[0]-q[0])/l,(e[1]-q[1])/l],d.width/2,iron);}
   // the globe lamps on the deck (R-wv1-d), along the main and east bridges, staggered: a bracket off the girder's inner face and a globe
@@ -535,38 +537,6 @@ export function waverleyFootbridges(input:WaverleyFootbridgeInput):{plan:Waverle
    beam(paint,at3(0,o,y0+F.handrail),at3(L,o,y1+F.handrail),side,.06,.06,iron);
    const posts=Math.max(2,Math.round(L/1.5));for(let j=0;j<=posts;j++){const s=L*j/posts,y=y0+(y1-y0)*j/posts;beam(paint,at3(s,o,y),at3(s,o,y+F.handrail),side,.05,.05,iron);}
   }
- }
- // The enclosed span: floor at the soffit; the lattice girders along its long sides over a dark infill to the girder top, glazing with
- // mullions above to the eaves, and a slim roof plate overhanging wherever that stays out from under the station roof (its north edge is
- // the roof's outline).
- {
-  const ring=WAVERLEY_ENCLOSED_SPAN.ring,n=ring.length,cx=ring.reduce((s,p)=>s+p[0],0)/n,cz=ring.reduce((s,p)=>s+p[1],0)/n;
-  const fillRing=(r:readonly Pt[],y:number,up:boolean,color:Rgb)=>{for(const f of THREE.ShapeUtils.triangulateShape(r.map(p=>new THREE.Vector2(...p)),[]))paint.poly(f.map(i=>[r[i][0],y,r[i][1]] as V3),undefined,{facing:[0,up?1:-1,0],color});};
-  const eaves=F.enclosureTop,grow=(p:Pt,o:number):Pt=>{const d=unit([p[0]-cx,0,p[1]-cz]),q:Pt=[p[0]+d[0]*o,p[1]+d[2]*o];return underRoof(q)?p:q;},roofRing=ring.map(p=>grow(p,F.eaves));
-  for(const f of THREE.ShapeUtils.triangulateShape(ring.map(p=>new THREE.Vector2(...p)),[]))soffit.poly(f.map(i=>[ring[i][0],F.soffit,ring[i][1]] as V3),undefined,{facing:[0,-1,0],color:iron});
-  fillRing(ring,F.soffit+F.deck,true,C(P.deck));
-  // wave 35: the roof's top sheeted in the ironwork's shader (WAVERLEY_W35_ROOF): u metres along it, v the code plus 10 x the fraction across
-  {const e0=ring[0],e1=ring[1],L=Math.hypot(e1[0]-e0[0],e1[1]-e0[1]),d:Pt=[(e1[0]-e0[0])/L,(e1[1]-e0[1])/L],al=(p:Pt)=>p[0]*d[0]+p[1]*d[1],ac=(p:Pt)=>p[0]*d[1]-p[1]*d[0];
-   const a0=Math.min(...roofRing.map(al)),c0=Math.min(...roofRing.map(ac)),c1=Math.max(...roofRing.map(ac));
-   for(const f of THREE.ShapeUtils.triangulateShape(roofRing.map(p=>new THREE.Vector2(...p)),[]))paint.poly(f.map(i=>[roofRing[i][0],eaves+.1,roofRing[i][1]] as V3),f.map(i=>[al(roofRing[i])-a0,W35_CODE.roof+10*(ac(roofRing[i])-c0)/(c1-c0)] as [number,number]),{facing:[0,1,0],color:C(P.roof)});}
-  fillRing(roofRing,eaves,false,C(P.roof));
-  for(let i=0;i<n;i++){
-   const a=ring[i],b=ring[(i+1)%n],l=Math.hypot(b[0]-a[0],b[1]-a[1]),mid:Pt=[(a[0]+b[0])/2,(a[1]+b[1])/2],out:V3=unit([mid[0]-cx,0,mid[1]-cz]);
-   const v=(p:Pt,y:number,o=0):V3=>[p[0]+out[0]*o,y,p[1]+out[2]*o];
-   paint.poly([v(a,F.soffit),v(b,F.soffit),v(b,top),v(a,top)],undefined,{facing:out,color:C(P.infill)});
-   paint.poly([v(a,top),v(b,top),v(b,eaves),v(a,eaves)],undefined,{facing:out,color:C(P.glass)});
-   const ra=roofRing[i],rb=roofRing[(i+1)%n];paint.poly([[ra[0],eaves,ra[1]],[rb[0],eaves,rb[1]],[rb[0],eaves+.1,rb[1]],[ra[0],eaves+.1,ra[1]]],undefined,{facing:out,color:C(P.roof)});
-   // no mullions on the edge that is the station roof's outline: it faces in under the roof, and they would stand proud into it
-   if(l<.5||!!roof&&ringDist(mid,roof)<.1)continue;
-   const side:V3=out,m=Math.max(1,Math.round(l/F.mullion)),P3=(t:number,y:number):V3=>{const q=lerp(a,b,(.12+(l-.24)*t)/l);return [q[0]+out[0]*.03,y,q[1]+out[2]*.03];};
-   for(let j=0;j<=m;j++)beam(paint,P3(j/m,top),P3(j/m,eaves),side,.07,.09,iron);
-   for(const y of [top+.04,eaves-.04,top+(eaves-top)*.55])beam(paint,P3(0,y),P3(1,y),side,.07,.07,iron);
-   if(l>15){
-    lattice(paint,[a[0]+out[0]*.15,a[1]+out[2]*.15],[b[0]+out[0]*.15,b[1]+out[2]*.15],F.soffit,F.girder,iron,Math.sign(-(b[1]-a[1])*out[0]+(b[0]-a[0])*out[2]));
-    const k=Math.max(1,Math.round(l/F.columnEvery));for(let j=0;j<=k;j++){const p=lerp(a,b,j/k),q:Pt=[p[0]-out[0]*.4,p[1]-out[2]*.4];column(q);}
-   }
-  }
-  plan.footprints.push(ring);
  }
  // The ramps.
  const halfW=R.carriageway/2+R.wall;

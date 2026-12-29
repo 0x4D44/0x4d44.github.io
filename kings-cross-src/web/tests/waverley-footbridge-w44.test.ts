@@ -12,7 +12,9 @@ import {rgb} from '../src/materials.ts';
 const flat={rangeUnder:()=>({min:WAVERLEY_LEVELS.ground,max:WAVERLEY_LEVELS.ground,mean:WAVERLEY_LEVELS.ground})};
 const built=waverleyFootbridges({data:unpackWaverleyScene(dataFile as never),ground:flat} as never),F=WAVERLEY_FOOTBRIDGE;
 /** The ironwork on d9e12bbb on this flat ground (MEASURED), and the wave's allocation (brief: +1,500 triangles). */
-const BASE_PAINT=25227,ALLOWED=1500;
+// re-pinned wave 55 (deliberately; owner ruling 2026-12-29: the glazed walkway comes out; MEASURED): the enclosed span and its two lifts were 3,853 triangles of this draw; the bounds move down by exactly that
+const W55_SPAN=3853;
+const BASE_PAINT=25227-W55_SPAN,ALLOWED=1500;
 const fragment=():string=>{const m=footbridgeIronMaterial(),sh={uniforms:{},fragmentShader:'#include <common>\n#include <emissivemap_fragment>\n#include <lights_fragment_end>',vertexShader:'#include <common>\n#include <uv_vertex>'};m.onBeforeCompile(sh as never,undefined as never);m.dispose();return sh.fragmentShader;};
 
 test('W44 S6 gap 1: the gussets vary - four plates, the bearing plate at the run ends, no one working plate on most panel points',()=>{

@@ -1,13 +1,10 @@
-// Wave 42, station roof seen from above (S1; both e20b453b station baselines). Two shader blocks and one piece of geometry:
+// Wave 42, station roof seen from above (S1; both e20b453b station baselines). Two shader blocks:
 //  - w42EastGlassChunk: by day, on the mapped roofs' displayed colour after the haze, where the eye looks east over the glass, the
 //    saturated navy panes lifted and greyed toward R-wv1-a's silvery glass (the west views keep waves 40-41).
 //  - w42VentChunk: on the roof strips, the near ridge vent's louvre ribs seen from near the ridges' own height held near their mean,
 //    so the vent reads as a dark grated strip, not a black-and-white zebra band.
-//  - w42RidgeWalkways: a railed access walkway along the near ridges of wv-roof-from-north-bridge.
-import type {Pt} from '../../core/geo.ts';
-import {Batch} from './materials.ts';
 import type {Rgb} from './materials.ts';
-import {footprintRuns,roofHeight,WAVERLEY_ROOF_BANDS,WAVERLEY_ROOF_PROFILE,WAVERLEY_ROOF_PURLINS,WAVERLEY_W22_ROOF_KIT,WAVERLEY_W25_RIDGE_LOUVRE,WAVERLEY_W35_RIDGE,WAVERLEY_W39_GLASS} from './waverley-roof.ts';
+import {WAVERLEY_ROOF_BANDS,WAVERLEY_ROOF_PROFILE,WAVERLEY_W25_RIDGE_LOUVRE,WAVERLEY_W35_RIDGE,WAVERLEY_W39_GLASS} from './waverley-roof.ts';
 
 const f=(v:number)=>v.toFixed(4);
 const grey=(v:number):Rgb=>[v,v,v];
@@ -107,17 +104,8 @@ export const WAVERLEY_W42_WALKWAY={at:[66,78,90,102] as const,from:.65,to:1.65,l
  deck:grey(.09),fascia:grey(.14),handrail:grey(.66),hatch:{every:13,len:1.4,height:.35,tone:grey(.26)}} as const;
 // Wave 43 roof (w42 roof scorer: "the roof hatches read as plain pale cubes, wv-waverley-bridge-east; darken toward the deck metal"):
 // the hatch boxes' tone .4 -> .26, between the deck's .09 and the fascia's .14 and the pale rails (clear of every strip tone a block picks). ASSUMED.
-/** Pass 5 (w42 roof p2 score: "add one or two lattice access gantries crossing between ridges"): an access gantry along plan z `z`, from
- *  x `x[0]` to `x[1]`, climbing over the near ridges: a grated deck `width` wide `lift` m over the glazing (over wave 35's 0.5 m ridge
- *  rails at the crests), following its profile, and each side a lattice truss: a bottom chord at the deck, a top chord (the handrail)
- *  `rail` m over it, posts about `post` m apart down to the glazing, and one diagonal in each panel, alternating (`bar` m members, pale
- *  aluminium). Placed in the near rows wv-roof-from-north-bridge sees, clear of wave 22's gantry (z 10). ASSUMED (R-wv1-a: form only).
- *  Pass 5b (own r6 capture: at z 24 it crossed the middle of the official view 25 m off and dominated it, black wedges showing under its
- *  deck): at z 3, beside wave 22's gantry and farther off; the deck `lift[0]` over the furrows to `lift[1]` over the crests, with a dark
- *  skirt from the glazing up to it each side (as wave 22's pass 2), so nothing shows under it. Pass 5c (own r7 capture: east of x 84 it
- *  ran beside wave 22's gantry and the hut's rails, a tangle of rails right of the hut): from x 56.5 to 83.5, west of wave 22's. */
-export const WAVERLEY_W42_GANTRY={z:3,x:[56.5,83.5] as const,width:.8,lift:[.15,.62] as const,rail:1.05,post:1.5,bar:.06,deck:grey(.2),truss:grey(.62)} as const;
-
+// Wave 55 (owner ruling 2026-12-29, S1: no walkway on the roof; both b6eca342 baselines name them as "laid-on grilles" and "white wire
+// clutter"): the walkways, their hatches and the lattice gantry are no longer drawn; the tones stay, read by the night blocks.
 /** Wave 42 pass 3, S1 night (own r2 capture, night wv-roof-from-north-bridge: the dark deck covered the glow under each near ridge, the
  *  view's mean 26.5 -> 25.7, rows y 480-500 and 540-560 down 8-12 luma; the deck there (4,9,24) against the glass beside it (~80,72,60)).
  *  A grating over lit glass passes its glow: after dark the deck (its vertex tone, WAVERLEY_W42_WALKWAY.deck, alone) emits `glow`
@@ -146,65 +134,4 @@ export function w42WalkwayNight():string{
 }
 #endif
 // waverley-roof-w42-walkway-night-end`;
-}
-export function w42RidgeWalkways(outer:readonly Pt[],holes:readonly (readonly Pt[])[],cutouts:readonly (readonly Pt[])[]=[]):Batch{
- const b=new Batch({colored:true}),K=WAVERLEY_W42_WALKWAY,H=K.hatch,P=WAVERLEY_ROOF_PROFILE,E=WAVERLEY_ROOF_PURLINS.edge,blocked=[...holes,...cutouts],G=WAVERLEY_W22_ROOF_KIT.gantry,Q=WAVERLEY_W42_GANTRY;
- const within=(x0:number,x1:number):[number,number][]=>{
-  // the z runs where the roof is under every x from x0 to x1, with E to spare
-  let runs=footprintRuns(outer,blocked,x0-E).map(([a,c])=>[a+E,c-E] as [number,number]);
-  for(const u of [x0,(x0+x1)/2,x1,x1+E])runs=runs.flatMap(([a,c])=>footprintRuns(outer,blocked,u).flatMap(([p,q])=>{const lo=Math.max(a,p+E),hi=Math.min(c,q-E);return hi>lo?[[lo,hi] as [number,number]]:[];}));
-  return runs;
- };
- const gaps=[[G.z-G.width/2-K.clear,G.z+G.width/2+K.clear],[Q.z-Q.width/2-K.clear,Q.z+Q.width/2+K.clear]] as const;
- const runsAt=(x:number):[number,number][]=>{
-  let runs=within(x,x+K.to);
-  for(const [g0,g1]of gaps)runs=runs.flatMap(([a,c]):[number,number][]=>c<=g0||a>=g1?[[a,c]]:[[a,g0],[g1,c]]);
-  return runs.filter(([a,c])=>c-a>=2);
- };
- const box=(x0:number,x1:number,z0:number,z1:number,h:number,color:Rgb)=>{
-  const g=(x:number)=>roofHeight(x,P),top=Math.max(g(x0),g(x1))+h;
-  b.poly([[x0,top,z0],[x0,top,z1],[x1,top,z1],[x1,top,z0]],undefined,{facing:[0,1,0],color});
-  b.poly([[x1,g(x1),z0],[x1,g(x1),z1],[x1,top,z1],[x1,top,z0]],undefined,{facing:[1,0,0],color});
-  b.poly([[x0,g(x0),z0],[x0,g(x0),z1],[x0,top,z1],[x0,top,z0]],undefined,{facing:[-1,0,0],color});
-  for(const [z,n]of [[z0,-1],[z1,1]] as const)b.poly([[x0,g(x0),z],[x1,g(x1),z],[x1,top,z],[x0,top,z]],undefined,{facing:[0,0,n],color});
- };
- for(const ridge of K.at){
-  const x0=ridge+K.from,x1=ridge+K.to,y0=roofHeight(x0,P)+K.lift,y1=roofHeight(x1,P)+K.lift,g1=roofHeight(x1,P);
-  for(const [ra,rb]of runsAt(ridge)){
-   // the run split at hatches: n pieces of about `every` m, a `len` m hatch between each
-   const n=Math.max(1,Math.round((rb-ra+H.len)/(H.every+H.len))),piece=(rb-ra-(n-1)*H.len)/n;
-   for(let k=0;k<n;k++){
-    const za=ra+k*(piece+H.len),zb=za+piece;
-    if(k>0)box(x0,x1,za-H.len+.15,za-.15,H.height,H.tone);
-    b.poly([[x0,y0,za],[x0,y0,zb],[x1,y1,zb],[x1,y1,za]],undefined,{facing:[P.rise/(P.pitch/2),1,0],color:K.deck});
-    b.poly([[x1,g1,za],[x1,g1,zb],[x1,y1,zb],[x1,y1,za]],undefined,{facing:[1,0,0],color:K.fascia});
-    for(const top of [K.rail,K.knee])b.poly([[x1,y1+top-K.bar,za],[x1,y1+top-K.bar,zb],[x1,y1+top,zb],[x1,y1+top,za]],undefined,{facing:[1,0,0],color:K.handrail});
-    const m=Math.max(1,Math.round((zb-za)/K.post));
-    for(let i=0;i<=m;i++){const z=Math.min(zb-K.bar/2,Math.max(za+K.bar/2,za+(zb-za)*i/m));
-     b.poly([[x1,y1,z-K.bar/2],[x1,y1,z+K.bar/2],[x1,y1+K.rail,z+K.bar/2],[x1,y1+K.rail,z-K.bar/2]],undefined,{facing:[1,0,0],color:K.handrail});}
-   }
-  }
- }
- // the lattice gantry, one piece per slope
- const zs=[Q.z-Q.width/2,Q.z+Q.width/2] as const,half=P.pitch/2,w=Q.bar;
- for(let k=Math.floor((Q.x[0]-P.phase)/half);P.phase+k*half<Q.x[1];k++){
-  const xa=Math.max(Q.x[0],P.phase+k*half),xb=Math.min(Q.x[1],P.phase+(k+1)*half);
-  if(xb-xa<.5||!within(xa,xb).some(([a,c])=>a<=zs[0]&&c>=zs[1]))continue;
-  const lift=(x:number)=>Q.lift[0]+(Q.lift[1]-Q.lift[0])*(roofHeight(x,P)-P.gutter)/P.rise;
-  const ya=roofHeight(xa,P)+lift(xa),yb=roofHeight(xb,P)+lift(xb),y=(x:number)=>ya+(yb-ya)*(x-xa)/(xb-xa);
-  b.poly([[xa,ya,zs[0]],[xb,yb,zs[0]],[xb,yb,zs[1]],[xa,ya,zs[1]]],undefined,{facing:[0,1,0],color:Q.deck});
-  for(const [i,zz]of zs.entries()){
-   const out:[number,number,number]=[0,0,i?1:-1],c=Q.truss;
-   b.poly([[xa,roofHeight(xa,P),zz],[xb,roofHeight(xb,P),zz],[xb,yb-w,zz],[xa,ya-w,zz]],undefined,{facing:out,color:Q.deck}); // the skirt
-   // the chords: the bottom one under the deck's edge, the top one the handrail
-   for(const [lo,hi]of [[-w,0],[Q.rail-w,Q.rail]] as const)b.poly([[xa,ya+lo,zz],[xb,yb+lo,zz],[xb,yb+hi,zz],[xa,ya+hi,zz]],undefined,{facing:out,color:c});
-   const n=Math.max(1,Math.round((xb-xa)/Q.post));
-   for(let j=0;j<=n;j++){const x=Math.min(xb-w/2,Math.max(xa+w/2,xa+(xb-xa)*j/n)),yy=y(x);
-    b.poly([[x-w/2,roofHeight(x,P)+.02,zz],[x+w/2,roofHeight(x,P)+.02,zz],[x+w/2,yy+Q.rail,zz],[x-w/2,yy+Q.rail,zz]],undefined,{facing:out,color:c});
-    if(j<n){const xn=xa+(xb-xa)*(j+1)/n,[p,q]=j%2?[x,xn]:[xn,x];
-     b.poly([[p-w/2,y(p),zz],[p+w/2,y(p),zz],[q+w/2,y(q)+Q.rail,zz],[q-w/2,y(q)+Q.rail,zz]],undefined,{facing:out,color:c});}
-   }
-  }
- }
- return b;
 }

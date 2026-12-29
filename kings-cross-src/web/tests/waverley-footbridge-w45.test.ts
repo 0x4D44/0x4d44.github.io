@@ -14,7 +14,9 @@ const built=waverleyFootbridges({data:unpackWaverleyScene(dataFile as never),gro
 // Re-pinned wave 47 footbridge (deliberately, the same exact form): the globe hangers (+4 a lamp, 78 lamps), the end posts' moulded caps
 // and the free spurs' arched stub heads (waverley-footbridge-w47.ts) add 576 MEASURED, inside wave 47's +1,500 allocation (brief); 25,853 before.
 // Wave 47 pass 2: the arched heads full spandrel plates (segmental arch, +96 MEASURED; the hangers unchanged in count): 26,429 -> 26,525.
-const BASE_PAINT=26525;
+// re-pinned wave 55 (deliberately; owner ruling 2026-12-29: the glazed walkway comes out; MEASURED): the enclosed span and its two lifts were 3,853 triangles of this draw; the bounds move down by exactly that
+const W55_SPAN=3853;
+const BASE_PAINT=26525-W55_SPAN;
 
 test('W45 S6 gap 2: the bearing plates over the columns meet chord to chord, a plated post among the working plates',()=>{
  const P=WAVERLEY_W44_GUSSETS.plates,clear=F.girder-2*F.chord;

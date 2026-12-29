@@ -10,7 +10,9 @@ import {caseGlassMaterial,footbridgeIronMaterial,waverleyFootbridges,WAVERLEY_FO
 const flat={rangeUnder:()=>({min:WAVERLEY_LEVELS.ground,max:WAVERLEY_LEVELS.ground,mean:WAVERLEY_LEVELS.ground})};
 const built=waverleyFootbridges({data:unpackWaverleyScene(dataFile as never),ground:flat} as never),F=WAVERLEY_FOOTBRIDGE;
 /** Wave 36's ironwork on this flat ground (MEASURED, af54d1be), and the wave's allocation (brief: +200 triangles). */
-const W36_PAINT=25035,ALLOWED=200;
+// re-pinned wave 55 (deliberately; owner ruling 2026-12-29: the glazed walkway comes out; MEASURED): the enclosed span and its two lifts were 3,853 triangles of this draw; the bounds move down by exactly that
+const W55_SPAN=3853;
+const W36_PAINT=25035-W55_SPAN,ALLOWED=200;
 const fragment=(m:{onBeforeCompile:(...a:never[])=>void;dispose:()=>void}):string=>{const sh={uniforms:{},fragmentShader:'#include <common>\n#include <emissivemap_fragment>\n#include <lights_fragment_end>',vertexShader:'#include <common>\n#include <uv_vertex>'};m.onBeforeCompile(sh as never,undefined as never);m.dispose();return sh.fragmentShader;};
 
 test('W37 S6 gap 1: the stair spur (way 380552929) ends on two capped end posts over the chords\' cut ends, inside the allocation',()=>{

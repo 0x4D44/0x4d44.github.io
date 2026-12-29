@@ -110,7 +110,8 @@ test('W22 S1 night: under the roof the lit bays\' light falls smoothly over the 
   const cell=(x:number,z:number)=>cells[(Math.floor(z)-rect.y)*width+Math.floor(x)-rect.x]!/255;
   for(const z of [0,5,10]){
    assert.ok(cell(76,z)>.35*cell(96,z),`z ${z}: x 76 ${cell(76,z)} against x 96 ${cell(96,z)}`);
-   let jump=0;for(let x=70;x<100;x++)jump=Math.max(jump,Math.abs(cell(x+1,z)-cell(x,z)));
+   // re-pinned wave 55 (deliberately; owner ruling 2026-12-29): west of x 72 these two rows are the open slot, no roof to light
+   let jump=0;for(let x=z>0?72:70;x<100;x++)jump=Math.max(jump,Math.abs(cell(x+1,z)-cell(x,z)));
    assert.ok(jump<.12,`z ${z}: largest step between neighbouring cells across the bays ${jump}`);
   }
   assert.ok(night.WAVERLEY_W22_ROOF_SPILL.x[0]>=60,'only the near rows of the view');

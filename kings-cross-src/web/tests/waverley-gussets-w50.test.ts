@@ -11,7 +11,9 @@ import {WAVERLEY_STRUCTURE,WAVERLEY_W14_PEDESTAL} from '../src/waverley-station-
 
 const flat={rangeUnder:()=>({min:WAVERLEY_LEVELS.ground,max:WAVERLEY_LEVELS.ground,mean:WAVERLEY_LEVELS.ground})};
 /** The ironwork on 9fbd9a3b on this flat ground (MEASURED); this item adds no triangle (brief: up to 1,500). */
-const BASE_PAINT=26525;
+// re-pinned wave 55 (deliberately; owner ruling 2026-12-29: the glazed walkway comes out; MEASURED): the enclosed span and its two lifts were 3,853 triangles of this draw; the bounds move down by exactly that
+const W55_SPAN=3853;
+const BASE_PAINT=26525-W55_SPAN;
 const area=(p:{foot:number;head:number;rise:number})=>(p.foot+p.head)*p.rise;
 
 test('W50 S6: the gussets grade by size, large beside each bearing and small mid-span, no triangle added',()=>{

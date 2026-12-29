@@ -4,11 +4,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import {readFileSync} from 'node:fs';
-import {addRoofSheen,addStripGrating,footprintRuns,roofHeight,WAVERLEY_ROOF_PROFILE,WAVERLEY_W22_ROOF_KIT,WAVERLEY_W35_ROOF_KIT,WAVERLEY_W25_RIDGE_LOUVRE} from '../src/waverley-roof.ts';
-import {w42RidgeWalkways,w42WalkwayNight,WAVERLEY_W42_GANTRY,WAVERLEY_W42_EAST_GLASS,WAVERLEY_W42_VENT,WAVERLEY_W42_WALKWAY,WAVERLEY_W42_WALKWAY_NIGHT} from '../src/waverley-roof-w42.ts';
+import {addRoofSheen,addStripGrating,WAVERLEY_ROOF_PROFILE,WAVERLEY_W22_ROOF_KIT,WAVERLEY_W25_RIDGE_LOUVRE} from '../src/waverley-roof.ts';
+import {w42WalkwayNight,WAVERLEY_W42_EAST_GLASS,WAVERLEY_W42_VENT,WAVERLEY_W42_WALKWAY,WAVERLEY_W42_WALKWAY_NIGHT} from '../src/waverley-roof-w42.ts';
 import {WAVERLEY_ROOF_GUTTER,WAVERLEY_ROOF_TONES} from '../src/waverley-roof.ts';
 import {unpackWaverleyScene} from '../../core/waverley-data.ts';
-import {WAVERLEY_ROOF_CUTOUTS,WAVERLEY_STATION_ROOF_ID,waverleyStationRoof} from '../src/waverley-station.ts';
+import {buildWaverleyStation} from '../src/waverley-station.ts';
 import {DERIVATIVES,Glsl,Sampler,toValue} from './glsl.ts';
 const withWidth=<T>(w:number,f:()=>T):T=>{const was=DERIVATIVES.width;DERIVATIVES.width=w;try{return f();}finally{DERIVATIVES.width=was;}};
 
@@ -75,44 +75,18 @@ test('W42 S1: from near the crest\'s height the near vent\'s louvre ribs are hel
  assert.ok(zs.every(z=>Math.abs(run(z,3)-run(z,crest+WAVERLEY_W42_VENT.eye[0][0]-.01))<1e-9),'the platforms\' eye untouched');
 });
 
-test('W42 S1: railed walkways along the near ridges, on the glass east of each crest, inside the roof and clear of the wave 22 gantry, within 3,000 triangles',()=>{
+// Re-pinned wave 55 (deliberately; owner ruling 2026-12-29, S1: no walkway on the roof; both b6eca342 baselines name these as "laid-on
+// grilles" and "white wire clutter"): wave 42's walkways, hatches and lattice gantry were asserted drawn; now asserted gone from the built roof.
+test('W42 S1, wave 55: no ridge walkway, hatch or lattice gantry stands on the built roof; wave 22\'s railed gantry does',()=>{
  const data=unpackWaverleyScene(JSON.parse(readFileSync(new URL('../src/data/waverley-scene.json',import.meta.url),'utf8')));
- const raw=data.roofs.find(r=>r.id===WAVERLEY_STATION_ROOF_ID)!,roof=waverleyStationRoof(raw)!,K=WAVERLEY_W42_WALKWAY,G=WAVERLEY_W22_ROOF_KIT.gantry;
- const b=w42RidgeWalkways(roof.outer,raw.holes,WAVERLEY_ROOF_CUTOUTS);
- assert.ok(b.triangles>200&&b.triangles<=3000,`${b.triangles} triangles (allocation 3,000)`);
- const vs:number[][]=[];for(let i=0;i<b.positions.length;i+=3)vs.push([b.positions[i]!,b.positions[i+1]!,b.positions[i+2]!,b.colors[i]!]);
- const blocked=[...raw.holes,...WAVERLEY_ROOF_CUTOUTS];
- for(const ridge of K.at){
-  const own=vs.filter(v=>v[0]!>=ridge+K.from-1e-6&&v[0]!<=ridge+K.to+1e-6&&[K.deck,K.fascia,K.handrail].some(t=>Math.abs(v[3]!-t[0])<1e-9));
-  const deck=own.filter(v=>Math.abs(v[3]!-K.deck[0])<1e-9),rails=own.filter(v=>Math.abs(v[3]!-K.handrail[0])<1e-9);
-  assert.ok(deck.length>=4&&rails.length>=8,`ridge ${ridge}: a deck and its rails`);
-  assert.ok(deck.every(([x,y])=>Math.abs(y!-roofHeight(x!)-K.lift)<1e-6),`ridge ${ridge}: the deck lift over the glass`);
-  const x1=ridge+K.to,top=roofHeight(x1)+K.lift+K.rail;
-  assert.ok(rails.some(([,y])=>Math.abs(y!-top)<1e-6)&&rails.every(([x,y])=>Math.abs(x!-x1)<1e-6&&y!<=top+1e-6),`ridge ${ridge}: the handrail on the deck's outer edge`);
-  assert.ok(own.every(([x,y])=>y!>=roofHeight(x!)-1e-6&&y!<=P.gutter+P.rise+K.rail+.2),'stands on the glass, under the statutory 12.8 m');
- }
- // every vertex over the roof (the footprint runs at its x hold its z), none in the gantry's clearance
- for(const [x,,z]of vs)assert.ok(footprintRuns(roof.outer,blocked,x!).some(([a,c])=>z!>=a-1e-6&&z!<=c+1e-6),`(${x!.toFixed(2)}, ${z!.toFixed(2)}) over the roof`);
- assert.ok(vs.every(([,,z])=>Math.abs(z!-G.z)>=G.width/2+K.clear-1e-6),'clear of the wave 22 gantry');
- // the caps (wave 35, pinned) untouched: nothing within the ridge band
- const walk=vs.filter(v=>[K.deck,K.fascia,K.handrail,K.hatch.tone].some(t=>Math.abs(v[3]!-t[0])<1e-9));
- assert.ok(walk.every(([x])=>K.at.every(r=>Math.abs(x!-r)>=.6)),'off the ridge band');
- // pass 5 (w42 roof p2 score: "walkways too uniform; add one or two lattice access gantries crossing between ridges and break the runs at
- // hatches"): hatches every ~13 m (a raised box in a gap of the deck), and a lattice gantry over the near ridges, its deck over wave 35's ridge
- // rails, a diagonal in each panel, clear of the walkways, under the statutory 12.8 m
- const Q=WAVERLEY_W42_GANTRY,H=K.hatch;
- const hatch=vs.filter(v=>Math.abs(v[3]!-H.tone[0])<1e-9);
- assert.ok(hatch.length/20>=K.at.length,`${hatch.length/20} hatches`);
- for(const [x,y,z]of hatch)assert.ok(y!<=roofHeight(x!)+H.height+.6&&!vs.some(v=>Math.abs(v[3]!-K.deck[0])<1e-9&&Math.abs(v[0]!-x!)<1&&Math.abs(v[2]!-z!)<.1),'in a gap of the deck');
- const truss=vs.filter(v=>Math.abs(v[3]!-Q.truss[0])<1e-9),gdeck=vs.filter(v=>Math.abs(v[3]!-Q.deck[0])<1e-9&&Math.abs(v[2]!-Q.z)<=Q.width/2+1e-6&&v[1]!>roofHeight(v[0]!)+.1); // the deck, not its skirt
- const crests=K.at.filter(r=>gdeck.some(([x])=>Math.abs(x!-r)<1e-6));
- assert.ok(crests.length>=2,`over ${crests.length} near ridges`);
- for(const r of crests){const y=gdeck.find(([x])=>Math.abs(x!-r)<1e-6)![1]!;assert.ok(y>P.gutter+P.rise+WAVERLEY_W35_ROOF_KIT.ridge.height,'over wave 35\'s ridge rail');}
- assert.ok(truss.every(([,y])=>y!<12.8)&&truss.every(([,,z])=>Math.abs(Math.abs(z!-Q.z)-Q.width/2)<1e-6),'two lattice sides, under 12.8 m');
- // a diagonal: some truss quad whose top and bottom x differ by a panel
- let diag=0;for(let i=0;i+3<truss.length;i+=4){const q=truss.slice(i,i+4),xs=q.map(v=>v[0]!);const dx=Math.max(...xs)-Math.min(...xs);if(dx>Q.post*.5&&dx<Q.post*1.5&&Math.max(...q.map(v=>v[1]!))-Math.min(...q.map(v=>v[1]!))>Q.rail*.8)diag++;}
- assert.ok(diag>=crests.length*2,`${diag} diagonals`);
- assert.ok(vs.filter(v=>Math.abs(v[3]!-K.deck[0])<1e-9).every(([,,z])=>Math.abs(z!-Q.z)>=Q.width/2+K.clear-1e-6),'the walkways clear of the gantry');
+ const built=buildWaverleyStation(data,{rangeUnder:()=>({min:0,max:0,mean:0})} as never),K=WAVERLEY_W42_WALKWAY,G=WAVERLEY_W22_ROOF_KIT.gantry;
+ try{
+  const m=built.roof.getObjectByName('waverley-roof-rails') as THREE.Mesh,c=m.geometry.getAttribute('color'),p=m.geometry.getAttribute('position');
+  const count=(t:readonly number[])=>{let n=0;for(let i=0;i<c.count;i++)if([0,1,2].every(k=>Math.abs(c.getComponent(i,k)-t[k]!)<1e-6)&&K.at.some(r=>p.getX(i)>=r+K.from-1e-6&&p.getX(i)<=r+K.to+1e-6))n++;return n;};
+  for(const t of [K.deck,K.fascia,K.hatch.tone])assert.equal(count(t),0,`tone ${t} beside a near ridge`);
+  let gantry=0;for(let i=0;i<c.count;i++)if(Math.abs(c.getX(i)-G.rail[0])<1e-6&&Math.abs(Math.abs(p.getZ(i)-G.z)-G.width/2)<1e-4)gantry++;
+  assert.ok(gantry>50,`${gantry} corners of the wave 22 gantry's rails: the search sees the batch`);
+ }finally{built.dispose();}
 });
 
 test('W42 S1 night: the walkway deck passes the glow of the glass under it after dark (the view\'s mean held); no other strip tone, no day',()=>{

@@ -22,6 +22,7 @@ import {w44RoofNightChunk} from './waverley-roofnight-w44.ts';
 import {w45FarRowsChunk,w45NightSoftChunk} from './waverley-roof-w45.ts';
 import {w48RoofNightChunk} from './waverley-roofnight-w48.ts';
 import {w46GableChunk} from './waverley-gables-w46.ts';
+import {w55GlassChunk,w55StripChunk,w55HasSlot,WAVERLEY_W55_STEEL} from './waverley-roof-w55.ts';
 export interface RidgeRoofProfile {gutter:number;rise:number;pitch:number;phase:number}
 export const WAVERLEY_ROOF_PROFILE={gutter:8,rise:2.4,pitch:12,phase:0} as const;
 /** The opaque strips of each pitch, half-widths in plan (m) either side of a furrow and of a ridge: the gutter walkway with its flashing,
@@ -181,11 +182,12 @@ export const WAVERLEY_ROOF_PLANT={size:[1.5,1.9,2.8],boxes:[[36,10],[60,-46],[20
  *    not panelled: thin pale lines over the dark deck, as R-wv1-a's railed walkways (the wave 7 panels read as gables);
  *  - `cabin`: a plant cabin standing in the furrow at plan `at`, `size` [x, y, z] m, pale grey sheet, its door [w, h] and a louvre [w, h]
  *    on the east face in `doorTone`, under an overhanging lid `lid` m thick.
+ *  Wave 55: the cabin (and its deck) from z 17 to 5, off the line from North Bridge to the second gable row (waverley-roof-w55.ts).
  *  Places and sizes ASSUMED (no source places them; real scale for a walkway and a small plant room, read off R-wv1-a); the cabin sits on
  *  the furrow at 96, whose foot the ridge at 102 hides from North Bridge, so its upper 1.7 m shows. */
 export const WAVERLEY_W22_ROOF_KIT={
  gantry:{z:10,x:[84,105] as const,width:.8,lift:.15,toe:.12,skirt:grey(.36),knee:.5,handrail:1.05,bar:.045,post:1.5,deck:grey(.2),rail:grey(.66)},
- cabin:{at:[96,17] as const,size:[2.4,4.65,3.2] as const,tone:[.48,.44,.38] as Rgb,door:[.9,2] as const,louvre:[.9,.5] as const,doorTone:[.74,.74,.72] as Rgb,lid:.12,lidTone:grey(.36)},
+ cabin:{at:[96,5] as const,size:[2.4,4.65,3.2] as const,tone:[.48,.44,.38] as Rgb,door:[.9,2] as const,louvre:[.9,.5] as const,doorTone:[.74,.74,.72] as Rgb,lid:.12,lidTone:grey(.36)},
 } as const;
 /** Wave 35, S1 (station baselines 27fa62cf s1 and s2, both: "near ridges are thick dark strips; wv1-a's are slim, pale and railed"; "the
  *  hut is a blank box set on the glass slope; wv1-a's stands on a railed flat roof").
@@ -354,7 +356,7 @@ export function ridgeRoofBatches(outer:readonly Pt[],holes:readonly (readonly Pt
  // roof there, so nothing shows past the glazing) runs on to `U.gableEnd` m short of the outline, into the gable's screen (R-wv1-b2: the
  // steel carried to the wall head). Other edges keep the `edge` clearance.
  const verge=look===WAVERLEY_STATION_ROOF_LOOK?waverleyCutVerge(cutouts):null;
- const gablePath=gableEdgePath(outer),onGableEdge=(p:Pt):boolean=>gablePath.slice(1).some((q,k)=>segDistance(p,gablePath[k],q)<.05);
+ const gablePath=gableEdgePath(outer),onGableEdge=(p:Pt):boolean=>gablePath.slice(1).some((q,k)=>segDistance(p,gablePath[k],q)<.05)||w55HasSlot(rings[0])&&WAVERLEY_W55_STEEL.sides.some(s=>segDistance(p,s.a,s.b)<.05); // wave 55: and into the slot's gables
  for(let k=Math.ceil((lo-profile.phase)/step);profile.phase+k*step<hi;k++){
   const x=profile.phase+k*step,fold=k%U.perSlope===0,[w,h,gap]=fold?[WAVERLEY_FOLD_RAFTER[0],WAVERLEY_FOLD_RAFTER[1],0]:[U.width,U.depth,U.gap];
   const full=fold?[]:footprintRuns(outer,blocked,x);
@@ -1468,7 +1470,8 @@ ${w40GlassChunk()}`).replace('#include <fog_fragment>',`#include <fog_fragment>
 ${w41GlassChunk()}
 ${w42EastGlassChunk()}
 ${w43GlassChunk()}
-${w45FarRowsChunk('WAVERLEY_SHEEN_DAY','(vec4(normalize(normal),0.0)*viewMatrix).xyz')}`);
+${w45FarRowsChunk('WAVERLEY_SHEEN_DAY','(vec4(normalize(normal),0.0)*viewMatrix).xyz')}
+${w55GlassChunk()}`);
  };
  material.customProgramCacheKey=()=>key+'-waverley-roof-sheen';
 }
@@ -1559,7 +1562,8 @@ ${w42VentChunk()}
 // waverley-roof-grate-end
 ${w39RidgeChunk()}
 ${w40StripChunk()}`).replace('#include <fog_fragment>',`#include <fog_fragment>
-${w45FarRowsChunk('WAVERLEY_W39_STRIP_DAY','(vec4(normalize(normal),0.0)*viewMatrix).xyz')}`);
+${w45FarRowsChunk('WAVERLEY_W39_STRIP_DAY','(vec4(normalize(normal),0.0)*viewMatrix).xyz')}
+${w55StripChunk()}`);
  };
  material.customProgramCacheKey=()=>key+'-waverley-roof-grate';
 }

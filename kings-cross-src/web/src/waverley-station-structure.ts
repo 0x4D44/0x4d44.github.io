@@ -35,6 +35,7 @@ import {waverleyW44TrackbedGlsl} from './waverley-deck-w44.ts'; // wave 44: the 
 import {WAVERLEY_W42_TOES} from './waverley-toes-w42.ts';
 import {w40LeafCorners,WAVERLEY_W40_CAPITAL,WAVERLEY_W40_COLUMN} from './waverley-columns-w40.ts';
 import {WAVERLEY_W50_PEDESTAL_PROFILE} from './waverley-gussets-w50.ts';
+import {w55EdgeZ,w55HasSlot,waverleyW55Lamps,WAVERLEY_W55_SLOT,WAVERLEY_W55_STEEL} from './waverley-roof-w55.ts';
 import {footprintRuns,gableEdgePath,roofHeight,waverleyCutVerge,WAVERLEY_GABLE_WALL,WAVERLEY_W33_VERGE,WAVERLEY_ROOF_PROFILE} from './waverley-roof.ts';
 
 export const WAVERLEY_STRUCTURE={
@@ -1354,6 +1355,7 @@ function structureBatches(plan:WaverleyStationPlan,detail:boolean):WaverleyStruc
   for(const [a,b,z]of cut.rafters)bar(ironwork,at(a,z),at(b,z),S.rafterWidth,S.rafterDepth,C.iron,['up'],'rivet');
   for(let i=0;i+1<cut.verge.length;i++){const p=cut.verge[i],q=cut.verge[i+1];bar(ironwork,at(p[0],p[1]),at(q[0],q[1]),S.rafterWidth,S.rafterDepth,C.iron,['up'],'I',.2,.4);} // u held mid-panel: no rivet groups
  }
+ const slotted=detail&&w55HasSlot(plan.outline); // wave 55
  const pairs=new Set(plan.purlins.map(([x0,,z])=>`${Math.round(x0*1000)}:${Math.round(z*1000)}`));
  for(const [x0,x1,z]of plan.purlins){
   const xm=(x0+x1)/2,cos=Math.cos(Math.atan2(WAVERLEY_ROOF_PROFILE.rise,WAVERLEY_ROOF_PROFILE.pitch/2)),drop=(S.rafterGap+S.rafterDepth/2)/cos,at=(x:number):V3=>[x,roofHeight(x)-drop,z];
@@ -1402,6 +1404,9 @@ function structureBatches(plan:WaverleyStationPlan,detail:boolean):WaverleyStruc
   // the gable edge's z at plan x (each crossing), for gableReach
   const gableZ=(x:number):number[]=>gable.slice(1).flatMap((q,k)=>{const p=gable[k]!;if(x<Math.min(p[0],q[0])||x>Math.max(p[0],q[0])||p[0]===q[0])return [];return [p[1]+(q[1]-p[1])*(x-p[0])/(q[0]-p[0])];});
   const gableReach=(x:number,za:number,zb:number):[number,number]=>{let a=za,b=zb;
+   // wave 55: out to the slot's verge truss (WAVERLEY_W55_STEEL)
+   if(slotted)for(const s of WAVERLEY_W55_STEEL.sides){if(x<s.bays[0]!||x>72)continue;const zg=w55EdgeZ(s,x)+s.into*WAVERLEY_W55_STEEL.inset;
+    if(s.into<0&&zg>zb&&zg-zb<WAVERLEY_W55_STEEL.reach)b=zg;if(s.into>0&&zg<za&&za-zg<WAVERLEY_W55_STEEL.reach)a=zg;}
    for(const zg of gableZ(x)){if(zg>zb&&zg-zb<S.purlinSpacing+.5)b=zg-S.gablePurlinEnd;if(zg<za&&za-zg<S.purlinSpacing+.5)a=zg+S.gablePurlinEnd;}return [a,b];};
   const byBay=new Map<number,number[]>();for(const [x0,,z]of plan.purlins){const k=Math.round(x0*1000);byBay.set(k,[...(byBay.get(k)??[]),z]);}
   for(const [k,zs]of byBay){
@@ -1415,7 +1420,28 @@ function structureBatches(plan:WaverleyStationPlan,detail:boolean):WaverleyStruc
      // the run's first rafter), so its grime nodes and rivet groups sit where the rafters cross it, not every metre.
      const [a,b]=detail?gableReach(x,za,zb):[za,zb],J=S.purlinSpacing/2;bar(secondary,[x,y,a],[x,y,b],S.purlinWidth,S.purlinDepth,C.iron,['up'],'I',(b-a)/J,(a-za)/J);}
     // Wave 4: the longitudinal tie under the king posts, at the ties' level (R-wv1-b3: a second, lower layer of steel along the bay).
-    if(detail){const xm=x0+WAVERLEY_ROOF_PROFILE.pitch/2,yt=S.gutterGirderTop-S.tieDrop-S.tieDepth/2;bar(secondary,[xm,yt,za],[xm,yt,zb],S.tieWidth,S.tieDepth,C.iron,['up']);}}
+    if(detail){const xm=x0+WAVERLEY_ROOF_PROFILE.pitch/2,yt=S.gutterGirderTop-S.tieDrop-S.tieDepth/2;const [ta,tb]=slotted?gableReach(xm,za,zb):[za,zb];bar(secondary,[xm,yt,ta],[xm,yt,tb],S.tieWidth,S.tieDepth,C.iron,['up']);}}
+   // wave 55: the verge truss at the slot's edge and the braces out to it from the bay's last pair
+   if(slotted)for(const s of WAVERLEY_W55_STEEL.sides){if(!s.bays.some(v=>Math.abs(v-x0)<1))continue;
+    const ze=(x:number)=>w55EdgeZ(s,x)+s.into*WAVERLEY_W55_STEEL.inset,xm=x0+span/2,x1=x0+span;
+    const zp=runs.map(r=>s.into<0?r[1]:r[0]).filter(z=>s.into*(z-ze(xm))>0).sort((p,q)=>s.into*(p-q))[0];if(zp===undefined||Math.abs(zp-ze(xm))>WAVERLEY_W55_STEEL.reach)continue;
+    const dr=(S.rafterGap+S.rafterDepth/2)/cos,at=(x:number):V3=>[x,roofHeight(x)-dr,ze(x)],yt=S.gutterGirderTop-S.tieDrop-S.tieDepth/2;
+    bar(ironwork,at(x0),at(xm),S.rafterWidth,S.rafterDepth,C.iron,['up'],'rivet');bar(ironwork,at(xm),at(x1),S.rafterWidth,S.rafterDepth,C.iron,['up'],'rivet');
+    bar(secondary,[x0,yt,ze(x0)],[x1,yt,ze(x1)],S.tieWidth,S.tieDepth,C.iron,['up']);bar(secondary,[xm,yt+S.tieDepth/2,ze(xm)],[xm,roofHeight(xm)-(S.rafterGap+S.rafterDepth)/cos,ze(xm)],S.postWidth,S.postWidth,C.iron);
+    const db=WAVERLEY_W8_BRACE.drop/cos,h=WAVERLEY_W24_STEEL.brace/2,A=WAVERLEY_W8_IRON_UV,n=WAVERLEY_W16_BRACE.split;
+    for(const flip of [false,true])for(const [g0,g1]of [[S.plateLow,.5-S.purlinStep],[1-S.plateLow,.5+S.purlinStep]])for(let i=0;i<n;i++){
+     const xa=x0+span*(g0!+(g1!-g0!)*i/n),xb=x0+span*(g0!+(g1!-g0!)*(i+1)/n),za=flip?ze(xa):zp,zb=flip?zp:ze(xb),l=Math.hypot(xb-xa,zb-za),nx=-(zb-za)/l*h,nz=(xb-xa)/l*h,q=(x:number,z:number):V3=>[x,roofHeight(x)-db,z];
+     secondary.poly([q(xa+nx,za+nz),q(xb+nx,zb+nz),q(xb-nx,zb-nz),q(xa-nx,za-nz)],[[0,A.angle],[l,A.angle],[l,A.angle+A.span],[0,A.angle+A.span]],{facing:[0,-1,0],color:C.iron});}
+   }
+  }
+  // wave 55: the edge girder under the new gables, bay by bay, the north side's columns and the road lamps on their brackets
+  if(slotted){const K=WAVERLEY_W55_STEEL,under=K.girderTop-S.platformGirderDepth,floor=WAVERLEY_LEVELS.ground+WAVERLEY_W26_CAB_ROAD.lift;
+   for(const s of K.sides){const xs=[s.x[0],...K.columns.filter(x=>x>s.x[0]+.6)];for(let i=1;i<xs.length;i++)latticeGirder(ironwork,[xs[i-1]!,w55EdgeZ(s,xs[i-1]!)],[xs[i]!,w55EdgeZ(s,xs[i]!)],K.girderTop,S.platformGirderDepth,C.iron);}
+   for(const x of K.columns){const z=w55EdgeZ(K.sides[0],x),y2=under-S.abacus-S.capitalHeight;
+    waverleyPedestal(pedestals,x,z,floor,C.pedestal,rgb(WAVERLEY_CAPITAL_GILT));w47FlutedShaft(fittings,x,z,S.shaftRadius,S.fluteDepth,floor+S.pedestalHeight,y2,C.column);capitalAt.push([x,y2,z]);}
+   for(const [x,z]of waverleyW55Lamps(plan.outline)){const rim=deck+S.lampRim,y=under+.1;bar(ironwork,[x,y,z-K.arm],[x,y,z],.06,.08,C.iron);
+    ironwork.box([x,(rim+S.lampShade+y)/2,z],[.04,y-rim-S.lampShade,.04],{color:C.iron});frustum(ironwork,x,z,S.lampRadius,.08,rim,rim+S.lampShade,8,C.lamp);
+    ironwork.poly(Array.from({length:8},(_,i):V3=>[x+S.lampRadius*Math.cos(i/8*Math.PI*2),rim,z+S.lampRadius*Math.sin(i/8*Math.PI*2)]),undefined,{facing:[0,-1,0],color:C.lamp});}
   }
  }
  for(const [a,b]of plan.edgeGirders)latticeGirder(ironwork,a,b,S.platformGirderTop,S.platformGirderDepth,C.iron);
@@ -1659,7 +1685,9 @@ export const WAVERLEY_W8_IRON_UV={web:2,flange:4,rivet:6,angle:8,span:.98,flange
  *  wv-roof-from-north-bridge camera to x 487-685, y 394-422, MEASURED), drawn as the gable edge's are (waverley-roof.ts addGableFaces):
  *  their face toward the south and North Bridge a plain pale sheet, the other face the glazed screen. Whether the real ends there are
  *  so clad is ASSUMED from a2 (form only). */
-export const WAVERLEY_W12_PALE_GABLES:readonly (readonly [Pt,Pt])[]=[[[-61.9,47.7],[23.8,23.7]],[[20.5,12.1],[-48.2,31.5]]];
+export const WAVERLEY_W12_PALE_GABLES:readonly (readonly [Pt,Pt])[]=[[[-61.9,47.7],[23.8,23.7]],[[20.5,12.1],[-48.2,31.5]],
+ // wave 55 (owner ruling 2026-12-29): the slot's two sides carried on east, the north one the second gable row (waverley-roof-w55.ts)
+ [[23.8,23.7],WAVERLEY_W55_SLOT.ring[0]!],[WAVERLEY_W55_SLOT.ring[1]!,WAVERLEY_W55_SLOT.ring[2]!]];
 /** Wave 13, S1 item 1 (station baseline 30f13284, both scorers: "a2 shows a nearer second row of pale triangular gable ends facing the
  *  viewer, mid-right; the capture has flat ridge tops"): the outline edges of the west slot (OSM relation/240040, SOURCED as geometry)
  *  whose ridge ends face North Bridge: the slot's south side from (8.9, -33.6) west to (-77.3, -9.5), seven ridges, and the notch's last

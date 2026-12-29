@@ -100,8 +100,9 @@ test('W12 S1: the west extension\'s two cross edges carry the pale gables, as th
  const plan=waverleyStationPlan(data,waverleyStationRoof(data.roofs.find(r=>r.id===WAVERLEY_STATION_ROOF_ID)),WAVERLEY_ROOF_CUTOUTS,WAVERLEY_FOOTBRIDGE_FOOTPRINTS);
  const {gableCladding}=waverleyStructureBatches(plan,{detail:true}),P=gableCladding.positions;
  // the west extension's notch edges (OSM relation/240040 corners and the extension's corner), named here, not read off the constant
- assert.equal(WAVERLEY_W12_PALE_GABLES.length,2);
- for(const [a,b]of [[[-61.9,47.7],[23.8,23.7]],[[20.5,12.1],[-48.2,31.5]]] as const){const m=[(a[0]+b[0])/2,(a[1]+b[1])/2];let near=0;
+ // re-pinned wave 55 (deliberately; owner ruling 2026-12-29: a second gable row is built): 2 -> 4, the slot's two sides carried on east to x 71.8
+ assert.equal(WAVERLEY_W12_PALE_GABLES.length,4);
+ for(const [a,b]of [[[-61.9,47.7],[23.8,23.7]],[[20.5,12.1],[-48.2,31.5]],[[23.8,23.7],[71.8,10.2]],[[71.8,1.6],[21.27,14.7]]] as const){const m=[(a[0]+b[0])/2,(a[1]+b[1])/2];let near=0;
   for(let i=0;i<P.length;i+=3)if(Math.hypot(P[i]!-m[0]!,P[i+2]!-m[1]!)<8)near++;
   assert.ok(near>=6,`${near} pale gable corners by the edge's middle (${m})`);}
 });

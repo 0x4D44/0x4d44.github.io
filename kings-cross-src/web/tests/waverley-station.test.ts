@@ -11,6 +11,7 @@ import {centralBlockBatches,WAVERLEY_BLOCK,WAVERLEY_BLOCK_HEIGHT,WAVERLEY_CENTRA
 import {bookingHallWell} from '../src/waverley-booking-hall.ts';
 import {ridgeRoofBatches,roofHeight,WAVERLEY_ROOF_BANDS,WAVERLEY_ROOF_PROFILE,WAVERLEY_ROOF_STRIP_LIFT} from '../src/waverley-roof.ts';
 import {waverleyW36Depth} from '../src/waverley-w36-kiosks.ts';
+import {WAVERLEY_W55_STEEL} from '../src/waverley-roof-w55.ts';
 import {WAVERLEY_LEVELS} from '../src/waverley-mesh.ts';
 import {WAVERLEY_FOOTBRIDGE,WAVERLEY_FOOTBRIDGE_DECKS} from '../src/waverley-footbridges.ts';
 import {waverleyFurniturePlan} from '../src/waverley-furniture.ts';
@@ -209,7 +210,9 @@ test('W1 roof stops at North Bridge and Waverley Bridge, keeps the published 34,
 });
 
 test('W1 roof runs out to Waverley Bridge on the south half: the extension is spliced into the real outline and closes the open strip',()=>{
- const E=WAVERLEY_ROOF_EXTENSION;assert.equal(roof.outer.length,mapped.outer.length+2,'two corners added');
+ const E=WAVERLEY_ROOF_EXTENSION;assert.equal(waverleyRoofOutline(mapped.outer).length,mapped.outer.length+2,'two corners added');
+ // wave 55 (deliberately; owner ruling 2026-12-29): the slot carried on east takes one corner out and adds three
+ assert.equal(roof.outer.length,mapped.outer.length+4);
  assert.deepEqual(waverleyRoofOutline([[0,0],[10,0],[10,10]]),[[0,0],[10,0],[10,10]],'an outline without those corners is left alone');
  const wb=WAVERLEY_ROOF_CUTOUTS.find(h=>h.some(p=>p[0]<-90))!,face=roof.outer.find(p=>Math.abs(p[1]-E.faceZ)<1e-9&&p[0]<-70)!;
  assert.ok(face&&!inRing(face,wb)&&onRing(face,wb,E.faceGap+1e-6),`the new corner ${face} stands just off the bridge's east face`);
@@ -458,7 +461,7 @@ test('W4 S2: gilt lozenges on the green pedestals (R-wv1-b); W6: the gilt Corint
  // instanced waverleyCapital (the station baseline, two waves running: "faceted bronze cones, not gilt Corinthian"). Its checks (gilt,
  // volutes, a square abacus, inside the clearance reach) move to the wave-6 capital test below; the pedestal's stay here, same tolerances.
  // (no ramps: their wave-6 palisades are fittings too, and this counts one column's ornament)
- const S=WAVERLEY_STRUCTURE,c=plan.columns[0],one={...plan,signs:[],screens:[],benches:[],railings:[],offices:[],ramps:[],columns:[c]};
+ const S=WAVERLEY_STRUCTURE,c=plan.columns[0],one={...plan,signs:[],screens:[],benches:[],railings:[],offices:[],ramps:[],columns:[c],outline:waverleyRoofOutline(mapped.outer)}; // wave 55: the outline without the slot, whose own columns would count
  // Re-pinned wave 26 (deliberately; station baselines f3184577, S4 item 3): the detail pedestal moved to its own draw (`pedestals`, for
  // its relief map), so the pedestal's gilt and roundels are looked for in fittings + pedestals, and the ornament count over both; same tolerances.
  const built=waverleyStructureBatches(one,{detail:true}),capitalAt=built.capitalAt,plainTris=waverleyStructureBatches(one).fittings.triangles;
@@ -499,7 +502,8 @@ test('W6 S2: the instanced Corinthian capital: gilt in three shades, two rows of
  assert.ok(cap.triangles<=170,`${cap.triangles} triangles a capital (the wave-6 budget)`);
  // The station draws it instanced on every standing column, one draw.
  const st=buildWaverleyStation(data,flat),m=st.platforms.getObjectByName('waverley-capitals');
- assert.ok(m instanceof THREE.InstancedMesh,'an instanced mesh');assert.equal(m.count,plan.columns.filter(c=>!c.ghost).length);st.dispose();
+ assert.ok(m instanceof THREE.InstancedMesh,'an instanced mesh');assert.equal(m.count,plan.columns.filter(c=>!c.ghost).length+WAVERLEY_W55_STEEL.columns.length); // re-pinned wave 55: and the slot's five
+ st.dispose();
 });
 
 test('W6 S3: ramp heads carry a green palisade with a gate (R-wv2-b); the paving is long narrow flags, the face weathered stone; the cladding is textured',()=>{

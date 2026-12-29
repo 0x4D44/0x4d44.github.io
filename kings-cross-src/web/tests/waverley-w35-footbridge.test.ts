@@ -11,7 +11,9 @@ import {balustradeMaterial,caseGlassMaterial,footbridgeIronMaterial,waverleyFoot
 const flat={rangeUnder:()=>({min:WAVERLEY_LEVELS.ground,max:WAVERLEY_LEVELS.ground,mean:WAVERLEY_LEVELS.ground})};
 const built=waverleyFootbridges({data:unpackWaverleyScene(dataFile as never),ground:flat} as never),F=WAVERLEY_FOOTBRIDGE;
 /** Wave 34's ironwork on this flat ground (MEASURED, 27fa62cf). */
-const BASE_PAINT=25481;
+// re-pinned wave 55 (deliberately; owner ruling 2026-12-29: the glazed walkway comes out; MEASURED): the enclosed span and its two lifts were 3,853 triangles of this draw; the bounds move down by exactly that
+const W55_SPAN=3853;
+const BASE_PAINT=25481-W55_SPAN;
 const fragment=(m:THREE.Material):string=>{const sh={uniforms:{},fragmentShader:'#include <common>\n#include <emissivemap_fragment>\n#include <lights_fragment_end>',vertexShader:'#include <common>\n#include <uv_vertex>'};m.onBeforeCompile(sh as never,undefined as never);m.dispose();return sh.fragmentShader;};
 
 test('W35 S6: gusset plates at the panel points and plates where the diagonals cross, for fewer triangles than wave 34 drew',()=>{
@@ -26,11 +28,11 @@ test('W35 S6: gusset plates at the panel points and plates where the diagonals c
  const s=fragment(footbridgeIronMaterial());assert.match(s,/float w35Rivet\(/);assert.match(s,/mix\( 1\.0, w35Rivet\( rp \), kr \)/,'rivets fade out with distance');
 });
 
-test('W35 S6: the covered walkway\'s roof carries its sheeting UVs, along it in metres and 0-10 across',()=>{
- const {paint}=built;let u=0,lo=9,hi=0,n=0;
- for(let i=0;i<paint.count;i++){const v=paint.uvs[2*i+1]!-200.005;if(v<-1)continue;n++;u=Math.max(u,paint.uvs[2*i]!);lo=Math.min(lo,v);hi=Math.max(hi,v);
-  assert.ok(Math.abs(paint.positions[3*i+1]!-F.enclosureTop-.1)<1e-6&&paint.normals[3*i+1]!>.99,'the roof\'s top only');}
- assert.ok(n>=15&&u>30&&u<36&&Math.abs(lo)<1e-6&&Math.abs(hi-10)<1e-6,`${n} corners, ${u.toFixed(1)} m, ${lo}-${hi}`);
+// re-pinned wave 55 (deliberately; owner ruling 2026-12-29: the glazed walkway comes out): the covered walkway's sheeted roof was asserted drawn (32 m, 0-10 across); now asserted gone.
+test('W35 S6, wave 55: no covered walkway roof is drawn',()=>{
+ const {paint}=built;let n=0;
+ for(let i=0;i<paint.count;i++)if(paint.uvs[2*i+1]!-200.005>=-1||Math.abs(paint.positions[3*i+1]!-F.enclosureTop-.1)<1e-6)n++;
+ assert.equal(n,0);
 });
 
 test('W35 S6 night: the balustrade\'s u is its distance along the bridge, and its light peaks at every deck lamp',()=>{

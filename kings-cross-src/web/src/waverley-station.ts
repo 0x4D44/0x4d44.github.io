@@ -13,7 +13,7 @@ import {Batch,material} from './materials.ts';
 import type {WaverleyArea} from '../../core/waverley-data.ts';
 import {setWaverleyBoardTime,stationTexture,WAVERLEY_STATION_TEXTURES,WAVERLEY_W7_GLAZING} from './waverley-station-textures.ts';
 import {addArcadeAshlar,addArcadeFarHeads,addArcadeInnerFill,addGableFaces,addRoofSheen,addStripGrating,addUndersideSky,convexHull,gableWallBatches,ridgeRoofBatches,roofFurnitureBatch,WAVERLEY_GLAZING_MILK,WAVERLEY_W29_UNDERSIDE_SKY,WAVERLEY_ROOF_PROFILE,WAVERLEY_ROOF_SHEEN,WAVERLEY_STATION_ROOF_LOOK} from './waverley-roof.ts';
-import {w42RidgeWalkways} from './waverley-roof-w42.ts';
+import {waverleyW55Lamps,waverleyW55Slot,waverleyW55Verge} from './waverley-roof-w55.ts';
 import {w34FrontMaterial,w34FrontUV,waverleyW34Fronts} from './waverley-w34-fronts.ts';
 import {waverleyW36BoardBatch,waverleyW36Boards,waverleyW36Depth,WAVERLEY_W36_LEGS} from './waverley-w36-kiosks.ts';
 import frontage from './data/waverley-frontage.json' with {type:'json'};
@@ -84,7 +84,7 @@ function rampSlotEnd(a:Pt,b:Pt,c2:Pt,face:Pt):Pt|null{
 /** The station roof with its outline extended (waverleyRoofOutline); the mapped one if it is missing. `rampSlot`: the south ramp slot's
  *  continuation the extension leaves open (a triangle), so the plan counts its columns' places as before (waverleyStationPlan). */
 export function waverleyStationRoof<T extends Pick<WaverleyArea,'outer'|'holes'>>(roof:T|undefined):(T&{rampSlot:Pt[]|null})|undefined{
- if(!roof)return undefined;const {ring,slot}=extendRoof(roof.outer);return {...roof,outer:ring,rampSlot:slot};
+ if(!roof)return undefined;const {ring,slot}=extendRoof(roof.outer);return {...roof,outer:waverleyW55Slot(ring),rampSlot:slot}; // wave 55: the slot carried on east under the second gable row
 }
 export interface WaverleyStation {
  platforms:THREE.Group;
@@ -131,7 +131,7 @@ export function buildWaverleyStation(data:Pick<WaverleyData,'platforms'|'roofs'|
 westCanopyBatch(structure.fittings,westCanopies,undefined,structure.guide);// wave 8 S4: the west-end canopies (waverley-furniture.ts)
 structure.ironwork.append(fitted.overhead);structure.ironwork.append(fitted.ole);structure.ironwork.append(structure.secondary);
  const oleW44Wires=waverleyOleW44(plan,fit,WAVERLEY_FOOTBRIDGE_FOOTPRINTS,{trays:fitted.trays,iron:structure.ironwork}); // wave 44 S2 (waverley-ole-w44.ts)
- roofGroup.userData.platformLampHeads=plan.lamps.flatMap(p=>[p.x,WAVERLEY_LEVELS.platform+WAVERLEY_STRUCTURE.lampRim-.02,p.z]);
+ roofGroup.userData.platformLampHeads=[...plan.lamps,...waverleyW55Lamps(plan.outline).map(([x,z])=>({x,z}))].flatMap(p=>[p.x,WAVERLEY_LEVELS.platform+WAVERLEY_STRUCTURE.lampRim-.02,p.z]); // wave 55: and the slot's road lamps
  if(stationRoof)roofGroup.userData.roofFootprint={outer:stationRoof.outer,holes:stationRoof.holes??[]}; // wave 13: the night glow held to the roof's ends (waverley-night.ts WAVERLEY_ROOF_BAY_HOLD)
  const openPlatformLamps=waverleyOpenPlatformLamps(plan);
  roofGroup.userData.openPlatformLamps=openPlatformLamps;
@@ -154,7 +154,7 @@ structure.ironwork.append(fitted.overhead);structure.ironwork.append(fitted.ole)
  // Wave 30 (waverley-w30-sun.ts): the roof's steel shades the sun on the platforms, their edges and faces and the south wall, by day.
  const S=WAVERLEY_STRUCTURE,F=WAVERLEY_FURNITURE,B=WAVERLEY_FOOTBRIDGE;
  const casters=waverleyW30Casters({deck:WAVERLEY_LEVELS.platform,columns:plan.columns,benches:[...plan.benches,...fit.benches],kiosks:fit.kiosks,offices:plan.offices,
-  bridges:WAVERLEY_FOOTBRIDGE_DECKS,span:WAVERLEY_ENCLOSED_SPAN.ring,column:{top:S.platformGirderTop-S.platformGirderDepth,pedestal:S.pedestalHeight},
+  bridges:WAVERLEY_FOOTBRIDGE_DECKS,column:{top:S.platformGirderTop-S.platformGirderDepth,pedestal:S.pedestalHeight},
   bench:{length:S.benchLength,depth:S.benchDepth,seat:S.benchSeat,back:S.benchBack},kiosk:{depth:F.kioskDepth,height:F.kioskHeight},office:{depth:S.buildingDepth,height:S.buildingHeight},
   bridge:{soffit:B.soffit,top:B.soffit+B.deck+B.girder}});
  const sun=stationRoof?waverleyW30Sun(stationRoof,WAVERLEY_ROOF_CUTOUTS,plan,casters):undefined;
@@ -170,7 +170,8 @@ structure.ironwork.append(fitted.overhead);structure.ironwork.append(fitted.ole)
  // Wave 8: b2's ribbed guidance strip on its own map (waverley-station-structure.ts guideTexture), with the west canopies' undersides
  // (UV 0, the map's white texel, their paint in vertex colour), apart from the fittings so the night lights them (waverley-night.ts).
  const guideMap=guideTexture();{const m=own(new THREE.MeshLambertMaterial({map:guideMap,vertexColors:true,emissive:0x2a2c2e}));addGuideWear(m);roofSun(m,false,1,true);add(platforms,structure.guide,m,WAVERLEY_W8_GUIDE_MESH);} // wave 27 pass 4: the strip broken into a worn scuff (waverley-station-structure.ts addGuideWear)
- waverleyCabRoad(structure.fittings,plan); // wave 26 S3 item 4: the floor under the roof asphalt, not the bare ground's khaki; in this draw (no polygon offset), under the ballast (waverley-station-structure.ts)
+ waverleyCabRoad(structure.fittings,stationRoof?{...plan,outline:waverleyRoofOutline(data.roofs.find(r=>r.id===WAVERLEY_STATION_ROOF_ID)!.outer)}:plan); // wave 55: the open slot's road paved too
+ // wave 26 S3 item 4: the floor under the roof asphalt, not the bare ground's khaki; in this draw (no polygon offset), under the ballast (waverley-station-structure.ts)
  {const m=own(paintMaterial(material('whiteSteel')));addCabRoadGrain(m);addShaftFlutesW48(m);add(platforms,structure.fittings,m,'waverley-columns-and-furniture');} // wave 27 S3: the cab road's tarmac grain (waverley-station-structure.ts)
  // wave 26 S4: the turned pedestals in their own draw, the fittings' paint under a relief map (waverley-station-structure.ts WAVERLEY_W26_PEDESTAL)
  if(structure.pedestals.triangles){const m=own(paintMaterial(material('whiteSteel')));m.map=waverleyPedestalTexture();add(platforms,structure.pedestals,m,WAVERLEY_W26_PEDESTAL_MESH);}
@@ -195,6 +196,7 @@ structure.ironwork.append(fitted.overhead);structure.ironwork.append(fitted.ole)
  // The south retaining wall (waverley-south-wall.ts), on the scene's walled ground; a ground without heights (a test stub) has none.
  if(ground.heightAt){
   const {wall,paving:apron}=southWallBatches(ground as Pick<Terrain,'heightAt'>,WAVERLEY_ROOF_CUTOUTS,waverleyRailPieces(data));
+  apron.append(waverleyW55Verge(ground as Pick<Terrain,'heightAt'>,waverleyRailPieces(data))); // wave 55
   // Buff sandstone (R-wv1-b2, b3), its own coursed map (waverley-station-textures.ts `ashlar`); the paving dark grey, offset over the ground.
   if(wall.triangles){const ashlar=stationTexture('ashlar'),m=roofSun(own(new THREE.MeshLambertMaterial({color:ashlar?0xffffff:0xb3aa98,map:ashlar})));add(platforms,wall,m,'waverley-south-wall');
    const pm=own(new THREE.MeshLambertMaterial({vertexColors:true,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1}));add(platforms,apron,pm,'waverley-south-wall-paving');}
@@ -237,7 +239,7 @@ structure.ironwork.append(fitted.overhead);structure.ironwork.append(fitted.ole)
   if(r.id===WAVERLEY_STATION_ROOF_ID){
    const shaped=ridgeRoofBatches(stationRoof!.outer,r.holes,undefined,undefined,WAVERLEY_ROOF_CUTOUTS,WAVERLEY_STATION_ROOF_LOOK); // wave 6: thin ridges, a third solid slope
    for(const [from,to]of [[shaped.glass,roof],[shaped.ribs,roofRunners],[shaped.solid,roofStrips],[shaped.rails,roofRails]])to.append(from);
-   roofRails.append(roofFurnitureBatch(stationRoof!.outer,r.holes,WAVERLEY_ROOF_CUTOUTS,WAVERLEY_ROOF_PROFILE,roofStrips));roofRails.append(w42RidgeWalkways(stationRoof!.outer,r.holes,WAVERLEY_ROOF_CUTOUTS)); // wave 42: the near ridges' railed walkways (waverley-roof-w42.ts), no new draw // wave 5: gantries and plant boxes on top (waverley-roof.ts); wave 37: the hut and its deck with the strips (same material, no new draw)
+   roofRails.append(roofFurnitureBatch(stationRoof!.outer,r.holes,WAVERLEY_ROOF_CUTOUTS,WAVERLEY_ROOF_PROFILE,roofStrips)); // wave 5: gantries and plant boxes on top (waverley-roof.ts); wave 37: the hut and its deck with the strips (same material, no new draw)
    // Wave 7 (lead ruling 2026-11-29 05:52): the masonry wall under the gable edge, its arcade map, its railing with the roof's rails.
    {const g=gableWallBatches(stationRoof!.outer,waverleyRailPieces(data),WAVERLEY_ROOF_CUTOUTS),arcade=stationTexture('arcade');roofRails.append(g.rail);roofRails.append(g.relief);roofRails.append(g.corbels); // wave 11: the arcade's mouldings, no new draw
     if(g.wall.triangles){const m=new THREE.MeshLambertMaterial({color:arcade?0xffffff:0xb9ad93,map:arcade});addArcadeInnerFill(m);addArcadeFarHeads(m);addArcadeAshlar(m);addWallW42(m);addWallW44(m);addWallW45(m);addArcadeW52(m);addArcadeW53(m);addArcadeW54(m);add(platforms,g.wall,own(m),'waverley-gable-wall');}} // wave 12: stone-filled blind arches inside; wave 13: round heads on the far bays outside (waverley-roof.ts)

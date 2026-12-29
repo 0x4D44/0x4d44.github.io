@@ -56,7 +56,8 @@ test('S6 footbridges and ramps are drawn in seven batches, counted, under the Wa
  let tris=0;group.traverse(o=>{if(o instanceof THREE.Mesh)tris+=o.geometry.index!.count/3;});
  assert.ok(tris>5000&&tris<60000,`${tris} triangles`);
  assert.ok(plan.columns.length>=20,`${plan.columns.length} columns`);
- assert.ok(plan.shafts.length>=7,`${plan.shafts.length} lift shafts and stair towers`);
+ // re-pinned wave 55 (deliberately; owner ruling 2026-12-29: the glazed walkway comes out, with its two lifts): 7 -> 6
+ assert.ok(plan.shafts.length>=6,`${plan.shafts.length} lift shafts and stair towers`);
  assert.ok(plan.lamps.length>=2,`${plan.lamps.length} lamp standards`);
 });
 
@@ -139,7 +140,7 @@ test('S6 wave 3: an ornate cast-iron balustrade behind the lattice, globe lamps 
  for(const [x,y,z]of plan.deckLamps)assert.ok(y>deckTop+.8&&y+F.globe<limit,`deck lamp at ${x.toFixed(1)},${y.toFixed(2)},${z.toFixed(1)}`);
  // every lift case carries the shed columns' gilt (its pilaster caps), not a bare box
  const paint=group.getObjectByName('waverley-footbridge-ironwork') as THREE.Mesh,pp=paint.geometry.getAttribute('position'),col=paint.geometry.getAttribute('color');
- const gilt=new THREE.Color(WAVERLEY_FOOTBRIDGE_PAINT.gilt);assert.ok(plan.shafts.length>=7);
+ const gilt=new THREE.Color(WAVERLEY_FOOTBRIDGE_PAINT.gilt);assert.ok(plan.shafts.length>=6); // wave 55: as above
  for(const s of plan.shafts){let n=0;for(let i=0;i<pp.count;i++)if(Math.abs(pp.getX(i)-s.at[0])<F.shaftHalf+.3&&Math.abs(pp.getZ(i)-s.at[1])<F.shaftHalf+.3&&Math.abs(col.getX(i)-gilt.r)<.02&&Math.abs(col.getY(i)-gilt.g)<.02&&Math.abs(col.getZ(i)-gilt.b)<.02)n++;
   assert.ok(n>=4*24,`${s.id}: ${n} gilt vertices`);}
  assert.ok(WAVERLEY_FOOTBRIDGE_SHAFTS.length>=plan.shafts.length);
@@ -147,11 +148,12 @@ test('S6 wave 3: an ornate cast-iron balustrade behind the lattice, globe lamps 
 
 test('S6 wave 23: the count and spans, each from OSM with the photo it was read from (owner ruling 2026-12-02 20:11)',()=>{
  const C=WAVERLEY_FOOTBRIDGE_COUNT,ids=new Set(C.flatMap(c=>c.ways));
- // two high-level bridges (the main one with its enclosed span) and two ramps; every deck and ramp drawn is in the table
- assert.deepEqual(C.map(c=>c.what),['main bridge','enclosed span','east bridge','north ramp','south ramp']);
+ // two high-level bridges and two ramps; every deck and ramp drawn is in the table
+ // re-pinned wave 55 (deliberately; owner ruling 2026-12-29: the glazed walkway comes out): the enclosed span is not drawn, so not counted
+ assert.deepEqual(C.map(c=>c.what),['main bridge','east bridge','north ramp','south ramp']);
  for(const d of WAVERLEY_FOOTBRIDGE_DECKS.filter(d=>d.width!==WAVERLEY_FOOTBRIDGE.spur))assert.ok(ids.has(d.id),`${d.id} in the table`);
  for(const r of WAVERLEY_RAMPS)for(const w of r.ways.split('+'))assert.ok(ids.has(w),`${w} in the table`);
- assert.ok(ids.has(WAVERLEY_ENCLOSED_SPAN.id));
+ assert.ok(!ids.has(WAVERLEY_ENCLOSED_SPAN.id));
  // the spans are the drawn ones
  const deckLen=(id:string)=>lengthOf(WAVERLEY_FOOTBRIDGE_DECKS.find(d=>d.id===id)!.path);
  const span=(what:string)=>C.find(c=>c.what===what)!.span;
