@@ -15,7 +15,7 @@
  *    stage's stone, within `r` m of the tower's axis from `from` to `to` m over the street, times `dim` (linear) and its chroma `k`. */
 export const BALMORAL_W38={chroma:.62,
  street:{k:1.3,tint:[1.0,1.0,.92] as const,gain:1.06},
- stage:{r:10.5,from:[40.6,41.0] as const,to:[50.2,50.8] as const,dim:.8,k:1.2}} as const;
+ stage:{r:10.5,from:[39.4,39.8] as const,to:[49.6,50.2] as const,/* wave 55: down with the stage (were 40.6-41.0, 50.2-50.8) */dim:.8,k:1.2}} as const;
 
 const f=(v:number)=>v.toFixed(4),v3=(c:readonly number[])=>`vec3(${c.map(v=>v.toFixed(5)).join(',')})`;
 

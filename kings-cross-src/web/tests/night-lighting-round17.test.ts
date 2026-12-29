@@ -1,3 +1,4 @@
+import {loweredW55} from './balmoral-w55-heights.ts';// wave 55 (owner ruling 2026-12-29): the stage 1.2 m lower, the same stone sampled
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import * as THREE from 'three';
@@ -125,7 +126,7 @@ test('Balmoral shaft and clock stage carry gold up to the magenta cap; the dial 
   const f = fixture();
   try {
     const heights = [28, 35, 39, 44, 48.5];
-    const light = heights.map(y => flood(f.tower, [0,y,0], 1, 'balmoral-tower-wash'));
+    const light = heights.map(y => flood(f.tower, [0,loweredW55(y),0], 1, 'balmoral-tower-wash'));
     const dial = flood(f.dial, [0,45,0], 1, undefined, [1,.9,.72]);
     console.log('tower linear luma', light.map(luma), 'dial', luma(dial));
     assert.ok(light.every(c => luma(c) > .065 && c[0] > c[1] && c[1] > c[2]), 'each tower band reads as warm lit masonry');

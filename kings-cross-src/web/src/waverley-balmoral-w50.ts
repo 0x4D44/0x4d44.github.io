@@ -36,7 +36,7 @@ const smooth=(t:number)=>{const x=Math.min(1,Math.max(0,t));return x*x*(3-2*x);}
 const ss=(a:number,b:number,x:number)=>smooth((x-a)/(b-a));
 
 export const BALMORAL_W50={
- tower:{at:[26.4,31.4,32.6,38.7,39.55] as readonly number[],from:25.5,top:39.6,band:.35,bandK:.28,tail:.3,fall:1.1},
+ tower:{at:[26.4,31.4,32.6,37.5,38.35] as readonly number[],from:25.5,top:38.4,/* wave 55: with the lowered corbel table (were 38.7, 39.55; 39.6) */band:.35,bandK:.28,tail:.3,fall:1.1},
  mound:{cell:[2.1,2.6] as const,amp:.42,octave:.5,band:.4,bandK:.3,tail:.3,fall:1.1,lenK:.9,rise:.6},
  night:{stone:1.6,desat:.45,joint:.62,buff:[1.25,0.97,0.68] as readonly number[]},
 } as const;

@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {readFileSync} from 'node:fs';
 import {BALMORAL_COLOURS,BALMORAL_LEVELS,towerFrame} from '../src/waverley-frontage-balmoral.ts';
+import {LANTERN_W55} from '../src/waverley-balmoral-w55.ts';
 import {balmoralTone21} from '../src/waverley-frontage-tone.ts';
 import {rgb} from '../src/materials.ts';
 import {Glsl,Mat,type Value} from './glsl.ts';
@@ -34,9 +35,11 @@ test('wave 24 F6: the lead paler, as far as the night tower-foot flood\'s stone 
 // keep wave 23's height; the balustrade stands behind them, never over them; the narrower dome rises higher, so the east end sees more of it
 test('wave 24 F2: the balustrade no higher than the clock heads, the dome\'s neck higher, its upper half clear of the near head from the east end',()=>{
  const T=BALMORAL_LEVELS.tower,[,l1]=T.lantern;
- assert.ok(T.gable-T.stage>=2.9-1e-9,'the clock heads at wave 23\'s 2.9 m rise');
+ // Re-pinned (wave 55, F2, the owner's ruling of 2026-12-29: keep the 58 m, lower the clock stage, enlarge the crown; R-wv2-b): the heads 2.6 m over the stage (was 2.9)
+ assert.ok(T.gable-T.stage>=2.6-1e-9,'the clock heads 2.6 m or more over the stage');
  assert.ok(l1<=T.gable+1e-9,`the rail at P+${l1}, the heads' apex at P+${T.gable}`);
- assert.ok(T.dome>=55.5-1e-9&&T.top-T.dome>=2.5,`the neck at P+${T.dome} (wave 23: P+55.1), the lantern and finial over it`);
+ // Re-pinned (wave 55, F2, the owner's ruling of 2026-12-29: keep the 58 m, lower the clock stage, enlarge the crown; R-wv2-b): the neck at P+51.5 (was P+55.5) under a 6.5 m lantern, dome and finial (was 2.5)
+ assert.ok(T.dome>=51.5-1e-9&&T.top-T.dome>=6.5-1e-9,`the neck at P+${T.dome}, the lantern and finial over it`);
  // the frozen wv-balmoral-east-end eye's line over the near head's apex meets the axis under the neck (MEASURED P+55.36: wave 23's P+55.1 neck stood under it)
  const data=JSON.parse(readFileSync(new URL('../src/data/waverley-frontage.json',import.meta.url),'utf8'));
  const {centre,along,back,half}=towerFrame(data.balmoral.ring.map((p:number[])=>[p[0],p[1]] as [number,number]));
@@ -45,5 +48,6 @@ test('wave 24 F2: the balustrade no higher than the clock heads, the dome\'s nec
  const [n,dist]=faces.sort((a,b)=>(b[0][0]!*(eye[0]!-centre[0])+b[0][1]!*(eye[2]!-centre[1]))-(a[0][0]!*(eye[0]!-centre[0])+a[0][1]!*(eye[2]!-centre[1])))[0]!;
  const apex=[centre[0]+n[0]!*(dist+.32),centre[1]+n[1]!*(dist+.32)],dA=Math.hypot(apex[0]!-eye[0]!,apex[1]!-eye[2]!),dC=Math.hypot(centre[0]-eye[0]!,centre[1]-eye[2]!);
  const over=eye[1]!+(P+T.gable-eye[1]!)*dC/dA-P;
- assert.ok(T.dome-over>=.1,`the line over the apex meets the axis at P+${over.toFixed(2)}, the neck at P+${T.dome}`);
+ // Re-pinned (wave 55, F2, the owner's ruling of 2026-12-29: keep the 58 m, lower the clock stage, enlarge the crown; R-wv2-b): the lantern's arches, not the neck, stand over the line: at least half a metre of them, and 4 m of crown (was 0.1 m of neck)
+ assert.ok(T.dome+LANTERN_W55.head-over>=.5&&T.top-over>=4,`the line over the apex meets the axis at P+${over.toFixed(2)}, the arches' heads at P+${T.dome+LANTERN_W55.head}`);
 });

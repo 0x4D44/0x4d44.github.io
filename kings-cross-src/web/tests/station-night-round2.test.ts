@@ -1,3 +1,4 @@
+import {loweredW55} from './balmoral-w55-heights.ts';// wave 55 (owner ruling 2026-12-29): the stage 1.2 m lower, the same stone sampled
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {readFileSync} from 'node:fs';
@@ -87,10 +88,10 @@ test('Balmoral facade has warm uplight bands with dark storeys between them, gat
 test('Balmoral clock crown takes a warm floodlight while the adjacent bridge remains unlit',()=>{
  const r=glowing();try {const s=shader(named<THREE.Mesh>(r.built.group,'waverley-frontage-structure').material as THREE.Material,'lambert'),base=r.built.group.getObjectByName('waverley-frontage')!.userData.frontage.P;
   const b=block(s.fragmentShader,'balmoral-crown');const run=(p:number[],level=1)=>{const e={vars:{vStationLampWorld:p,diffuseColor:[.1,.1,.1,1],uStationLampLevel:level,totalEmissiveRadiance:[0,0,0]}};new Glsl('').run(b,e);return e.vars.totalEmissiveRadiance as number[];};
-  const cap=run([55,base+54,-126]);
+  const cap=run([55,base+loweredW55(54),-126]);
   // The calibrated crown floodlight, warm, at 54 m on lead-dark stone.
   assert.ok(Math.abs(cap[0]!-.120)<.005&&Math.abs(cap[2]!-.033)<.005&&cap[2]!<cap[0]!*.3);
-  assert.deepEqual(run([130,15,30]),[0,0,0]);assert.deepEqual(run([55,base+54,-126],0),[0,0,0]);
+  assert.deepEqual(run([130,15,30]),[0,0,0]);assert.deepEqual(run([55,base+loweredW55(54),-126],0),[0,0,0]);
  }finally{r.dispose();}
 });
 

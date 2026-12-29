@@ -1,6 +1,7 @@
 // Waverley wave 46 frontage night faults (waverley-frontnight-w46.ts, frontage baselines 39c3e14a): after dark the off-frame lamp's glow
 // leaves wv-waverley-bridge-east's near parapet and footway, North Bridge's spandrel arcade pools under its west-kerb standards with dark
 // bays between, and the Balmoral clock stage reads as modelled, floodlit buff stone instead of a flat gold fill.
+import {BALMORAL_W55} from '../src/waverley-balmoral-w55.ts';
 import test,{after} from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
@@ -67,7 +68,7 @@ test('wave 46 F3 night: North Bridge\'s arcade pools under each west-kerb standa
 });
 
 test('wave 46 F6 night: the Balmoral clock stage a modelled buff stone, not a flat gold fill; above and below it untouched',()=>{
- const code=block(source(TOWER,1),'w46-stage').replaceAll('reflectedLight.directDiffuse','rd').replaceAll('reflectedLight.indirectDiffuse','ri'),S=BALMORAL_STAGE_W46,top=BALMORAL_LEVELS.tower.stage;
+ const code=block(source(TOWER,1),'w46-stage').replaceAll('reflectedLight.directDiffuse','rd').replaceAll('reflectedLight.indirectDiffuse','ri'),S=BALMORAL_STAGE_W46,top=BALMORAL_W55.stage/* wave 55: the block takes the height before the stage came down */;
  assert.ok(block(source(FRONT,1),'w46-stage').includes('trimHeight'),'the stage trim (corbels, turrets, cornice) takes it too');
  const t=new THREE.Box3().setFromObject(scene.group.getObjectByName(TOWER)!),c=[(t.min.x+t.max.x)/2,(t.min.z+t.max.z)/2];
  const gold=[.084,.041,.012]; // MEASURED: the stage flood on the tower texture, linear (display 133,97,50)
@@ -135,7 +136,7 @@ test('wave 46 pass 5 F4 night: Waverley Bridge\'s west parapet darker between it
 });
 
 test('wave 46 pass 5 F6 night: the stage\'s buff eases up the gable heads at half weight, the lead caps untouched',()=>{
- const code=lit(block(source(FRONT,1),'w46-stage')),S=BALMORAL_STAGE_W46,top=BALMORAL_LEVELS.tower.stage;
+ const code=lit(block(source(FRONT,1),'w46-stage')),S=BALMORAL_STAGE_W46,top=BALMORAL_W55.stage/* wave 55: the block takes the height before the stage came down */;
  const t=new THREE.Box3().setFromObject(scene.group.getObjectByName(TOWER)!),c=[(t.min.x+t.max.x)/2,(t.min.z+t.max.z)/2];
  const gold=[.084,.041,.012],lead=new THREE.Color(0x686c70);
  const at=(h:number,col:number[])=>run(code,{uStationLampLevel:1,towerStageFlood:1,trimHeight:h,vColor:[...col,1],vStationLampNormal:[S.key[0],0,S.key[1]],vStationLampWorld:[c[0],0,c[1]],...sumVars([...gold])}).totalEmissiveRadiance as number[];

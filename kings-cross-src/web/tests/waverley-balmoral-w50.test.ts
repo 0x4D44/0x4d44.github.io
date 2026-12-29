@@ -81,7 +81,7 @@ test('wave 50 F6: the tower shaft takes the profile under its own ledges at mean
  const P=40,tw=strip(balmoralShaftW50('1.0',P),'balmoral-shaft-50'),T=B.tower,m=towerMeanW50();
  const go=(x:number,y:number,n=[0,0,-1],sky=.7)=>{DERIVATIVES.width=.01;const vars:Record<string,Value>={diffuseColor:[.4,.4,.4,1],vNormal:n,viewMatrix:I4,cameraPosition:[x,P+y,0],vViewPosition:[0,0,0],sky:[sky,sky,sky]};
   try{new Glsl('').run(tw,{vars});}finally{DERIVATIVES.width=.002;}return (vars.diffuseColor as number[])[1]!/.4;};
- let n=0;for(const [x,y] of [[3.3,30],[1.1,31.25],[5.9,35],[2.2,38.5]] as [number,number][]){
+ let n=0;for(const [x,y] of [[3.3,30],[1.1,31.25],[5.9,35],[2.2,37.3]]/* wave 55: the shaft's top 1.2 m lower (was 38.5) */ as [number,number][]){
   assert.ok(Math.abs(go(x,y)-towerRawW50(x,y)/m)<2e-3,`the shaft at P+${y}: ${go(x,y).toFixed(4)}`);n++;}
  assert.equal(n,4);
  let s=0,c=0;for(let u=.05;u<40;u+=.11)for(let y=T.from+.05;y<T.top;y+=.1){s+=towerRawW50(u,y)/m;c++;}

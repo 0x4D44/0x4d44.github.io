@@ -1,6 +1,7 @@
 // Wave 9 Balmoral (F1, F2, F6): the Mound-facing attic a slate mansard with big pedimented stone dormers between massive paired stacks
 // (Dutch gables kept to the street fronts), canted bays glazed on their splays, string courses under the sills, heavier window heads,
 // larger bartizans, a dial that stays pale in shade, and soot that varies by storey and bay together.
+import {loweredW55} from './balmoral-w55-heights.ts';// wave 55 (owner ruling 2026-12-29): the stage 1.2 m lower, the same stone sampled
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import test,{after} from 'node:test';
@@ -104,8 +105,9 @@ test('wave 9 F2: larger bartizans under taller ogee caps',()=>{
  // the shaft prism's top ring, at P+turret
  const shaft=near.filter(q=>is(q,BALMORAL_COLOURS.stone)&&Math.abs(q.y-(P+T.turret))<1e-3).map(q=>Math.hypot(q.x-ax[0]!,q.z-ax[1]!)).filter(r=>r<1.6);
  assert.ok(Math.max(...shaft)>=.9,`turret shaft radius ${Math.max(...shaft).toFixed(2)}`);
- const cap=near.filter(q=>is(q,BALMORAL_COLOURS.lead)&&q.y>=P+T.turret-1e-3);
- assert.ok(Math.max(...cap.map(q=>q.y))-(P+T.turret)>=3.0,'a cap and point 3 m tall');
+ const cap=near.filter(q=>is(q,BALMORAL_COLOURS.stone)&&q.y>=P+T.turret-1e-3&&Math.hypot(q.x-ax[0]!,q.z-ax[1]!)<1.2);
+ // Re-pinned (wave 55, F2, the owner's ruling of 2026-12-29: keep the 58 m, lower the clock stage, enlarge the crown; R-wv2-b): small stone caps, about the clock heads' height, for the lead onions; 1.7-2 m (was 3 m)
+ const tall=Math.max(...cap.map(q=>q.y))-(P+T.turret);assert.ok(tall>=1.7&&tall<=2,`a cap ${tall.toFixed(2)} m tall`);
 });
 
 test('wave 9 F2: the clock dials win the depth test over their wall and keep a pale floor in shade (the Mound-facing dial read as dark as the shaded stone)',()=>{
@@ -153,7 +155,7 @@ test('wave 9 night: the top of the tower shaft grades up to the corbel table und
   const glsl=new Glsl(''),luma=([r,g,b]:readonly number[])=>.2126*r!+.7152*g!+.0722*b!,display=(rgb:number[])=>toSrgb(acesFilmic(rgb as unknown as V3,2.3)).map(c=>255*c);
   // as night-lighting-round26's probe: the wash, the grade and the diffuse cut on a face toward Princes Street
   const stone=(h:number)=>{const albedo=[.42,.34,.24],built0=albedo.map((c,i)=>c*[1,.82,.5][i]!*.02*(.5+.5*Math.exp(-(h-25.5)/30)));
-   const vars={vStationLampWorld:[55,P+h,-126],vStationLampNormal:[0,0,-1],vBalmoralTowerU:.42,diffuseColor:[...albedo,1],uStationLampLevel:1,uWinNight:1,totalEmissiveRadiance:[0,0,0],
+   const vars={vStationLampWorld:[55,P+loweredW55(h),-126],vStationLampNormal:[0,0,-1],vBalmoralTowerU:.42,diffuseColor:[...albedo,1],uStationLampLevel:1,uWinNight:1,totalEmissiveRadiance:[0,0,0],
     direct:albedo.map(c=>c*.10),indirect:albedo.map(c=>c*.12),towerBuiltFlood:built0};
    glsl.run(block('balmoral-tower-wash')+block('balmoral-tower-grade')+block('balmoral-tower-diffuse').replaceAll('reflectedLight.directDiffuse','direct').replaceAll('reflectedLight.indirectDiffuse','indirect'),{vars});
    return luma(display(vars.totalEmissiveRadiance.map((c,i)=>c+vars.direct[i]!+vars.indirect[i]!+built0[i]!)));};

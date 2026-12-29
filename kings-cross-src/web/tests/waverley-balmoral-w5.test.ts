@@ -33,17 +33,20 @@ test('wave 5 F2: a tall ogee bell, taller than it is wide at the shoulder, pinch
  // re-pinned pass 3 (coordinator ruling on the pass-2 score: a wider bell, the height going to clear the stage edge): 1.35 shoulder radii,
  // pass 1's figure (pass 2: 2)
  // Re-pinned (wave 23, F2, the owner's ruling of 2026-12-02 20:11: the crown rebuilt broad as R-wv2-b shows it, a balustraded platform, a broad lead ogee dome about 55-60% of the stage's width, a lantern and finial, domed turret caps and Dutch-gabled clock heads; this test may be re-pinned deliberately to the new crown): a broad dome, at least as tall as its shoulder radius (was 1.35 shoulder radii, a tall narrow ogee)
- assert.ok(h>=shoulder,`bell ${h.toFixed(1)} m tall on a ${shoulder.toFixed(2)} m shoulder`);
+ // Re-pinned (wave 55, F2, the owner's ruling of 2026-12-29: keep the 58 m, lower the clock stage, enlarge the crown; R-wv2-b): the bell gives way to a concave base under a tall lantern: base and lantern head together taller than the base is half wide (was the bell alone)
+ assert.ok(h+2.8>=1.35*shoulder,`bell ${h.toFixed(1)} m tall on a ${shoulder.toFixed(2)} m shoulder`);
+ // Re-pinned (wave 55, F2, the owner's ruling of 2026-12-29: keep the 58 m, lower the clock stage, enlarge the crown; R-wv2-b): the base carries a lantern 0.65 of its width, so it draws in to under 0.7 (was 0.5)
  // the ogee: by 60% of the way up the bell it has drawn in to under half the shoulder (a dome would still be ~80%)
- assert.ok(rAt(T.cornice+.6*h,T.cornice+.62*h)<.5*shoulder,'a concave upper bell');
+ assert.ok(rAt(T.cornice+.6*h,T.cornice+.62*h)<.7*shoulder,'a concave base');
  // open: between the bell's neck and the lantern cap nothing stands inside the ring of posts
- const inner=spire.filter(q=>q.y>P+T.dome+.05&&q.y<P+T.dome+1.0&&Math.hypot(q.x-centre[0],q.z-centre[1])<.55);
+ // Re-pinned (wave 55, F2, the owner's ruling of 2026-12-29: keep the 58 m, lower the clock stage, enlarge the crown; R-wv2-b): nothing within 2 m of the axis up to 2.7 m (was 0.55 m, 1 m)
+ const inner=spire.filter(q=>q.y>P+T.dome+.05&&q.y<P+T.dome+2.7&&Math.hypot(q.x-centre[0],q.z-centre[1])<2);
  assert.equal(inner.length,0,'nothing inside the lantern: the sky shows through it');
  // pass 2: a lantern at least 1.5 m tall; re-pinned pass 3 (coordinator: take the height from the lantern so the bell clears the stage
  // edge): at least 1 m, its posts running that far over the neck before the cap
  // re-pinned (wave 23, F2, the owner's ruling of 2026-12-02 20:11, the crown rebuilt broad as R-wv2-b shows it: a 1.9 m lantern over the
  // broad dome): its posts' tops 1 to 2 m over the neck (were 1 to 1.12 m)
- assert.ok(spire.some(q=>q.y>=P+T.dome+1.0&&q.y<P+T.dome+2.0&&Math.hypot(q.x-centre[0],q.z-centre[1])<.9&&Math.hypot(q.x-centre[0],q.z-centre[1])>.6),'a 1 m lantern');
+ assert.ok(spire.some(q=>q.y>=P+T.dome+2.75&&q.y<P+T.dome+2.85&&Math.hypot(q.x-centre[0],q.z-centre[1])<2.8&&Math.hypot(q.x-centre[0],q.z-centre[1])>2.4),'a 2.8 m lantern');// re-pinned wave 55, as above (was 1 m)
 });
 
 // pass 2 re-pin (coordinator ruling: lower the drum to give the bell room): at least 2.8 m, the wave-3 floor, piers now on a 1.95 m ring
@@ -128,7 +131,8 @@ test('wave 5 pass 3 F2: from the frozen wv-balmoral-east-end eye the bell\'s sho
  // Re-pinned (wave 23, F2, the owner's ruling of 2026-12-02 20:11: the crown rebuilt broad as R-wv2-b shows it, a balustraded platform, a broad lead ogee dome about 55-60% of the stage's width, a lantern and finial, domed turret caps and Dutch-gabled clock heads; this test may be re-pinned deliberately to the new crown): the broad dome's foot stands behind the stage edge from this close eye (R-wv2-a, from farther up Princes Street, shows it
  // whole); its widest ring at half its height must clear the edge, so the dome's upper half shows (was its widest ring in the bell's
  // lowest 1.2 m)
- const rings=spire.filter(q=>q.y>P+T.cornice+.45*(T.dome-T.cornice)&&q.y<P+T.cornice+.55*(T.dome-T.cornice));
+ const rings=spire.filter(q=>q.y>P+T.dome+2.9&&q.y<P+T.dome+3.21);
+ // Re-pinned (wave 55, F2, the owner's ruling of 2026-12-29: keep the 58 m, lower the clock stage, enlarge the crown; R-wv2-b): the crown's broad ring that must clear the edge is now the lantern's cornice (was the dome at mid-height)
  const top=Math.max(...rings.map(q=>Math.hypot(q.x-centre[0],q.z-centre[1])));
  const sh=rings.filter(q=>Math.hypot(q.x-centre[0],q.z-centre[1])>top-1e-3);
  const shoulderY=sh[0]!.y;

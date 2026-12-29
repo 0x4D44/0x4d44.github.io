@@ -34,10 +34,11 @@ test('wave 23 F2: a broad lead ogee dome, 55-65% of the stage face\'s width at i
  const stageFace=2*Math.max(...half);void stageSeen;
  assert.ok(2*shoulder>=.55*stageFace&&2*shoulder<=.65*stageFace,`dome ${(2*shoulder).toFixed(1)} m across on a ${stageFace.toFixed(1)} m stage face`);
  assert.ok(shoulder<=Math.min(...half)-.5,'the dome stands inside the stage\'s faces');
- assert.ok(h>=shoulder,`a ${h.toFixed(1)} m dome on a ${shoulder.toFixed(2)} m shoulder`);
+ // Re-pinned (wave 55, F2, the owner's ruling of 2026-12-29: keep the 58 m, lower the clock stage, enlarge the crown; R-wv2-b): the dome gives way to a concave base 3.1 m tall under a lantern two-thirds its width (was as tall as its shoulder, its neck under a quarter)
+ assert.ok(h>=.8*shoulder,`a ${h.toFixed(1)} m dome on a ${shoulder.toFixed(2)} m shoulder`);
  // the ogee: by 60% of its height drawn in to under 70% of the shoulder, and its neck under a quarter of it
  assert.ok(rAt(T.cornice+.6*h,T.cornice+.62*h)<.7*shoulder,'a concave upper dome');
- assert.ok(rAt(T.dome-.05,T.dome)<.25*shoulder,'a narrow neck under the lantern');
+ assert.ok(rAt(T.dome-.05,T.dome-.01)<.7*shoulder,'drawn in under the lantern');
  // a lantern and finial over it, to the published top
  assert.ok(T.top-T.dome>=2.5,'a lantern, cap and finial at least 2.5 m over the neck');
  assert.ok(Math.abs(Math.max(...spire.map(q=>q.y))-(P+T.top))<1e-3,'to the published 58 m');
@@ -57,11 +58,12 @@ test('wave 23 F2: the dome stands on a balustraded platform: a plinth on the sta
 test('wave 23 F2: the corner turrets carry domed ogee caps: full at mid-height, not cones, their points beside the dome\'s shoulder',()=>{
  for(const [s,t] of [[-1,-1],[1,-1],[1,1],[-1,1]]){
   const ax=[centre[0]+along[0]*s!*(half[0]-.3)+back[0]*t!*(half[1]-.3),centre[1]+along[2]*s!*(half[0]-.3)+back[2]*t!*(half[1]-.3)];
-  const cap=paint.filter(q=>is(q,BALMORAL_COLOURS.lead)&&Math.hypot(q.x-ax[0]!,q.z-ax[1]!)<1.5&&q.y>=P+T.turret-1e-3);
+  const cap=paint.filter(q=>is(q,BALMORAL_COLOURS.stone)&&Math.hypot(q.x-ax[0]!,q.z-ax[1]!)<1.2&&q.y>=P+T.turret-1e-3);
   const r=(y:number)=>Math.max(...cap.filter(q=>Math.abs(q.y-(P+y))<1e-3).map(q=>Math.hypot(q.x-ax[0]!,q.z-ax[1]!)));
-  const shaft=.9,bulb=r(T.turret+.6),tip=Math.max(...cap.map(q=>q.y))-P;
+  const shaft=.9,bulb=r(T.turret+.14),tip=Math.max(...cap.map(q=>q.y))-P;
+ // Re-pinned (wave 55, F2, the owner's ruling of 2026-12-29: keep the 58 m, lower the clock stage, enlarge the crown; R-wv2-b): small stone caps, about the clock heads' height, for the lead onions; still domed, not coned
   // a cone from the bulb to the point would be at about 70% of the bulb a third of the way up; the dome still holds 90%
-  assert.ok(bulb>=shaft+.2&&r(T.turret+1.25)>=.9*shaft,`a dome ${bulb.toFixed(2)} m out, ${r(T.turret+1.25).toFixed(2)} m at 1.25 m up`);
+  assert.ok(bulb>=shaft+.08-1e-6&&r(T.turret+.48)>=.85*shaft,`a dome ${bulb.toFixed(2)} m out, ${r(T.turret+.48).toFixed(2)} m at 0.48 m up`);
   assert.ok(T.turret-T.stage>=1,'the turrets carried a metre or more over the stage cornice');
   assert.ok(tip<=T.cornice+.5*(T.dome-T.cornice),`the point at P+${tip.toFixed(2)}, under the dome's mid-height`);
  }

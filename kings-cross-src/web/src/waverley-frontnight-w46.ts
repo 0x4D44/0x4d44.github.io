@@ -1,9 +1,10 @@
 // Wave 46 frontage night faults (frontage baselines 39c3e14a s1 and s2, F4 and F6 at night; the W45 bridges score's two leftovers). Night
 // only: every block sits in a program compiled only after dark (hasNight), so no day shader byte moves. Shader only: no triangle, no draw.
+import {BALMORAL_W55} from './waverley-balmoral-w55.ts';
 import * as THREE from 'three';
 import { W43_PARAPET } from './waverley-night-w43.ts';
 import { nbWestLamps, WB_PARAPET_HALO_W45 } from './waverley-bridges-w45.ts';
-import { BALMORAL_COLOURS, BALMORAL_LEVELS } from './waverley-frontage-balmoral.ts';
+import { BALMORAL_COLOURS } from './waverley-frontage-balmoral.ts';
 import { NORTH_BRIDGE, WAVERLEY_BRIDGE_LAMPS } from './waverley-frontage-bridges.ts';
 
 const f3 = (v: number) => v.toFixed(3);
@@ -159,7 +160,7 @@ if (uStationLampLevel > 0.0) {
 // (the trim's lead vertex colour), so the gables carry half the buff and the join is a gradient, not a step.
 export const BALMORAL_STAGE_W46 = { join: 0.5, hue: [1.495, 0.906, 0.467] as readonly number[], edge: 0.35, faces: [0.86, 1.16] as const, key: [-0.272, -0.962] as readonly number[] } as const;
 export function stageW46Glsl(h: string, zone: string, centre: readonly [number, number], half: number, lead = '1.0'): string {
-  const S = BALMORAL_STAGE_W46, top = BALMORAL_LEVELS.tower.stage;
+  const S = BALMORAL_STAGE_W46, top = BALMORAL_W55.stage; // wave 55: `h` is the height before the stage came down (balmoralNightHeightW55)
   return `
 // w46-stage-begin
 { float s46 = uStationLampLevel * towerStageFlood * (${zone}) * mix(1.0, ${f3(S.join)}, smoothstep(${f3(top + 0.4)}, ${f3(top + 1.2)}, ${h})) * (1.0 - smoothstep(${f3(top + 2.6)}, ${f3(top + 3.2)}, ${h})) * (${lead});

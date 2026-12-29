@@ -40,15 +40,16 @@ test('wave 6 F2: from the frozen Mound camera the body roofline stands a clear s
  assert.ok(top-foot>=3,`the roofline in the tower's column at y ${top.toFixed(0)}, the corbel table's foot at y ${foot.toFixed(0)}`);
 });
 
-test('wave 6 F2: the corner turrets are bartizans, each on a corbelled cone under the corbel table, with a bulbous ogee cap',()=>{
- const pale=BALMORAL_COLOURS.cornice,lead=BALMORAL_COLOURS.lead;
+test('wave 6 F2: the corner turrets are bartizans, each on a corbelled cone under the corbel table, with a small swelling cap',()=>{
+ const pale=BALMORAL_COLOURS.cornice;
  for(const [s,t] of [[-1,-1],[1,-1],[1,1],[-1,1]]){
   const ax=[centre[0]+along[0]*s!*(half[0]-.3)+back[0]*t!*(half[1]-.3),centre[1]+along[2]*s!*(half[0]-.3)+back[2]*t!*(half[1]-.3)];
   const near=paint.filter(q=>Math.hypot(q.x-ax[0]!,q.z-ax[1]!)<1.3);
   assert.ok(near.some(q=>is(q,pale)&&Math.abs(q.y-(P+T.shaft-1.5))<1e-3),'the corbel cone comes to a point 1.5 m under the shaft top');
   const ring=near.filter(q=>is(q,pale)&&Math.abs(q.y-(P+T.shaft-.2))<1e-3).map(q=>Math.hypot(q.x-ax[0]!,q.z-ax[1]!));
   assert.ok(ring.length&&Math.max(...ring)>=1.0,'and spreads to over a metre under the turret');
-  const bulb=near.filter(q=>is(q,lead)&&Math.abs(q.y-(P+T.turret+.3))<1e-3).map(q=>Math.hypot(q.x-ax[0]!,q.z-ax[1]!));
+ // Re-pinned (wave 55, F2, the owner's ruling of 2026-12-29: keep the 58 m, lower the clock stage, enlarge the crown; R-wv2-b): small stone caps, about the clock heads' height, for the lead onions; the cap's foot swells past the drum
+  const bulb=near.filter(q=>is(q,BALMORAL_COLOURS.stone)&&Math.abs(q.y-(P+T.turret+.14))<1e-3).map(q=>Math.hypot(q.x-ax[0]!,q.z-ax[1]!));
   assert.ok(bulb.length&&Math.max(...bulb)>.9,'the cap swells past the turret before its waist');
  }
 });

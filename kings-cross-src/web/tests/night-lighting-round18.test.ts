@@ -1,3 +1,4 @@
+import {loweredW55} from './balmoral-w55-heights.ts';// wave 55 (owner ruling 2026-12-29): the stage 1.2 m lower, the same stone sampled
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import test from 'node:test';
@@ -97,7 +98,7 @@ test('Balmoral base and stone quoins catch the uplight, with a softer shaft and 
   const f = frontage();
   try {
     const mesh = meshNamed(f.group, towerName), base = f.group.userData.frontage.P;
-    const at = (height:number, u=.5) => luma(emission(mesh,'balmoral-tower-wash',[0,base+height,0],[0,0,-1],[.48,.39,.29],{u}));
+    const at = (height:number, u=.5) => luma(emission(mesh,'balmoral-tower-wash',[0,base+loweredW55(height),0],[0,0,-1],[.48,.39,.29],{u}));
     const band = [28,35,39,44,48.5].map(h=>at(h));
     const quoins = [at(29.25,.025),at(29.25,.975),at(29.25)];
     console.log('Balmoral shaft and stage linear emission', band, 'left quoin, right quoin, face', quoins);

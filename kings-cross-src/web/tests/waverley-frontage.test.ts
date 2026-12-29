@@ -366,11 +366,12 @@ test('the Balmoral crown: the ogee bell stands clear above the clock gables and 
  // re-pinned (wave 5 pass 3, the coordinator's ruling on the pass-2 score, R-wv2-b: the crown dominates; the corner spires become short
  // pinnacle caps, their points at turretCap+0.6, and the bell gives 0.2 m to its shoulder's clearance of the stage edge): a 3.6 m bell,
  // the pinnacle points at least a metre under the bell's cornice, and still a cap over each turret, not a flat top
- assert.ok(T.dome-T.cornice>=3.6,'a tall ogee bell, at least 3.6 m');
+ // Re-pinned (wave 55, F2, the owner's ruling of 2026-12-29: keep the 58 m, lower the clock stage, enlarge the crown; R-wv2-b): the 3.6 m bell gives way to a concave base of 3 m or more under a lantern, dome and finial of 6 m or more (was 1.5)
+ assert.ok(T.dome-T.cornice>=3,'a concave lead base, at least 3 m');
  // Re-pinned (wave 23, F2, the owner's ruling of 2026-12-02 20:11: the crown rebuilt broad as R-wv2-b shows it, a balustraded platform, a broad lead ogee dome about 55-60% of the stage's width, a lantern and finial, domed turret caps and Dutch-gabled clock heads; this test may be re-pinned deliberately to the new crown): the domed turret caps' points under the dome's mid-height (were a metre under the old bell's foot)
  assert.ok(T.turretCap+.6<=T.cornice+.5*(T.dome-T.cornice),'the corner pinnacles stop under the dome\'s mid-height');
  assert.ok(T.turretCap+.6-T.turret>=1.5,'an ogee cap and point on each turret');
- assert.ok(T.top>=T.dome+1.5,'a lantern and finial over the bell');
+ assert.ok(T.top>=T.dome+6,'a lantern and finial over the bell');
 });
 
 test('Princes Mall: a hipped glass roof on the terrace, inside the outline and off the inner rings',()=>{
@@ -537,7 +538,8 @@ test('wave 3 Balmoral (R-wv2-a, R-wv2-a2, R-wv2-b): the crown clears the near cl
  // Re-pinned (wave 23, F2, the owner's ruling of 2026-12-02 20:11: the crown rebuilt broad as R-wv2-b shows it, a balustraded platform, a broad lead ogee dome about 55-60% of the stage's width, a lantern and finial, domed turret caps and Dutch-gabled clock heads; this test may be re-pinned deliberately to the new crown): the near clock gable is now a Dutch-gabled head 2.9 m over the stage, so the line over its apex meets the axis at the dome's
  // neck: the open lantern, cap and finial (2.5 m or more) show over it, and the dome's flanks beside the head (waverley-balmoral-w5).
  // Was: the line met the axis within 2.5 m of the bell's foot, 1.5 m or more under its neck
- assert.ok(over<=P+T.dome+.1&&P+T.top-over>=2.5,`the sight line over the gable meets the axis at P+${(over-P).toFixed(1)}: the upper bell (to P+${T.dome}), lantern and finial show`);
+ // Re-pinned (wave 55, F2, the owner's ruling of 2026-12-29: keep the 58 m, lower the clock stage, enlarge the crown; R-wv2-b): the line meets the axis within the open lantern's arches, 4 m or more of crown over it (was at the dome's neck, 2.5 m)
+ assert.ok(over<=P+T.dome+2.4&&P+T.top-over>=4,`the sight line over the gable meets the axis at P+${(over-P).toFixed(1)}: the lantern (from P+${T.dome}), dome and finial show`);
  // Re-pinned (wave 23, F2, the owner's ruling of 2026-12-02 20:11: the crown rebuilt broad as R-wv2-b shows it, a balustraded platform, a broad lead ogee dome about 55-60% of the stage's width, a lantern and finial, domed turret caps and Dutch-gabled clock heads; this test may be re-pinned deliberately to the new crown): a balustraded platform at least 2 m tall under the dome (was an arcaded drum of 2.8 m or more)
  assert.ok(T.lantern[1]-T.lantern[0]>=2,'a balustraded platform under the dome');
  const v=positions(northStructure());

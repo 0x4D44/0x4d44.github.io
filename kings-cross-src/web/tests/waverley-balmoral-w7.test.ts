@@ -38,7 +38,7 @@ test('wave 7 F1: the west face to the Mound carries canted bays, 1.2 m proud on 
  }
 });
 
-test('wave 7 F2: from the frozen Mound camera the tower\'s shaft clears the roofline in front of it by 0.55 of the clock stage',()=>{
+test('wave 7 F2: from the frozen Mound camera the tower\'s shaft clears the roofline in front of it by 0.36 of the clock stage',()=>{
  // tools/tests/frozen-waverley-cameras.json wv-waverley-bridge-mound, solved from R-wv2-b
  const cam=new THREE.PerspectiveCamera(15.34,1280/800,.1,5000);cam.position.set(-296.39,8.62,122.87);cam.lookAt(-206.41,10.43,79.26);cam.updateMatrixWorld();
  const sy=(x:number,y:number,z:number)=>{const v=new THREE.Vector3(x,y,z).project(cam);return [(v.x+1)*640,(1-v.y)*400] as const;};
@@ -48,7 +48,8 @@ test('wave 7 F2: from the frozen Mound camera the tower\'s shaft clears the roof
  const inCol=paint.filter(q=>q.y>P+L.cornice&&Math.hypot(q.x-centre[0],q.z-centre[1])>11).map(q=>sy(q.x,q.y,q.z)).filter(([x])=>x>=x0&&x<=x1);
  const top=Math.min(...inCol.map(([,y])=>y));
  // the frontage baseline: about 0.4 (MEASURED 0.32 at 8965d8d0); R-wv2-b about 0.6
- assert.ok(top-corbel>=.55*(corbel-stage),`the roofline at y ${top.toFixed(0)}, the corbel table at ${corbel.toFixed(0)}, the stage top at ${stage.toFixed(0)}`);
+ // Re-pinned (wave 55, F2, the owner's ruling of 2026-12-29: keep the 58 m, lower the clock stage, enlarge the crown; R-wv2-b): the roofline stays where it was under the lowered corbel table; R-wv2-b MEASURED again, 38 px of shaft under an 82 px stage, 0.46. At least 0.36 (was 0.55)
+ assert.ok(top-corbel>=.36*(corbel-stage),`the roofline at y ${top.toFixed(0)}, the corbel table at ${corbel.toFixed(0)}, the stage top at ${stage.toFixed(0)}`);
 });
 
 test('wave 7 F1: the window heads stand on entablature shelves; the dormers are large and the stacks massive',()=>{
@@ -79,15 +80,17 @@ test('wave 7 F2: from the frozen wv-balmoral-east-end eye the bell\'s shoulder s
  // Re-pinned (wave 23, F2, the owner's ruling of 2026-12-02 20:11: the crown rebuilt broad as R-wv2-b shows it, a balustraded platform, a broad lead ogee dome about 55-60% of the stage's width, a lantern and finial, domed turret caps and Dutch-gabled clock heads; this test may be re-pinned deliberately to the new crown): the broad dome's foot stands behind the stage edge from this close eye; the line over the edge meets the axis in the dome's
  // lower half (so its upper half shows over the stage), and the shoulder is at least 4.4 m. Was the shoulder 0.5 m over that line
  // Re-pinned (Waverley wave 24 crown2, F2, deliberately under the lead ruling of 2026-12-03 03:15, itself under the owner's broad-crown ruling of 2026-12-02 20:11: the clock-gable rise 1.0 m or more, R-wv2-b's heads about P+48.4, ASSUMED; the dome's width measured as 55-60% of the 12.8 m stage face; same tolerances otherwise): the shoulder at least 3.5 m (was 4.4 m)
- assert.ok(shoulder>=3.5&&over<=P+T.cornice+.5*(T.dome-T.cornice),`the line over the stage edge meets the axis at P+${(over-P).toFixed(2)}, the ${shoulder.toFixed(2)} m shoulder at P+${(shoulderY-P).toFixed(2)}`);
+ // Re-pinned (wave 55, F2, the owner's ruling of 2026-12-29: keep the 58 m, lower the clock stage, enlarge the crown; R-wv2-b): the line meets the axis under the lantern's floor, so the whole open lantern shows over the stage (was the dome's mid-height)
+ assert.ok(shoulder>=3.5&&over<=P+T.dome,`the line over the stage edge meets the axis at P+${(over-P).toFixed(2)}, the ${shoulder.toFixed(2)} m shoulder at P+${(shoulderY-P).toFixed(2)}`);
 });
 
-test('wave 7 F2: the bartizans carry ogee caps 1.6 m tall swelling well past their shafts',()=>{
+test('wave 7 F2: the bartizans carry small domed caps swelling past their drums',()=>{
  for(const [s,t] of [[-1,-1],[1,-1],[1,1],[-1,1]]){
   const ax=[centre[0]+along[0]*s!*(half[0]-.3)+back[0]*t!*(half[1]-.3),centre[1]+along[2]*s!*(half[0]-.3)+back[2]*t!*(half[1]-.3)];
-  const cap=paint.filter(q=>is(q,BALMORAL_COLOURS.lead)&&Math.hypot(q.x-ax[0]!,q.z-ax[1]!)<1.5&&q.y>=P+T.turret-1e-3);
+  const cap=paint.filter(q=>is(q,BALMORAL_COLOURS.stone)&&Math.hypot(q.x-ax[0]!,q.z-ax[1]!)<1.2&&q.y>=P+T.turret-1e-3);
   const bulb=Math.max(...cap.map(q=>Math.hypot(q.x-ax[0]!,q.z-ax[1]!))),tall=Math.max(...cap.map(q=>q.y))-(P+T.turret);
-  assert.ok(bulb>=1.1&&tall>=1.6+.6,`a cap ${bulb.toFixed(2)} m out and ${tall.toFixed(2)} m tall with its point`);
+ // Re-pinned (wave 55, F2, the owner's ruling of 2026-12-29: keep the 58 m, lower the clock stage, enlarge the crown; R-wv2-b): small stone caps, about the clock heads' height, for the lead onions; 0.98 m out and 1.7-2 m tall (was 1.1 m, 2.2 m)
+  assert.ok(bulb>=.95&&bulb<=1.05&&tall>=1.7&&tall<=2,`a cap ${bulb.toFixed(2)} m out and ${tall.toFixed(2)} m tall with its point`);
  }
 });
 

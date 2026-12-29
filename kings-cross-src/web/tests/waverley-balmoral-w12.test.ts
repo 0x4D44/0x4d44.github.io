@@ -1,6 +1,7 @@
 // Wave 12 Balmoral (F1, F6; the frontage baselines on 90b121cd): Dutch gables and aedicules on the Mound-facing canted bays, segmental
 // dormer heads, shadow lines under the window heads, stacks behind the street gables, a larger west dome, a grey weathering field, a
 // frieze in the dressing stone, and a night shaft graded up into the clock stage's floodlight.
+import {loweredW55} from './balmoral-w55-heights.ts';// wave 55 (owner ruling 2026-12-29): the stage 1.2 m lower, the same stone sampled
 import assert from 'node:assert/strict';
 import test,{after} from 'node:test';
 import * as THREE from 'three';
@@ -80,7 +81,7 @@ test('wave 12 night: the tower shaft grades up into the clock stage\'s floodligh
   (m.material as THREE.Material).onBeforeCompile(src as never,undefined as never);return src.fragmentShader;})();
  const block=(tag:string)=>{const a=tower.indexOf(`// ${tag}-begin`);assert.ok(a>=0,tag);return tower.slice(tower.indexOf('\n',a),tower.indexOf(`// ${tag}-end`,a)).replace(/^\s*#.*$/gm,'');};
  const glsl=new Glsl('');
- const at=(h:number)=>{const vars={vStationLampWorld:[55,P+h,-126],vStationLampNormal:[0,0,-1],vBalmoralTowerU:.42,diffuseColor:[.3,.22,.16,1],uStationLampLevel:1,
+ const at=(h:number)=>{const vars={vStationLampWorld:[55,P+loweredW55(h),-126],vStationLampNormal:[0,0,-1],vBalmoralTowerU:.42,diffuseColor:[.3,.22,.16,1],uStationLampLevel:1,
   uWinNight:1,totalEmissiveRadiance:[0,0,0],towerBuiltFlood:[0,0,0]};
   glsl.run(block('balmoral-tower-wash')+block('balmoral-tower-grade'),{vars});return vars.totalEmissiveRadiance as number[];};
  // the shader model over a flat albedo (main 90b121cd: 38.5 m at 0.47 of the stage at 42.2 m, b/r 0.52 there and 0.49 at 40.3 m)

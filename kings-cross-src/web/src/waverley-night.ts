@@ -57,6 +57,7 @@ import { castleWallPools } from './waverley-w39-castle.ts';
 import { w38FrontsNight } from './waverley-w34-fronts.ts';
 import { WAVERLEY_LEVELS } from './waverley-mesh.ts';
 import { wallNightW42 } from './waverley-wall-w42.ts';
+import { BALMORAL_W55, balmoralNightHeightW55 } from './waverley-balmoral-w55.ts';
 import { roofGablesW42 } from './waverley-balmoral-w42.ts';
 import { LAWN_NIGHT } from './waverley-city-ground.ts';
 import { forecourtNight } from './waverley-forecourt-w40.ts'; // W40 F6 night: the east end's lamp pools
@@ -1519,9 +1520,9 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb,fogColor,towerVeil*(${zone}));
 // balmoral-tower-fog-end`;
     // Wash the shaft from the cornice and the dial stage from its corbel
     // table. The texture keeps the arched windows dark in both light bands.
-    const towerWash = (quoin: string) => `
+    const towerWash = (quoin: string, h = balmoralNightHeightW55(height,'1.0')) => `
 // balmoral-tower-wash-begin
-float towerHeight = ${height};
+float towerHeight = ${h};
 float towerShaft = smoothstep(25.4,27.0,towerHeight)*exp(-max(0.0,towerHeight-27.0)/10.8);
 float towerStage = smoothstep(39.4,41.0,towerHeight)*exp(-max(0.0,towerHeight-41.0)/12.0);
 float towerFacing = 0.70+0.30*abs(dot(normalize(vStationLampNormal),normalize(vec3(0.55,0.25,-0.8))));
@@ -1533,7 +1534,7 @@ totalEmissiveRadiance += uStationLampLevel*vec3(1.0,0.68,0.34)*diffuseColor.rgb*
     // Wave 4 (Arthur 2026-11-28 23:12/23:15 ruling): the stage and its projecting stonework take a graded warm floodlight from lamps on the
     // corbel gallery, a pool at its foot falling off upward, in place of the old flat violet wash.
     // Night-only heights tied to the clock stage's top (wave 4 lowered it 1.6 m to show the crown): offsets from BALMORAL_LEVELS.tower.stage.
-    const stageAt = (offset: number) => (BALMORAL_LEVELS.tower.stage+offset).toFixed(2);
+    const stageAt = (offset: number) => (BALMORAL_W55.stage+offset).toFixed(2); // wave 55: heights as before the stage came down (balmoralNightHeightW55)
     const towerGrade = (h: string, zone = '1.0', paintedTrim = false) => `
 float towerCourse = max(1.0-smoothstep(0.23,1.05,abs(${h}-26.25)),
   smoothstep(32.04,32.19,${h})*(1.0-smoothstep(32.58,32.74,${h})));
@@ -1546,7 +1547,7 @@ float towerBand = max(max(towerCourse,corbelLight),stageCornice);
 // both. Where that course's texel is the pale dressing it keeps a tenth of its band and stands over the wall by its albedo and the spill
 // (ASSUMED); stone of the shaft's albedo keeps the band, so rounds 26-27's course steps on that stone hold
 towerBand *= 1.0-0.9*smoothstep(31.7,32.0,${h})*(1.0-smoothstep(32.8,33.1,${h}))*smoothstep(0.38,0.44,dot(diffuseColor.rgb,vec3(0.2126,0.7152,0.0722)));
-float towerStageFlood = ${paintedTrim ? `smoothstep(${BALMORAL_LEVELS.tower.corbel.toFixed(1)},41.20,${h})` : `smoothstep(40.95,41.15,${h})`};
+float towerStageFlood = ${paintedTrim ? `smoothstep(${BALMORAL_W55.corbel.toFixed(1)},41.20,${h})` : `smoothstep(40.95,41.15,${h})`};
 vec3 towerStoneGrade = mix(vec3(1.0),vec3(0.31,0.22,0.21),(1.0-towerBand)*(${zone})*uStationLampLevel);
 towerStoneGrade = mix(towerStoneGrade,vec3(0.075),towerStageFlood*(${zone})*uStationLampLevel);`;
     // The warm floodlight (ASSUMED sodium-white, as the shaft's wash): full at the gallery lamps, about a third at the stage cornice.
@@ -1561,7 +1562,7 @@ totalEmissiveRadiance += uStationLampLevel*(${zone})*towerStageFlood*towerFloodF
   *(1.0-smoothstep(${stageAt(1.25)},${stageAt(2.05)},${h}))*(1.0+0.9*towerFloodCourse)*vec3(0.20,0.12,0.05);`;
     // The crown: lamps on the stage cornice wash the drum and bell from below, falling off toward the lantern.
     // The drum's dark core and the lantern's stay darker than the lit stone and lead (diffuse luma).
-    const crownFlood = `vec3(0.40,0.245,0.11)*(0.30+0.70*exp(-max(0.0,crownHeight-${stageAt(.2)})/3.5))*(0.55+0.45*smoothstep(0.03,0.2,dot(diffuseColor.rgb,vec3(0.2126,0.7152,0.0722))))`;
+    const crownFlood = `vec3(0.40,0.245,0.11)*(0.30+0.70*exp(-max(0.0,crownHeight-${(BALMORAL_LEVELS.tower.stage+.2).toFixed(2)})/3.5))*(0.55+0.45*smoothstep(0.03,0.2,dot(diffuseColor.rgb,vec3(0.2126,0.7152,0.0722))))`;
     const towerDiffuse = `
 // balmoral-tower-diffuse-begin
 reflectedLight.directDiffuse *= towerStoneGrade;
@@ -1616,7 +1617,7 @@ totalEmissiveRadiance += uStationLampLevel*towerFloodFacing*towerFloodStone*0.85
 totalEmissiveRadiance += uStationLampLevel*towerFloodFacing*towerFloodStone*0.62*(0.75+0.5*towerBand)*exp(-max(0.0,40.6-towerHeight)/14.0)
   *(1.0-smoothstep(40.6,41.0,towerHeight))*smoothstep(25.5,27.0,towerHeight)*vec3(0.20,0.128,0.074);
 // balmoral-shaft-spill-end
-// balmoral-tower-grade-end`, diffuse:towerDiffuse+balmoralNight38('tower',{height,zone:'1.0'}), fog:towerFog('1.0')});
+// balmoral-tower-grade-end`, diffuse:towerDiffuse+balmoralNight38('tower',{height:balmoralNightHeightW55(height,'1.0'),zone:'1.0'}), fog:towerFog('1.0')});
     patch('waverley-balmoral-facade',[0,0,0],'1.0',false,lit=>`
 // balmoral-facade-wash-begin
 float facadeWashHeight = max(0.0,${height});
@@ -1728,7 +1729,8 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb,fogColor,0.186*facadeFog);
     patch('waverley-frontage-structure',[0,0,0],'1.0',false,lit=>`${lit && towerPaint ? '\nvec3 towerPaintStart = totalEmissiveRadiance;' : ''}
 // balmoral-trim-begin
 float trimHeight = ${height};
-float trimZone = (${within})*smoothstep(8.0,8.5,trimHeight)*(1.0-smoothstep(50.8,51.6,trimHeight));
+${lit && !towerBox.isEmpty() ? `if (trimHeight > 33.0 && (${bounds(towerBox,2)}) > 0.0) trimHeight = ${balmoralNightHeightW55('trimHeight','step(1.5,vPaintStone.y)')};
+` : ''}float trimZone = (${within})*smoothstep(8.0,8.5,trimHeight)*(1.0-smoothstep(50.8,51.6,trimHeight));
 // Lamps at the cornice, lower cap shoulder and upper bell make separate
 // upward washes. Their short falloffs reveal the whole curved cap without
 // carrying a uniform orange floor over its height. Heights follow the built
@@ -1824,7 +1826,7 @@ trimRadiance = max(trimRadiance,vec3(0.14,0.115,0.105)*diffuseColor.rgb*towerFoo
 // balmoral-trim-end
 ${towerBox.isEmpty() ? '' : `
 if ((${bounds(towerBox,2)}) > 0.0 && trimHeight >= 39.4) {
-${towerWash('float towerQuoin = 0.0;')}
+${towerWash('float towerQuoin = 0.0;','trimHeight')}
 }`}${lit && towerPaint ? `
 ${towerGrade('trimHeight',towerPaint,true)}
 totalEmissiveRadiance = mix(towerPaintStart,totalEmissiveRadiance,towerStoneGrade);
@@ -1944,7 +1946,7 @@ if (uStationLampLevel > 0.0) {
       declaration:'attribute float northBridgeDeck;',
       get varying() {return 'varying float vNorthBridgeDeck;'+(hasNight() ? '\nvarying vec2 vBalmoralTrimUv;' : '');},
       get assignment() {return 'vNorthBridgeDeck = northBridgeDeck;'+(hasNight() ? '\nvBalmoralTrimUv = uv;' : '');},
-    },{diffuse:(towerPaint ? towerDiffuse : '')+balmoralNight38('paint',{height,zone:towerBox.isEmpty()?'0.0':bounds(towerBox,2),colours:{slate:rgb(BALMORAL_COLOURS.slate),stone:rgb(BALMORAL_COLOURS.stone)},mansard:BALMORAL_LEVELS.mansard,cornice:BALMORAL_LEVELS.cornice})+mansardNight52({colours:{slate:rgb(BALMORAL_COLOURS.slate),stone:rgb(BALMORAL_COLOURS.stone),cornice:rgb(BALMORAL_COLOURS.cornice),pot:rgb(STACK_POT_52)},cornice:BALMORAL_LEVELS.cornice,mansard:BALMORAL_LEVELS.mansard})+NB_PARAPET_NIGHT_GLSL+(wbLamps.length ? `
+    },{diffuse:(towerPaint ? towerDiffuse : '')+balmoralNight38('paint',{height:towerBox.isEmpty() ? height : balmoralNightHeightW55(height,`(${bounds(towerBox,2)})*step(1.5,vPaintStone.y)`),zone:towerBox.isEmpty()?'0.0':bounds(towerBox,2),colours:{slate:rgb(BALMORAL_COLOURS.slate),stone:rgb(BALMORAL_COLOURS.stone)},mansard:BALMORAL_LEVELS.mansard,cornice:BALMORAL_LEVELS.cornice})+mansardNight52({colours:{slate:rgb(BALMORAL_COLOURS.slate),stone:rgb(BALMORAL_COLOURS.stone),cornice:rgb(BALMORAL_COLOURS.cornice),pot:rgb(STACK_POT_52)},cornice:BALMORAL_LEVELS.cornice,mansard:BALMORAL_LEVELS.mansard})+NB_PARAPET_NIGHT_GLSL+(wbLamps.length ? `
 // waverley-bridge-parapet-moon-begin
 // wave 11: inside a Waverley Bridge lamp pool the moon and sky light on the stone falls (WAVERLEY_BRIDGE_PARAPET.moon)
 reflectedLight.directDiffuse *= 1.0-${WAVERLEY_BRIDGE_PARAPET.moon.toFixed(2)}*wbPoolLit;
