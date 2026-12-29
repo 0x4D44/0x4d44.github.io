@@ -26,6 +26,7 @@ import { createAreaReplay } from './area-replay.ts';
 import { backoffMs, createLiveFeed, parseRecording, relayReachable } from './feed.ts';
 import type { LiveDependencies, MotionSink, TrainFeed } from './feed.ts';
 import { createSignals } from './signals.ts';
+import { waverleyW55Heads } from './waverley-lineside-w55.ts';
 import type { SignalOverlay } from './signals.ts';
 import type { OccupiedSpan } from '../../core/signal-aspects.ts';
 
@@ -166,7 +167,7 @@ export function createThroughLive(options: ThroughLiveOptions, perth?: { area: s
   // The heads stand by the drawn curves, four instanced draws for them all. Their aspects come from the EB feed's S-class
   // red/not-red where the private table decodes one, and are otherwise inferred from the trains ahead (Arthur, 12 Nov).
   const signals = options.signals ? createSignals(options.signals, options.scene, { area, track: track.graph, platforms: track.data.platforms,
-    infer: true, instanced: true, ...(options.fetchImpl ? { fetchImpl: options.fetchImpl } : {}) }) : undefined;
+    infer: true, instanced: true, ...(perth ? {} : { dressed: waverleyW55Heads() }), ...(options.fetchImpl ? { fetchImpl: options.fetchImpl } : {}) }) : undefined;
   let occupancyAt = -Infinity;
   // the pool of light ahead of each lit headlamp and the halo round each lit lens: two instanced draws for all the trains of this scene (train-lamp-pool.ts)
   const lights = new TrainLampLights(); options.scene.add(lights.group);

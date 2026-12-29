@@ -19,14 +19,12 @@
 // head; placement is a rule, not a signalling plan (no Network Rail data).
 import type {Pt} from '../../core/geo.ts';
 import type {Batch,Rgb,V3} from './materials.ts';
+import {waverleyW55Hoods} from './waverley-lineside-w55.ts';
 
 export const WAVERLEY_W42_CAGE={
  /** The head hangs this far under the cage's floor on a short dark `fitting` [width, depth] m at its middle (pass 3; pass 2's cage-wide rail
   *  and pass 1's 0.2 m neck both held). */
  gap:.08,fitting:[.22,.16] as const,
- /** A dark bar `[height, reach]` m over each face's lens pair, its foot `over` m above the lenses' centre and its width the pair's (pass 3,
-  *  w42 p2 score: "add a hood bar over the lens pair"; R-wv1-b2's hooded heads). */
- hood:{height:.05,reach:.09,over:.13},
  /** The two framed panels of every cage face (R-wv1-b2: boxes side by side), a frame bar down the face's middle `half` of the face either
   *  side (the map's 10 px edge frame of 128 is .078 of the face) and never under `minPx` px wide. */
  panelBar:{half:.039,minPx:1.2},
@@ -63,9 +61,9 @@ export function waverleyW42CageSteps(cages:WaverleyW42Cage[],ctx:StepCtx):void{
 }
 
 /** The cage's mesh body (one quad a face over the mesh map, wound outward for waverley-signals-w41.ts's inner-face shade), the stepped box
- *  where marked, the head's fitting and, on each of the head's faces, the hood bar (`head` colour, `solid` UVs). `P(u, v, y)` maps local
+ *  where marked, the head's fitting and its lenses' hoods (`head` colour, `solid` UVs). `P(u, v, y)` maps local
  *  across/along/height to world; `top` is the girder's underside, `drop` the cage's full drop to the head's top (WAVERLEY_FURNITURE.cageHeight). */
-export function waverleyW42CageBody(b:Batch,P:(u:number,v:number,y:number)=>V3,o:{top:number;drop:number;across:number;along:number;step:boolean;head:Rgb;cage:Rgb;solid:[number,number];headDepth:number;lensY:number;lensSpan:number}):void{
+export function waverleyW42CageBody(b:Batch,P:(u:number,v:number,y:number)=>V3,o:{top:number;drop:number;across:number;along:number;step:boolean;head:Rgb;cage:Rgb;solid:[number,number];headDepth:number;lensY:number;lensAt:number}):void{
  const G=WAVERLEY_W42_CAGE,bot=o.top-o.drop+G.gap,uv:[number,number][]=[[0,0],[1,0],[1,1],[0,1]],dir=(u:number,v:number,y:number):V3=>{const c=P(u,v,y),z=P(0,0,0);return [c[0]-z[0],c[1]-z[1],c[2]-z[2]];};
  const side=(u0:number,v0:number,u1:number,v1:number,y0:number,y1:number,out:Pt)=>b.poly([P(u0,v0,y0),P(u1,v1,y0),P(u1,v1,y1),P(u0,v0,y1)],uv,{color:o.cage,facing:dir(out[0],out[1],0)});
  const hu=o.across/2,hv=o.along/2;
@@ -74,11 +72,9 @@ export function waverleyW42CageBody(b:Batch,P:(u:number,v:number,y:number)=>V3,o
  if(o.step){const S=G.step,u0=hu,u1=hu+S.across,sv=S.along/2,y0=bot+S.rise;
   for(const s of [-1,1])side(u0,s*sv,u1,s*sv,y0,o.top,[0,s]);
   side(u1,-sv,u1,sv,y0,o.top,[1,0]);} // no inner side: the main box's +across face is the shared wall
- const k0=b.count,[fw,fd]=G.fitting,y0=o.top-o.drop-.01,H=G.hood,hw=o.lensSpan/2,hy=o.lensY+H.over,fv=o.headDepth/2;
+ const k0=b.count,[fw,fd]=G.fitting,y0=o.lensY; // wave 55: down between the round hoods to the housing
  for(const sv of [-1,1])b.poly([P(-fw/2,sv*fd/2,y0),P(fw/2,sv*fd/2,y0),P(fw/2,sv*fd/2,bot),P(-fw/2,sv*fd/2,bot)],uv,{color:o.head,facing:dir(0,sv,0)}); // the fitting's two faces along the track
- for(const sv of [-1,1]){
-  b.poly([P(-hw,sv*fv,hy),P(hw,sv*fv,hy),P(hw,sv*(fv+H.reach),hy),P(-hw,sv*(fv+H.reach),hy)],uv,{color:o.head,facing:[0,-1,0]}); // its underside
-  b.poly([P(-hw,sv*(fv+H.reach),hy),P(hw,sv*(fv+H.reach),hy),P(hw,sv*(fv+H.reach),hy+H.height),P(-hw,sv*(fv+H.reach),hy+H.height)],uv,{color:o.head,facing:dir(0,sv,0)});} // its lip
+ waverleyW55Hoods(b,P,{lensAt:o.lensAt,lensY:o.lensY,headDepth:o.headDepth,head:o.head,solid:o.solid}); // wave 55: a round hood over each lens (was wave 42's flat bar over the pair)
  for(let j=k0;j<b.count;j++){b.uvs[2*j]=o.solid[0];b.uvs[2*j+1]=o.solid[1];}
 }
 

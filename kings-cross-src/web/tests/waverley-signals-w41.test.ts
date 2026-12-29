@@ -36,7 +36,7 @@ test('W41 S4: each aspect spans its own 0-1 UVs, a round lens about 0.18 m insid
  const half=WAVERLEY_FURNITURE.signalHead.lamp/2,R=S.farLens*half,base=.16**2,H=WAVERLEY_FURNITURE.signalHead;
  assert.ok(Math.PI*R*R>=base&&Math.PI*R*R<=1.3*base&&S.far[0]<S.far[1],`a far lens ${(Math.PI*R*R/base).toFixed(2)}x BASE's 0.16 m square`);
  assert.ok(2*H.lampAt-2*R>=.1&&(H.lampUp-R)-(-H.plateDown+H.plate[1]/2)>=.025,'dark between a pair\'s lenses and over the plate');
- assert.match(fs,/lensHi = min\([^;]*, 0\.760\)/,'the antialiasing band never past the clip');
+ assert.match(fs,/lensHi = min\([^;]*, 0\.629\)/,'the antialiasing band never past the clip'); // re-pinned wave 55 (the owner's photo-wins ruling of 2026-12-29 on signal heads): .76 of a .24 m quad -> .629 of a .29 m one, the same 0.091 m
  // pass 3d (own sig6: a hard 3 px disc rasterised as a plus): a far lens is BASE's square, the disc only where it can show
  assert.ok(Math.abs(S.farSquare-.16/WAVERLEY_FURNITURE.signalHead.lamp)<1e-9);assert.match(fs,/lensD = mix\(lensR, max\(abs\(lensAt\.x\), abs\(lensAt\.y\)\) \* 1\.140, lensFar\);/);
  assert.match(fs,/smoothstep\(lensLo, lensHi, lensD\)/);

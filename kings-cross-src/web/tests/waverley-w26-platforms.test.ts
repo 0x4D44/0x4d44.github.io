@@ -32,12 +32,14 @@ test('W26 S3: the flags near even (no whole-flag blocks), and one soft worn line
  assert.match(fs,/float walkBand = smoothstep\(1\.7000, 2\.1000, walkD\) \* \(1\.0 - smoothstep\(2\.5000, 3\.0000, walkD\)\);/);
 });
 
-test('W26 S4: a black signal head hung under every cage, two red lamps over a white plate on each face, above the train envelope',()=>{
+test('W26 S4: a black signal head hung under every cage, two red lamps over a black character plate on each face, above the train envelope',()=>{
  const fp=waverleyFitClear(waverleyFurniturePlan(waverleyStationPlan(data,roof,WAVERLEY_ROOF_CUTOUTS),waverleyRailPieces(data)),plan,WAVERLEY_FOOTBRIDGE_FOOTPRINTS);
  const F=WAVERLEY_FURNITURE,H=F.signalHead,b=waverleyFurnitureBatches({...fp,clusters:[],trays:[],columnScreens:[],kiosks:[],gates:[],railings:[],hungScreens:[],signs:[],ole:[]}).cages;
- assert.ok(F.headWidth>=.6&&F.headHeight>=.34&&H.lamp>=.15&&H.plate[0]>=.35,'a head at R-wv1-b2 scale');
+ // re-pinned wave 55 (the owner's ruling of 2026-12-29: where a photo and an older look test disagree, the photo wins: signal heads): the board .6 -> .44 m, narrower than its two round hoods (R-wv1-b2)
+ assert.ok(F.headWidth>=.42&&F.headWidth<2*H.lampAt+H.lamp&&F.headHeight>=.34&&H.lamp>=.15&&H.plate[0]>=.35,'a head at R-wv1-b2 scale');
  // re-pinned wave 42 (deliberately; station baselines e20b453b S4, both scorers: faces on small grids, R-wv1-b2 large stepped cages): +12 a cage (pass 3: a short fitting, two faces, and a hood bar, underside and lip, on each face) and +6 a stepped cage (waverley-cages-w42.ts), the old cap otherwise unchanged
- assert.ok(b.triangles<=fp.cages.length*(28+12)+6*fp.cages.filter(c=>c.step).length,`${b.triangles} triangles for ${fp.cages.length} cages`);
+ // re-pinned wave 55 (the owner's ruling of 2026-12-29: where a photo and an older look test disagree, the photo wins: signal heads): +14 a cage, a round hood of six flats over each lens for wave 42's flat bar
+ assert.ok(b.triangles<=fp.cages.length*(28+12+14)+6*fp.cages.filter(c=>c.step).length,`${b.triangles} triangles for ${fp.cages.length} cages`);
  const top=WAVERLEY_STRUCTURE.gutterGirderTop-WAVERLEY_STRUCTURE.gutterGirderDepth,ys=b.positions.filter((_,i)=>i%3===1);
  assert.ok(Math.min(...ys)>=4.85&&Math.abs(Math.min(...ys)-(top-F.cageHeight-F.headHeight))<1e-6);
  const col=(hex:number)=>{const c=new THREE.Color(hex);let n=0;for(let i=0;i<b.colors.length;i+=3)if(Math.abs(b.colors[i]!-c.r)<1e-6&&Math.abs(b.colors[i+1]!-c.g)<1e-6&&Math.abs(b.colors[i+2]!-c.b)<1e-6)n++;return n;};
@@ -45,8 +47,9 @@ test('W26 S4: a black signal head hung under every cage, two red lamps over a wh
  assert.equal(col(WAVERLEY_FURNITURE_PAINT.aspect),fp.cages.length*16,'two lamps on each face');
  // pass 2: the plate takes its own white, not the frame texel's dark; the lamps' glow deep red (no green or blue to go salmon)
  // pass 3 (w26 p1 cmp score: "near white with a legible dark ID band"): opaque white off its own UVs, a dark band across the middle, a faint glow
- const fs=compile(cageMaterial()).fragmentShader;assert.match(fs,/if \(vColor\.b > 0\.6\) \{ waverleyPlateBand = step\(0\.34, vMapUv\.y\)[^\n]*diffuseColor = vec4\(vec3\(1\.0 - 0\.95 \* waverleyPlateBand\), 1\.0\);/);
- assert.match(fs,/if \(vColor\.b > 0\.6\) totalEmissiveRadiance \+= vec3\(0\.22\) \* \(1\.0 - waverleyPlateBand\);/);
+ // re-pinned wave 55 (the owner's ruling of 2026-12-29: where a photo and an older look test disagree, the photo wins: signal heads): R-wv1-b2's plate is black with small white characters, not a white bar (which made the head a face)
+ const fs=compile(cageMaterial()).fragmentShader;assert.match(fs,/if \(vColor\.b > 0\.6\) \{\n  float cell[\s\S]*diffuseColor = vec4\(vec3\(mix\(0\.0200, 0\.6000, waverleyPlateInk\)\), 1\.0\);/);
+ assert.match(fs,/if \(vColor\.b > 0\.6\) totalEmissiveRadiance \+= vec3\(0\.10\) \* waverleyPlateInk;/);
  {const pl=new THREE.Color(WAVERLEY_FURNITURE_PAINT.plate);const us:number[][]=[];for(let i=0;i<b.count;i++)if(Math.abs(b.colors[3*i]!-pl.r)<1e-6&&Math.abs(b.colors[3*i+2]!-pl.b)<1e-6)us.push([b.uvs[2*i]!,b.uvs[2*i+1]!]);
   assert.ok(us.some(([u,v])=>u===0&&v===0)&&us.some(([u,v])=>u===1&&v===1),'the plate spans its own 0-1 UVs');}
  assert.match(fs,/totalEmissiveRadiance \+= vec3\(0\.6, 0\.006, 0\.004\)/);

@@ -8,6 +8,7 @@ import {unpackWaverleyScene} from '../../core/waverley-data.ts';
 import dataFile from '../src/data/waverley-scene.json' with {type:'json'};
 import {Batch,rgb} from '../src/materials.ts';
 import {WAVERLEY_FOOTBRIDGE_FOOTPRINTS,WAVERLEY_ROOF_CUTOUTS,WAVERLEY_STATION_ROOF_ID,waverleyStationRoof} from '../src/waverley-station.ts';
+import {WAVERLEY_W55_EDGE} from '../src/waverley-lineside-w55.ts';
 import {waverleyBenchesClearOfGuide,waverleyFitClear,waverleyRailPieces,waverleyStationPlan,waverleyStructureBatches,WAVERLEY_STRUCTURE,WAVERLEY_W7_MEMBERS,WAVERLEY_W8_GUIDE,WAVERLEY_W8_OPEN_TACTILE,guideTexture} from '../src/waverley-station-structure.ts';
 import {waverleyFurniturePlan,waverleyWestCanopies,westCanopyBatch,westCanopyLamps,WAVERLEY_W8_CANOPY,WAVERLEY_W28_CANOPY_LAMPS} from '../src/waverley-furniture.ts';
 import {WAVERLEY_BLOCK_HEIGHT} from '../src/waverley-station-block.ts';
@@ -45,12 +46,14 @@ test('W8 S4: hipped, valanced canopies over the islands west of Waverley Bridge 
 
 test('W8 S3: the warning strip under open sky is tinted yellow-buff; under the roof it keeps the plain map (R-wv2-b, R-wv1-b2)',()=>{
  const s=waverleyStructureBatches(plan,{detail:true}),tint=rgb(WAVERLEY_W8_OPEN_TACTILE),white=[1,1,1];let open=0,covered=0;
+ // re-pinned wave 55 (the owner's ruling of 2026-12-29: the photo wins on the yellow strips): each worn piece the tint times its own tone
+ const [t0,t1]=WAVERLEY_W55_EDGE.yellow.tone,worn=(c:number[])=>{const k=c[0]!/tint[0]!;return k>=t0-1e-6&&k<=t1+1e-6&&same(c,tint.map(x=>x*k) as [number,number,number]);};
  for(let v=0;v<s.tactile.count;v++){const c=s.tactile.colors.slice(v*3,v*3+3);
-  if(same(c,tint))open++;else if(same(c,white)){covered++;}
+  if(worn(c))open++;else if(same(c,white)){covered++;}
   else assert.fail('only the two tints');}
  assert.ok(open>=40&&covered>=100,`${open} open-sky and ${covered} covered tactile vertices`);
  // The tinted ones lie off the roof (a strip segment straddling its edge may carry one or two corners under it).
- let inside=0;for(let v=0;v<s.tactile.count;v++)if(same(s.tactile.colors.slice(v*3,v*3+3),tint)&&inRing([s.tactile.positions[v*3]!,s.tactile.positions[v*3+2]!],plan.outline))inside++;
+ let inside=0;for(let v=0;v<s.tactile.count;v++)if(worn(s.tactile.colors.slice(v*3,v*3+3))&&inRing([s.tactile.positions[v*3]!,s.tactile.positions[v*3+2]!],plan.outline))inside++;
  assert.ok(inside<=.2*open,`${inside} of ${open} tinted vertices under the roof`);
  const c=new THREE.Color(WAVERLEY_W8_OPEN_TACTILE),hsl={h:0,s:0,l:0};c.getHSL(hsl,THREE.SRGBColorSpace);assert.ok(hsl.h>=40/360&&hsl.h<=55/360&&c.b<c.g&&c.g<c.r+1e-9,'a yellow tint');
 });

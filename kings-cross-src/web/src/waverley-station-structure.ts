@@ -29,9 +29,10 @@ import {w36SetBack} from './waverley-w36-kiosks.ts';
 import {w41GussetHalf,w41GussetRivets,WAVERLEY_W41_GUSSET} from './waverley-underside-w41.ts';
 import {w43GutterTone,w43GutterTruss} from './waverley-lattice-w43.ts';
 import {w47FlutedShaft} from './waverley-fluting-w47.ts';
-import {w41FootOffset,WAVERLEY_W41_RAMPS} from './waverley-platforms-w41.ts';
+import {WAVERLEY_W41_RAMPS} from './waverley-platforms-w41.ts';
 import {WAVERLEY_W43_BALLAST,WAVERLEY_W43_TILT} from './waverley-ramps-w43.ts';
 import {waverleyW44TrackbedGlsl} from './waverley-deck-w44.ts'; // wave 44: the west ballast's stones (item 3) // wave 43: the ramps' one tilt gate (1:24 ramps); the west ballast's tints
+import {waverleyW55Flank,waverleyW55Foot,waverleyW55Stone,waverleyW55Yellow,WAVERLEY_W55_EDGE} from './waverley-lineside-w55.ts';
 import {WAVERLEY_W42_TOES} from './waverley-toes-w42.ts';
 import {w40LeafCorners,WAVERLEY_W40_CAPITAL,WAVERLEY_W40_COLUMN} from './waverley-columns-w40.ts';
 import {WAVERLEY_W50_PEDESTAL_PROFILE} from './waverley-gussets-w50.ts';
@@ -1056,11 +1057,14 @@ function edgeStrip(b:Batch,tactile:Batch,chain:StripChain,detail=false,guideRoom
  for(let k=0;k+1<chain.outer.length;k++){
   // wave 22 (WAVERLEY_W22_STEEL.coperEdge): in the detail the coper's track edge brake-dusted brown, shading to its own grey at the back
   // wave 24 (WAVERLEY_W24_PLATFORM.coper): withdrawn, the top one crisp pale tone; the brake dust is the cess's (waverleyCessGrime)
-  b.poly([at(k,coper.from),at(k+1,coper.from),at(k+1,coper.to),at(k,coper.to)],detail?coperSlabs(Math.hypot(chain.outer[k+1][0]-chain.outer[k][0],chain.outer[k+1][1]-chain.outer[k][1]),1):undefined,{normal:[0,1,0],facing:[0,1,0],color});
+  const m0=at(k,warning.from),m1=at(k+1,warning.to),sky=detail&&!!open?.([(m0[0]+m1[0])/2,(m0[2]+m1[2])/2]); // the open west (wave 8; its edges worn, wave 55)
+  b.poly([at(k,coper.from),at(k+1,coper.from),at(k+1,coper.to),at(k,coper.to)],detail?coperSlabs(Math.hypot(chain.outer[k+1][0]-chain.outer[k][0],chain.outer[k+1][1]-chain.outer[k][1]),1):undefined,{normal:[0,1,0],facing:[0,1,0],color:sky?waverleyW55Stone(color,WAVERLEY_W55_EDGE.stone.level):color});
   if(!(detail&&guideRoom)&&detail)b.poly([at(k,M.guide[0]),at(k+1,M.guide[0]),at(k+1,M.guide[1]),at(k,M.guide[1])],undefined,{normal:[0,1,0],facing:[0,1,0],color:guide});
   const s0=along,s1=along+Math.hypot(chain.outer[k+1][0]-chain.outer[k][0],chain.outer[k+1][1]-chain.outer[k][1]);along=s1;
-  const m0=at(k,warning.from),m1=at(k+1,warning.to),tint=detail&&open?.([(m0[0]+m1[0])/2,(m0[2]+m1[2])/2])?rgb(WAVERLEY_W8_OPEN_TACTILE):undefined;
-  tactile.poly([at(k,warning.from),at(k+1,warning.from),at(k+1,warning.to),at(k,warning.to)],[[s0,0],[s1,0],[s1,warning.to-warning.from],[s0,warning.to-warning.from]],{normal:[0,1,0],facing:[0,1,0],...(tint?{color:tint}:{})});
+  const strip4=(t0:number,t1:number,u0:number,u1:number,color?:Rgb)=>{const p=(t:number,u:number):V3=>{const a=at(k,u),b=at(k+1,u);return [a[0]+(b[0]-a[0])*t,a[1],a[2]+(b[2]-a[2])*t];},sa=s0+(s1-s0)*t0,sb=s0+(s1-s0)*t1,v0=u0-warning.from,v1=u1-warning.from;
+   tactile.poly([p(t0,u0),p(t1,u0),p(t1,u1),p(t0,u1)],[[sa,v0],[sb,v0],[sb,v1],[sa,v1]],{normal:[0,1,0],facing:[0,1,0],...(color?{color}:{})});};
+  if(sky)for(const y of waverleyW55Yellow(s1-s0,m0[0],m0[2]))strip4(y.t0,y.t1,warning.from+y.in0,warning.to-y.in1,waverleyW55Stone(rgb(WAVERLEY_W8_OPEN_TACTILE),[1,1,1],y.tone));
+  else strip4(0,1,warning.from,warning.to);
  }
  if(detail&&guideRoom)for(let k=0;k+1<gc.outer.length;k++){
    // Wave 8 (S3 item 1): b2's guidance strip, set back on the platform as a mid-grey band with dark ribs along it, laid along every edge
@@ -1597,22 +1601,15 @@ function structureBatches(plan:WaverleyStationPlan,detail:boolean):WaverleyStruc
   });
  }
  // Wave 5, S3: the end ramps (waverleyPlatformRamps): the sloping top in the platform's own flags (`ramps`, drawn with the tops), and down
- // each flank the coper and (where the ramp is wide enough for both flanks' strips) the warning strip carried down the slope
- // (WAVERLEY_EDGE_BANDS, measured in from the flank along the end edge), and a stone side.
+ // each flank the coper (WAVERLEY_EDGE_BANDS, measured in from the flank along the end edge) and a stone side.
  if(detail)for(const r of plan.ramps??[]){
-  const g=WAVERLEY_LEVELS.ground,[a,b,b2,a2]=r,lift=S.stripLift,ends=[a,b,b2,a2].map((p,k):V3=>[p[0],k<2?deck:g,p[1]]);
+  const g=WAVERLEY_LEVELS.ground,[a,b,b2,a2]=waverleyW55Foot(r),lift=S.stripLift,ends=[a,b,b2,a2].map((p,k):V3=>[p[0],k<2?deck:g,p[1]]);
   ramps.poly(ends,[a,b,b2,a2].map(p=>[p[0],p[1]] as [number,number]),{facing:[0,1,0]});
-  const len=Math.hypot(b[0]-a[0],b[1]-a[1]),u:Pt=[(b[0]-a[0])/len,(b[1]-a[1])/len],[coper,warning]=WAVERLEY_EDGE_BANDS;
+  const len=Math.hypot(b[0]-a[0],b[1]-a[1]),u:Pt=[(b[0]-a[0])/len,(b[1]-a[1])/len],[coper]=WAVERLEY_EDGE_BANDS;
   for(const [p,q,sgn]of [[a,a2,1],[b,b2,-1]] as [Pt,Pt,number][]){
    const at=(o:Pt,y:number,s:number):V3=>[o[0]+u[0]*s*sgn,y+lift,o[1]+u[1]*s*sgn];
-   // wave 37 (waverley-w37-platforms.ts): the flank's coper in wave 34's slabs, weathered as the deck's (v .75 at the flank's edge, 1.25 in)
-   {const n=Math.max(1,Math.round(Math.hypot(q[0]-p[0],q[1]-p[1])/WAVERLEY_COPER_SLAB));
-    if(len>=coper.to*2+.2)edges.poly(sgn>0?[at(p,deck,coper.to),at(p,deck,coper.from),at(q,g,coper.from),at(q,g,coper.to)]:[at(p,deck,coper.from),at(p,deck,coper.to),at(q,g,coper.to),at(q,g,coper.from)],sgn>0?[[0,1.25],[0,.75],[n,.75],[n,1.25]]:[[0,.75],[0,1.25],[n,1.25],[n,.75]],{facing:[0,1,0],color:rgb(WAVERLEY_W24_PLATFORM.coper)});}
-   if(len>=warning.to*2+.2){
-    // wave 41 (waverley-platforms-w41.ts): on a ramp drawn in at its foot the strip's offsets close in with the width, so the flanks' strips never cross
-    const k=w41FootOffset(len,Math.hypot(b2[0]-a2[0],b2[1]-a2[1]),1),L=Math.hypot(q[0]-p[0],q[1]-p[1]),wd=warning.to-warning.from,pts=sgn>0?[at(p,deck,warning.to),at(p,deck,warning.from),at(q,g,warning.from*k),at(q,g,warning.to*k)]:[at(p,deck,warning.from),at(p,deck,warning.to),at(q,g,warning.to*k),at(q,g,warning.from*k)];
-    tactile.poly(pts,sgn>0?[[0,wd],[0,0],[L,0],[L,wd]]:[[0,0],[0,wd],[L,wd],[L,0]],{facing:[0,1,0],...(openSky([(p[0]+q[0])/2,(p[1]+q[1])/2])?{color:rgb(WAVERLEY_W8_OPEN_TACTILE)}:{})});
-   }
+   // wave 55 (waverley-lineside-w55.ts): worn edge stones in wave 34's slabs, and no yellow: R-wv2-b's stops at the ramp's head
+   if(len>=coper.to*2+.2)waverleyW55Flank(edges,p,q,at,{deck,ground:g,slab:WAVERLEY_COPER_SLAB,width:coper.to,color:rgb(WAVERLEY_W24_PLATFORM.coper)});
    const d=Math.hypot(q[0]-p[0],q[1]-p[1]),tri:V3[]=[[p[0],g,p[1]],[q[0],g,q[1]],[p[0],deck,p[1]]],uv:[number,number][]=[[0,g],[d,g],[0,deck]];
    faces.poly(tri,uv);faces.poly([...tri].reverse(),[...uv].reverse());
   }
@@ -2030,7 +2027,8 @@ if (vIronUv.y > 1.5) { float w28R = max(vColor.r,max(vColor.g,vColor.b))/${f(Mat
  *  yellow-buff lines there; lift the saturation"): the warning strip on the open platforms west of the bridge (WAVERLEY_W8_OPEN_WEST) is drawn with
  *  this tint over the blister map, so in sun it renders about 211,183,114 against R-wv2-b's 208-225,170-192,71-130 (MEASURED off the
  *  photo); under the roof it keeps wave 7's muted ochre (R-wv1-b2's 198,189,171). ASSUMED tint, set from those two numbers. */
-export const WAVERLEY_W8_OPEN_TACTILE=0xfff0b4;
+/* Wave 55 (R-wv2-b's worn buff, the owner's photo-wins ruling): 0xfff0b4 -> 0xddcba6, a tone and a wear a piece (WAVERLEY_W55_EDGE.yellow). */
+export const WAVERLEY_W8_OPEN_TACTILE=0xddcba6;
 /** ... only west of this x (Waverley Bridge's deck spans about -100 to -52 here): the open platforms R-wv2-b shows in sun. The east
  *  end's short open strip past the roof is seen from platform 5 in shade, where the tint drew a bright seam (w8 hall p1 capture). */
 export const WAVERLEY_W8_OPEN_WEST=-50;

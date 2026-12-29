@@ -25,7 +25,9 @@
 // BASE's two squares (no bleed, BASE's area and gap) and only the heads big enough to show a round lens are round.
 // Pass 3e (own sig7 zoom: the 11-east near heads, a 10 px hood, went square too): `far` 0.2-0.4, so a hood of 10 px or more draws the disc,
 // 5-10 px a rounded blend, and only under 5 px (where a disc rasterises as a plus) BASE's square.
-export const WAVERLEY_W41_SIGNAL={lens:.74,rim:.94,rimTone:.11,headTone:.011,hoodShade:.45,inner:.5,far:[.2,.4] as const,farLens:.76,farBoost:2.5,farSquare:.16/.24} as const;
+import {WAVERLEY_W55_LENS_CUT} from './waverley-lineside-w55.ts';
+// Wave 55: the quad .24 -> .29 m (the round hood's disc), so every share of it here x .24/.29: the lens, its far square and its clip keep their metres.
+export const WAVERLEY_W41_SIGNAL={lens:.614,rim:.94,rimTone:.11,headTone:.011,hoodShade:.45,inner:.5,far:[.165,.33] as const,farLens:.629,farBoost:2.5,farSquare:.16/.29} as const;
 const f=(v:number)=>v.toFixed(3);
 /** The cage program's fragment shader with the round lenses and the darker inner faces. Called on the text cageMaterial's hook has
  *  already patched (its marks are this page's own, so the match lives here, not in the hook: three-squeeze.test.ts). */
@@ -44,6 +46,7 @@ if (vColor.r > 0.5 && vColor.g < 0.3) {
   waverleyW41Lens = clamp((1.0 - smoothstep(lensLo, lensHi, lensD)) * (1.0 + ${f(S.farBoost)} * lensFar), 0.0, 1.0) * (1.0 - (1.0 - lensFar) * ${f(S.hoodShade)} * smoothstep(0.0, ${f(S.lens)}, lensAt.y));
   diffuseColor = vec4(mix(vec3(${f(S.headTone)}), vec3(${f(S.rimTone)}), rim), 1.0);
   diffuseColor.rgb = mix(diffuseColor.rgb, vColor.rgb, waverleyW41Lens);
+  ${WAVERLEY_W55_LENS_CUT}
 } else if (vColor.g > 0.2 && vColor.b < 0.6 && !gl_FrontFacing) {
   waverleyW41Inner = ${f(S.inner)};
   diffuseColor.rgb *= waverleyW41Inner;

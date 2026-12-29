@@ -20,20 +20,20 @@ const is=(c:ArrayLike<number>,k:number,hex:number)=>{const w=new THREE.Color(hex
 const segDist=(p:Pt,a:Pt,b:Pt):number=>{const dx=b[0]-a[0],dz=b[1]-a[1],l=dx*dx+dz*dz,t=l?Math.max(0,Math.min(1,((p[0]-a[0])*dx+(p[1]-a[1])*dz)/l)):0;return Math.hypot(p[0]-a[0]-t*dx,p[1]-a[1]-t*dz);};
 const trackDist=(p:Pt)=>Math.min(...tracks.map(([a,b])=>segDist(p,a,b)));
 
-test('W42 S4 pass 3: a tall cage, one mesh quad a face (e20b453b\'s pitch); the head on a short fitting under it, a hood bar over each lens pair',()=>{
+test('W42 S4 pass 3: a tall cage, one mesh quad a face (e20b453b\'s pitch); the head on a short fitting under it, a round hood over each lens',()=>{
  assert.ok(F.cageHeight-G.gap>F.cageAcross&&F.cageHeight-G.gap>F.cageAlong&&F.cageAlong>=1.1,'a cage taller than wide or deep (R-wv1-b2)');
  const H=F.signalHead,hy=top-F.cageHeight-F.headHeight/2,lensTop=hy+H.lampUp+H.lamp/2;
  for(const step of [false,true]){
   const b=waverleyFurnitureBatches({...none,cages:[{x:5,z:-3,rotY:.6,ref:'',step}]} as never).cages;
-  let cageTris=0,cageMin=Infinity,fit=0,hood=0;const us=new Set<number>();
+  let cageTris=0,cageMin=Infinity,fit=0,hood=0,hoodTop=0;const us=new Set<number>();
   for(let t=0;t<b.indices.length;t+=3){const k=b.indices[t]!,ps=[0,1,2].map(i=>b.indices[t+i]!),ys=ps.map(q=>b.positions[3*q+1]!);
    if(is(b.colors,k,WAVERLEY_FURNITURE_PAINT.cage)){cageTris++;cageMin=Math.min(cageMin,...ys);ps.forEach(q=>us.add(b.uvs[2*q]!));}
    else if(is(b.colors,k,WAVERLEY_FURNITURE_PAINT.head)){
     if(Math.abs(Math.max(...ys)-(top-F.cageHeight+G.gap))<1e-6){fit++;const xs=ps.map(q=>b.positions[3*q]!),zs=ps.map(q=>b.positions[3*q+2]!);assert.ok(Math.hypot(Math.max(...xs)-Math.min(...xs),Math.max(...zs)-Math.min(...zs))<.35,'a short narrow fitting, not a rail');}
-    else if(b.normals[3*k+1]!<-.99&&Math.min(...ys)>=lensTop)hood++;}}
+    else if(b.normals[3*k+1]!>.2&&Math.min(...ys)>=hy+H.lampUp-1e-6&&Math.max(...ys)>hy+H.lampUp+.05){hood++;hoodTop=Math.max(hoodTop,...ys);const vs=ps.map(q=>(b.positions[3*q]!-5)*Math.sin(.6)+(b.positions[3*q+2]!+3)*Math.cos(.6));assert.ok(Math.max(...vs.map(Math.abs))>=F.headDepth/2+.08,'a hood stands out past the face');}}}
   assert.equal(cageTris,step?14:8,`one quad a face (step ${step})`);assert.deepEqual([...us].sort(),[0,1],'each face the whole 0-1 map');
   assert.ok(Math.abs(cageMin-(top-F.cageHeight+G.gap))<1e-6&&G.gap>0&&G.gap<=.1,`the cage's floor ${G.gap} m over the head (step ${step})`);
-  assert.equal(fit,4,'the fitting, two faces');assert.equal(hood,4,'a hood bar over the lenses on each face');
+  assert.equal(fit,4,'the fitting, two faces');assert.equal(hood,24,'two round hoods of six flats, each running through both faces');assert.ok(hoodTop>=lensTop-1e-6&&hoodTop<=top-F.cageHeight+.001,'over the lenses, under the cage'); // re-pinned wave 55 (the owner's ruling of 2026-12-29: where a photo and an older look test disagree, the photo wins: signal heads): was wave 42's flat bar over the pair
  }
 });
 
@@ -49,7 +49,7 @@ test('W42 S4: the stepped boxes sit away from their track, clear of every track,
   assert.ok(fp.cages.every(o=>o===c||Math.hypot(o.x-mid[0],o.z-mid[1])>=S.clearCage),'clear of the other cages');}
 });
 
-test('W42 S4 pass 3: dark mid-grey paint and frame, the board at the 0.6 m pin floor, a frame bar down each face\'s middle',()=>{
+test('W42 S4 pass 3: dark mid-grey paint and frame, the board no wider than 0.6 m, a frame bar down each face\'s middle',()=>{
  assert.ok(WAVERLEY_FURNITURE_PAINT.cage<=0x9aa1a5&&WAVERLEY_CAGE_FRAME_SHADE<=60,'no paler than e20b453b\'s');
  assert.ok(F.headWidth<=.6,'the board no wider than e20b453b\'s (pinned at 0.6 or more, waverley-w26-platforms.test.ts:38)');
  const t={vertexShader:THREE.ShaderLib.lambert.vertexShader,fragmentShader:THREE.ShaderLib.lambert.fragmentShader,uniforms:{}} as unknown as THREE.WebGLProgramParametersWithUniforms;

@@ -9,6 +9,7 @@ import type { Graph } from '../../core/graph.ts';
 import { isSurfacePlatform, longAxis, platformSouthEnd, stationPlatforms } from '../../core/station.ts';
 import type { Platform } from '../../core/osm.ts';
 import type { Pt } from '../../core/geo.ts';
+import type { DressedHeads } from './waverley-lineside-w55.ts';
 import { addHeadlampBasic } from './train-headlamp-light.ts';
 
 type SignalGraph = Pick<Graph, 'pos'> & Partial<Pick<Graph, 'edges'>>;
@@ -201,7 +202,7 @@ function darkenAtNight(material: THREE.MeshBasicMaterial, level: THREE.IUniform<
   };
   material.customProgramCacheKey = () => `${key}+signal-paint-night`;
 }
-function signalLensAtNight(day: THREE.MeshBasicMaterial, level: THREE.IUniform<number>, origin: THREE.Vector3): THREE.MeshBasicMaterial {
+function signalLensAtNight(day: THREE.MeshBasicMaterial, level: THREE.IUniform<number>, origin: THREE.Vector3, pull = 0): THREE.MeshBasicMaterial {
   const material = day.clone();
   material.transparent = true;
   material.depthWrite = false;
@@ -233,7 +234,7 @@ vSignalDisc = ( mvPosition.xy - signalCentre.xy ) / ${LENS_RADIUS};
 if ( vSignalFacing > 0.0 ) {
   float signalGlareRadius = max( 0.34, -0.008 * signalCentre.z );
   mvPosition.xy = signalCentre.xy + vSignalDisc * mix( ${LENS_RADIUS}, signalGlareRadius, vSignalFacing * uSignalNight );
-  gl_Position = projectionMatrix * mvPosition;
+${pull ? `  mvPosition.xyz *= 1.0 + ${pull.toFixed(2)} / min( mvPosition.z, -1.0 ); // nearer along its own ray: over its hood\n` : ''}  gl_Position = projectionMatrix * mvPosition;
 }`);
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', `#include <common>
@@ -258,7 +259,7 @@ if ( vSignalFacing <= 0.0 ) {
   #include <tonemapping_fragment>
 }`);
   };
-  material.customProgramCacheKey = () => 'signal-aspect-glare';
+  material.customProgramCacheKey = () => pull ? 'signal-aspect-glare-pulled' : 'signal-aspect-glare';
   return material;
 }
 
@@ -286,7 +287,10 @@ export function createSignals(overlay: SignalOverlay, parent: THREE.Object3D,
      * four draws for every head, not five a head. Each head keeps its (empty) group for its pose, label and userData.
      * A head inferred from TD is drawn as its own group either way.
      */
-    instanced?: boolean } = {}) {
+    instanced?: boolean;
+    /** With `instanced`: the heads' own geometry, shaded in its vertex colours (waverley-lineside-w55.ts). A lamp with no known aspect
+     *  is dark glass (`unlit`) by day and night, in place of the grey disc. */
+    dressed?: DressedHeads } = {}) {
   const area = options.area ?? 'Y9';
   const refRule = options.refRule === null ? undefined : options.refRule ?? SIGNAL_REF_RULES[area];
   const refBerth = (ref: string | undefined): string | undefined => signalRefBerth(ref, refRule ?? null);
@@ -424,10 +428,10 @@ export function createSignals(overlay: SignalOverlay, parent: THREE.Object3D,
   const instances = options.instanced ? buildInstances() : undefined;
   if (instances) refresh(); // every lamp starts dark, as a head built of its own meshes does
   function buildInstances() {
-    const heads = records.filter(r => !r.inferredPosition), group = new THREE.Group(); group.name = 'signal-heads';
+    const dressed = options.dressed, heads = records.filter(r => !r.inferredPosition), group = new THREE.Group(); group.name = 'signal-heads';
     const part = (name: string, geometry: THREE.BufferGeometry, color: number, owners: DrawnSignal[], lit = false) => {
       if (!owners.length) return undefined;
-      const material = new THREE.MeshBasicMaterial({ color }); resources.add(geometry); resources.add(material);
+      const material = dressed ? new THREE.MeshBasicMaterial({ vertexColors: true }) : new THREE.MeshBasicMaterial({ color }); resources.add(geometry); resources.add(material);
       // Waverley wave 6 (station baseline f3cf4cb2: the posts glowed near-white at night in wv-waverley-bridge-mound): an unlit painted post
       // or box is not a light, so after dark its day colour falls to SIGNAL_PAINT_NIGHT of itself as the night comes on; the headlamps,
       // added after this, still light it. Both instanced heads and per-head meshes share this darkening (ALM-BUG-FLU-00022).
@@ -441,12 +445,12 @@ export function createSignals(overlay: SignalOverlay, parent: THREE.Object3D,
     };
     const fourAspect = heads.filter(r => r.signal.aspects === 4);
     // A four-aspect head's aspect lamp sits low in the box and its second lamp high, lit only for double yellow.
-    const lampY = (r: DrawnSignal): number => r.signal.aspects === 4 ? 3.72 : 3.95;
+    const lampY = (r: DrawnSignal): number => dressed ? dressed.lampY : r.signal.aspects === 4 ? 3.72 : 3.95;
     const parts = {
-      post: part('signal-posts', new THREE.CylinderGeometry(0.09, 0.12, 3.7, 6).translate(0, 1.85, 0), 0x999999, heads.filter(r => r.signal.side !== 'over-track'), true),
-      box: part('signal-boxes', new THREE.BoxGeometry(0.65, 1.15, 0.28).translate(0, 3.8, 0), 0x15191c, heads, true),
-      lamp: part('signal-lamps', new THREE.SphereGeometry(LENS_RADIUS, 8, 6).translate(0, 0, 0.18), 0xffffff, heads),
-      upper: part('signal-upper-lamps', new THREE.SphereGeometry(LENS_RADIUS, 8, 6).translate(0, 4.18, 0.18), 0xffffff, fourAspect),
+      post: part('signal-posts', dressed?.post ?? new THREE.CylinderGeometry(0.09, 0.12, 3.7, 6).translate(0, 1.85, 0), 0x999999, heads.filter(r => r.signal.side !== 'over-track'), true),
+      box: part('signal-boxes', dressed?.box ?? new THREE.BoxGeometry(0.65, 1.15, 0.28).translate(0, 3.8, 0), 0x15191c, heads, true),
+      lamp: part('signal-lamps', dressed?.lens ?? new THREE.SphereGeometry(LENS_RADIUS, 8, 6).translate(0, 0, 0.18), 0xffffff, heads),
+      upper: part('signal-upper-lamps', dressed?.upper ?? new THREE.SphereGeometry(LENS_RADIUS, 8, 6).translate(0, 4.18, 0.18), 0xffffff, fourAspect),
     };
     // the lamp's height differs by head: its instance matrix carries it
     const lift = new THREE.Matrix4();
@@ -480,7 +484,7 @@ export function createSignals(overlay: SignalOverlay, parent: THREE.Object3D,
     if (!lit || nightLevel.value <= .003) return day;
     let night = lampNights.get(day);
     if (!night) {
-      lampNights.set(day, night = signalLensAtNight(day, nightLevel, origin));
+      lampNights.set(day, night = signalLensAtNight(day, nightLevel, origin, options.dressed?.pull));
       resources.add(night);
     }
     night.color.copy(day.color);
@@ -593,9 +597,9 @@ export function createSignals(overlay: SignalOverlay, parent: THREE.Object3D,
       record.state = options.infer && !record.inferredPosition && aspectBearing(record.signal) ? combineAspect(feed, inferred?.get(record.signal.id) ?? 'unknown') : feed;
       const lampColour = LAMP[record.state], index = instances?.lamp?.index.get(record);
       if (index !== undefined) {
-        instances!.lamp!.mesh.setColorAt(index, colour.setHex(lampColour));
+        instances!.lamp!.mesh.setColorAt(index, colour.setHex(record.state === 'unknown' ? options.dressed?.unlit ?? lampColour : lampColour));
         const upper = instances!.upper?.index.get(record);
-        if (upper !== undefined) instances!.upper!.mesh.setColorAt(upper, colour.setHex(record.state === 'preliminary' ? LAMP.preliminary : LAMP.unknown));
+        if (upper !== undefined) instances!.upper!.mesh.setColorAt(upper, colour.setHex(record.state === 'preliminary' ? LAMP.preliminary : options.dressed?.unlit ?? LAMP.unknown));
         continue;
       }
       if (record.inferredPosition) lampDays.get(record)!.color.setHex(lampColour); // its own material

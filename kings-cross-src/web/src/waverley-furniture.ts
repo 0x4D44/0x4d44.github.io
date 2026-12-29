@@ -28,6 +28,7 @@ import {WAVERLEY_ENCLOSED_SPAN,WAVERLEY_FOOTBRIDGE_DECKS} from './waverley-footb
 import {WAVERLEY_W36_KIOSKS} from './waverley-w36-kiosks.ts';
 import frontageExtra from './data/waverley-frontage-extra.json' with {type:'json'};
 import type {WaverleyPlacement,WaverleyStationPlan} from './waverley-station-structure.ts';
+import {waverleyW55PlateGlsl,WAVERLEY_W55_PLATE} from './waverley-lineside-w55.ts';
 import {waverleyW41SignalGlsl} from './waverley-signals-w41.ts';
 import {waverleyW42CageBody,waverleyW42CageGlsl,waverleyW42CageSteps} from './waverley-cages-w42.ts';
 import type {WaverleyW42Cage} from './waverley-cages-w42.ts';
@@ -115,7 +116,8 @@ export const WAVERLEY_FURNITURE={
   *  wires); the signal head under it, 0.5 x 0.35 x 0.22 m, its bottom above the train envelope (4.8 m), two red aspects on each face.
   *  ASSUMED from R-wv1-b2; placement is a rule, not a signalling plan. */
  cageAcross:1,cageAlong:1.15,cageHeight:1.25, // wave 42 pass 2: 0.9 -> 1.15 m deep, 1.0 across, so the 1.19 m cage over its rail is taller than wide or deep (R-wv1-b2; waverley-cages-w42.ts)
- cageEvery:3,cageOffset:1,cageBridgeClear:2.5,headWidth:.6,headHeight:.34,headDepth:.24,
+  /* headWidth: wave 55, .6 -> .44, the housing narrower than its two drum hoods (R-wv1-b2; the owner's photo-wins ruling of 2026-12-29) */
+ cageEvery:3,cageOffset:1,cageBridgeClear:2.5,headWidth:.44,headHeight:.34,headDepth:.24,
  /** Wave 5 (fit-out p1 score: pale grey boxes at 50 m, R-wv1-b2's cages tall and open with dark angle frames): 1.29 m tall (1.2 before) over a
   *  0.3 m head (0.35), the most the 6.45 m gutter girder and the 4.8 m envelope leave (head bottom 4.86 m); each face framed in dark angle
   *  `cageFrame` of its 128 px, the frame kept at every distance, the mesh dropped once a face is under ~32 px across so a far cage reads
@@ -130,7 +132,7 @@ export const WAVERLEY_FURNITURE={
   *  and a faint glow so it reads white under the roof); the lamps' glow deep red, not wave 4's salmon (cageMaterial). The head's ends are open (the draw is two-sided and the head dark inside), which pays for the plates: 28
   *  triangles a cage as before. ASSUMED sizes, read off R-wv1-b2 against its 1.0 m cage. */
  /** Wave 41: `lamp` 0.16 -> 0.24 m, now the hood's square (its foot 2.5 mm over the plate): the round lens inside it 0.62 of that (WAVERLEY_W41_SIGNAL), about 0.15 m, in a 0.23 m hood rim (R-wv1-b2). Pass 1b (own p1 capture: at 0.2 m the lenses read as 4 px dots and the rim not at all). */
- signalHead:{lamp:.24,lampAt:.15,lampUp:.045,plate:[.4,.075] as const,plateDown:.115},
+ signalHead:{lamp:.29,lampAt:.15,lampUp:.02,plate:[.38,.05] as const,plateDown:.137},
  /** Wave 5 overhead line supports (fit-out p1 score: "OLE registration arms and insulators on the girders", R-wv1-b2's dark ribbed
   *  insulators on the cross girders): where the contact wire crosses a gutter girder and its messenger runs, a drop tube from the girder's
   *  underside `oleOffset` to the side of the track, an insulator at its head (`insulator` long), a stay to the messenger and a registration
@@ -613,16 +615,16 @@ export function waverleyFurnitureBatches(fp:WaverleyFurniturePlan):WaverleyFurni
   const d=alongOf(c.rotY),n:Pt=[d[1],-d[0]],top=WAVERLEY_STRUCTURE.gutterGirderTop-WAVERLEY_STRUCTURE.gutterGirderDepth,bot=top-F.cageHeight,solid:[number,number]=[.01,.01];
   const P=(u:number,v:number,y:number):V3=>[c.x+n[0]*u+d[0]*v,y,c.z+n[1]*u+d[1]*v];
   const hy=bot-F.headHeight/2; // wave 42 pass 3: the head's centre, for the hood bar
-  waverleyW42CageBody(cages,P,{top,drop:F.cageHeight,across:F.cageAcross,along:F.cageAlong,step:c.step===true,cage:C.cage,head:C.head,solid,headDepth:F.headDepth,lensY:hy+F.signalHead.lampUp,lensSpan:2*F.signalHead.lampAt+F.signalHead.lamp}); // wave 42: the head on a short fitting under a larger, stepped cage, a hood bar over its lenses (waverley-cages-w42.ts)
+  waverleyW42CageBody(cages,P,{top,drop:F.cageHeight,across:F.cageAcross,along:F.cageAlong,step:c.step===true,cage:C.cage,head:C.head,solid,headDepth:F.headDepth,lensY:hy+F.signalHead.lampUp,lensAt:F.signalHead.lampAt}); // wave 42: the head on a short fitting under a larger, stepped cage, a hood over each lens (waverley-cages-w42.ts)
   const uv=(k:number)=>Array.from({length:k},()=>solid) as [number,number][];
   // wave 26 (F.signalHead): the head's ends open, two bigger lamps and a white plate on each face
-  const H=F.signalHead,k0=cages.count;cages.box([c.x,hy,c.z],[F.headWidth,F.headHeight,F.headDepth],{rotY:c.rotY,color:C.head,skip:['+y','+x','-x']});
+  const H=F.signalHead,k0=cages.count;cages.box([c.x,hy+(H.lampUp-F.headHeight/2)/2,c.z],[F.headWidth,H.lampUp+F.headHeight/2,F.headDepth],{rotY:c.rotY,color:C.head,skip:['+y','+x','-x']});
   for(let k=k0;k<cages.count;k++){cages.uvs[2*k]=solid[0];cages.uvs[2*k+1]=solid[1];}
   for(const sg of [-1,1]){const cv=sg*(F.headDepth/2+.005),face:V3=[d[0]*sg,0,d[1]*sg];
    for(const a of [-1,1]){const r=H.lamp/2,cu=a*H.lampAt,cy=hy+H.lampUp;
     cages.poly([P(cu-r,cv,cy-r),P(cu+r,cv,cy-r),P(cu+r,cv,cy+r),P(cu-r,cv,cy+r)],[[0,0],[1,0],[1,1],[0,1]],{facing:face,color:C.aspect});} // wave 41: its own 0-1 UVs, a round lens in a hood (waverley-signals-w41.ts)
    const pw=H.plate[0]/2,ph=H.plate[1]/2,py=hy-H.plateDown;
-   cages.poly([P(-pw,cv,py-ph),P(pw,cv,py-ph),P(pw,cv,py+ph),P(-pw,cv,py+ph)],[[0,0],[1,0],[1,1],[0,1]],{facing:face,color:C.plate});} // p2: its own UVs, for the ID band (cageMaterial)
+   const pv=cv+sg*.012;cages.poly([P(-pw,pv,py-ph),P(pw,pv,py-ph),P(pw,pv,py+ph),P(-pw,pv,py+ph)],[[0,0],[1,0],[1,1],[0,1]],{facing:face,color:C.plate});} // p2: its own UVs, for the characters (cageMaterial, wave 55)
  }
  return {overhead,globes,fittings,boards,cages,ole,trays};
 }
@@ -692,10 +694,10 @@ export function cageTexture():THREE.DataTexture{
  *  lit lamps, day and night (R-wv1-b2: they read bright red under the roof): the shader adds their own red as emission. */
 export function cageMaterial():THREE.MeshLambertMaterial{
  const m=new THREE.MeshLambertMaterial({vertexColors:true,map:cageTexture(),alphaTest:.02,transparent:true,side:THREE.DoubleSide,emissive:0x2a2d30});
- m.onBeforeCompile=shader=>{shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\nfloat waverleyPlateBand = 0.0;\nif (vColor.b > 0.6) { waverleyPlateBand = step(0.34, vMapUv.y) * step(vMapUv.y, 0.66) * step(0.1, vMapUv.x) * step(vMapUv.x, 0.9); diffuseColor = vec4(vec3(1.0 - 0.95 * waverleyPlateBand), 1.0); } // wave 26: the signal plate white with a dark ID band (its own UVs), off the map\'s frame texel and mesh').replace('#include <emissivemap_fragment>',
-  '#include <emissivemap_fragment>\nif (vColor.r > 0.5 && vColor.g < 0.3) totalEmissiveRadiance += vec3(0.6, 0.006, 0.004);\nif (vColor.b > 0.6) totalEmissiveRadiance += vec3(0.22) * (1.0 - waverleyPlateBand); // wave 26 p2: near white by day (it read mid-grey)');
+ m.onBeforeCompile=shader=>{shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n'+waverleyW55PlateGlsl()).replace('#include <emissivemap_fragment>',
+  '#include <emissivemap_fragment>\nif (vColor.r > 0.5 && vColor.g < 0.3) totalEmissiveRadiance += vec3(0.6, 0.006, 0.004);\nif (vColor.b > 0.6) totalEmissiveRadiance += vec3('+WAVERLEY_W55_PLATE.glow.toFixed(2)+') * waverleyPlateInk; // the characters');
   shader.fragmentShader=waverleyW42CageGlsl(waverleyW41SignalGlsl(shader.fragmentShader),WAVERLEY_CAGE_FRAME_SHADE);}; // wave 42 pass 3: the panel frame bar // wave 41: round hooded lenses, darker inner cage faces
- m.customProgramCacheKey=()=>'waverley-signal-cages';// wave 26 (WAVERLEY_FURNITURE.signalHead): the glow 1.6, 0.12, 0.08 -> 0.6, 0.006, 0.004, deep red (tone mapping turned the hot red salmon); the plate (blue > 0.6, the only such paint here) takes its own white, not the frame texel's dark
+ m.customProgramCacheKey=()=>'waverley-signal-cages';// wave 26 (WAVERLEY_FURNITURE.signalHead): the glow 1.6, 0.12, 0.08 -> 0.6, 0.006, 0.004, deep red (tone mapping turned the hot red salmon); the plate (blue > 0.6, the only such paint here) takes its own tones (waverley-lineside-w55.ts)
  return m;
 }
 /** The pendant clusters' centres as night lamp heads (x, y, z flat): one a cluster, at the globes' height. */

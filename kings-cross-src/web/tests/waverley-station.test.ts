@@ -561,7 +561,7 @@ test('W5 S2: an infill rafter between every two neighbouring pairs, purlins abou
  assert.ok(braces>=infill.length*4,`${braces} diagonal brace triangles for ${infill.length} panels`);
 });
 
-test('W5 S3: ramps run down off the platform ends where the lines go on in the platform\'s flags with the coper and warning strip carried down, never across a track, seams closed; the coper\'s nosing a dark band (R-wv1-b, R-wv2-b)',()=>{
+test('W5 S3: ramps run down off the platform ends where the lines go on in the platform\'s flags with the coper carried down and the warning strip stopped at the head, never across a track, seams closed; the coper\'s nosing a dark band (R-wv1-b, R-wv2-b)',()=>{
  const S=WAVERLEY_STRUCTURE,ramps=plan.ramps??[];assert.ok(ramps.length>=10,`${ramps.length} end ramps`);
  const L=(WAVERLEY_LEVELS.platform-WAVERLEY_LEVELS.ground)*S.rampGrade;
  for(const [a,b,b2,a2]of ramps){
@@ -588,8 +588,9 @@ test('W5 S3: ramps run down off the platform ends where the lines go on in the p
  for(let i=0;i<faces.positions.length;i+=3)assert.ok(faces.positions[i+1]<=deck+1e-9,'no face above the deck');
  // Coper and warning strip down every outer flank (none at a seam): each a quad of the edge strip and the tactile, lifted off the slope.
  assert.ok(edges.triangles-plain.edges.triangles>=ramps.length*4,`${edges.triangles-plain.edges.triangles} coper triangles on ${ramps.length} ramps`);
- assert.ok(tactile.triangles-plain.tactile.triangles>=ramps.length,'the warning strip runs down the ramps');
- let low=0;for(let i=0;i<tactile.positions.length;i+=3)if(Math.abs(tactile.positions[i+1]-(WAVERLEY_LEVELS.ground+S.stripLift))<1e-9)low++;assert.ok(low>=ramps.length,'down to the ground');
+ // re-pinned wave 55 (the owner's ruling of 2026-12-29: the photo wins on the yellow ramp-edge strips): R-wv2-b's yellow stops at the ramp's
+ // head, so where wave 5 asserted the strip down every flank to the ground, none leaves the deck.
+ assert.ok(tactile.positions.length>0);for(let i=1;i<tactile.positions.length;i+=3)assert.ok(Math.abs(tactile.positions[i]!-(deck+S.stripLift))<1e-9,'no yellow on a ramp');
  // One piece per island end (the scorer: two half ramps left a seam, or a half with no ramp showed its end wall): no two ramps share a
  // top corner, and at least two ramps span both halves of an island (their top edge longer than either half's end edge).
  for(const r of ramps)for(const q of ramps)if(r!==q)for(const k of [0,1])for(const n of [0,1])assert.ok(Math.hypot(r[k][0]-q[n][0],r[k][1]-q[n][1])>.05,'no seam between two ramps');
