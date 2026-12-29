@@ -16,14 +16,15 @@ import {createWaverleyGlow} from '../src/waverley-night.ts';
 const data=unpackWaverleyScene(dataFile as never),roof=waverleyStationRoof(data.roofs.find(r=>r.id===WAVERLEY_STATION_ROOF_ID));
 const plan=waverleyStationPlan(data,roof,WAVERLEY_ROOF_CUTOUTS,WAVERLEY_FOOTBRIDGE_FOOTPRINTS);
 
-test('W14 S4: the west canopies are low-pitched, deep-valanced and grey into the deck\'s shadow along their visible run (R-wv2-b)',()=>{
+test('W14 S4: the west canopies are steep (wave 55), valanced and grey into the deck\'s shadow along their visible run (R-wv2-b)',()=>{
  const C=F.WAVERLEY_W8_CANOPY,list=F.waverleyWestCanopies(plan);
  assert.ok(list.length>=5,`${list.length} canopies`);
- // every roof pitched at most 30 degrees over its half width (the 45-degree hips read as sheds on stilts)
- for(const c of list)assert.ok(Math.atan2(C.rise,c.halfWidth)<=30*Math.PI/180+1e-9,`pitch ${(Math.atan2(C.rise,c.halfWidth)*180/Math.PI).toFixed(1)} over ${c.halfWidth.toFixed(2)} m`);
- assert.ok(C.valance>=1.1,'a deep valance');
- // the shade begins at least 15 m before the deck's face and reaches at most 0.45 of the paint under it
- assert.ok(C.shadeRamp>=15&&C.shade<=.45);
+ // re-pinned wave 55 (deliberate; owner ruling 2026-12-29: the Waverley Bridge front may be reworked, pitched canopies back under the deck, R-wv2-b): every roof pitched 30-50 degrees; was at most 30
+ for(const c of list)assert.ok(Math.atan2(C.rise,c.halfWidth)>=30*Math.PI/180&&Math.atan2(C.rise,c.halfWidth)<=50*Math.PI/180,`pitch ${(Math.atan2(C.rise,c.halfWidth)*180/Math.PI).toFixed(1)} over ${c.halfWidth.toFixed(2)} m`);
+ // wave 55, the same ruling: R-wv2-b's valances are about half their roofs' height, and its roofs stay pale until near the deck; was
+ // valance >= 1.1, shadeRamp >= 15
+ assert.ok(C.valance>=.7&&C.valance<=.6*C.rise,'a valance shallower than its roof');
+ assert.ok(C.shadeRamp>=6&&C.shade<=.45);
  // and the roof's vertex colours do grade: a roof vertex half way down the ramp is between full paint and the shade
  const c=list.find(q=>Math.hypot(q.b[0]-q.a[0],q.b[1]-q.a[1])>=C.under+C.shadeRamp+5)!,b=new Batch({colored:true,uv:false});F.westCanopyBatch(b,[c]);
  const L=Math.hypot(c.b[0]-c.a[0],c.b[1]-c.a[1]),u=[(c.b[0]-c.a[0])/L,(c.b[1]-c.a[1])/L],r=rgb(C.roof)[1]!;

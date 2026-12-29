@@ -104,7 +104,8 @@ test('W9 S5 night: the laylight glass over each globe is lit, not only over the 
 test('W9 S4: grey canopy roofs over deep green valances (R-wv2-b)',()=>{
  // Pass 2 (w9 hall p1 cmp score: the pools under the canopies read as hard neutral bands with no visible source): no canopy lamps.
  const C=WAVERLEY_W8_CANOPY,v=rgb(C.valanceOut);
- assert.ok(lum(C.roof)<=.17,`roof paint ${C.roof.toString(16)} (lum ${lum(C.roof).toFixed(3)}; wave 8's 0x8f9393 drew 191 grey)`);
+ // re-pinned wave 55 (deliberate; owner ruling 2026-12-29: the Waverley Bridge front may be reworked, pitched canopies back under the deck, R-wv2-b): MEASURED there, the roofs 1.0-1.1 of the parapet's luma, ours 0.90; was 0.17
+ assert.ok(lum(C.roof)<=.27,`roof paint ${C.roof.toString(16)} (lum ${lum(C.roof).toFixed(3)}; wave 8's 0x8f9393 drew 191 grey)`);
  assert.ok(v[1]!>2*v[0]!&&v[1]!>v[2]!*1.15,`valance ${C.valanceOut.toString(16)} green`);
 });
 

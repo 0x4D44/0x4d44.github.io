@@ -39,7 +39,8 @@ test('W8 S4: hipped, valanced canopies over the islands west of Waverley Bridge 
  const ys=b.positions.filter((_,i)=>i%3===1);assert.ok(Math.abs(Math.max(...ys)-(WAVERLEY_LEVELS.platform+C.eaves+C.rise+.01))<.02,'the ridge over the eaves');
  // Re-pinned wave 28 platforms (deliberate, same 160 a canopy): plus the lanterns under them, 4 triangles each (WAVERLEY_W28_CANOPY_LAMPS).
  const K=WAVERLEY_W28_CANOPY_LAMPS,lanterns=westCanopyLamps(list).reduce((n,c)=>n+c.heads.filter((_,i)=>i%K.every===K.at).length,0);
- assert.ok(b.triangles<=160*list.length+4*lanterns,`${b.triangles} triangles`);
+ // re-pinned wave 55 (deliberate; owner ruling 2026-12-29: the Waverley Bridge front may be reworked, pitched canopies back under the deck, R-wv2-b): ribs, bays and boards; was 160 a canopy
+ assert.ok(b.triangles<=400*list.length+4*lanterns,`${b.triangles} triangles`);
 });
 
 test('W8 S3: the warning strip under open sky is tinted yellow-buff; under the roof it keeps the plain map (R-wv2-b, R-wv1-b2)',()=>{

@@ -20,6 +20,7 @@ import frontage from './data/waverley-frontage.json' with {type:'json'};
 import {WAVERLEY_LEVELS,fillSurface,meshAdder} from './waverley-mesh.ts';
 import {addShaftFlutesW48} from './waverley-flutes-w48.ts'; // wave 48 S2: the shafts' finer flutes
 import {addCabRoadGrain,addFlagWear,addGuideWear,addIronProfile,capitalTexture,deckFootprints,guideTexture,paintMaterial,WAVERLEY_W8_GUIDE_MESH,WAVERLEY_W7_IRON_GLOW,waverleyCapital,waverleyFitClear,waverleyOpenPlatformLamps,waverleyRailPieces,waverleyStationPlan,waverleyStructureBatches,waverleyCessGrime,waverleyCessMaterial,waverleyPedestalTexture,WAVERLEY_STRUCTURE,WAVERLEY_W25_PAVING,WAVERLEY_W26_PEDESTAL_MESH} from './waverley-station-structure.ts';
+import {WAVERLEY_END_LAMP_W55,endLampBatchW55,endLampsW55} from './waverley-bridgefront-w55.ts';
 import {WAVERLEY_FURNITURE,boardMaterial,cageMaterial,catenaryLines,globeMaterial,lightClusterPools,trayMaterial,waverleyFurnitureBatches,waverleyFurniturePlan,waverleyWestCanopies,westCanopyBatch,westCanopyLamps} from './waverley-furniture.ts';
 import {lightOpenPlatformPaving} from './station-lamps.ts';
 import {centralBlockBatches,concourseBalustradeTexture,concourseCarvingTexture,concourseUnitBatches,shopfrontPools,WAVERLEY_BLOCK_HEIGHT,WAVERLEY_CENTRAL_BLOCK_ID,WAVERLEY_CONCOURSE_UNIT,WAVERLEY_CONCOURSE_UNIT_IDS} from './waverley-station-block.ts';
@@ -128,7 +129,7 @@ export function buildWaverleyStation(data:Pick<WaverleyData,'platforms'|'roofs'|
  // The fit-out is laid out on the plan without the footbridges, then cleared of them, so its counted choices stay put (waverleyFitClear).
  const fit=waverleyFitClear(waverleyFurniturePlan(waverleyStationPlan(data,stationRoof,WAVERLEY_ROOF_CUTOUTS),waverleyRailPieces(data)),plan,WAVERLEY_FOOTBRIDGE_FOOTPRINTS),fitted=waverleyFurnitureBatches(fit),structure=waverleyStructureBatches({...plan,...(block?{holes:[]}:{}),lamps:[],benches:[...plan.benches,...fit.benches]},{detail:true});
  const westCanopies=waverleyWestCanopies(plan);structure.fittings.append(fitted.fittings);structure.fittings.append(waverleyW36Depth(fit.kiosks,plan.offices));// wave 36 S4: set-back fronts (waverley-w36-kiosks.ts)
-westCanopyBatch(structure.fittings,westCanopies,undefined,structure.guide);// wave 8 S4: the west-end canopies (waverley-furniture.ts)
+westCanopyBatch(structure.fittings,westCanopies,undefined,structure.guide);const endLamps=endLampsW55(westCanopies,plan.frames);endLampBatchW55(structure.fittings,structure.guide,endLamps,WAVERLEY_LEVELS.platform);// wave 8 S4: the west-end canopies (waverley-furniture.ts)
 structure.ironwork.append(fitted.overhead);structure.ironwork.append(fitted.ole);structure.ironwork.append(structure.secondary);
  const oleW44Wires=waverleyOleW44(plan,fit,WAVERLEY_FOOTBRIDGE_FOOTPRINTS,{trays:fitted.trays,iron:structure.ironwork}); // wave 44 S2 (waverley-ole-w44.ts)
  roofGroup.userData.platformLampHeads=[...plan.lamps,...waverleyW55Lamps(plan.outline).map(([x,z])=>({x,z}))].flatMap(p=>[p.x,WAVERLEY_LEVELS.platform+WAVERLEY_STRUCTURE.lampRim-.02,p.z]); // wave 55: and the slot's road lamps
@@ -232,7 +233,7 @@ structure.ironwork.append(fitted.overhead);structure.ironwork.append(fitted.ole)
  // S6: the footbridges and the ramps (waverley-footbridges.ts).
  const bridges=addWaverleyFootbridges(platforms,add,own,{data,ground,bridgeDeck:context&&waverleyBridgeDeck(context),roofOuter:stationRoof?.outer,roofHoles:stationRoof?.holes,roofColumns:plan.columns.filter(c=>!c.ghost)});
  // wave 11: the pendants' and the west canopies' lamps (waverley-furniture.ts); wave 23: and the lit lift cases' spill, kept inside the pendants' extent
- const poolLamps=[...fit.clusters,...westCanopyLamps(westCanopies)],poolHeads=poolLamps.flatMap(c=>c.heads);
+ const poolLamps=[...fit.clusters,...westCanopyLamps(westCanopies),...endLamps.map(heads=>({x:heads[0]![0],z:heads[0]![1],rotY:0,ref:'west-end',heads,sigma:WAVERLEY_END_LAMP_W55.sigma}))],poolHeads=poolLamps.flatMap(c=>c.heads);
  const clusterPoolMap=lightClusterPools(paving,[...poolLamps,...waverleyCaseSpill(bridges.shafts,[Math.min(...poolHeads.map(h=>h[0])),Math.min(...poolHeads.map(h=>h[1])),Math.max(...poolHeads.map(h=>h[0])),Math.max(...poolHeads.map(h=>h[1]))])]);
  const roof=new Batch(),roofRunners=new Batch(),roofStrips=new Batch({colored:true}),roofRails=new Batch({colored:true});
  for(const r of data.roofs){

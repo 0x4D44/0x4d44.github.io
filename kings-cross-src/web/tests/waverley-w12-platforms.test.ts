@@ -22,7 +22,8 @@ test('W12 S4: the west canopies stand taller, toward the deck, and darken toward
  const C=F.WAVERLEY_W8_CANOPY,list=F.waverleyWestCanopies(plan);
  // Re-pinned wave 14 (deliberately; station baseline 7f37b527, S4 item 1: steep 45-degree hips read as "short hipped canopies on stilts",
  // R-wv2-b's are low-pitched): the eaves stay raised toward the deck, the hips' rise now at most 0.8 m (the w14 test pins the pitch).
- assert.ok(C.eaves>=4.4&&C.rise<=.8,'eaves raised toward the deck, a low-pitched roof');
+ // re-pinned wave 55 (deliberate; owner ruling 2026-12-29: the Waverley Bridge front may be reworked, pitched canopies back under the deck, R-wv2-b): steep roofs, their ridges no higher than wave 14's 5.1 m over the platform; was eaves >= 4.4, rise <= 0.8
+ assert.ok(C.rise>=1.4&&C.eaves+C.rise<=5.1&&C.eaves>=3.3,'a steep roof, its ridge under the girders');
  assert.ok(C.postEvery>=9,'posts spaced out');
  const roofRgb=rgb(C.roof);let lit=0,shaded=0;
  for(const c of list){const b=new Batch({colored:true,uv:false});F.westCanopyBatch(b,[c]);
@@ -34,7 +35,8 @@ test('W12 S4: the west canopies stand taller, toward the deck, and darken toward
   for(let i=0;i<b.positions.length;i+=3)if(b.normals[i+1]!>.5&&at(i)>L-C.under+1e-3)assert.ok(!rgbEq(b.colors,i,roofRgb),'the roof under the deck is shaded');
   // Re-pinned wave 28 platforms (deliberate, same 160): plus its lanterns, 4 triangles each (WAVERLEY_W28_CANOPY_LAMPS).
   const K=F.WAVERLEY_W28_CANOPY_LAMPS,lanterns=F.westCanopyLamps([c])[0]!.heads.filter((_,i)=>i%K.every===K.at).length;
-  assert.ok(b.triangles<=160+4*lanterns,`${b.triangles} triangles`);}
+  // re-pinned wave 55 (deliberate; owner ruling 2026-12-29: the Waverley Bridge front may be reworked, pitched canopies back under the deck, R-wv2-b): ribs, bays and boards; was 160
+  assert.ok(b.triangles<=400+4*lanterns,`${b.triangles} triangles`);}
  assert.ok(lit>0&&shaded>0,`lit ${lit}, shaded ${shaded}`);
 });
 

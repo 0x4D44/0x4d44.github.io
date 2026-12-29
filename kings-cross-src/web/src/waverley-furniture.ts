@@ -31,6 +31,7 @@ import type {WaverleyPlacement,WaverleyStationPlan} from './waverley-station-str
 import {waverleyW41SignalGlsl} from './waverley-signals-w41.ts';
 import {waverleyW42CageBody,waverleyW42CageGlsl,waverleyW42CageSteps} from './waverley-cages-w42.ts';
 import type {WaverleyW42Cage} from './waverley-cages-w42.ts';
+import {WAVERLEY_CANOPY_W55,boardedValanceW55,frontColumnAxesW55,hipRibsW55} from './waverley-bridgefront-w55.ts';
 
 export const WAVERLEY_FURNITURE={
  /** Cable tray: its underside 5.55 m above the rail (0.55 m over the pendants' rims), hung on rods about every 6 m from the platform girder;
@@ -926,8 +927,18 @@ export function boardMaterial():THREE.MeshBasicMaterial{
  *  shows under it; the shade toward the deck over `shadeRamp` 6 -> 18 m to `shade` 0.55 -> 0.4, so each roof greys into the deck's
  *  shadow along its visible length instead of switching at the face. The plan (OSM platform ends and ramps, `under` m in under the deck)
  *  is unchanged: from the Mound a metre further under the deck moves its image about 0.1 px. ASSUMED, R-wv2-b. */
-export const WAVERLEY_W8_CANOPY={under:16,length:75,bridgeWest:-100,minLength:12,clear:.9,minWidth:2.4,eaves:4.4,rise:.7,valance:1.1,fascia:.12,post:.2,postEvery:9,postClear:1,shade:.4,shadeRamp:18,
- roof:0x6a6e6f,roofUnder:0x5f6260,ridge:0x4f5354,fasciaColor:0xc9c6ba,valanceOut:0x1e6a4c,valanceIn:0x1b3329,postColor:0x24493a,westOf:-85,eastClear:1.5,narrow:.15} as const;
+/** Wave 55 (owner ruling 2026-12-29: the Waverley Bridge front may be reworked, "pitched canopies back under the deck"; station baseline
+ *  b6eca342 S4, both scorers: "deep, plain, bright green fascias and only shallow hips", Mound x 255-1150 y 487-535; R-wv2-b has steep
+ *  ribbed roofs over dark toothed valances, tucked under the deck): the rise 0.7 -> 1.5 m (32-48 degrees), the eaves 4.4 -> 3.4 m, so the
+ *  ridges sit 0.2 m lower, under the girders' foot; the valance 1.1 -> 0.8 m, its west end in pointed boards (waverley-bridgefront-w55.ts);
+ *  each its own length by where it meets the deck (`lengths`: up to that z, so long), so three stand 30 m out from the deck, not 59, on
+ *  wider platform: 2.7-4.7 m, not 2.5-4.0. Pass 2 (the p1 LAND score, in parapet panels of the Mound view: R-wv2-b's northmost 4.7 and
+ *  second 3.0 wide, both drawn 3.7): the northmost 59 m out, the second 16. The
+ *  half width keeps `columnClear` m from every pale front column's axis (their feet are 0.27 m). MEASURED in R-wv2-b over its parapet's
+ *  luma: roofs 1.0-1.1, valances 0.34-0.39, ours 0.90 and 0.31 (end), 0.60 (long side): the roof paint lighter, the long sides' darker
+ *  `valanceSide`; the shade now starts `shadeRamp` 8 m out, as the photo's roofs stay pale up to the deck. Other sizes ASSUMED. */
+export const WAVERLEY_W8_CANOPY={under:16,length:75,lengths:[[8,75],[23,32],[Infinity,46]] as readonly (readonly [number,number])[],bridgeWest:-100,minLength:12,clear:.9,columnClear:.5,minWidth:2.4,eaves:3.4,rise:1.5,valance:.8,fascia:.12,post:.2,postEvery:9,postClear:1,shade:.4,shadeRamp:8,
+ valanceSide:0x133f36,roof:0x868b8c,roofUnder:0x5f6260,ridge:0x4f5354,fasciaColor:0xc9c6ba,valanceOut:0x1e6a4c,valanceIn:0x1b3329,postColor:0x24493a,westOf:-85,eastClear:1.5,narrow:.15} as const;
 /** `under`: how far (m) the canopy runs in under Waverley Bridge's deck from its west face to the east end (wave 15; WAVERLEY_W8_CANOPY.under
  *  where it is not given). */
 export interface WaverleyCanopy {a:Pt;b:Pt;halfWidth:number;under?:number}
@@ -935,7 +946,7 @@ export interface WaverleyCanopy {a:Pt;b:Pt;halfWidth:number;under?:number}
  *  line to Waverley Bridge (the roof cutout reaching furthest west), re-centred every 0.5 m between the platform's edges. */
 export function waverleyWestCanopies(plan:Pick<WaverleyStationPlan,'frames'|'ramps'|'cutouts'>):WaverleyCanopy[]{
  const C=WAVERLEY_W8_CANOPY,bridge=plan.cutouts.find(r=>r.some(p=>p[0]<-90)),out:WaverleyCanopy[]=[];if(!bridge)return out;
- const on=(p:Pt):boolean=>plan.frames.some(f=>inRing(p,f.pts));
+ const on=(p:Pt):boolean=>plan.frames.some(f=>inRing(p,f.pts)),front=frontColumnAxesW55();
  for(const [a,b,b2,a2]of plan.ramps??[]){
   const mid:Pt=[(a[0]+b[0])/2,(a[1]+b[1])/2];if(mid[0]>C.westOf)continue;
   // Inward: from the ramp's foot to its head, then along the platform.
@@ -958,12 +969,15 @@ export function waverleyWestCanopies(plan:Pick<WaverleyStationPlan,'frames'|'ram
   const halfOf=(start:number,e:number):number=>{const A=samples[start].c,B=samples[e].c,L=Math.hypot(B[0]-A[0],B[1]-A[1]);
    let w=Infinity;for(let k=start;k<=e;k++){const s=samples[k],dev=Math.abs(((s.c[0]-A[0])*(B[1]-A[1])-(s.c[1]-A[1])*(B[0]-A[0]))/L);w=Math.min(w,s.w-2*dev);}
    return w/2-C.clear;};
-  for(let len=C.length;len>=C.minLength;len-=5){
+  for(let len=C.lengths.find(([z])=>samples[entry]!.c[1]<z)![1];len>=C.minLength;len-=5){
    const start=Math.max(0,end-Math.round(len/.5));if(end-start<C.minLength/.5)break;
    const half=halfOf(start,end);if(2*half<C.minWidth)continue;
    // the furthest east end that keeps the canopy within `narrow` m of its wave-14 width (a narrower platform under the deck stops it)
    let e=far;while(e>end&&halfOf(start,e)<half-C.narrow)e-=2;e=Math.max(end,e);
-   const A=samples[start].c,B=samples[e].c,h=Math.min(half,halfOf(start,e));
+   const A=samples[start].c,B=samples[e].c,l=Math.hypot(B[0]-A[0],B[1]-A[1]);
+   // wave 55: narrower where a pale front column stands beside it
+   const h=front.reduce((w,[x,z])=>{const s=((x-A[0])*(B[0]-A[0])+(z-A[1])*(B[1]-A[1]))/l,t=Math.abs((z-A[1])*(B[0]-A[0])-(x-A[0])*(B[1]-A[1]))/l;return s>-C.columnClear&&s<l+C.columnClear?Math.min(w,t-C.columnClear):w;},Math.min(half,halfOf(start,e)));
+   if(2*h<C.minWidth)continue;
    if(Math.min(A[0],B[0])<C.bridgeWest)out.push({a:A,b:B,halfWidth:h,under:(e-entry+1)*.5});break;
   }
  }
@@ -975,8 +989,9 @@ export function waverleyWestCanopies(plan:Pick<WaverleyStationPlan,'frames'|'ram
 /** Wave 12 (station baseline 90b121cd, night, wv-waverley-bridge-mound x 120-1180, y 560-670: "no light pools on the platform ends or
  *  under the canopies"; at sigma 0.85 m on the ridge line every 3 m the pools were a thin pale line between the posts): a lamp every
  *  `every` 3 -> 4.5 m, each pooling `sigma` m round it, so a pool covers the canopy's width and spills past its eaves, and the next is
- *  apart from it (about a third of the peak between two). ASSUMED, R-wv2-b. */
-export const WAVERLEY_W11_CANOPY_LAMPS={every:4.5,inset:1.5,sigma:1.3} as const;
+ *  apart from it (about a third of the peak between two). ASSUMED, R-wv2-b. Wave 55: `every` 4.5 -> 5 and `sigma` 1.3 -> 1.5, as the
+ *  widest canopy is now 5 m across. */
+export const WAVERLEY_W11_CANOPY_LAMPS={every:5,inset:1.5,sigma:1.5} as const;
 export function westCanopyLamps(canopies:readonly WaverleyCanopy[]):WaverleyCluster[]{
  const K=WAVERLEY_W11_CANOPY_LAMPS;
  return canopies.map(({a,b})=>{const L=Math.hypot(b[0]-a[0],b[1]-a[1]),n=Math.max(1,Math.round((L-2*K.inset)/K.every)),heads:Pt[]=[];
@@ -995,6 +1010,8 @@ export function westCanopyBatch(b:Batch,canopies:readonly WaverleyCanopy[],deck:
   // (`under` m back from the east end) on in; the faces are cut where the ramp starts and ends so the vertex colours carry it.
   const face=L-under,sh=(s:number)=>1-(1-C.shade)*Math.min(1,Math.max(0,(s-(face-C.shadeRamp))/C.shadeRamp));
   const tint=(hex:number,s:number):Rgb=>{const c=col(hex),k=sh(s);return [c[0]*k,c[1]*k,c[2]*k];};
+  // wave 55: the long slopes in bays of alternate tone, out from under the deck
+  const pan=WAVERLEY_CANOPY_W55.pan,panOf=(s:number)=>s<face&&Math.floor(s/pan)%2?WAVERLEY_CANOPY_W55.panTone:1;
   const cuts=[...new Set([0,face-C.shadeRamp,face,L].map(s=>Math.min(L,Math.max(0,s))))].sort((p,q)=>p-q);
   const pieces=(lo:number,hi:number):[number,number][]=>{const k=[lo,...cuts.filter(s=>s>lo+1e-6&&s<hi-1e-6),hi],out:[number,number][]=[];for(let i=0;i+1<k.length;i++)out.push([k[i]!,k[i+1]!]);return out;};
   // a strip between two edges that run with s (eaves, valance, fascia, ridge), its colour graded by sh
@@ -1002,20 +1019,22 @@ export function westCanopyBatch(b:Batch,canopies:readonly WaverleyCanopy[],deck:
    b.poly([e1(s0),e1(s1),e2(s1),e2(s0)],undefined,{facing,colors:[tint(hex,s0),tint(hex,s1),tint(hex,s1),tint(hex,s0)]});};
   const c00=P(0,-h,y),c10=P(L,-h,y),c11=P(L,h,y),c01=P(0,h,y),R0=P(r0,0,top),R1=P(r1,0,top),rs=(s:number)=>Math.min(r1,Math.max(r0,s));
   // The roof: each long slope from its eave to the ridge (a piece's ridge end clamped to the ridge), the hips at the ends.
-  for(const t of [-h,h])for(const [s0,s1]of pieces(0,L)){const q=[P(s0,t,y),P(s1,t,y),P(rs(s1),0,top),P(rs(s0),0,top)],cs=[s0,s1,rs(s1),rs(s0)];
-   const keep=q.map((v,i)=>({v,c:tint(C.roof,cs[i]!)})).filter((v,i,all)=>i===0||Math.hypot(v.v[0]-all[i-1]!.v[0],v.v[1]-all[i-1]!.v[1],v.v[2]-all[i-1]!.v[2])>1e-6);
+  for(const t of [-h,h])for(const [s0,s1]of [...Array(Math.ceil(face/pan)+1).keys()].flatMap(k=>pieces(Math.min(face,k*pan),k*pan<face?Math.min(face,(k+1)*pan):L))){const k=panOf((s0+s1)/2),q=[P(s0,t,y),P(s1,t,y),P(rs(s1),0,top),P(rs(s0),0,top)],cs=[s0,s1,rs(s1),rs(s0)];
+   const keep=q.map((v,i)=>({v,c:tint(C.roof,cs[i]!).map(x=>x*k) as Rgb})).filter((v,i,all)=>i===0||Math.hypot(v.v[0]-all[i-1]!.v[0],v.v[1]-all[i-1]!.v[1],v.v[2]-all[i-1]!.v[2])>1e-6);
    if(keep.length>=3)b.poly(keep.map(k=>k.v),undefined,{facing:[0,1,0],colors:keep.map(k=>k.c)});}
-  b.poly([c10,c11,R1],undefined,{facing:[0,1,0],colors:[tint(C.roof,L),tint(C.roof,L),tint(C.roof,r1)]});b.poly([c01,c00,R0],undefined,{facing:[0,1,0],color:tint(C.roof,0)});
+  b.poly([c10,c11,R1],undefined,{facing:[0,1,0],colors:[tint(C.roof,L),tint(C.roof,L),tint(C.roof,r1)]});hipRibsW55(b,(s,t,yy)=>P(s,t,y+yy),h,r0,C.rise,tint(C.roof,0));
   for(const f of [[c00,c10,R1,R0],[c11,c01,R0,R1],[c10,c11,R1],[c01,c00,R0]])soffit.poly([...f].reverse(),undefined,{facing:[0,-1,0],color:col(C.roofUnder)});
   // A darker ridge capping, 0.12 m each side of the ridge line, so the hip reads from the Mound.
   {const k=.12/Math.hypot(h,C.rise),lift=.01;for(const sg of [-1,1])strip(r0,r1,s=>P(s,sg*h*k,top-C.rise*k+lift),s=>P(s,0,top+lift),C.ridge,[0,1,0]);}
   // The valance round the eaves, both faces; the pale fascia along its top, outside only. The long sides graded, the east end in shade.
   for(const t of [-h,h]){const o=t>0?.01:-.01;
-   strip(0,L,s=>P(s,t,y-C.valance),s=>P(s,t,y),C.valanceOut,[n[0]*t,0,n[1]*t]);
+   strip(0,L,s=>P(s,t,y-C.valance),s=>P(s,t,y),C.valanceSide,[n[0]*t,0,n[1]*t]);
    strip(0,L,s=>P(s,t+o,y-C.fascia),s=>P(s,t+o,y),C.fasciaColor,[n[0]*t,0,n[1]*t]);
-   const f:V3[]=[P(0,t,y-C.valance),P(L,t,y-C.valance),P(L,t,y),P(0,t,y)];soffit.poly([...f].reverse(),undefined,{facing:[-n[0]*t,0,-n[1]*t],color:col(C.valanceIn)});}
+   // pass 2: the inner face stops over the end boards' notches, which showed it lit green at night
+   const lo=y-C.valance+WAVERLEY_CANOPY_W55.tooth+.08,f:V3[]=[P(0,t,lo),P(L,t,lo),P(L,t,y),P(0,t,y)];soffit.poly([...f].reverse(),undefined,{facing:[-n[0]*t,0,-n[1]*t],color:col(C.valanceIn)});}
+  boardedValanceW55(b,soffit,(s,t,yy)=>P(s,t,y+yy),h,C.valance,[-u[0],0,-u[1]],tint(C.valanceOut,0),col(C.valanceIn));
   for(const [s,sg]of [[0,-1],[L,1]] as [number,number][]){const f:V3[]=[P(s,-h,y-C.valance),P(s,h,y-C.valance),P(s,h,y),P(s,-h,y)],d:V3=[u[0]*sg,0,u[1]*sg];
-   b.poly(f,undefined,{facing:d,color:tint(C.valanceOut,s)});soffit.poly([...f].reverse(),undefined,{facing:[-d[0],0,-d[2]],color:col(C.valanceIn)});
+   if(s>0){b.poly(f,undefined,{facing:d,color:tint(C.valanceOut,s)});soffit.poly([...f].reverse(),undefined,{facing:[-d[0],0,-d[2]],color:col(C.valanceIn)});}
    b.poly([P(s+.01*sg,-h,y-C.fascia),P(s+.01*sg,h,y-C.fascia),P(s+.01*sg,h,y),P(s+.01*sg,-h,y)],undefined,{facing:d,color:tint(C.fasciaColor,s)});}
   // Posts on the middle line.
   const rotY=Math.atan2(-u[1],u[0]),np=Math.max(1,Math.round((L-C.postEvery)/C.postEvery));

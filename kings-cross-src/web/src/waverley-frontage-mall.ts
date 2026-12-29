@@ -11,6 +11,7 @@ import type {Pt} from '../../core/geo.ts';
 import type {Batch,Rgb,V3} from './materials.ts';
 import {rgb} from './materials.ts';
 import {fillSurface} from './waverley-mesh.ts';
+import {stationPanelsW55} from './waverley-bridgefront-w55.ts';
 import {ccw,obox,ringArea,unit,wallBox} from './waverley-frontage-mesh.ts';
 
 export const MALL_COLOURS={/** wave 10: grey, was buff 0xb5ab98 (and the face tones below with it; R-wv2-b2, R-wv1-a3). Pass 2: cooler and darker (0xa4a39d rendered 189,183,171 in sun from Waverley Bridge, still warm; MEASURED in the w10s1 capture) */cladding:0x5e6266,band:0x39434a,coping:0xb4b4b0,post:0x8a9296,paving:0xb9b4aa,glass:0xa9c0bb,glassShade:0x8ea7a3,frame:0x55605f,lawn:0x67913f,kerb:0x8c877d,canopy:0xb8d0cc,
@@ -27,12 +28,18 @@ export const MALL_COLOURS={/** wave 10: grey, was buff 0xb5ab98 (and the face to
   *  brown windows; R-wv2-b2 shows grey arched glazing on the mall's Waverley Bridge face, R-wv1-a3 a grey face over the station): each
   *  window's arched head pane, a shade paler as it catches the sky, under a pale arch band in openingHead (ASSUMED tones) */
  archPane:0x56666c,
+ /** wave 55: the terrace's plain wall over the station (MALL_FACE.stationBlank), pale grey concrete (R-wv1-a3; tone ASSUMED) */stationWall:0x83827c,
  /** wave 7: each hut a white door and white bargeboards over a white-painted gable roof, so it reads as a hut, not a block (R-wv1-a3) */
  hutTrim:0xf0ede4} as const;
 /** Wave 7 (R-wv1-a3): the outer walls' order. ASSUMED: 7.5 m bays, 0.7 m piers standing 0.2 m proud, 4 m storeys down from the
  *  coping, a 0.3 m string course at each, the coping now 0.3 m proud with a 0.4 m shadow under it, and in each bay of each storey with
  *  its sill 0.6 m clear of the ground a dark window 3.6 x 1.9 m under a pale head; at the foot every third bay a 4 x 3.2 m opening. */
 export const MALL_FACE={bay:7.5,pier:.7,proud:.2,storey:4,course:.3,coping:.3,shadow:.4,window:[4.6,1.8] as const,door:[4,3.2] as const,doorEvery:3,
+ /** wave 55 (F4, both frontage scorers b6eca342: "a long grey arcade sits above the parapet", Mound x 100-410 y 368-425; owner ruling
+  *  2026-12-29: find out what it represents first): it is this mall's south wall over the station roof. The wall is real (the terrace, OSM
+  *  outline and LiDAR height); its arches are not. R-wv1-a3 shows that edge a plain concrete wall under the terrace, and the arched grey
+  *  front in R-wv2-b2 that wave 10 took them from stands at the bridge's Market Street end, not on the mall. So on the face over the
+  *  station the top `stationBlank` storeys, all that shows over the roof and the bridge, are plain wall in MALL_COLOURS.stationWall. */stationBlank:2,
  /** wave 10 (R-wv2-b2: grey arched glazing): each window (pass 2: 4.6 m wide and 1.8 m to its springing, was 3.6 x 1.9; R-wv2-b2's glazing fills its bays) carries a segmental arch head `arch` m
   *  high in `archSegs` facets under a pale band `archBand` m deep; its crown 0.25 m under the course over it; 7 facets, so the fan has 8 corners and the lit batch keeps its 4-vertex quad alignment (ASSUMED) */arch:.7,archSegs:7,archBand:.2} as const;
 /** The glazed roof: a low hipped glass roof over the largest clear rectangle of the glazed area (R-wv1-a3). Wave 6: MEASURED, its top
@@ -58,14 +65,14 @@ export function princesMall(b:Batch,input:MallInput){
   // (on the edge the steps share, the coping keeps its old 0.12 m: the steps' wall stands 0.19 m off it)
   const [k0,k1]=MALL_EDGE.coping,o=shared?.12:MALL_FACE.coping,out=(p:Pt,y:number):V3=>[p[0]+n[0]*o,y,p[1]+n[2]*o];
   // wave 7: the cladding bay by bay, alternate bays a shade apart
-  const F=MALL_FACE,nb=Math.max(1,Math.round(len/F.bay)),at=(t:number,y:number,k=0):V3=>[a[0]+(c[0]-a[0])*t+n[0]*k,y,a[1]+(c[1]-a[1])*t+n[2]*k];
+  const station=n[2]>.9&&len>60,F=MALL_FACE,nb=Math.max(1,Math.round(len/F.bay)),at=(t:number,y:number,k=0):V3=>[a[0]+(c[0]-a[0])*t+n[0]*k,y,a[1]+(c[1]-a[1])*t+n[2]*k];
   // (wave 7 pass 3: the face's decals stand 0.08-0.14 m off it: at the Mound view's 310 m the depth buffer resolves about 5 cm, and
   // the 2 cm windows z-fought the cladding in pale streaks)
   const quad=(t0:number,t1:number,y0:number,y1:number,k:number,col:number)=>b.poly([at(t0,y0,k),at(t1,y0,k),at(t1,y1,k),at(t0,y1,k)],undefined,{normal:n,color:C(col)});
   // wave 12: storey by storey, the bay's panel one of four greys (MALL_COLOURS.claddingVar)
   {const tones=[MALL_COLOURS.cladding,MALL_COLOURS.claddingAlt,...MALL_COLOURS.claddingVar];
    for(let q=0;q<nb;q++)for(let y1=roof+k0,j=0;y1>foot+1e-6;y1-=F.storey,j++){const y0=Math.max(foot,y1-F.storey),h=Math.sin(q*12.9898+j*78.233+len*.731+i*3.1)*43758.5453,pick=Math.floor((h-Math.floor(h))*tones.length);
-    quad(q/nb,(q+1)/nb,y0,y1,0,tones[pick]!);}}
+    if(station&&j<F.stationBlank)stationPanelsW55(b,at,n,q/nb,(q+1)/nb,y0,y1,len,j,C(MALL_COLOURS.stationWall));else quad(q/nb,(q+1)/nb,y0,y1,0,tones[pick]!);}}
   face.bays+=nb;
   const gAt=(t:number)=>gnd(a[0]+(c[0]-a[0])*t,a[1]+(c[1]-a[1])*t);
   // the coping's shadow on the wall under it
@@ -82,7 +89,7 @@ export function princesMall(b:Batch,input:MallInput){
    for(let q=0;q<nb;q++){const tm=(q+.5)/nb,hw=F.window[0]/2/len,t0=tm-hw,t1=tm+hw,gl=Math.max(gAt(t0),gAt(tm),gAt(t1));
     // a dark window in each storey of the bay whose sill clears the ground, under a pale head
     // (the top storey's under the coping's shadow, each lower one under its string course)
-    for(let y=roof+k0-F.shadow+F.course/2;y>foot;y-=F.storey){const s0=y-F.course/2-.25-F.window[1]-F.arch;if(s0<gl+.6)break;
+    for(let y=roof+k0-F.shadow+F.course/2,j=0;y>foot;y-=F.storey,j++){const s0=y-F.course/2-.25-F.window[1]-F.arch;if(s0<gl+.6)break;if(station&&j<F.stationBlank)continue;
      // wave 7 pass 3 (the scorer: at night every opening sat unlit in the blue wash): about one window in three is a lit room, drawn in
      // `lit` (the steps' wall mesh, whose night patch makes its listed ranges glow whole) in a warm dark tone that reads as an interior
      // by day (ASSUMED share and tone; the pick is a fixed hash of the window's place, so it never flickers between builds)

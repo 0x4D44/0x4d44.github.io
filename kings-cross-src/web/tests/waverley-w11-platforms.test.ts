@@ -56,8 +56,8 @@ test('W11 S4: the west canopies run 16 m in under Waverley Bridge and keep their
   // under the bridge for at least 12 m back from the east end
   assert.ok(inRing([c.b[0]-u[0]!*12,c.b[1]-u[1]!*12],bridge),'12 m back from its east end still under the deck');
   assert.ok(Math.min(c.a[0],c.b[0])<C.bridgeWest,'its west end out west of the bridge');}
- // wave 9's west ends: the canopies are at least as long out west of the bridge as before (the longest reaches past x -145)
- assert.ok(Math.min(...list.map(c=>c.a[0]))<-145,'the west ends held');
+ // re-pinned wave 55 (deliberate; owner ruling 2026-12-29: the Waverley Bridge front may be reworked, pitched canopies back under the deck, R-wv2-b): each stands its own `lengths` less `under` out from the deck, 1.5 m tolerance; was the longest past x -145
+ for(const c of list){const out=Math.hypot(c.b[0]-c.a[0],c.b[1]-c.a[1])-c.under!;assert.ok(C.lengths.some(([,l])=>Math.abs(out-(l-C.under))<=1.5),`${out.toFixed(1)} m out`);}
  const lamps=westCanopyLamps(list);assert.equal(lamps.length,list.length);
  lamps.forEach((l,i)=>{const c=list[i]!,L=Math.hypot(c.b[0]-c.a[0],c.b[1]-c.a[1]);assert.ok(l.heads.length>=Math.floor((L-2*WAVERLEY_W11_CANOPY_LAMPS.inset)/WAVERLEY_W11_CANOPY_LAMPS.every));
   for(const h of l.heads){const t=((h[0]-c.a[0])*(c.b[0]-c.a[0])+(h[1]-c.a[1])*(c.b[1]-c.a[1]))/(L*L);assert.ok(t>=0&&t<=1&&Math.abs((h[0]-c.a[0])*(c.b[1]-c.a[1])-(h[1]-c.a[1])*(c.b[0]-c.a[0]))/L<1e-6,'on the ridge line');}});

@@ -42,8 +42,8 @@ test('W15 S4/F4: the west canopies run on under Waverley Bridge toward its east 
   const b=new Batch({colored:true,uv:false});F.westCanopyBatch(b,[c]);const r=rgb(C.roof)[1]!;
   for(let i=0;i<b.positions.length;i+=3){if(b.normals[i+1]!<.5)continue;const s=(b.positions[i]!-c.a[0])*u[0]!+(b.positions[i+2]!-c.a[1])*u[1]!;
    if(s>L-c.under!+1e-3&&Math.abs(b.colors[i+1]!-r)<1e-6)assert.fail('full roof paint under the deck');}}
- // the west ends where wave 14 had them (the longest still reaching past x -145)
- assert.ok(Math.min(...list.map(c=>c.a[0]))<-145);
+ // re-pinned wave 55 (deliberate; owner ruling 2026-12-29: the Waverley Bridge front may be reworked, pitched canopies back under the deck, R-wv2-b): each stands its own `lengths` less `under` out from the deck, 1.5 m tolerance; was the longest past x -145
+ for(const c of list){const out=Math.hypot(c.b[0]-c.a[0],c.b[1]-c.a[1])-c.under!;assert.ok(C.lengths.some(([,l])=>Math.abs(out-(l-C.under))<=1.5),`${out.toFixed(1)} m out`);}
 });
 
 test('W15 S2: the capital carries a carving map (acanthus blades and two tiers on the bell), no new triangles (R-wv1-b)',()=>{

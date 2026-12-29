@@ -24,6 +24,7 @@ import {northRibPlates} from './waverley-bridges-w29.ts';
 import {NORTH_RIB_EDGE,ribEdgeNight} from './waverley-bridges-w31.ts';
 import {SUN,WB_STEEL_W32} from './waverley-bridges-w32.ts';
 import {frontColumns,markW34,paintStoneW34} from './waverley-bridges-w34.ts';
+import {parapetW55} from './waverley-bridgefront-w55.ts';
 import {NB_ARCADE_W43,northArcadeHeadsW43} from './waverley-nbarcade-w43.ts';
 
 export const NORTH_BRIDGE={spanLength:53,ribsPerSpan:6,rise:5.8,
@@ -871,7 +872,7 @@ export function waverleyBridge(b:Batch,input:WaverleyBridgeInput){
  let m=b.count;fascia(b,f,deck,f.length/Math.max(1,Math.round(f.length/2.2)));// wave 7: the parapet's pitch (was 1.8 m)
  markW34(b,m,f,deck,false);
  underDeck(b,f,deck,input.columns);
- m=b.count;parapets(b,f,deck);markW34(b,m,f,deck,true);
+ m=b.count;parapets(b,f,deck);markW34(b,m,f,deck,true);parapetW55(b,f,deck);
  const front=frontColumns(b,f,deck);
  const ramp=input.ground?marketStreetRamp(b,f,deck,input.ground):null;
  const end=northEnd(b,f,deck);

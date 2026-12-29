@@ -26,13 +26,14 @@ const inside=(v:THREE.Vector3,m:number)=>inRing(v.x,v.z,steps)&&steps.every((p,j
 test('wave 7 mall (R-wv1-a3, the scorer: an unbroken buff plane): bays, piers, string courses, a shadowed coping and openings on every storey',()=>{
  const mall=frontage().mall,face=mall.face as {bays:number;piers:number;windows:number;doors:number;courses:number};
  assert.ok(face.bays>=40&&face.piers>=20&&face.courses>=6,`${face.bays} bays, ${face.piers} piers, ${face.courses} courses`);
- assert.ok(face.windows>=40&&face.doors>=3,`${face.windows} windows, ${face.doors} openings at the foot`);
- // the long south face over the station (OSM ring's closing edge, ground about 0) has windows in each of its storeys, the top one
- // under the coping's shadow
+ // re-pinned wave 55 (deliberate; owner ruling 2026-12-29 on the arcade over the coping): the south face's top two storeys are plain wall
+ // (R-wv1-a3; MALL_FACE.stationBlank), its windows only in the storeys below them; was 40 windows, 3 storeys, the top one included
+ assert.ok(face.windows>=24&&face.doors>=3,`${face.windows} windows, ${face.doors} openings at the foot`);
  const win=where('waverley-frontage-structure',[MALL_COLOURS.opening]).filter(v=>v.z>-69&&v.z<-37&&v.x>-84&&v.x<31&&v.y>.5);
  const rows=new Set(win.map(v=>Math.round((mall.roof-v.y)/MALL_FACE.storey)));
- assert.ok(rows.size>=3,`windows in ${rows.size} storeys of the south face`);
- assert.ok(Math.max(...win.map(v=>v.y))>=mall.roof+MALL_EDGE.coping[0]-MALL_FACE.shadow-1,'the top storey has windows just under the coping');
+ assert.ok(rows.size>=1,`windows in ${rows.size} storeys of the south face`);
+ const south=win.filter(v=>segDist([v.x,v.z],[31,-68.6],[-83.4,-37.6])<.5);assert.ok(south.length>=4);
+ assert.ok(Math.max(...south.map(v=>v.y))<=mall.roof+MALL_EDGE.coping[0]-MALL_FACE.stationBlank*MALL_FACE.storey,'none in the plain storeys');
  assert.ok(where('waverley-frontage-structure',[MALL_COLOURS.copingShadow]).length>=4*4,'the coping casts its shadow line');
  // two cladding tones alternate bay by bay
  assert.ok(where('waverley-frontage-structure',[MALL_COLOURS.claddingAlt]).length>=4*15);
