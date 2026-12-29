@@ -2308,12 +2308,13 @@ export function buildWaverleyCity(city:Pick<WaverleyData,'buildings'>,ground:Pic
    const st=variety?sr.tone:1;
    chimney(plainWalls,at,plan.u,s55?.foot??plan.eave,variety?[color[0]*st,color[1]*st,color[2]*st]:color,size);
    if(near55){stacks55.push(at);nearStackW55(plainWalls,b.id,at,plan.u,at.y+size.above,size,color);continue;}
-   if(f(15)<(variety?OLD_TOWN_STACKS.pots:STACKS.pots)){const P=STACKS.pot,top=at.y+size.above;
+   const row55=(POT_ROWS.ids as readonly string[]).includes(w55Block(b.id)); // W55 C5: a cut block's lots keep its pot rows, on every stack (their stacks are fewer and slimmer)
+   if((row55&&lot55)||f(15)<(variety?OLD_TOWN_STACKS.pots:STACKS.pots)){const P=STACKS.pot,top=at.y+size.above;
     if(nearPots(at)){const N=NEAR_POTS,v:Pt=[-plan.u[1],plan.u[0]],pc:Rgb=[color[0]*N.tone[0],color[1]*N.tone[1],color[2]*N.tone[2]],n=Math.max(2,Math.floor(size.across*P.row/(N.can+N.gap)));
      // W22 (NEAR_POTS): a stone cope over the stack's head, then a row of separate cans
      chimney(plainWalls,{x:at.x,z:at.z,y:top+N.cope.height},plan.u,top-.05,[color[0]*N.cope.tone,color[1]*N.cope.tone,color[2]*N.cope.tone],{along:size.along+2*N.cope.out,across:size.across+2*N.cope.out,above:0});
      for(let i=0;i<n;i++){const a=size.across*P.row*((i+.5)/n-.5);chimney(plainWalls,{x:at.x+v[0]*a,z:at.z+v[1]*a,y:top+N.cope.height},plan.u,top+N.cope.height-.05,pc,{along:N.can,across:N.can,above:P.height});}}
-    else if((POT_ROWS.ids as readonly string[]).includes(b.id)){const Q=POT_ROWS,v:Pt=[-plan.u[1],plan.u[0]],pc:Rgb=[color[0]*Q.tone[0],color[1]*Q.tone[1],color[2]*Q.tone[2]],n=Math.max(2,Math.min(Q.max,Math.floor(size.across*P.row/(Q.can+Q.gap))));
+    else if(row55){const Q=POT_ROWS,v:Pt=[-plan.u[1],plan.u[0]],pc:Rgb=[color[0]*Q.tone[0],color[1]*Q.tone[1],color[2]*Q.tone[2]],n=Math.max(2,Math.min(Q.max,Math.floor(size.across*P.row/(Q.can+Q.gap))));
      for(let i=0;i<n;i++){const a=size.across*P.row*((i+.5)/n-.5),hh=Q.height*(1+((mixedHash(`${b.id}#${k}#pot${i}`)>>>6)%1000/1000-.5)*2*Q.vary);chimney(plainWalls,{x:at.x+v[0]*a,z:at.z+v[1]*a,y:top},plan.u,top-.05,pc,{along:Q.can,across:Q.can,above:hh});}} // W26 pass 2 (POT_ROWS)
     else{const st=nearPots(at,NEAR_POTS.stone),tn=st?[NEAR_POTS.cope.tone,NEAR_POTS.cope.tone,NEAR_POTS.cope.tone]:P.tone;chimney(plainWalls,{x:at.x,z:at.z,y:top},plan.u,top-.05,[color[0]*tn[0],color[1]*tn[1],color[2]*tn[2]],{along:P.side,across:size.across*P.row,above:P.height});}}}
   // W18 (NEAR_DORMERS): the near houses' gable ends crow-stepped too (R-wv3-c2; own capture p3: visible at panorama x 760-790, y 450-470)

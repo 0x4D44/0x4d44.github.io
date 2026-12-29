@@ -29,9 +29,15 @@ test('C1: the Castle\'s buildings are paler than the city round them, walls and 
  const inCastle=(City as Record<string,unknown>).inCastle as ((p:[number,number])=>boolean)|undefined;assert.ok(inCastle,'inCastle is exported');
  for(const name of ['waverley-building-walls','waverley-building-tops']){
   const m=scene.parts.buildings.getObjectByName(name) as THREE.Mesh|undefined??scene.group.getObjectByName(name) as THREE.Mesh;
-  const p=m.geometry.getAttribute('position'),c=m.geometry.getAttribute('color');let a=0,na=0,b=0,nb=0;
-  for(let i=0;i<p.count;i++){const l=lum([c.getX(i),c.getY(i),c.getZ(i)]);if(inCastle([p.getX(i),p.getZ(i)])){a+=l;na++;}else{b+=l;nb++;}}
-  assert.ok(na>50,`${na} Castle vertices in ${name}`);// re-pinned wave 7 pass 2 under the lead's 06:38 ruling: the Castle's tone follows R-wv3-a from the castle view, where its curtains
+  const p=m.geometry.getAttribute('position'),c=m.geometry.getAttribute('color'),ix=m.geometry.index!;let n=0,a=0,na=0,b=0,nb=0;
+  for(let i=0;i<p.count;i++)if(inCastle([p.getX(i),p.getZ(i)]))n++;
+  // re-pinned 2026-12-29, Waverley wave 55, by the lead's ruling: each triangle's tone weighted by its area, the band unchanged. A mean over
+  // corners depends on how finely the walls are subdivided, not on what is seen (walls by corner: BASE 2.387, wave 55 2.430; by area:
+  // BASE 2.344, wave 55 2.341)
+  const v=[0,1,2].map(()=>new THREE.Vector3()),tri=new THREE.Triangle(v[0],v[1],v[2]);
+  for(let t=0;t<ix.count;t+=3){const k=[ix.getX(t),ix.getX(t+1),ix.getX(t+2)];k.forEach((i,j)=>v[j]!.fromBufferAttribute(p,i));
+   const w=tri.getArea(),l=w*k.reduce((q,i)=>q+lum([c.getX(i),c.getY(i),c.getZ(i)]),0)/3;if(inCastle([v[0]!.x,v[0]!.z])){a+=l;na+=w;}else{b+=l;nb+=w;}}
+  assert.ok(n>50,`${n} Castle vertices in ${name}`);// re-pinned wave 7 pass 2 under the lead's 06:38 ruling: the Castle's tone follows R-wv3-a from the castle view, where its curtains
   // measure sRGB about (158,161,147) lit and its slates (191,207,212), far paler than the shaded render; distance haze, not a darker
   // material, subdues it in the panorama (R-wv3-c3). So the Castle now stands paler than the city, within the band below (was < 0.8).
   assert.ok(a/na>1.2*(b/nb)&&a/na<2.4*(b/nb),`${name}: the Castle ${(a/na).toFixed(3)} against the city ${(b/nb).toFixed(3)}`);

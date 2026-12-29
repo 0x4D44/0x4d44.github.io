@@ -71,10 +71,11 @@ export function lotStackW55(plan:LotPlan,at:{x:number;z:number},across:number,ta
 /** Pass 3 (landing scorer, p2: "gable stone finer than the wall below, a hard line at the eaves"; the widest gable "a broad blank triangle"):
  *  each gable is drawn with the walls, in the wall's own stone. A strip of it up to `strip` m wide shows only the stone between two windows of
  *  the map (`pier` map metres either side of a bay's edge, inside every far pitch of waverley-fabric-w41.ts), mirrored strip to strip so
- *  their edges meet, and carries the colour, storey scale, soot and top of the wall face under it. Its windows are the map's own, whole
- *  and full-size (a smaller one of `sizes` where the gable is low), in rows `row` m apart and `every` m along, `foot` m over the eave, each
- *  `clear` m inside the rake. ASSUMED after R-wv3-c3. */
-export const GABLE_W55={strip:1.7,pier:.48,sizes:[1,.75,.6],row:3.1,every:2.5,foot:.45,clear:.3,out:.05} as const;
+ *  their edges meet, and carries the colour, storey scale and soot of the wall face under it, its top `soot` map metres over it all the way up,
+ *  so the head's soot runs on from the wall with no line. Its windows are the map's own with `rim` map metres of stone round them, `size`
+ *  m of glass, in rows `row` of the gable's rise apart (held to `rows` m) and `every` m along, `foot` m over the eave, `clear` m inside the
+ *  rake. ASSUMED after R-wv3-c3. */
+export const GABLE_W55={strip:1.7,pier:.48,soot:.9,size:[.85,1.6],rim:.16,row:.43,rows:[2.15,3],every:2,foot:.25,clear:.15,out:.05} as const;
 /** This lot's side wall is half behind its neighbour's roof, which cut its one window to a wedge (wv-roof-from-north-bridge x 57-64, y 276-282;
  *  scorer, p2 defect 1): it shows stone only. */
 export const BLIND_W55={id:'way/69907228~0',face:1} as const;
@@ -83,8 +84,8 @@ export interface GableWallsW55 {/** The lot's first vertex in the batch. */from:
 export function lotGablesW55(b:Batch,w:GableWallsW55,plan:LotPlan,ring:readonly Pt[],map:readonly [number,number],glass:readonly number[]):void{
  const f=plan.frame;if(!f)return;const s=area(ring)>0?1:-1,G=GABLE_W55,P=b.positions,U=b.uvs,e=plan.eave,end=P.length/3;
  const under=(x:number,z:number):number=>{let best=w.from,bd=Infinity;for(let k=w.from;k<end;k+=4){const ax=P[k*3]!,az=P[k*3+2]!,dx=P[k*3+3]!-ax,dz=P[k*3+5]!-az,t=Math.max(0,Math.min(1,((x-ax)*dx+(z-az)*dz)/(dx*dx+dz*dz||1))),d=Math.hypot(x-ax-t*dx,z-az-t*dz);if(d<bd){bd=d;best=k;}}return best;};
- const quad=(pts:V3[],uv:[number,number][],n:Pt,k:number,windowed:boolean)=>{b.poly(pts,uv,{facing:[n[0],0,n[1]],color:[b.colors[k*3]!,b.colors[k*3+1]!,b.colors[k*3+2]!]});const q=(k-w.from)*3;
-  for(let c=0;c<4;c++){w.lots.push(...(windowed?[1,1,1]:w.lots.slice(q,q+3)));w.ages.push(...(windowed?[1e4,0,0]:[U[k*2+5]!,w.ages[q+1]!,w.ages[q+2]!]));w.attics.push(0);}};
+ const quad=(pts:V3[],uv:[number,number][],n:Pt,k:number,windowed:boolean)=>{b.poly(pts,uv,{facing:[n[0],0,n[1]],color:[b.colors[k*3]!,b.colors[k*3+1]!,b.colors[k*3+2]!]});const q=(k-w.from)*3,v=P.length/3-4;
+  for(let c=0;c<4;c++){w.lots.push(...(windowed?[1,1,1]:w.lots.slice(q,q+3)));w.ages.push(...(windowed?[1e4,0,0]:[U[(v+c)*2+1]!+G.soot,w.ages[q+1]!,w.ages[q+2]!]));w.attics.push(0);}};
  ring.forEach((p,i)=>{const q=ring[(i+1)%ring.length]!,yp=plan.at(p[0],p[1]),yq=plan.at(q[0],q[1]),l=Math.hypot(q[0]-p[0],q[1]-p[1]);if(l<.01||Math.max(yp,yq)<e+.02)return;
   const n:Pt=[s*(q[1]-p[1])/l,-s*(q[0]-p[0])/l],k=under((p[0]+q[0])/2,(p[1]+q[1])/2),v0=U[k*2+5]!,vk=(v0-U[k*2+1]!)/(P[k*3+7]!-P[k*3+1]!),N=Math.max(1,Math.ceil(l/G.strip));
   const pt=(t:number,h:number):V3=>[p[0]+(q[0]-p[0])*t,e+h,p[1]+(q[1]-p[1])*t],rise=(t:number)=>Math.max(0,yp+(yq-yp)*t-e);
@@ -94,12 +95,11 @@ export function lotGablesW55(b:Batch,w:GableWallsW55,plan:LotPlan,ring:readonly 
  // windows round each gable's apex (a ring corner on the ridge line), in whole rows under the rake
  if(!f.hipped)ring.forEach((p,i)=>{if(plan.at(p[0],p[1])<plan.top-.05)return;const a=ring[(i+ring.length-1)%ring.length]!,q=ring[(i+1)%ring.length]!,la=Math.hypot(p[0]-a[0],p[1]-a[1]),lq=Math.hypot(q[0]-p[0],q[1]-p[1]);
   const t:Pt=[(q[0]-p[0])/lq,(q[1]-p[1])/lq],n:Pt=[s*t[1],-s*t[0]];if(Math.abs((p[0]-a[0])*t[1]-(p[1]-a[1])*t[0])>.05*la)return;
-  const k=under(p[0]+t[0]*.05,p[1]+t[1]*.05),su=Math.abs(U[k*2+2]!-U[k*2]!)/Math.hypot(P[k*3+3]!-P[k*3]!,P[k*3+5]!-P[k*3+2]!),sv=(U[k*2+5]!-U[k*2+1]!)/(P[k*3+7]!-P[k*3+1]!),W=(glass[1]!-glass[0]!)*map[0]/Math.min(1.2,Math.max(.85,su)),H=(glass[3]!-glass[2]!)*map[1]/sv;
-  const span=(y:number):[number,number]=>[-la*Math.max(0,1-(y-e)/(plan.top-e)),lq*Math.max(0,1-(y-e)/(plan.top-e))];
-  let z=0;for(let r=0;r<3;r++){const y=e+G.foot+r*G.row,fits=G.sizes.findIndex((g,gi)=>{const [lo,hi]=span(y+H*g+G.clear);return gi>=z&&hi-lo>=W*g+2*G.clear;});if(fits<0)break;z=fits;
-   const g=G.sizes[z]!,w2=W*g/2,[lo,hi]=span(y+H*g+G.clear),room=hi-lo-2*w2-2*G.clear,c=Math.floor(room/G.every)+1;
-   for(let j=0;j<c;j++){const o=(lo+hi)/2+(j-(c-1)/2)*G.every,x0=j+r*5;
-    const c4=([[-1,0],[1,0],[1,1],[-1,1]] as const).map(([d,h])=>[[p[0]+t[0]*(o+d*w2)+n[0]*G.out,y+h*H*g,p[1]+t[1]*(o+d*w2)+n[1]*G.out] as V3,[(x0+(d<0?glass[0]!:glass[1]!))*map[0],(r+(h?glass[3]!:glass[2]!))*map[1]] as [number,number]] as const);
+  const k=under(p[0]+t[0]*.05,p[1]+t[1]*.05),rise=plan.top-e,[W,H]=G.size,row=Math.min(G.rows[1],Math.max(G.rows[0],rise*G.row)),gw=(glass[1]!-glass[0]!)*map[0],gh=(glass[3]!-glass[2]!)*map[1];
+  for(let r=0;;r++){const y=e+G.foot+r*row,left=1-(y+H+G.clear-e)/rise,room=(la+lq)*left-W-2*G.clear;if(left<=0||room<0)break;const c=Math.floor(room/G.every)+1;
+   for(let j=0;j<c;j++){const o=(lq-la)/2*left+(j-(c-1)/2)*G.every;
+    const c4=([[-1,0],[1,0],[1,1],[-1,1]] as const).map(([d,h])=>{const x=o+d*(W/2+G.rim*W/gw),yy=y+(h?H+G.rim*H/gh:-G.rim*H/gh);
+     return [[p[0]+t[0]*x+n[0]*G.out,yy,p[1]+t[1]*x+n[1]*G.out] as V3,[(j+r*5+(d<0?glass[0]!:glass[1]!))*map[0]+d*G.rim,(r+(h?glass[3]!:glass[2]!))*map[1]+(h?1:-1)*G.rim] as [number,number]] as const;});
     quad(c4.map(x=>x[0]),c4.map(x=>x[1]),n,k,true);}}});
 }
 /** The Bank on the Mound's dome (MEASURED id): copper green over the slates (R-wv3-c). */
@@ -108,7 +108,7 @@ export const BANK_DOME_W55={id:'way/827355661',tone:[.8,1.3,1.08]} as const;
 /** The houses under Calton Hill (MEASURED ids and distances: 48-58 m from the panorama's eye). `slate`: their slates' map drawn this many
  *  times finer. `stack`: a stack this share of its thickness and length. `pot`, `cope`: m. `light`: a skylight m, its frame m, and spacing. */
 export const NEAR_W55={ids:['way/320807239','way/82407381','way/320807243','way/320807242'],slate:2.2,
- cope:{out:.12,height:.2,tone:.72},pot:{can:.36,gap:.42,height:.85,tone:[1.2,1.02,.74] as const,vary:.15},
+ cope:{out:.12,height:.2,tone:.72},pot:{can:.3,gap:.48,height:.85,tone:[1.2,1.02,.74] as const,vary:.15},
  light:{w:.85,h:1.25,frame:.11,up:.07,every:3.4,clear:1.4,glass:[.3,.35,.42] as const,rim:[.42,.43,.45] as const},
  sash:{bar:.1,out:.04,tone:[1.5,1.5,1.5] as const}} as const;
 export const nearW55=(id:string):boolean=>(NEAR_W55.ids as readonly string[]).includes(id);
