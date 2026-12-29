@@ -5,7 +5,7 @@
 // Every proportion no source gives is ASSUMED and says so where it is set.
 import * as THREE from 'three';
 import type {Pt} from '../../core/geo.ts';
-import {WAVERLEY_W41_CRAG} from './waverley-calton-w41.ts';
+import {WAVERLEY_W55_CRAG,raggedCragW55} from './waverley-rockpier-w55.ts';
 import type {Terrain} from '../../core/terrain.ts';
 import {Batch} from './materials.ts';
 import type {V3} from './materials.ts';
@@ -327,7 +327,8 @@ export const CALTON_CRAG={...CASTLE_CRAG,box:[262,356,-160,-100],
   *  0.88 of it, so the strips differ less and the face sits darker under the lit block (R-wv3-d2: the crag about 0.55 of the block's
   *  wall, the capture's 0.7). Red 12-14 over green, blue under it, as W29 pinned. ASSUMED. */
  /** W41 C4: about 0.75 of the W31 tones ('#5d5043','#625445','#574b3e','#645647','#5b4f41') and less red (WAVERLEY_W41_CRAG). */
- tones:WAVERLEY_W41_CRAG.tones,smooth:3,lift:-.25,rough:.4,fall:0,band:1,face:.9,
+ /** W55 C4: greyer and darker, as the photo (WAVERLEY_W55_CRAG). */
+ tones:WAVERLEY_W55_CRAG.tones,smooth:3,lift:-.25,rough:.4,fall:0,band:1,face:.9,
  /** wave 4 (scorer: a faint brown zig-zag stripe along the crag in wv-overview): the face height swings over a 48 m wave, not from one 3 m
   *  section to the next, so the face's foot (where the ground has fallen that far) no longer zig-zags across the slope. ASSUMED. */
  jitterWave:48,
@@ -1332,8 +1333,9 @@ export const CALTON_CRAG_BREAKUP={patch:2.4,fine:.8,tone:[.7,1.18] as const,fade
  *  `grain.amp` either way. Past `far` (the pixel's span, m) the bushes give way to the old tint, so the far views do not speckle. Zero
  *  triangles. ASSUMED sizes and tones, after R-wv3-d2. */
 // own capture c3: light .15,.18,.042 read as lime-olive dots; r from .26 left specks
-export const CALTON_BUSH={cell:2.6,r:[.3,.56] as const,small:.6,lump:.16,dark:[.012,.02,.007] as const,light:[.1,.15,.036] as const,tone:[.65,1.3] as const,leaf:.4,
- drop:.5,side:.25,shadow:.55,cleft:{cell:[1.6,5] as const,width:.6,seg:4.5,at:[.36,.52] as const,dark:.55},grain:{cell:1.1,amp:.14},far:[.55,1] as const} as const;
+// W55 C4 (both b6eca342 city baselines: "bun-shaped bushes" on "smooth orange-brown folds"): the bushes a ragged cover and the clefts
+// broken relief (waverley-rockpier-w55.ts raggedCragW55, no cells, no loop); `light` less green, R-wv3-d2's scrub (48,55,34)
+export const CALTON_BUSH={dark:[.012,.02,.007] as const,light:[.1,.13,.048] as const,tone:[.65,1.3] as const,shadow:.55,far:[.55,1] as const} as const;
 /** W29 C4 (city scorer 2, 47e0174d: the crag face, d2 x 190-420, y 350-470, "still a low-resolution faceted texture"; R-wv3-d2: broken
  *  rock): the rock between the bushes (caltonCleft's) is broken into blocks of a cellular pattern `cell` m across and tall (about 10 by 7 px
  *  at the d2 eye's ~5 px a metre), each block's value +-`amp` and its warmth +-`warm` (red up and blue down, or the reverse) by hash, the
@@ -1358,37 +1360,9 @@ export const CALTON_BLOCKS={cell:[1.5,2.6] as const,amp:.17,warm:.16,dark:.3,joi
  *  and `float caltonCleft( vec2 uv, float t, float px )` (the rock's multiplier). `noise` names a value noise in [0, 1) declared before it;
  *  `field` is a GLSL expression in `vec3 q` (a world point) giving the scrub field's share there, 0 to 1. */
 export function caltonBushGlsl(noise:string,field:string):string{
- const B=CALTON_BUSH,K=CALTON_BLOCKS,f=(v:number)=>v.toFixed(3),v3=(c:readonly number[])=>`vec3( ${c.map(f).join(', ')} )`;
+ const B=CALTON_BUSH,K=CALTON_BLOCKS,f=(v:number)=>v.toFixed(3);
  return `float caltonBushHash( vec2 p ) { return fract( sin( dot( p, vec2( 127.1, 311.7 ) ) ) * 43758.5453 ); }
-vec4 caltonBush( vec2 uv, float t, bool zy, float px, out float shade ) {
- vec3 col = vec3( 0.0 ); float cov = 0.0; shade = 0.0;
- vec2 g = floor( uv / ${f(B.cell)} ); float aa = 0.7 * px;
- for ( int j = 1; j >= -1; j-- ) { for ( int i = -1; i <= 1; i++ ) {
-  vec2 id = g + vec2( float( i ), float( j ) );
-  float h1 = caltonBushHash( id ), h2 = caltonBushHash( id + 17.31 ), h3 = caltonBushHash( id + 41.7 ), h4 = caltonBushHash( id + 63.9 ), h5 = caltonBushHash( id + 88.1 );
-  vec2 c = ( id + vec2( 0.2 + 0.6 * h1, 0.2 + 0.6 * h2 ) ) * ${f(B.cell)};
-  vec3 q = zy ? vec3( t, c.y, c.x ) : vec3( c.x, c.y, t );
-  float p = clamp( ${field}, 0.0, 1.0 );
-  if ( h3 < p ) {
-   float r = ${f(B.cell)} * mix( ${f(B.r[0])}, ${f(B.r[1])}, h4 ) * mix( ${f(B.small)}, 1.0, p );
-   vec2 d = uv - c; float a = atan( d.y, d.x );
-   float rr = r * ( 1.0 + ${f(B.lump)} * ( 0.6 * sin( 3.0 * a + 6.283 * h5 ) + 0.4 * sin( 5.0 * a + 6.283 * h1 ) ) );
-   float on = 1.0 - smoothstep( rr - aa, rr + aa, length( d ) );
-   shade = max( shade, 1.0 - smoothstep( 0.55 * r, 1.05 * r, length( d + vec2( ${f(B.side)} * r, ${f(B.drop)} * r ) ) ) );
-   float lit = clamp( 0.5 + 0.6 * d.y / r + 0.25 * d.x / r, 0.0, 1.0 );
-   float leaf = mix( 0.5, ${noise}( vec3( uv / ${f(B.leaf)}, t + 9.0 * h5 ) ), 1.0 - smoothstep( 0.5 * ${f(B.leaf)}, ${f(B.leaf)}, px ) );
-   vec3 bc = mix( ${v3(B.dark)}, ${v3(B.light)}, clamp( 0.75 * lit + 0.5 * ( leaf - 0.5 ), 0.0, 1.0 ) ) * mix( ${f(B.tone[0])}, ${f(B.tone[1])}, h2 );
-   col = mix( col, bc, on ); cov = max( cov, on );
-  } } }
- return vec4( col, cov );
-}
-float caltonCleft( vec2 uv, float t, float px ) {
- float cf = ${noise}( vec3( uv.x / ${f(B.cleft.cell[0])}, uv.y / ${f(B.cleft.cell[1])}, t * 0.3 + 1.7 ) ) - 0.5;
- float ln = 1.0 - smoothstep( 0.0, max( ${f(B.cleft.width)} * px / ${f(B.cleft.cell[0])}, 0.02 ), abs( cf ) );
- float seg = smoothstep( ${f(B.cleft.at[0])}, ${f(B.cleft.at[1])}, ${noise}( vec3( uv / ${f(B.cleft.seg)}, t * 0.2 + 3.3 ) ) );
- float gr = ${noise}( vec3( uv / ${f(B.grain.cell)}, t * 0.5 + 5.9 ) );
- return ( 1.0 - ${f(B.cleft.dark)} * ln * seg ) * ( 1.0 + ${f(B.grain.amp)} * ( 2.0 * gr - 1.0 ) );
-}
+${raggedCragW55(noise,field,B)}
 // W29 C4 (CALTON_BLOCKS): the rock broken into jointed blocks, each its own value and warmth, the joints dark
 vec3 caltonBlocks( vec2 uv, float t, float px ) {
  vec2 bq = uv / vec2( ${f(K.cell[0])}, ${f(K.cell[1])} ), bi = floor( bq ), bf = fract( bq ), best = bi, p1 = vec2( 0.0 ), p2 = vec2( 0.0 );
@@ -1441,7 +1415,7 @@ ${caltonBushGlsl('cragBNoise',`smoothstep( ${f(B.at[0])}, ${f(B.at[1])}, ${f(B.m
  vec3 cbRockX = caltonCleft( cbUv, cbT, cbPx ) * caltonBlocks( cbUv, cbT, cbPx );
  cbUv = vCragBW.zy;
  vec3 cbRockZ = caltonCleft( cbUv, cbT, cbPx ) * caltonBlocks( cbUv, cbT, cbPx );
- vec3 cbNear = mix( diffuseColor.rgb * mix( cbRockX, cbRockZ, cbW ) * ( 1.0 - ${f(CALTON_BUSH.shadow)} * cbShade ), cbBush.rgb, cbBush.a );
+ vec3 cbNear = mix( diffuseColor.rgb * mix( cbRockX, cbRockZ, cbW ) * cragRockW55( vCragBW ) * ( 1.0 - ${f(CALTON_BUSH.shadow)} * cbShade ), cbBush.rgb, cbBush.a );
  diffuseColor.rgb = mix( cbNear, cbTint, smoothstep( ${f(CALTON_BUSH.far[0])}, ${f(CALTON_BUSH.far[1])}, cbPx ) ); }
 // calton-crag-breakup-end`);};
  m.customProgramCacheKey=()=>`${key}+calton-crag-breakup`;

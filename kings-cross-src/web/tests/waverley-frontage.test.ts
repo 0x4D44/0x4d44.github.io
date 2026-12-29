@@ -591,7 +591,8 @@ test('wave 3 (F3, F6, R-wv1-a): shadowed inner girders and soffits, rusticated p
   for(const c of pier.caps){
    // wave 7 re-pin (F3, frontage baseline 8965d8d0, two waves running: the pier tops rose as square posts over the parapet; R-wv1-a shows
    // them stopping at about parapet height under a modest cap): the crown 0.02-0.42 m over the parapet (was 0.8-1.2), the same 0.4 m band
-   const proud=c.crown-c.deck-NORTH_BRIDGE.parapet;assert.ok(proud>.02&&proud<.42,`pier ${k} capped ${proud.toFixed(2)} m over its parapet`);
+   // re-pinned W55 (the owner's ruling of 2026-12-29: the photo wins on North Bridge's pier tops: R-wv2-c2 and R-wv1-a stand them 0.55-0.72 m over the parapet): 0.02-0.42 to 0.5-0.9, the same 0.4 m band
+   const proud=c.crown-c.deck-NORTH_BRIDGE.parapet;assert.ok(proud>.5&&proud<.9,`pier ${k} capped ${proud.toFixed(2)} m over its parapet`);
    if(c.spring-.5>pier.bottom)assert.ok(ys.some(y=>Math.abs(y-c.spring)<1e-4),`pier ${k}: a capital at the springing, ${c.spring.toFixed(2)} m`);
   }
  }
@@ -841,7 +842,8 @@ test('wave 7 (F3, R-wv1-a): the piers stop at about parapet height under a modes
  assert.ok(rgb(NORTH_PIER.jointColour).every((v,k)=>v<Math.min(...NORTH_PIER.stone.map(h=>rgb(h)[k]))),'the joints darker than every course');
  const a=f.at(f.length/2,0),c=f.at(f.length/2,1),across=[c[0]-a[0],c[1]-a[1]].map(v=>v/Math.hypot(c[0]-a[0],c[1]-a[1]));
  for(const [k,pier] of (nb.piers as {bottom:number;vertices:readonly [number,number];caps:{deck:number;crown:number}[]}[]).entries()){
-  for(const cp of pier.caps)assert.ok(cp.crown-cp.deck-NORTH_BRIDGE.parapet<.2,`pier ${k}: crown ${(cp.crown-cp.deck-NORTH_BRIDGE.parapet).toFixed(2)} m over the parapet`);
+  // re-pinned W55 (the owner's ruling of 2026-12-29: the photo wins on North Bridge's pier tops: R-wv2-c2 and R-wv1-a stand them 0.55-0.72 m over the parapet): under 0.2 to 0.55-0.75
+  for(const cp of pier.caps)assert.ok(cp.crown-cp.deck-NORTH_BRIDGE.parapet>.55&&cp.crown-cp.deck-NORTH_BRIDGE.parapet<.75,`pier ${k}: crown ${(cp.crown-cp.deck-NORTH_BRIDGE.parapet).toFixed(2)} m over the parapet`);
   // on each outward face: a bed joint under every course but the first, and perpends (vertical joint faces taller than wide)
   let beds=0,perps=0,inward=0;const levels=new Set<string>();
   for(let i=pier.vertices[0];i<pier.vertices[1];i+=4){if(key(i)!==joint)continue;

@@ -52,7 +52,8 @@ test('W26 C4 (re-pinned W27): the Calton crag is grey-brown rock, broken into pa
  const mean=(a:number[][])=>a.reduce((s,c)=>s+lum(c),0)/a.length;
  assert.ok(mean(now)>=.9*mean(old)&&mean(now)<=2*mean(old),'near the old value, not the near-black slab');// re-pinned W29 (deliberate, the scorers' named defect, the same bound's width): both 47e0174d city baselines named the W27 grey-brown
  // "olive-brown" against R-wv3-d2's warmer red-brown rock (MEASURED there: red 1.13, blue 0.72 of green); red 10-18 over green, blue under it
- assert.ok(now.every(c=>c[0]-c[1]>=10&&c[0]-c[1]<=18&&c[2]<c[1]),'warm red-brown: red 10-18 over green, blue under it');
+ // re-pinned W55 (the owner's ruling of 2026-12-29: the photo wins on Calton's rock colour): R-wv3-d2's rock MEASURED (52,51,40), so red 1-9 over green (was 10-18, the same width), blue under it
+ assert.ok(now.every(c=>c[0]-c[1]>=1&&c[0]-c[1]<=9&&c[2]<c[1]),'grey-brown: red 1-9 over green, blue under it');
  const fs=shader('waverley-calton-crag').fragmentShader,a=fs.indexOf('// calton-crag-breakup-begin');
  assert.ok(a>fs.indexOf('#include <color_fragment>'),'over the vertex tones');
  assert.ok(CALTON_CRAG_BREAKUP.share>=.8&&CALTON_CRAG_BREAKUP.at[0]>=.4&&CALTON_CRAG_BREAKUP.at[1]<=.65,'scrub over about half the face, the rock showing between');

@@ -37,7 +37,7 @@ test('wave 25 F3: North Bridge\'s piers carry a dark bed joint every course and 
   assert.ok(j.length>=beds.length+4*6,`${j.length-beds.length} perpend vertices`);
   assert.ok(NORTH_PIER.joint>=.1,'about 2 px at the near pier');
   // pass 3b: the crown back under wave 7's pinned 0.2 m over the parapet (pass 1-3's 0.4 broke it), the cap still 0.84 m deep
-  for(const c of pier.caps){const proud=c.crown-c.deck-NORTH_BRIDGE.parapet;assert.ok(proud>.1&&proud<.2,`crown ${proud.toFixed(2)} m over the parapet`);}
+  for(const c of pier.caps){const proud=c.crown-c.deck-NORTH_BRIDGE.parapet;assert.ok(proud>.67&&proud<.77,/* re-pinned W55 (the owner's ruling of 2026-12-29: the photo wins on North Bridge's pier tops: R-wv2-c2 and R-wv1-a stand them 0.55-0.72 m over the parapet): was 0.1-0.2 */`crown ${proud.toFixed(2)} m over the parapet`);}
   assert.ok(NORTH_PIER.cornice+NORTH_PIER.blocking>=.8,'a heavy cap');
   // pass 3 (the p2 HOLD score: the unlit cap a near-black slab): the cornice in the shaft's tone, its outward faces lit as the shaft's
   let cornice=0,lit=0;for(let i=pier.vertices[0];i<pier.vertices[1];i++)if(is(i,NORTH_PIER.capStone)){cornice++;if(SUN.getX(i)===Math.fround(NORTH_PIER.capLean))lit++;}

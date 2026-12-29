@@ -93,6 +93,6 @@ test('wave 22 F1: the street fronts\' stacks stand tall, every can under the nig
 
 test('wave 22 F3: North Bridge\'s pier caps heavier, still near the parapet\'s height',()=>{
  assert.ok(NORTH_PIER.cornice>=.4&&NORTH_PIER.blocking>=.24,'a deep cornice and blocking');
- const proud=NORTH_PIER.shaft+NORTH_PIER.cornice+NORTH_PIER.blocking;assert.ok(proud>.02&&proud<.42,`crown ${proud.toFixed(2)} m over the parapet`);
+ const proud=NORTH_PIER.shaft+NORTH_PIER.cornice+NORTH_PIER.blocking;assert.ok(proud>.5&&proud<.9,/* re-pinned W55 (the owner's ruling of 2026-12-29: the photo wins on North Bridge's pier tops: R-wv2-c2 and R-wv1-a stand them 0.55-0.72 m over the parapet): was 0.02-0.42 */`crown ${proud.toFixed(2)} m over the parapet`);
  void NORTH_BRIDGE;
 });

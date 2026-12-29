@@ -3,6 +3,7 @@
 // (TURRET_SHAFT_SHADE, TURRET_CONE); the burial ground's wall tablets flat slabs, not gabled boxes (BURIAL_TABLET); and the Calton
 // Road block's courses level round it (one rhythm and one anchor for its faces). waverley-city-monuments.ts, waverley-city.ts,
 // waverley-city-burial.ts.
+import {WAVERLEY_W55_CRAG} from '../src/waverley-rockpier-w55.ts';
 import test,{after} from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
@@ -30,9 +31,10 @@ test('W28 C4: the Calton crag and its ground ramp draw bushes and clefts near th
   const px=fs.indexOf('float cbPx'),br=fs.indexOf('if (steep > 0.0)',fs.indexOf('calton-scrub-lawn-begin'));assert.ok(px>0&&(name!=='waverley-ground-cover'||px<br),`${name}: cbPx in uniform flow`);}
  assert.ok(!fragment('waverley-castle-crag').includes('caltonBush'),'the Castle crag untouched');
  // bushes a few pixels across at the d2 eye's ~5 px a metre, lit above their dark undersides, the rock's clefts dark but not black
- const B=CALTON_BUSH;assert.ok(B.cell*B.r[0]*2>=1&&B.cell*B.r[1]*2<=3.5,'bushes 1 to 3.5 m across');
+ // re-pinned W55 (the owner's ruling of 2026-12-29: the photo wins on the Calton crag): one round bush a cell gives way to a ragged cover, its tufts (the two larger octaves) still 1 to 3.5 m
+ const B=CALTON_BUSH,S=WAVERLEY_W55_CRAG.scrub;assert.ok(S.cells[1]>=1&&S.cells[0]<=3.5,'tufts 1 to 3.5 m across');
  const l=(c:readonly number[])=>.2126*c[0]+.7152*c[1]+.0722*c[2];assert.ok(l(B.light)>=4*l(B.dark)&&B.light[1]>B.light[0]&&B.light[0]>B.light[2],'a green bush, lit over dark');
- assert.ok(B.cleft.dark>=.3&&B.cleft.dark<=.7&&B.far[0]>=.4,'clefts dark but not black; the bushes drawn to about 0.5 m a pixel');
+ assert.ok(1-WAVERLEY_W55_CRAG.rock.crevice>=.3&&1-WAVERLEY_W55_CRAG.rock.crevice<=.7&&B.far[0]>=.4,'clefts dark but not black; the bushes drawn to about 0.5 m a pixel');
 });
 
 test('W28 C4: the Calton Road turret\'s blind shaft grades from shade to lit round the drum; its band keeps the lit-stone floor',()=>{

@@ -1,6 +1,7 @@
 // Waverley wave 41 Calton (C4, C6; wv-calton-hill-d2, wv-calton-hill-panorama): Arthur's Seat's gorse antialiased and yellower over
 // olive-tan gaps, the Calton crag darker and less red, the far hills bluer (web/src/waverley-calton-w41.ts, waverley-salisbury.ts,
 // waverley-city-monuments.ts, waverley-backdrop.ts).
+import {WAVERLEY_W55_CRAG} from '../src/waverley-rockpier-w55.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {WAVERLEY_W41_GORSE,WAVERLEY_W41_CRAG,WAVERLEY_W41_FAR} from '../src/waverley-calton-w41.ts';
@@ -41,8 +42,10 @@ test('W41 C4: the gorse a saturated yellow (R-wv3-d2 hue 40), its gaps a dark gr
 });
 
 test('W41 C4: the Calton crag less red than the W31 tones, no lighter, inside the W26/W29 pin',()=>{
- assert.equal(CALTON_CRAG.tones,WAVERLEY_W41_CRAG.tones);
+ // re-pinned W55 (the owner's ruling of 2026-12-29: the photo wins on Calton's rock colour): the tones now WAVERLEY_W55_CRAG's, darker than W41's own; the bounds below hold on them
+ assert.equal(CALTON_CRAG.tones,WAVERLEY_W55_CRAG.tones);
  const mean=(a:readonly string[])=>a.reduce((s,c)=>s+luma(hex(c)),0)/a.length;
+ assert.ok(mean(CALTON_CRAG.tones)<mean(WAVERLEY_W41_CRAG.tones),'darker than W41');
  const w31=['#5d5043','#625445','#574b3e','#645647','#5b4f41'];
  assert.ok(mean(CALTON_CRAG.tones)<=mean(w31),`mean ${mean(CALTON_CRAG.tones).toFixed(1)} against W31's ${mean(w31).toFixed(1)}`);
  assert.ok(CALTON_CRAG.tones.every(c=>{const [r,g]=hex(c);return r-g<=11;}),'red at most 11 over green (W31: 12-14)');

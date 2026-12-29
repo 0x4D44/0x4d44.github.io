@@ -21,6 +21,7 @@ import {WAVERLEY_SOUTH_WALL} from './waverley-south-wall.ts';
 import {convexHull} from './waverley-roof.ts';
 import {parapetSkin} from './waverley-bridges-w28.ts';
 import {northRibPlates} from './waverley-bridges-w29.ts';
+import {NB_PIER_TOP_W55,pierWeatheringW55} from './waverley-rockpier-w55.ts';
 import {NORTH_RIB_EDGE,ribEdgeNight} from './waverley-bridges-w31.ts';
 import {SUN,WB_STEEL_W32} from './waverley-bridges-w32.ts';
 import {frontColumns,markW34,paintStoneW34} from './waverley-bridges-w34.ts';
@@ -84,7 +85,8 @@ export const NORTH_PIER={springCourse:0xa29f95,springDepth:.42,stone:[0x625d59,0
   *  the cornice reaches `capReach` m past the deck edge, its bed mould `bedReach` (was 0.74) and the blocking `blockReach` (was the
   *  shaft's 0.65); pass 3b: the cornice back to the footprint's 0.8 m (pass 1-3: 0.95, past the pinned footprint and into the city block
   *  way/293750129 at the south abutment, waverley-frontage.test.ts). ASSUMED, photo-scaled. */
- shaft:-.66,cornice:.5,blocking:.34,capReach:.8,bedReach:.76,blockReach:.74,
+ /** wave 55: the crown 0.72 m over the parapet, its blocking set back under a slope (waverley-rockpier-w55.ts; were -.66, .34, .74) */
+ shaft:NB_PIER_TOP_W55.shaft,cornice:.5,blocking:NB_PIER_TOP_W55.blocking,capReach:.8,bedReach:.76,blockReach:NB_PIER_TOP_W55.reach,
  /** wave 25 pass 2 (the p1 HOLD score: the pale lit cornice stood out on the sooty body, where R-wv1-a's pier tops are near-uniformly
   *  dark): the cornice in this sooty grey-brown, a step under the shaft's courses and unlit; the bed mould under it stays the small lit
   *  edge (ASSUMED tone) */
@@ -712,7 +714,8 @@ function northPier(b:Batch,f:Frame,deck:Deck,s0:number,s1:number,bottom:number){
   // wave 25: past the footprint's reach, in capStone, lit as the shaft; pass 3b: a dressed top `fillet`; wave 27: a shadowed `lip` under it
   {const from=b.count;bridgePrism(b,bridgeBand(f,s0+.04,s1-.04,side,-sign*.9,sign*K.lipReach),()=>cap,()=>cap+K.lip,C(K.lipColour),[0,1,0],false);leanOut(b,from,outwardOf(f,side),K.lipLean);}
   {const from=b.count,band=bridgeBand(f,s0,s1,side,-sign*.92,sign*K.capReach);bridgePrism(b,band,()=>cap+K.lip,()=>cap+K.cornice-K.fillet,C(K.capStone));bridgePrism(b,band,()=>cap+K.cornice-K.fillet,()=>cap+K.cornice,P.dressing);
-  bridgePrism(b,bridgeBand(f,s0+.16,s1-.16,side,-sign*.63,sign*K.blockReach),()=>cap+K.cornice,()=>cap+K.cornice+K.blocking,C(K.capStone));leanOut(b,from,outwardOf(f,side),K.capLean);}// pass 3b: the blocking in the cap's stone
+  const T=NB_PIER_TOP_W55,block=(d:number)=>bridgeBand(f,s0+T.inset+d,s1-T.inset-d,side,-sign*(.63-d),sign*(K.blockReach-d)),yt=cap+K.cornice+K.blocking;
+  bridgePrism(b,block(0),()=>cap+K.cornice,()=>yt-T.slope,C(K.capStone),undefined,false);pierWeatheringW55(b,block(0),block(T.draw),yt-T.slope,yt,C(K.capStone));leanOut(b,from,outwardOf(f,side),K.capLean);}// pass 3b: the blocking in the cap's stone
   // wave 15 (NORTH_PIER.bed): a bed mould under the cornice, between the shaft's face and the cornice's reach, so the cap reads moulded
   // (its 4 cm underside over the shaft is not drawn: a vertical `hidden` drops the bottom face only)
   {const from=b.count;bridgePrism(b,bridgeBand(f,s0+.08,s1-.08,side,-sign*K.bed[1]!,sign*K.bedReach),()=>cap-K.bed[0]!,()=>cap,P.dressing,[0,1,0]);leanOut(b,from,outwardOf(f,side),K.lean);}
