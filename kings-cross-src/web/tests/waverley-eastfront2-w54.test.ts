@@ -61,14 +61,15 @@ test('wave 54 F6: the near-black streak lifted to a brown soot on every Mound fa
 });
 
 test('wave 54 F6 (pass 2): the soot\'s lower edge fades down the wall, uneven from streak to streak',()=>{
+ const PALE=[.8,.7,.6];// far paler than the soot, so the band's own lift does not hide a short tail
  const start=C-E.tail.at,ends:number[]=[];
  for(const u of US){let end=0,last=0;
-  for(let d=.02;d<1.4;d+=.02){const k=1-luma(run(start-d,WEST,HONEY,{u}))/luma(HONEY);
+  for(let d=.02;d<1.4;d+=.02){const k=1-luma(run(start-d,WEST,PALE,{u}))/luma(PALE);
    if(d>.47)assert.ok(k<=last+1e-6,'only fading');last=k;if(k>.05)end=d;}
   ends.push(end);}
  assert.ok(Math.min(...ends)>.2&&Math.max(...ends)<E.tail.fade[1],`tails ${Math.min(...ends)}-${Math.max(...ends)} m`);
  assert.ok(Math.max(...ends)-Math.min(...ends)>.35,'uneven');
- assert.ok(same(run(start-E.tail.fade[1]-.01,WEST,HONEY),HONEY),'nothing past the longest tail');
+ assert.ok(same(run(start-E.tail.fade[1]-.01,WEST,PALE),PALE),'nothing past the longest tail');
 });
 
 test('wave 54: the day facade program carries the block once, after W53; the night facade none of it',()=>{
