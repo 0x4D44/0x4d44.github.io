@@ -1,4 +1,5 @@
 // Wave 24, platforms and furniture (station baselines 915006f2 s1 and s2, S3 and S4; the s2 file's guidance-strip break).
+import {WAVERLEY_W55_EDGE} from '../src/waverley-lineside-w55.ts';
 import test from 'node:test';
 import {readFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
@@ -35,8 +36,13 @@ const compile=(m:THREE.Material)=>{const t={vertexShader:THREE.ShaderLib.lambert
 test('W24 S3: the coper\'s top and the nosing\'s top one crisp pale tone; the nosing\'s face stays dark (W5)',()=>{
  const {edges,lip}=waverleyStructureBatches(plan,{detail:true}),c=new THREE.Color(WAVERLEY_W24_PLATFORM.coper),nose=new THREE.Color(WAVERLEY_W5_COLOURS.nosing);
  const is=(b:{colors:number[]},i:number,k:THREE.Color)=>Math.abs(b.colors[i*3]!-k.r)<1e-6&&Math.abs(b.colors[i*3+1]!-k.g)<1e-6&&Math.abs(b.colors[i*3+2]!-k.b)<1e-6;
- let top=0,other=0;for(let i=0;i<edges.colors.length/3;i++)if(is(edges,i,c))top++;else other++;
- assert.ok(top>400&&other===0,`${top} coper corners all one tone (${other} others)`);
+ // re-pinned 2026-12-29 (Waverley wave 55, the owner's photo-wins ruling: ramp tone): copers on the open west and down the ramps
+ // are worn stone, so a corner is the pale tone exactly, or that tone worn by WAVERLEY_W55_EDGE's own factors and nothing else
+ const E=WAVERLEY_W55_EDGE,[lo,hi]=E.piece.tone,worn=(i:number)=>{const at=(k:readonly number[])=>[0,1,2].map(j=>edges.colors[i*3+j]!/([c.r,c.g,c.b][j]!*k[j]!)),
+  one=(t:number[],a:number,b:number)=>t.every(v=>Math.abs(v-t[0]!)<1e-5)&&t[0]!>a-1e-5&&t[0]!<b+1e-5;return one(at(E.stone.level),1,1)||one(at(E.stone.ramp),Math.min(lo,1),Math.max(hi,1));};
+ // the covered station (x from E.west to the east ramps at 250) keeps every coper the one pale tone
+ let top=0,old=0,other=0,covered=0;for(let i=0;i<edges.colors.length/3;i++)if(is(edges,i,c))top++;else{const x=edges.positions[i*3]!;if(x>=E.west&&x<250)covered++;if(worn(i))old++;else other++;}
+ assert.ok(top>300&&covered===0&&other===0,`${top} coper corners the one pale tone, ${old} worn (${covered} of them in the covered station, ${other} others)`);
  let lipTop=0,lipNose=0;for(let i=0;i<lip.colors.length/3;i++){if(is(lip,i,c))lipTop++;else if(is(lip,i,nose))lipNose++;}
  assert.ok(lipTop>0&&lipNose===2*lipTop,`the lip: ${lipTop} pale top corners, ${lipNose} dark`);
  assert.ok(c.getHSL({h:0,s:0,l:0}).l>new THREE.Color(0xbebdb7).getHSL({h:0,s:0,l:0}).l,'paler than wave 7\'s grey coper');
