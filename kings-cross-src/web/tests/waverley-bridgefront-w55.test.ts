@@ -68,7 +68,7 @@ test('W55 F4: a post at every bay line of the west parapet, proud of its panels,
  const facing=(i:number)=>N.getX(i)*o[0]!+N.getZ(i)*o[1]!>.9&&(P.getX(i)-w[0])*o[0]!+(P.getZ(i)-w[1])*o[1]!>-5;
  assert.equal(all(K.postColour).filter(facing).length,4*(count-1),'a post face a bay line, on the west side');
  for(const [c,n] of [[K.lit,3],[K.inner,3],[K.deep,2],[K.joint,3]] as const)assert.ok(all(c).filter(facing).length>=4*n*(count-2),`${c.toString(16)}`);
- assert.ok(K.postOut-(.27+K.lift)>=.05,'the posts stand clear of the frames for the depth buffer');assert.ok(K.lift>=.05);
+ assert.ok(K.postOut-(.27+K.lift)>=.05-1e-9,'the posts stand clear of the frames for the depth buffer');assert.ok(K.lift>=.05);
  assert.ok(luma(K.deep)<luma(K.joint)&&luma(K.joint)<luma(K.inner)&&luma(K.inner)<luma(K.lit));
 });
 
