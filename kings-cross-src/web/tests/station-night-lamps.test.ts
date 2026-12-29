@@ -15,6 +15,7 @@ import { loadWaverleyScene } from '../src/waverley.ts';
 import { createWaverleyWeather, sceneWeatherOptions } from '../src/station-weather.ts';
 import { waverleyOpenPlatformLamps, waverleyStationPlan, WAVERLEY_STRUCTURE } from '../src/waverley-station-structure.ts';
 import { waverleyStationRoof, WAVERLEY_FOOTBRIDGE_FOOTPRINTS, WAVERLEY_STATION_ROOF_ID, WAVERLEY_ROOF_CUTOUTS } from '../src/waverley-station.ts';
+import { waverleyW55Lamps } from '../src/waverley-roof-w55.ts';
 import { unpackWaverleyScene } from '../../core/waverley-data.ts';
 import { loadWaverleyLamps } from '../src/waverley-lamps.ts';
 
@@ -115,14 +116,18 @@ test('Waverley lights every physical canopy pendant at its own head and clips th
     const heads=named<THREE.Points>(layer,'street-lamp-halos').geometry.getAttribute('position');
     const covered=plan.lamps.map(p=>[p.x,.915+WAVERLEY_STRUCTURE.lampRim-.02,p.z]);
     const uncovered=waverleyOpenPlatformLamps(plan).map(p=>[p.x,p.y+p.height,p.z]);
-    const sources=[...covered,...uncovered];
+    // Wave 55 (2026-12-29): the roof's open slot has four lamps of its own over the cab road, the same pendant at the same rim height
+    // (waverley-roof-w55.ts), between the roof's pendants and the open platforms'. Their pools take the same platform clip.
+    const road=waverleyW55Lamps(plan.outline).map(([x,z])=>[x,.915+WAVERLEY_STRUCTURE.lampRim-.02,z]);
+    assert.equal(road.length,4,'the slot\'s road lamps');
+    const sources=[...covered,...road,...uncovered];
     assert.equal(heads.count,sources.length*2,'source and fog-scatter point per covered or uncovered head');
     for (const [i,p] of [...sources,...sources].entries()) {
       assert.ok(new THREE.Vector3().fromBufferAttribute(heads,i).distanceTo(new THREE.Vector3().fromArray(p))<.001);
     }
     const pools=named<THREE.InstancedMesh>(layer,'street-lamp-pools');
     assert.ok(shader(pools.material as THREE.Material).uniforms.uPoolFloorMap);
-    assert.equal(named<THREE.InstancedMesh>(layer,'street-lamp-reflections').count,plan.lamps.length);
+    assert.equal(named<THREE.InstancedMesh>(layer,'street-lamp-reflections').count,plan.lamps.length+road.length);
   } finally {view.dispose();}
 });
 

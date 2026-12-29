@@ -4,9 +4,10 @@ import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import {unpackWaverleyScene} from '../../core/waverley-data.ts';
 import dataFile from '../src/data/waverley-scene.json' with {type:'json'};
-import {buildWaverleyStation,WAVERLEY_FOOTBRIDGE_FOOTPRINTS,WAVERLEY_ROOF_CUTOUTS,WAVERLEY_STATION_ROOF_ID,waverleyStationRoof} from '../src/waverley-station.ts';
+import {buildWaverleyStation,WAVERLEY_FOOTBRIDGE_FOOTPRINTS,WAVERLEY_ROOF_CUTOUTS,WAVERLEY_STATION_ROOF_ID,waverleyRoofOutline,waverleyStationRoof} from '../src/waverley-station.ts';
 import {addFlagWear,waverleyCabRoad,waverleyFitClear,waverleyPedestalTexture,waverleyRailPieces,waverleyStationPlan,waverleyStructureBatches,WAVERLEY_STRUCTURE,WAVERLEY_W14_PEDESTAL,WAVERLEY_W26_CAB_ROAD,WAVERLEY_W26_PAVING,WAVERLEY_W26_PEDESTAL,WAVERLEY_W26_PEDESTAL_MESH} from '../src/waverley-station-structure.ts';
 import {cageMaterial,waverleyFurnitureBatches,waverleyFurniturePlan,WAVERLEY_FURNITURE,WAVERLEY_FURNITURE_PAINT} from '../src/waverley-furniture.ts';
+import {WAVERLEY_W55_STEEL} from '../src/waverley-roof-w55.ts';
 import {WAVERLEY_LEVELS} from '../src/waverley-mesh.ts';
 import {Batch} from '../src/materials.ts';
 import {SOUTH_WALL_PAVING} from '../src/waverley-south-wall.ts';
@@ -59,7 +60,9 @@ test('W26 S4: a black signal head hung under every cage, two red lamps over a bl
 test('W26 S4: the pedestals in their own draw under a relief map: a sunk die panel with shadowed and lit reveals, round gilt mouldings',()=>{
  const one={...plan,signs:[],screens:[],benches:[],railings:[],offices:[],columns:[plan.columns.find(c=>!c.ghost)!]};
  const s=waverleyStructureBatches(one,{detail:true});
- assert.equal(s.pedestals.triangles,(WAVERLEY_W14_PEDESTAL.profile.length-1)*8*2+6+4*4,'wave 14\'s pedestal, no more triangles');
+ // re-pinned 2026-12-29 (wave 55, owner ruling: a second gable row over an open slot): the slot's five columns (WAVERLEY_W55_STEEL.columns)
+ // stand on the same pedestal, so one plan column draws 1 + 5 of them; still exactly wave 14's triangles each
+ assert.equal(s.pedestals.triangles,((WAVERLEY_W14_PEDESTAL.profile.length-1)*8*2+6+4*4)*(1+WAVERLEY_W55_STEEL.columns.length),'wave 14\'s pedestal, no more triangles');
  assert.ok(s.pedestals.uvs.length===s.pedestals.count*2&&Math.max(...s.pedestals.uvs)<=1,'UVs up the faces');
  const t=waverleyPedestalTexture(),[w,h]=WAVERLEY_W26_PEDESTAL.size,d=t.image.data as Uint8Array,H=1.2,at=(u:number,y:number)=>d[4*(Math.floor(y/H*h)*w+Math.floor(u*w))]!/255;
  const R=WAVERLEY_W26_PEDESTAL,[u0,u1,p0,p1]=R.panel,mu=(u0+u1)/2,my=(p0+p1)/2;
@@ -75,7 +78,10 @@ test('W26 S4: the pedestals in their own draw under a relief map: a sunk die pan
 });
 
 test('W26 S3 item 4: the floor under the roof is the cab roads\' asphalt over the ground, under the ballast and the ramps\' feet (wv-platform-11-east\'s khaki strip)',()=>{
- const b=new Batch({colored:true,uv:false});waverleyCabRoad(b,plan);
+ // 2026-12-29 (wave 55): the station paves the road under the roof's open slot too, so its floor is cut from the mapped roof outline with
+ // the slot closed, not from `plan.outline` (waverley-station.ts)
+ const paved={...plan,outline:waverleyRoofOutline(data.roofs.find(r=>r.id===WAVERLEY_STATION_ROOF_ID)!.outer)};
+ const b=new Batch({colored:true,uv:false});waverleyCabRoad(b,paved);
  assert.ok(b.triangles>=40&&b.triangles<=120,`${b.triangles} triangles`);
  // pass 3 (w26 p1 cmp score, HOLD: the polygon-offset draw carried the floor over the ballast at grazing angles): the floor sits in
  // the fittings' draw (no offset) at least 0.02 m clear of both the ground under it and the ballast (-0.14 m) over it
@@ -86,6 +92,11 @@ test('W26 S3 item 4: the floor under the roof is the cab roads\' asphalt over th
  const inTri=(p:[number,number],k:number)=>{const q=[0,1,2].map(j=>[b.positions[9*k+3*j]!,b.positions[9*k+3*j+2]!]);let s=0;for(let i=0;i<3;i++){const a=q[i]!,c=q[(i+1)%3]!,x=(c[0]!-a[0]!)*(p[1]-a[1]!)-(c[1]!-a[1]!)*(p[0]-a[0]!);if(s===0)s=Math.sign(x);else if(Math.sign(x)!==s)return false;}return true;};
  const covered=(p:[number,number])=>Array.from({length:b.triangles},(_,k)=>k).some(k=>inTri(p,k));
  assert.ok(covered([31.5,20.4])&&covered([29.8,21.5]),'the khaki strip');
+ // and, as it lies under the open slot, in the built station's own floor (wave 55; MEASURED there by raycast, y -0.175)
+ {const built=buildWaverleyStation(data,{rangeUnder:()=>({min:WAVERLEY_LEVELS.ground,max:WAVERLEY_LEVELS.ground,mean:WAVERLEY_LEVELS.ground})});
+  try{const m=built.platforms.getObjectByName('waverley-columns-and-furniture') as THREE.Mesh;m.updateMatrixWorld(true);
+   for(const [x,z]of [[31.5,20.4],[29.8,21.5]] as const){const hit=new THREE.Raycaster(new THREE.Vector3(x,fy+.5,z),new THREE.Vector3(0,-1,0)).intersectObject(m)[0];assert.ok(hit&&Math.abs(hit.point.y-fy)<1e-5,`the khaki strip at ${x}, ${z}`);}}
+  finally{built.dispose();}}
  const h=plan.holes[0]!,mid:[number,number]=[h.reduce((s,p)=>s+p[0],0)/h.length,h.reduce((s,p)=>s+p[1],0)/h.length];assert.ok(!covered(mid),'not inside the central block');
  const st=buildWaverleyStation(data,{rangeUnder:()=>({min:WAVERLEY_LEVELS.ground,max:WAVERLEY_LEVELS.ground,mean:WAVERLEY_LEVELS.ground})});
  try{const m=st.platforms.getObjectByName('waverley-columns-and-furniture') as THREE.Mesh,p=m.geometry.getAttribute('position');let n=0;for(let i=0;i<p.count;i++)if(Math.abs(p.getY(i)-fy)<1e-6)n++;
