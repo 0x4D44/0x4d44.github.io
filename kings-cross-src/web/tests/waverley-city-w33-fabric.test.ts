@@ -2,6 +2,7 @@
 // y 360-470) read as rows of separate buildings, each lot its own bays, storeys, sashes and soot (web/src/waverley-city.ts RIGHT_W33),
 // and the right group's rose cast is cut toward R-wv3-c3's grey-brown.
 import test from 'node:test';
+import {oldTownLotsW55} from '../src/waverley-oldtown-w55.ts';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import {buildWaverleyCity,RIGHT_W33,facadeRhythm,facadeWindows,lotRing,ridgeHeads,RIDGE_HEADS,roofVariety,ridgeEave,waverleyHeight} from '../src/waverley-city.ts';
@@ -49,6 +50,8 @@ test('W33 C5: the comb\'s flat boxes carry real-scale wall-head gables facing th
   for(const g of gs){n++;const dx=eye[0]-g.x,dz=eye[1]-g.z;assert.ok((g.n[0]*dx+g.n[1]*dz)/Math.hypot(dx,dz)>=.5,`${id} faces the eye`);
    assert.ok(g.hw>=2.4&&g.hw<=3.6&&g.gable>=2.3&&g.gable<=4.8&&g.height>0,`${id} hw ${g.hw} gable ${g.gable} height ${g.height}`);
    if(!g.depth)assert.ok(g.y+g.height+g.gable<=plan.top,'a slope\'s head stays under its ridge');}
+  // re-pinned wave 55 (owner's ruling 2026-12-29: the Old Town skyline stepped to match the photos): a cut block's gables are its tenements' own, sharp and at least as tall as these heads were
+  const lots=oldTownLotsW55(b)?.filter(l=>l.tags);if(lots){assert.ok(lots.length>=2,id);for(const l of lots)assert.ok(Number(l.tags!['roof:height'])>=2.3,`${l.id} gable`);continue;}
   // built: a pot's top stands over every head, on the block alone
   const city=buildWaverleyCity({buildings:[b]},T);try{const P=(city.group.getObjectByName('waverley-building-ashlar') as THREE.Mesh).geometry.getAttribute('position'),S=RIDGE_HEADS;
    for(const g of gs){const top=g.y+g.height+g.gable+S.stack.above+S.pots.height;let hit=0;for(let i=0;i<P.count;i++)if(Math.abs(P.getY(i)-top)<1e-3&&Math.hypot(P.getX(i)-g.x,P.getZ(i)-g.z)<2)hit++;assert.ok(hit>=8,`${id} pots ${hit}`);}}finally{city.dispose();}}

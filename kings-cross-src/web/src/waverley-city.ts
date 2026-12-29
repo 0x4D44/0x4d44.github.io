@@ -2,6 +2,7 @@
 // data/waverley-city.json (tools/build-waverley-landmarks.ts). OSM footprints/building parts: ODbL. Fallback building heights are
 // ASSUMED (core/waverley-data.ts); the Scott heights are OSM's mapped part heights. waverley-scene.ts calls buildWaverleyCity for the
 // fabric and buildWaverleyCityLandmarks for the landmarks, and puts both in its buildings part.
+import {lotStackW55,lotGablesW55,BLIND_W55,GABLE_W55,BANK_DOME_W55,oldTownLotsW55,w55Block,w55Tone,nearW55,nearStackW55,nearRoofW55,NEAR_W55,OLD_TOWN_W55} from './waverley-oldtown-w55.ts';
 import * as THREE from 'three';
 import type {Pt} from '../../core/geo.ts';
 import type {Terrain} from '../../core/terrain.ts';
@@ -2153,9 +2154,12 @@ export function buildWaverleyCity(city:Pick<WaverleyData,'buildings'>,ground:Pic
  const omitted=new Set(options.omitBuildingIds??[]),buildingIds:string[]=[],heightBasis={OSM:0,LiDAR:0,ASSUMED:0};
  // W18 C5 (OLD_TOWN_TIERS): a tiered block drawn as its two tiers, each its own plan and LiDAR level, under the block's id
  const tierOf=new Map<object,{top:number;first:boolean}>();
+ const court55=new Map<object,readonly Pt[]>(); // W55: a cut block's court range, its whole outline (its RIDGE_HEADS edges)
  const lotOf=new Map<object,{lot:LeithLot;k:number}>(); // W34 (LEITH_LOTS)
+ const heightOfBlock=(b:WaverleyData['buildings'][number])=>ridgeEave(b.id,waverleyHeight(b));
  const blocks=style||!ground.heightAt?city.buildings:city.buildings.flatMap(b=>{
   const L=omitted.has(b.id)?undefined:leithLots(b);if(L){const top=ground.rangeUnder(b.outer,4).min+waverleyHeight(b).height;return L.map((p,k)=>{const q={...b,outer:p.ring};tierOf.set(q,{top:top-(p.lot?.drop??0),first:!k});if(p.lot)lotOf.set(q,{lot:p.lot,k:p.k});return q;});}
+  const W=omitted.has(b.id)?undefined:oldTownLotsW55(b);if(W){const top=ground.rangeUnder(b.outer,4).min+heightOfBlock(b).height;return W.map((p,k)=>{const q={...b,id:p.id,outer:p.outer,holes:p.holes??[],tags:p.tags??b.tags};tierOf.set(q,{top:top+p.step,first:!k});if(p.holes)court55.set(q,b.outer);return q;});} // W55 C5 (waverley-oldtown-w55.ts)
   const M=MID_ROOFS[b.id];if(M)return [{...b,outer:b.outer.filter((_,i)=>!M.drop.includes(i)),holes:M.solid?[]:b.holes}]; // W34
   if(sahAttic(b.id))return [{...b,height:SAH.height}]; // W35 (SAH)
   const t=omitted.has(b.id)?undefined:oldTownTiers(b,ground.rangeUnder(b.outer,4).min,ground.heightAt!);
@@ -2167,7 +2171,7 @@ export function buildWaverleyCity(city:Pick<WaverleyData,'buildings'>,ground:Pic
  let prevLot:{at:(x:number,z:number)=>number;top:number;eave:number}|undefined;
  for(const b of blocks){
   if(omitted.has(b.id))continue;
-  const tier=tierOf.get(b);if(!tier||tier.first)buildingIds.push(b.id);
+  const tier=tierOf.get(b);if(!tier||tier.first)buildingIds.push(w55Block(b.id));
   const h0=(style?.height??heightOf)(b);if(!tier||tier.first)heightBasis[h0.basis]++;
   // W14 pass 2: a vault stands its CALTON_TOMBS.vault over the highest ground under it (own capture: seated on its lowest, the bank in
   // front of it hid it from Calton Hill)
@@ -2190,16 +2194,18 @@ export function buildWaverleyCity(city:Pick<WaverleyData,'buildings'>,ground:Pic
   // W11: the wall's stone and band lifted to STONE_FLOOR, or a modern block's pale stone (MODERN_STONE)
   const modern=!!stone&&modernBlock(b),band=stone?flooredBand(stone,band0):band0,sb:readonly number[]=stone?(modern?w40ModernStone(MODERN_STONE.rgb,mixedHash(b.id),b.id) /* W40 C4 (WAVERLEY_W40_MODERN) */:b.id===CALTON_ROAD_BLOCK.id?CALTON_ROAD_BLOCK.stone:sliverBlock(b,h)?SLIVER.stone:namedCool(weatheredStone([stone[0]*band[0],stone[1]*band[1],stone[2]*band[2]],b.id),b.id)):[1,1,1];
   const R=CASTLE_RUBBLE.walls,color:Rgb=castle&&stone?[blockColor[0]*R[0],blockColor[1]*R[1],blockColor[2]*R[2]]:stone?[blockColor[0]*sb[0]*tone[0]*lift,blockColor[1]*sb[1]*tone[1]*lift,blockColor[2]*sb[2]*tone[2]*lift]:blockColor;
-  {const w32=castle||!stone?undefined:ridgeTone(b.id),g=!w32&&oldTown&&!castle&&!modern&&!plain&&!ruin&&stone&&b.id!==CALTON_ROAD_BLOCK.id,k=g?oldTownGrime(b.id,[sb[0]*lift,sb[1]*lift,sb[2]*lift]):1,hue=!g?[1,1,1]:k===OLD_TOWN_GRIME.cream?OLD_TOWN_GRIME.buff:OLD_TOWN_GRIME.cold;color[0]*=k*hue[0];color[1]*=k*hue[1];color[2]*=k*hue[2];if(w32)for(let c=0;c<3;c++)color[c]*=w32[c];}{const g=style||!stone?undefined:rightGroup(b.id);if(g){const l=lumOf(color),t=color.map((v,c)=>(l+(v-l)*g.sat)*g.tint[c]),k=l/lumOf(t);for(let c=0;c<3;c++)color[c]=t[c]*k;}} // W32 C5 (RIDGE_W32): the ridge comb's own grime and hue // W27: the hue split (OLD_TOWN_GRIME.buff, .cold) // W26 pass 2 (OLD_TOWN_GRIME)
+  {const w32=castle||!stone?undefined:w55Tone(b.id)??ridgeTone(b.id),g=!w32&&oldTown&&!castle&&!modern&&!plain&&!ruin&&stone&&b.id!==CALTON_ROAD_BLOCK.id,k=g?oldTownGrime(b.id,[sb[0]*lift,sb[1]*lift,sb[2]*lift]):1,hue=!g?[1,1,1]:k===OLD_TOWN_GRIME.cream?OLD_TOWN_GRIME.buff:OLD_TOWN_GRIME.cold;color[0]*=k*hue[0];color[1]*=k*hue[1];color[2]*=k*hue[2];if(w32)for(let c=0;c<3;c++)color[c]*=w32[c];}{const g=style||!stone?undefined:rightGroup(b.id);if(g){const l=lumOf(color),t=color.map((v,c)=>(l+(v-l)*g.sat)*g.tint[c]),k=l/lumOf(t);for(let c=0;c<3;c++)color[c]=t[c]*k;}} // W32 C5 (RIDGE_W32): the ridge comb's own grime and hue // W27: the hue split (OLD_TOWN_GRIME.buff, .cold) // W26 pass 2 (OLD_TOWN_GRIME)
   if(!style){const sah=sahPart(b.id)||b.id===SAH.school,sat=sah?SAH.sat:SAH.grey[b.id];if(sat!==undefined){const l=lumOf(color),k=sahAttic(b.id)?SAH.attic:sah?SAH.tone:1;for(let c=0;c<3;c++)color[c]=(l+(color[c]-l)*sat)*k*(sah?1:SAH.cool[c]);}} // W35 (SAH)
   if(!style&&hubTower(b))for(let c=0;c<3;c++)color[c]*=HUB.tone; // W30 C1 (HUB)
   const slates:Rgb=castle?[roofColor[0]*CASTLE_TONE.roof[0],roofColor[1]*CASTLE_TONE.roof[1],roofColor[2]*CASTLE_TONE.roof[2]]:[roofColor[0]*bs[0],roofColor[1]*bs[1],roofColor[2]*bs[2]];
+  if(!style&&b.id===BANK_DOME_W55.id)for(let c=0;c<3;c++)slates[c]*=BANK_DOME_W55.tone[c]; // W55 C5
   if(!style&&sahAttic(b.id))for(let c=0;c<3;c++)slates[c]*=SAH.roof[c]; // W35: the attic's green-grey roof
   // One foundation plane, ASSUMED 0.15m rendering sink. Elevated OSM parts keep their real
   // min_height void; terrain never pulls individual wall corners into shards.
+  const lot55=!style&&b.id.includes('~')&&plan.shape==='planes',taken55:{x:number;z:number}[]=[]; // W55 C5
   const planes=plan.shape==='planes',outer=planes?withCreases(b.outer,plan.creases):b.outer,holes=planes?b.holes.map(h=>withCreases(h,plan.creases)):b.holes;
   const wallFrom=buildings.positions.length,wallBatch=plain?plainWalls:buildings,partyFrom=wallBatch.indices.length;
-  walls(wallBatch,!style&&!plain&&!modern?lotRing(outer,b.id):outer,holes,()=>b.minHeight?base+b.minHeight:base-.15,planes?plan.at:()=>plan.eave,color);
+  walls(wallBatch,!style&&!plain&&!modern?lotRing(outer,b.id):outer,holes,()=>b.minHeight?base+b.minHeight:base-.15,planes&&!lot55?plan.at:()=>plan.eave,color);
   if(party)party.cull(wallBatch,partyFrom,b.id);
   // W13 C4: the Calton Road block's corner turret (CALTON_ROAD_BLOCK), windowed with the walls
   const turret=!style&&b.id===CALTON_ROAD_BLOCK.id?(()=>{const T=CALTON_ROAD_BLOCK;return Array.from({length:T.sides},(_,k)=>[T.at[0]+T.r*Math.cos(k*2*Math.PI/T.sides),T.at[1]+T.r*Math.sin(k*2*Math.PI/T.sides)] as Pt);})():undefined;
@@ -2212,7 +2218,7 @@ export function buildWaverleyCity(city:Pick<WaverleyData,'buildings'>,ground:Pic
   const wallFoot=b.minHeight?base+b.minHeight:base-.15,shopBlock=plan.eave-base>=SHOP_BAND.minWall;
   const lotFrom=wallFrom/3,lots:number[]=new Array(Math.max(0,buildings.positions.length/3-lotFrom)*3).fill(1);
   const ages:number[]=Array.from({length:Math.max(0,buildings.positions.length/3-lotFrom)*3},(_,q)=>FACADE_AGE.off[q%3]); // W26 C5 (FACADE_AGE): each vertex its face's top, soot and id // W20 C5 (FACADE_WINDOWS): each vertex its face's window size
-  const attics:number[]=new Array(Math.max(0,buildings.positions.length/3-lotFrom)).fill(0),attic=oldTown&&!castle&&!modern&&!turret&&plan.shape!=='flat'&&!roofStorey(b.id)&&atticBlock(b.id); // W29 C5 (ATTIC; pass 2: never under a flat roof's parapet)
+  const attics:number[]=new Array(Math.max(0,buildings.positions.length/3-lotFrom)).fill(0),attic=oldTown&&!castle&&!modern&&!turret&&plan.shape!=='flat'&&!roofStorey(b.id)&&!lot55&&atticBlock(b.id); // W29 C5 (ATTIC; pass 2: never under a flat roof's parapet)
   let atticTop=-Infinity;
   let levelTop=Infinity;if(b.id===CALTON_ROAD_BLOCK.id)for(let i=wallFrom/3*2;i<buildings.uvs.length;i+=8){const k=i/2*3;levelTop=Math.min(levelTop,buildings.positions[k+7],buildings.positions[k+10]);} // W28: its lowest wall head
   if(!style&&!plain)for(let i0=wallFrom/3*2,i=i0;i<buildings.uvs.length;i+=8){const face=lr&&Math.abs(buildings.positions[i/2*3+7]-lr.eave)<1e-6&&Math.abs(buildings.positions[i/2*3+10]-lr.eave)<1e-6?lot!.k:Math.floor((i-i0)/8),level=b.id===CALTON_ROAD_BLOCK.id&&Math.min(buildings.positions[i/2*3+7],buildings.positions[i/2*3+10])<levelTop+.5,r=facadeRhythm(level?`${b.id}#4`:modern||!face?b.id:`${b.id}#${face}`,oldTown),k=i/2,P=buildings.positions; // W28 (CALTON_ROAD_LEVEL)
@@ -2230,6 +2236,7 @@ export function buildWaverleyCity(city:Pick<WaverleyData,'buildings'>,ground:Pic
    const anchor=shop?ground+SHOP_BAND.height:ground,g=faceGrid(top-anchor,r.v);
    let c=faceCols(len,r.u); // W15 pass 2 (FACE_COLS): whole bays across the face, stone at its corners
    if(b.id===BLIND_FACE.id&&face===BLIND_FACE.face){const M=FACADE_RHYTHM.map[0],u=Math.min(r.u,(M-(FACADE_GLASS.stone[1]-FACADE_GLASS.stone[0])*M-2*FACE_COLS.frame)/len);c={u,shift:-len*u/2};} // W34
+   if(b.id===BLIND_W55.id&&face===BLIND_W55.face){const u=2*GABLE_W55.pier/len;c={u,shift:-len*u/2};} // W55 C5
    if(modern&&modernGlass(b.id)&&plan.shape==='flat'){const G=MODERN_GLASS;for(let q=0;q<4;q++){lots[(k-lotFrom+q)*3]=G.width;lots[(k-lotFrom+q)*3+1]=G.height;lots[(k-lotFrom+q)*3+2]=G.glass;}} // W21 C5 (MODERN_GLASS)
    if(!modern&&!castle&&!(turret&&i>=turretBand)){const [fw,fh,fg]=facadeWindows(level?`${b.id}#2`:modern||!face?b.id:`${b.id}#${face}`,oldTown),narrow=len<FACADE_RHYTHM.map[0]/r.u*FACE_COLS.narrow,fit=rightLot(b.id)?Math.min(1,c.u/r.u):1; // W33: a RIGHT_W33 lot's sash keeps its width where its bay is stretched to fit the face (own capture f3: landscape panes, wv-balmoral-east-end x 98-120, y 600-690)
    
@@ -2261,6 +2268,7 @@ export function buildWaverleyCity(city:Pick<WaverleyData,'buildings'>,ground:Pic
     if(attic&&tv>=ATTIC.minFace*CITY_TEXTURES.stone.tile[1]&&Math.abs(P[k*3+7]-P[k*3+10])<ATTIC.level*len)for(let q=0;q<4;q++)attics[k-lotFrom+q]=1;}}
   if(atticTop<ATTIC.minStoreys*CITY_TEXTURES.stone.tile[1])attics.fill(0); // pass 2: the block's height decides, so its faces agree
   if(!style&&!plain&&!modern&&cityToned(b)&&area>=FRONTAGE_RUNS.area)frontageRuns(buildings,wallFrom/3,b.id,b.outer,band,stone!,oldTown&&!castle); // the mapped outline: a crease never starts a run
+  if(lot55&&!plain){const from=buildings.indices.length;lotGablesW55(buildings,{from:lotFrom,lots,ages,attics},plan,outer,FACADE_RHYTHM.map,FACADE_GLASS.stone);party?.cull(buildings,from,b.id);} // W55 C5
   if(!style&&!plain){
    const phase=cityBlockHash(b.id)*0.61803398875, seed=phase-Math.floor(phase);
    const windowProfile=b.id===EAST_STATION_OFFICE?2:Number(b.id===WEST_STATION_OFFICE);
@@ -2287,15 +2295,19 @@ export function buildWaverleyCity(city:Pick<WaverleyData,'buildings'>,ground:Pic
    buildingTops.colors[i]*=slates[0]*flatTone*lead[0];buildingTops.colors[i+1]*=slates[1]*flatTone*lead[1];buildingTops.colors[i+2]*=slates[2]*flatTone*lead[2];}
   for(let v=coneFrom;v<coneTo;v++)for(let k=0;k<3;k++)buildingTops.colors[v*3+k]*=TURRET_CONE.lift; // W28 C4: the turret's slate lifted (TURRET_CONE)
   const gablets=oldTown&&!castle&&!modern&&!plain&&!ruin&&!b.minHeight?oldTownGablets(b.id,plan,outer,holes,party):[]; // W19 (OLD_TOWN_GABLETS)
+  const near55=!style&&nearW55(b.id),stacks55:{x:number;z:number}[]=[]; // W55 C5
   if(!pavilion&&!ruin)for(const [k,c]of plan.chimneys.entries()){ // stacks are plain ashlar, not windowed fabric
    if(style){chimney(plainWalls,c,plan.u,plan.eave,color,variety?.stack);continue;}
    // W7 C5 (STACKS): each stack its own length, height and place along the ridge, some left out, some with a row of pots
    const h=mixedHash(`${b.id}#${k}`),f=(sh:number)=>((h>>>sh)%1000)/1000,base=variety?.stack??CHIMNEY;if(f(0)<(variety?OLD_TOWN_STACKS.skip:STACKS.skip))continue;
    const inner=k>0&&k<plan.chimneys.length-1,sr=stackRhythm(b.id,k); // W26 C5 (STACK_RHYTHM): an Old Town stack's height in tiers, its width, place and stone its own
    const size={along:base.along,across:base.across*(variety?sr.across:STACKS.across[0]+(STACKS.across[1]-STACKS.across[0])*f(10)),above:base.above*(variety?sr.above:STACKS.above[0]+(STACKS.above[1]-STACKS.above[0])*f(20))};
+   if(!style&&b.id.includes('~')){size.across*=OLD_TOWN_W55.stack.across;size.above*=OLD_TOWN_W55.stack.above;} // W55
    const sh=variety&&inner?sr.shift*variety.chimneySpacing:(f(5)-.5)*2*STACKS.shift,at={x:c.x+plan.u[0]*sh,z:c.z+plan.u[1]*sh,y:c.y};
+   const s55=lot55?lotStackW55(plan,at,size.across,taken55):undefined;if(lot55){if(!s55)continue;at.x=s55.x;at.z=s55.z;at.y=s55.y;}
    const st=variety?sr.tone:1;
-   chimney(plainWalls,at,plan.u,plan.eave,variety?[color[0]*st,color[1]*st,color[2]*st]:color,size);
+   chimney(plainWalls,at,plan.u,s55?.foot??plan.eave,variety?[color[0]*st,color[1]*st,color[2]*st]:color,size);
+   if(near55){stacks55.push(at);nearStackW55(plainWalls,b.id,at,plan.u,at.y+size.above,size,color);continue;}
    if(f(15)<(variety?OLD_TOWN_STACKS.pots:STACKS.pots)){const P=STACKS.pot,top=at.y+size.above;
     if(nearPots(at)){const N=NEAR_POTS,v:Pt=[-plan.u[1],plan.u[0]],pc:Rgb=[color[0]*N.tone[0],color[1]*N.tone[1],color[2]*N.tone[2]],n=Math.max(2,Math.floor(size.across*P.row/(N.can+N.gap)));
      // W22 (NEAR_POTS): a stone cope over the stack's head, then a row of separate cans
@@ -2321,11 +2333,12 @@ export function buildWaverleyCity(city:Pick<WaverleyData,'buildings'>,ground:Pic
     const ht=headStackTone(g);chimney(plainWalls,at,g.n,h.foot,[color[0]*ht,color[1]*ht,color[2]*ht],{along,across:h.across,above:1});const t:Pt=[-g.n[1],g.n[0]],pc:Rgb=[color[0]*P.tone[0],color[1]*P.tone[1],color[2]*P.tone[2]];
     for(const a of h.pots)chimney(plainWalls,{x:at.x+t[0]*a,z:at.z+t[1]*a,y:h.top},g.n,h.top-.05,pc,{along:.25,across:.25,above:P.height*.8});}}
   // W33 C5 (RIDGE_HEADS): wall-head gables on the comb's boxes, each under a party-wall stack with separate pots
-  if(!style&&RIDGE_HEADS.edges[b.id])for(const g of ridgeHeads(b.id,plan,b.outer,b.holes)){const hc:Rgb=[color[0]*RIDGE_HEADS.lift,color[1]*RIDGE_HEADS.lift,color[2]*RIDGE_HEADS.lift];gablet(plainWalls,g.depth?buildingTops:plainWalls,g,plan.at,hc,g.depth?[slates[0]*RIDGE_HEADS.slate,slates[1]*RIDGE_HEADS.slate,slates[2]*RIDGE_HEADS.slate]:[color[0]*gr*gw[0],color[1]*gr*gw[1],color[2]*gr*gw[2]]);
+  if(!style&&RIDGE_HEADS.edges[w55Block(b.id)]&&(!b.id.includes('~')||court55.has(b)))for(const g of ridgeHeads(w55Block(b.id),plan,court55.get(b)??b.outer,b.holes)){if(court55.has(b)&&!inside([g.x-g.n[0]*.3,g.z-g.n[1]*.3],b.outer))continue;const hc:Rgb=[color[0]*RIDGE_HEADS.lift,color[1]*RIDGE_HEADS.lift,color[2]*RIDGE_HEADS.lift];gablet(plainWalls,g.depth?buildingTops:plainWalls,g,plan.at,hc,g.depth?[slates[0]*RIDGE_HEADS.slate,slates[1]*RIDGE_HEADS.slate,slates[2]*RIDGE_HEADS.slate]:[color[0]*gr*gw[0],color[1]*gr*gw[1],color[2]*gr*gw[2]]);
    const S=RIDGE_HEADS.stack,Q=RIDGE_HEADS.pots,apex=g.y+g.height+g.gable,at={x:g.x-g.n[0]*(S.along/2+.05),z:g.z-g.n[1]*(S.along/2+.05),y:apex},t:Pt=[-g.n[1],g.n[0]],top=apex+S.above,pc:Rgb=[color[0]*Q.tone[0],color[1]*Q.tone[1],color[2]*Q.tone[2]];
    chimney(plainWalls,at,g.n,apex-Math.max(S.under,S.across/2*g.gable/g.hw),hc,S);
    for(let i=0;i<Q.n;i++){const k=S.across*((i+.5)/Q.n-.5);chimney(plainWalls,{x:at.x+t[0]*k,z:at.z+t[1]*k,y:top},g.n,top-.05,pc,{along:Q.can,across:Q.can,above:Q.height});}}
   if(style?.dormers!==false)for(const d of plan.dormers??[]){if(gablets.some(g=>Math.abs((d.x-g.x)*g.n[1]-(d.z-g.z)*g.n[0])<g.hw+DORMER.width/2+OLD_TOWN_GABLETS.clear&&Math.abs((d.x-g.x)*g.n[0]+(d.z-g.z)*g.n[1])<(g.depth||4)+1))continue;dormer(plainWalls,buildingTops,d,plan.at,color,!style&&!!nearDormers(b.id),!style&&(!!nearDormers(b.id)||gablets.length>0));} // W19 (landing scorer, w19 oldtown2 p3: a dormer roof by a gable read as a dark dot, wv-overview x 644, y 486): a gabled block's dormer roofs take the slates' map
+  if(near55){nearRoofW55(plainWalls,plan,stacks55,q=>inside(q,b.outer));for(let i=roofFrom/3*2;i<buildingTops.uvs.length;i++)buildingTops.uvs[i]*=NEAR_W55.slate;} // W55 C5
   // W34 C5 (LEITH_LOTS): the lot's party-wall skew and mutual stack with the lot before it, and its dormers
   if(lr&&lot){const S=LEITH_LOTS.skew,st=RIGHT_W33.groups[0].stack,sc:Rgb=[color[0]*st[0],color[1]*st[1],color[2]*st[2]],r=b.outer,prev=prevLot;prevLot={at:plan.at,top:plan.top,eave:plan.eave};
    for(let i=roofFrom;i<buildingTops.colors.length;i++)buildingTops.colors[i]*=lot.lot.slate;

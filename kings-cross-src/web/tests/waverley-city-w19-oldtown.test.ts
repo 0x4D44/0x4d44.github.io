@@ -86,7 +86,8 @@ test('W19 p3: a gable\'s roof runs back only to where it meets the slope, never 
 
 test('W19 p4: a gable in front of a stack (from a frozen eye) carries a stack with pots on its head; the stack behind stays',()=>{
  // landing scorer, w19 oldtown2 p2, p3: BASE stacks hidden by new gables (wv-north-bridge-side x 195-202; panorama x 147-170, y 398-407)
- const {b,plan,outer}=planOf('way/294344731'),gs=oldTownGablets(b.id,plan,outer,b.holes,undefined),carry=gs.filter(g=>g.stack);
+ // re-pinned wave 55 (owner's ruling 2026-12-29: the Old Town skyline stepped to match the photos): way/294344731 is now cut into gabled tenements, so an uncut crest block
+ const {b,plan,outer}=planOf('way/70870591'),gs=oldTownGablets(b.id,plan,outer,b.holes,undefined),carry=gs.filter(g=>g.stack);
  assert.ok(carry.length>=1,'a head stack');
  const part=buildWaverleyCity({buildings:[b]},T);
  try{const m=part.group.getObjectByName('waverley-building-ashlar') as unknown as {geometry:{getAttribute(n:string):{count:number;getY(i:number):number;getX(i:number):number;getZ(i:number):number}}},p=m.geometry.getAttribute('position');

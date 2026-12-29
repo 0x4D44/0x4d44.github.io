@@ -30,7 +30,8 @@ test('W18 C5: a ridge slope block with a LiDAR p90 over its median stands in two
 });
 
 test('W18 C5: the tiered block is drawn once in the ids and the height count, its walls reaching both LiDAR levels',()=>{
- const b=block('way/289728726'),l=LIDAR_HEIGHTS.get(b.id)!,seat=T.rangeUnder(b.outer,4).min,part=buildWaverleyCity({buildings:[b]},T);
+ // re-pinned wave 55 (owner's ruling 2026-12-29: the Old Town skyline stepped to match the photos): way/289728726 is now cut into tenements (waverley-oldtown-w55.ts), so an uncut tiered block
+ const b=block('way/288813519'),l=LIDAR_HEIGHTS.get(b.id)!,seat=T.rangeUnder(b.outer,4).min,part=buildWaverleyCity({buildings:[b]},T);
  try{assert.deepEqual(part.buildingIds,[b.id]);assert.equal(part.heightBasis.LiDAR,1);
   const walls=part.group.getObjectByName('waverley-building-walls') as THREE.Mesh,p=walls.geometry.getAttribute('position'),[down,up]=oldTownTiers(b,seat,heightAt)!;
   // the cut: the two points both tiers share; a wall vertex 0.5 m or more to either side of it is that tier's

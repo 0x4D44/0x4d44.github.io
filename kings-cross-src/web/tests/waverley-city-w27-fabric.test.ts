@@ -60,8 +60,9 @@ test('W27 C5: Old Town roofs vary: paler slates on some blocks, lead on a platfo
  assert.ok(pale>.25&&pale<.5,`paler share ${pale}`);assert.ok(Math.max(...ts)>=1.15);
  // pass 3 (landing scorer, w27 p1: a pale bluish roof in wv-overview): the lead stays in the slates' hue
  const L=OLD_TOWN_ROOF_TONES.lead;assert.ok(Math.max(...L)/Math.min(...L)<1.03,`lead ${L}`);
- // a platform roof (way/42261851, w 16 m): its level top lighter than its slopes, face by face
- const data=unpackWaverleyScene(sceneFile),flat={heightAt:()=>0,rangeUnder:()=>({min:0,max:0,mean:0})},b=data.buildings.find(x=>x.id==='way/42261851')!,one=buildWaverleyCity({buildings:[b]},flat);
+ // re-pinned wave 55 (owner's ruling 2026-12-29: the Old Town skyline stepped to match the photos): way/42261851 is now cut into sharp-ridged tenements
+ // a platform roof (way/42861306, w 17 m): its level top lighter than its slopes, face by face
+ const data=unpackWaverleyScene(sceneFile),flat={heightAt:()=>0,rangeUnder:()=>({min:0,max:0,mean:0})},b=data.buildings.find(x=>x.id==='way/42861306')!,one=buildWaverleyCity({buildings:[b]},flat);
  try{const t=one.group.getObjectByName('waverley-building-tops') as THREE.Mesh,n=t.geometry.getAttribute('normal'),c=t.geometry.getAttribute('color');let lv=0,nl=0,sl=0,ns=0;
   for(let i=0;i<n.count;i++){const l=lum([c.getX(i),c.getY(i),c.getZ(i)]);if(n.getY(i)>OLD_TOWN_ROOF_TONES.level){lv+=l;nl++;}else if(n.getY(i)>.3){sl+=l;ns++;}}
   assert.ok(nl&&ns&&lv/nl>1.15*sl/ns,`lead ${lv/nl} against slate ${sl/ns}`);}finally{one.dispose();}

@@ -1,6 +1,7 @@
 // Wave 17 city panorama (C5): the ridge's north slope east of North Bridge is drawn as Old Town (pitched slate, stacks, crow steps,
 // the Old Town's bays), and the Old Town's stone is mostly grey-brown, not cleaned cream.
 import test from 'node:test';
+import {oldTownLotsW55} from '../src/waverley-oldtown-w55.ts';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import * as City from '../src/waverley-city.ts';
@@ -18,7 +19,8 @@ test('W17 C5: the Market Street and Jeffrey Street blocks in front of the panora
  for(const id of ['way/294344731','way/289728726']){const b=block(id),h=City.waverleyHeight(b).height,part=City.buildWaverleyCity({buildings:[b]},flat);
   try{const y=topYs(part.group),lo=Math.min(...y),hi=Math.max(...y);
    assert.ok(hi-lo>=City.OLD_TOWN_ROOF.rise[0]-1e-6,`${id}: a pitched roof (${(hi-lo).toFixed(1)} m from eave to ridge under ${h} m)`);
-   assert.ok(Math.abs(hi-h)<1e-3,`${id}: its ridge at the LiDAR height`);
+   // re-pinned wave 55 (owner's ruling 2026-12-29: the Old Town skyline stepped to match the photos): was hi = h; the block is a row of tenements, the tallest its own step off the LiDAR height
+   const top=h+Math.max(...oldTownLotsW55(b)!.map(l=>l.step));assert.ok(Math.abs(hi-top)<1e-3,`${id}: its tallest ridge at its step from the LiDAR height`);
   }finally{part.dispose();}}
 });
 
