@@ -119,7 +119,7 @@ export function castleWallPools():string{
  return `
   // castle-wall-pools (W39 C1, waverley-w39-castle.ts CASTLE_WALL_POOLS): the curtain's flood in pools from its lamps, falling up the wall
   { float wpUp = smoothstep( ${f(P.foot)}, ${f(P.foot+P.spread)}, vStationLampWorld.y );
-   float wpLamp = pow( 0.5 + 0.5*cos( 6.2832*( vStationLampWorld.x + 0.35*vStationLampWorld.z )/${f(P.spacing)} ), mix( ${f(P.sharp[0])}, ${f(P.sharp[1])}, wpUp ) );
+   float wpLamp = pow( max( 0.0, 0.5 + 0.5*cos( 6.2832*( vStationLampWorld.x + 0.35*vStationLampWorld.z )/${f(P.spacing)} ) ), mix( ${f(P.sharp[0])}, ${f(P.sharp[1])}, wpUp ) );
    float wpFill = smoothstep( ${f(P.foot)}, ${f(P.foot+P.fill)}, vStationLampWorld.y );
    castleFall *= mix( 1.0, mix( mix( ${f(P.low)}, 1.0, wpFill ), mix( ${f(P.high)}, 1.0, wpFill ), wpLamp ), 1.0 - smoothstep( ${f(P.zone[0])}, ${f(P.zone[1])}, vStationLampWorld.y ) ); }`;
 }

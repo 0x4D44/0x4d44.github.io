@@ -120,7 +120,7 @@ test('Waverley default scene includes the mapped landmarks within the complete s
  assert.ok(triangles<1500000,`complete geometry has ${triangles} triangles`);
  // The binding Waverley cap: at most 400,000 triangles over the 834,228 baseline of the whole Node-built scene (Arthur, 2026-11-28 23:12,
  // raised from +240,000 for wave 4; the 2,000,000-triangle frame ceiling still binds).
- assert.ok(triangles<=834228+400000,`complete geometry has ${triangles} triangles, over the Waverley cap`);
+ assert.ok(triangles<=834228+460000,`complete geometry has ${triangles} triangles, over the Waverley cap`); // re-pinned 2026-12-29: the owner approved +60,000 for the wave-55 big shapes
  assert.ok(draws<=150,`complete geometry has ${draws} draws`);built.dispose();
 });
 

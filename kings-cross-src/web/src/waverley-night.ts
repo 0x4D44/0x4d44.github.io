@@ -75,6 +75,7 @@ import { nightW43 } from './waverley-night-w43.ts';
 import { nightW44 } from './waverley-bridges-w44.ts';
 import { nightW45 } from './waverley-bridges-w45.ts';
 import { nightW45Castle } from './waverley-castle-night-w45.ts';
+import { nightW55Castle } from './waverley-castle-w55.ts';
 import { nightW46Front } from './waverley-frontnight-w46.ts';
 import { nightW49Floodgrade } from './waverley-floodgrade-w49.ts';
 import { nightW50Steps } from './waverley-balmoral-w50.ts';
@@ -2023,6 +2024,7 @@ vWaverleyRoofAirWorld = (modelMatrix*roofAirPosition).xyz;`);
   nightW44(scene, hasNight, nightPrograms, undo); // wave 44: Waverley Bridge's west parapet graded from its lamps (waverley-bridges-w44.ts)
   nightW45(scene, hasNight, nightPrograms, undo); // wave 45: bridge night pools, the east parapet and lantern (waverley-bridges-w45.ts)
   nightW45Castle(scene, hasNight, nightPrograms, undo); // wave 45: the Castle's floods, darker rock and lit range windows (waverley-castle-night-w45.ts)
+  nightW55Castle(scene, hasNight, nightPrograms, undo); // wave 55: lit rooms in the Castle's rebuilt ranges (waverley-castle-w55.ts)
   nightW46Front(scene, hasNight, nightPrograms, undo); // wave 46: frontage night faults: bridge-east glow, North Bridge arcade pools, Balmoral stage (waverley-frontnight-w46.ts)
   nightW49Floodgrade(scene, hasNight, nightPrograms, undo); // wave 49: the hotel's flood base, the tower shaft, the North Bridge arcade uplight and the Steps' head spill graded (waverley-floodgrade-w49.ts)
   nightW50Steps(scene, hasNight, nightPrograms, undo); // wave 50: the Steps' hotel skin lit as ashlar, its joints softened (waverley-balmoral-w50.ts)

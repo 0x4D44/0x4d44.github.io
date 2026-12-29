@@ -5,8 +5,10 @@ import test,{after} from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import {buildWaverleyScene} from '../src/waverley-scene.ts';
-import {CASTLE_BATTERY,CASTLE_WALL,CRAG_SLAB} from '../src/waverley-city-monuments.ts';
+import {Batch} from '../src/materials.ts';
+import {castleBattery,CASTLE_BATTERY,CASTLE_WALL,CRAG_SLAB} from '../src/waverley-city-monuments.ts';
 import {CASTLE_RUBBLE,CASTLE_RUBBLE_FACE,castleSeated} from '../src/waverley-city.ts';
+import {CASTLE_W55_RANGES} from '../src/waverley-castle-w55.ts';
 import {CASTLE_NIGHT_WALLS} from '../src/waverley-night.ts';
 import {unpackWaverleyScene} from '../../core/waverley-data.ts';
 import sceneFile from '../src/data/waverley-scene.json' with {type:'json'};
@@ -15,8 +17,11 @@ const scene=buildWaverleyScene({lighting:false});
 after(()=>scene.dispose());
 const mesh=(name:string)=>scene.group.getObjectByName(name) as THREE.Mesh<THREE.BufferGeometry,THREE.MeshLambertMaterial>;
 const luma=(r:number,g:number,b:number)=>.2126*r+.7152*g+.0722*b;
-const topNear=(x:number,z:number,r:number)=>{const P=mesh('waverley-city-monuments').geometry.getAttribute('position');let top=-Infinity;
- for(let v=0;v<P.count;v++)if(Math.hypot(P.getX(v)-x,P.getZ(v)-z)<r)top=Math.max(top,P.getY(v));return top;};
+// re-pinned wave 55, owner's ruling 2026-12-29 ("the Castle may be reshaped"): taller works (waverley-castle-w55.ts, with their own step test)
+// now stand within 2 m of this battery, so its coping is measured on the battery as castleBattery draws it, not on the merged mesh
+const battery=new Batch({colored:true});castleBattery(battery,scene.terrain);
+const topNear=(x:number,z:number,r:number)=>{const P=battery.positions;let top=-Infinity;
+ for(let v=0;v<P.length;v+=3)if(Math.hypot(P[v]-x,P[v+2]-z)<r)top=Math.max(top,P[v+1]);return top;};
 
 test('the battery steps in height from run to run, each run level, not one near-level coping',()=>{
  const L=CASTLE_BATTERY.line,tops:number[]=[];
@@ -30,20 +35,19 @@ test('corbelled bartizans with conical caps stand out from the battery’s outer
  const B=CASTLE_BATTERY.bartizan,L=CASTLE_BATTERY.line;assert.ok(B.at.length>=3);
  for(const j of B.at){const p=L[j],wall=topNear(p[0],p[1],.8);
   // the cap's apex stands out of the wall line by the turret's offset, over the coping by at least its drum's rise and most of its cap
-  let apex=-Infinity;const P=mesh('waverley-city-monuments').geometry.getAttribute('position');
-  for(let v=0;v<P.count;v++){const d=Math.hypot(P.getX(v)-p[0],P.getZ(v)-p[1]);if(d>CASTLE_WALL.thickness/2&&d<CASTLE_WALL.thickness/2+B.r*1.5)apex=Math.max(apex,P.getY(v));}
+  let apex=-Infinity;const P=battery.positions;
+  for(let v=0;v<P.length;v+=3){const d=Math.hypot(P[v]-p[0],P[v+2]-p[1]);if(d>CASTLE_WALL.thickness/2&&d<CASTLE_WALL.thickness/2+B.r*1.5)apex=Math.max(apex,P[v+1]);}
   assert.ok(apex>=wall-.5+B.over+B.cap*.8,`bartizan at ${p}: apex ${apex.toFixed(1)} over the wall's ${wall.toFixed(1)}`);}
 });
 
 test('a Castle range stands its height over the highest ground under it, its walls down to the lowest (castleSeat)',()=>{
- // way/41299980, behind the battery: OSM height 12 m with a 4 m roof; main 67bd8e23 seated it on its lowest ground
+ // re-pinned wave 55, owner's ruling 2026-12-29 ("the Castle may be reshaped ... departing from the modelled heights"): way/41299980 is now
+ // the rebuilt crow-stepped store in the monuments' mesh (waverley-castle-w55.ts), so the same seat is asserted on its own gable ends there
+ // (was: on the OSM outline in waverley-building-walls)
  const b=unpackWaverleyScene(sceneFile as never).buildings.find(b=>b.id==='way/41299980')!,T=scene.terrain,g=b.outer.map(p=>T.heightAt(p[0],p[1])),lo=Math.min(...g),hi=Math.max(...g);
- const xs=b.outer.map(p=>p[0]),zs=b.outer.map(p=>p[1]),P=mesh('waverley-building-walls').geometry.getAttribute('position');let top=-Infinity,foot=Infinity;
- // on its outline (within 0.3 m of an edge): its own walls, not a neighbour's in its bounding box
- const onRing=(x:number,z:number)=>b.outer.some((p,i)=>{const q=b.outer[(i+1)%b.outer.length],dx=q[0]-p[0],dz=q[1]-p[1],l2=dx*dx+dz*dz||1,t=Math.max(0,Math.min(1,((x-p[0])*dx+(z-p[1])*dz)/l2));return Math.hypot(p[0]+dx*t-x,p[1]+dz*t-z)<.3;});
- for(let v=0;v<P.count;v++){const x=P.getX(v),z=P.getZ(v);if(x<Math.min(...xs)-.5||x>Math.max(...xs)+.5||z<Math.min(...zs)-.5||z>Math.max(...zs)+.5||!onRing(x,z))continue;top=Math.max(top,P.getY(v));foot=Math.min(foot,P.getY(v));}
+ const R=CASTLE_W55_RANGES.find(r=>r.name==='store')!,l=Math.hypot(...R.dir),P=mesh('waverley-city-monuments').geometry.getAttribute('position');let top=-Infinity,foot=Infinity;
+ for(let v=0;v<P.count;v++){const dx=P.getX(v)-R.at[0],dz=P.getZ(v)-R.at[1],s=(dx*R.dir[0]+dz*R.dir[1])/l,t=(-dx*R.dir[1]+dz*R.dir[0])/l;if(Math.abs(Math.abs(s)-R.len/2)>.01||Math.abs(t)>R.wid/2+.01)continue;top=Math.max(top,P.getY(v));foot=Math.min(foot,P.getY(v));}
  assert.ok(hi-lo>=3,`the DTM falls ${(hi-lo).toFixed(1)} m across it`);
- // its gable ends rise to the ridge: 12 m over the high ground (main 67bd8e23: 75.5 m, 12 m over the low)
  assert.ok(top>=hi+12-.5,`its ridge at ${top.toFixed(1)}, the ground ${lo.toFixed(1)} to ${hi.toFixed(1)}`);
  assert.ok(foot<=lo+.5,`its walls down to ${foot.toFixed(1)} (low ground ${lo.toFixed(1)})`);
 });

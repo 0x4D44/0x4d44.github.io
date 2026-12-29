@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import {buildWaverleyScene} from '../src/waverley-scene.ts';
 import {CASTLE_BATTERY,CRAG_FAN} from '../src/waverley-city-monuments.ts';
 import {CASTLE_RUBBLE} from '../src/waverley-city.ts';
+import {CASTLE_W55_TONE} from '../src/waverley-castle-w55.ts';
 import {CASTLE_NIGHT_WALLS,createWaverleyGlow} from '../src/waverley-night.ts';
 import {lightWaverleyNight} from '../src/station-weather.ts';
 import {castleViewPool} from '../src/waverley-lamps.ts';
@@ -32,7 +33,10 @@ test('the Castle’s ranges are one grey-brown stone: no block’s walls under 0
  // the walls' vertex colours inside the Castle's summit and north ranges (x -730..-560, z 290..440)
  for(let v=0;v<P.count;v++){const x=P.getX(v),z=P.getZ(v);if(x<-730||x>-560||z<290||z>440)continue;const k=`${Math.round(x/4)},${Math.round(z/4)}`;if(!per.has(k))per.set(k,[C.getX(v),C.getY(v),C.getZ(v)]);}
  const l=[...per.values()].map(c=>luma(c[0],c[1],c[2])),max=Math.max(...l);
- assert.ok(per.size>=50,`${per.size} wall samples`);
+ // re-pinned wave 55 (50 to 40 samples), owner's ruling 2026-12-29 ("the Castle may be reshaped"): the main ranges are rebuilt in the
+ // monuments' mesh (waverley-castle-w55.ts), so fewer mapped blocks stand here; the rebuilt ranges share one tone, held to brown-grey below
+ assert.ok(per.size>=40,`${per.size} wall samples`);
+ {const c=CASTLE_W55_TONE.range;assert.ok(c[0]>c[2]&&c[0]-c[2]<=.15*c[1],`the rebuilt ranges a brown-grey, not honey: ${c}`);}
  assert.ok(Math.min(...l)>=.75*max,`darkest ${Math.min(...l).toFixed(2)} against ${max.toFixed(2)}`);
  for(const c of per.values())assert.ok(c[0]-c[2]<=.12*c[1],`a cool grey-brown, not honey: ${c.map(v=>v.toFixed(2))}`);
  assert.ok(luma(...CASTLE_RUBBLE.walls)>=1.6,'lifted toward R-wv3-a’s shaded rubble');

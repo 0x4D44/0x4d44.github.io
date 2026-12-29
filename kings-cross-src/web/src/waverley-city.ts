@@ -29,6 +29,7 @@ import {buildBurialGround,burialGrassMaterial} from './waverley-city-burial.ts';
 import {salisburyCover} from './waverley-salisbury.ts';
 import {CRAG_JOINTS,caltonCragBreakup,caltonCrag,sahWalls,nelsonMonument,nationalColumns,castleWalls,castleBattery,CASTLE_BATTERY,obelisk,stGilesCrown,governorsHouse,stoneShell,stonePyramid,crocketedPinnacle,scottArches,scottFaces,scottStatue,canopiedNiche,SCOTT_FACES,SCOTT_GABLES,MONUMENT_OMIT_IDS,GOVERNORS_HOUSE,CASTLE_CRAG,CALTON_CRAG,NATIONAL_FORM,cragJointTexture,cragMapScale,CALTON_BUSH,caltonBushGlsl} from './waverley-city-monuments.ts';
 import {CRAG_RELIEF,cragReliefGlsl,cragReliefNormal,cragReliefTexture} from './waverley-w35-crag.ts';
+import {castleW55,CASTLE_W55_IDS} from './waverley-castle-w55.ts';
 import {castleVegGlsl,castleVegVertex,castleVegVertexSet,castleVegWeights} from './waverley-w39-castle.ts';
 import {cragScrubW49,cragCreaseWeights} from './waverley-cragscrub-w49.ts'; // W49 C6
 import {cragTopW52,cragTopMarkW52} from './waverley-cragtop-w52.ts'; // W52 C6/C1
@@ -88,7 +89,7 @@ export const CASTLE_FRONT_IDS=['way/1156940131'] as const;
 /** W34 pass 2 (landing scorer, w34 fabric p1: "a stray tile between the bushes", panorama x 669-698, y 655-673): the mapped shed at the near
  *  gable's foot, one storey and hidden but for a patch of its roof, is left out. */
 export const HIDDEN_SHED_IDS=['way/320807241'] as const;
-export const WAVERLEY_CITY_OMIT_IDS=[data.scott.id,...data.scott.parts.map(p=>p.id),...MONUMENT_OMIT_IDS,...TINY_CLIFF_IDS,...FLOATING_PART_IDS,...CASTLE_FRONT_IDS,...HIDDEN_SHED_IDS];
+export const WAVERLEY_CITY_OMIT_IDS=[data.scott.id,...data.scott.parts.map(p=>p.id),...MONUMENT_OMIT_IDS,...TINY_CLIFF_IDS,...FLOATING_PART_IDS,...CASTLE_FRONT_IDS,...HIDDEN_SHED_IDS,...CASTLE_W55_IDS];
 const ringOf=(p:number[][]):Pt[]=>p.map(q=>[q[0],q[1]]);
 const areaOfRing=(r:readonly Pt[])=>{let a=0;for(let i=0;i<r.length;i++){const p=r[i],q=r[(i+1)%r.length];a+=p[0]*q[1]-q[0]*p[1];}return Math.abs(a)/2;};
 function cityBlockHash(id:string):number{
@@ -291,8 +292,8 @@ export const inCastle=([x,z]:Pt):boolean=>{const [x0,x1,z0,z1]=CASTLE_CRAG.box;r
  *  TALL_PART.reach m round its centre, so a curtain up to that far in front of it drops too. ASSUMED. */
 export const TALL_PART={height:15,reach:20} as const;
 export function castleBuildingAt():(p:Pt)=>boolean{
- const rings=scene().buildings.filter(b=>inCastle(centre([...b.outer]))&&!WAVERLEY_CITY_OMIT_IDS.includes(b.id)&&Math.abs(b.outer.reduce((s,p,i)=>{const q=b.outer[(i+1)%b.outer.length];return s+p[0]*q[1]-q[0]*p[1];},0))/2>=40).map(b=>b.outer);
- const tall=scene().buildings.filter(b=>inCastle(centre([...b.outer]))&&!WAVERLEY_CITY_OMIT_IDS.includes(b.id)&&b.tags?.['building:part']&&b.height>=TALL_PART.height).map(b=>centre([...b.outer]));
+ const rings=scene().buildings.filter(b=>inCastle(centre([...b.outer]))&&(!WAVERLEY_CITY_OMIT_IDS.includes(b.id)||CASTLE_W55_IDS.includes(b.id))&&Math.abs(b.outer.reduce((s,p,i)=>{const q=b.outer[(i+1)%b.outer.length];return s+p[0]*q[1]-q[0]*p[1];},0))/2>=40).map(b=>b.outer);
+ const tall=scene().buildings.filter(b=>inCastle(centre([...b.outer]))&&(!WAVERLEY_CITY_OMIT_IDS.includes(b.id)||CASTLE_W55_IDS.includes(b.id))&&b.tags?.['building:part']&&b.height>=TALL_PART.height).map(b=>centre([...b.outer]));
  return ([x,z])=>tall.some(c=>Math.hypot(x-c[0],z-c[1])<=TALL_PART.reach)||rings.some(r=>{let y=false;for(let i=0,j=r.length-1;i<r.length;j=i++){const a=r[i],q=r[j];if((a[1]>z)!==(q[1]>z)&&x<(q[0]-a[0])*(z-a[1])/(q[1]-a[1])+a[0])y=!y;}return y;});
 }
 /** W3 C1, round 2 (lead's ruling: reduce the haze per material, not WAVERLEY_HAZE): the Scottish haze's linear fog veiled the Castle about
@@ -3302,6 +3303,7 @@ gablets(ring,sb+t.top);pinnacles(below,y,ring,k<SCOTT_TIERS.length-1);if(k<SCOTT
  if(crag.count)cragPlug(crag,ground);
  if(crag.count)cragTopW52(crag,ground); // W52 C6/C1: outcrops break the crag's top line under the walls (waverley-cragtop-w52.ts)
  for(let i=wallsFrom;i<monuments.positions.length;i+=3)if(inCastle([monuments.positions[i],monuments.positions[i+2]]))for(let k=0;k<3;k++)monuments.colors[i+k]*=CASTLE_TONE.walls[k]*CASTLE_RUBBLE.curtain[k];
+ castleW55(monuments,ground,crag.count>0); // W55 C1: the Castle's batteries, Palace and ranges (waverley-castle-w55.ts)
  // (the white marble statue under the Scott canopy is drawn with the monument above; W15 C2, both city scorers: the front arch "a
  // solid dark recess", where in R-wv3-b the statue sits under the open canopy: on the canopy's axis (the spire part's centre), not
  // OSM's plinth centroid 1 m south of it, behind the south-west pier from the frozen view (ASSUMED: the statue is centred))
