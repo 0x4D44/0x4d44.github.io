@@ -49,7 +49,7 @@ test('W26 S4: a black signal head hung under every cage, two red lamps over a bl
  // pass 3 (w26 p1 cmp score: "near white with a legible dark ID band"): opaque white off its own UVs, a dark band across the middle, a faint glow
  // re-pinned wave 55 (the owner's ruling of 2026-12-29: where a photo and an older look test disagree, the photo wins: signal heads): R-wv1-b2's plate is black with small white characters, not a white bar (which made the head a face)
  const fs=compile(cageMaterial()).fragmentShader;assert.match(fs,/if \(vColor\.b > 0\.6\) \{\n  float cell[\s\S]*diffuseColor = vec4\(vec3\(mix\(0\.0200, 0\.6000, waverleyPlateInk\)\), 1\.0\);/);
- assert.match(fs,/if \(vColor\.b > 0\.6\) totalEmissiveRadiance \+= vec3\(0\.10\) \* waverleyPlateInk;/);
+ assert.match(fs,/if \(vColor\.b > 0\.6\) totalEmissiveRadiance \+= vec3\(0\.06\) \* waverleyPlateInk;/);
  {const pl=new THREE.Color(WAVERLEY_FURNITURE_PAINT.plate);const us:number[][]=[];for(let i=0;i<b.count;i++)if(Math.abs(b.colors[3*i]!-pl.r)<1e-6&&Math.abs(b.colors[3*i+2]!-pl.b)<1e-6)us.push([b.uvs[2*i]!,b.uvs[2*i+1]!]);
   assert.ok(us.some(([u,v])=>u===0&&v===0)&&us.some(([u,v])=>u===1&&v===1),'the plate spans its own 0-1 UVs');}
  assert.match(fs,/totalEmissiveRadiance \+= vec3\(0\.6, 0\.006, 0\.004\)/);
