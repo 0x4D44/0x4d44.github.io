@@ -828,7 +828,7 @@ test('procedural canvas textures request willReadFrequently so Chromium uses det
     }),
   };
   try {
-    const fresh = await import('../src/materials.ts?willReadFrequently=1');
+    const fresh = await import(new URL('../src/materials.ts?willReadFrequently=1', import.meta.url).href) as typeof import('../src/materials.ts');
     assert.ok(fresh.texture('ballast'), 'ballast texture built');
     assert.ok(fresh.cityTexture('stock'), 'city stock texture built');
   } finally {

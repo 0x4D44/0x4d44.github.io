@@ -765,6 +765,8 @@ function drawCab(group: THREE.Object3D, housing: THREE.Color[], project: (q: THR
   group.traverse((o) => {
     const m = o as THREE.Mesh;
     if (!m.isMesh) return;
+    // the far hull (train-lod.ts) stands in the same place as the near body but is hidden this close: skipped only while it is hidden, so one drawn over the cab still counts
+    if (m.name === 'car-far' && !m.visible) return;
     const p = m.geometry.getAttribute('position');
     const c = m.name === 'body-detail' ? m.geometry.getAttribute('color') : undefined;
     const index = m.geometry.index;

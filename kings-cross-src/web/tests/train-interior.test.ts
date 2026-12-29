@@ -49,6 +49,15 @@ function frontHits(objects: THREE.Object3D[], eye: THREE.Vector3, dirs: THREE.Ve
   }
   return hits;
 }
+/**
+ * What a look from `from` along `dir` meets, nearest first. A Raycaster also hits hidden meshes, and each car's far hull (`car-far`, train-lod.ts) stands hidden inside the near
+ * body: the LODs are set for the camera as the renderer sets them, and only a far hull that is then hidden is left out. One that would be drawn, and every other mesh, still counts.
+ */
+function lookHits(from: THREE.Vector3, dir: THREE.Vector3, objects: THREE.Object3D[], camera: THREE.Camera): THREE.Intersection[] {
+  camera.updateMatrixWorld(true);
+  for (const o of objects) o.traverse((l) => { if ((l as THREE.LOD).isLOD) (l as THREE.LOD).update(camera); });
+  return new THREE.Raycaster(from, dir).intersectObjects(objects, true).filter((h) => h.object.name !== 'car-far' || h.object.visible);
+}
 const ring = (): THREE.Vector3[] => {
   const out: THREE.Vector3[] = [];
   for (let a = 0; a < 16; a++) for (const y of [-0.6, 0.6]) out.push(new THREE.Vector3(Math.cos((a * Math.PI) / 8), y, Math.sin((a * Math.PI) / 8)));
@@ -106,7 +115,7 @@ test('with the interior, every look from inside meets a lit inner surface, excep
   for (const side of [1, -1]) {
     const eye = toWorld(group, 3, new THREE.Vector3(0, (spec.windowY[0] + spec.windowY[1]) / 2, (w0 + w1) / 2));
     const out = toWorld(group, 3, new THREE.Vector3(side * 3, (spec.windowY[0] + spec.windowY[1]) / 2, (w0 + w1) / 2)).sub(eye).normalize();
-    const hits = new THREE.Raycaster(eye, out).intersectObjects([...inner, car], true)
+    const hits = lookHits(eye, out, [...inner, car], camera)
       .filter((h) => h.face && h.face.normal.clone().transformDirection(h.object.matrixWorld).dot(out) < 0);
     assert.ok(hits.length >= 1, 'the glass is there');
     assert.ok(hits.every((h) => ((h.object as THREE.Mesh).material as THREE.Material).transparent), `side ${side}: only glass between the eye and the platform: ${hits.map((h) => h.object.name).join(', ')}`);
@@ -116,7 +125,7 @@ test('with the interior, every look from inside meets a lit inner surface, excep
     // (a standing eye 0.85 m off the side, looking down through the window at the far aisle's floor)
     const eye = toWorld(group, 3, new THREE.Vector3(side * 2.2, 2.6, (w0 + w1) / 2));
     const into = toWorld(group, 3, new THREE.Vector3(-side * 0.5, FIT.floor, (w0 + w1) / 2)).sub(eye).normalize();
-    const hits = new THREE.Raycaster(eye, into).intersectObjects([...inner, car], true)
+    const hits = lookHits(eye, into, [...inner, car], camera)
       .filter((h) => h.face && h.face.normal.clone().transformDirection(h.object.matrixWorld).dot(into) < 0);
     const firstOpaque = hits.find((h) => !((h.object as THREE.Mesh).material as THREE.Material).transparent);
     assert.ok(hits[0] && ((hits[0].object as THREE.Mesh).material as THREE.Material).transparent, `side ${side}: glass first`);
@@ -152,7 +161,7 @@ test('every family: from inside, every look meets an inner surface; through a wi
     {
       for (const way of [1, -1]) {
         const dir = new THREE.Vector3(0.002, -0.08, way).normalize().applyQuaternion(q);
-        const hit = new THREE.Raycaster(camera.position, dir).intersectObjects([...inner, group], true)
+        const hit = lookHits(camera.position, dir, [...inner, group], camera)
           .find((h) => h.face && h.face.normal.clone().transformDirection(h.object.matrixWorld).dot(dir) < 0);
         const owner = hit ? root.children.find((o) => o.name.startsWith('interior-') && o.getObjectById(hit.object.id)) : undefined;
         assert.ok(owner && owner.name !== `interior-${index}`, `${kind} way ${way}: the look along the aisle ends on ${hit?.object.name} of ${owner?.name ?? 'the exterior'}`);
@@ -162,13 +171,13 @@ test('every family: from inside, every look meets an inner surface; through a wi
     for (const side of [1, -1]) {
       const eye = toWorld(group, index, new THREE.Vector3(0, yw, zm));
       const out = toWorld(group, index, new THREE.Vector3(side * 3, yw, zm)).sub(eye).normalize();
-      const hits = new THREE.Raycaster(eye, out).intersectObjects([...inner, node], true)
+      const hits = lookHits(eye, out, [...inner, node], camera)
         .filter((h) => h.face && h.face.normal.clone().transformDirection(h.object.matrixWorld).dot(out) < 0);
       assert.ok(hits.length >= 1, `${kind}: the glass is there`);
       assert.ok(hits.every((h) => ((h.object as THREE.Mesh).material as THREE.Material).transparent), `${kind} side ${side}: only glass between the eye and the platform: ${hits.map((h) => h.object.name).join(', ')}`);
       const from = toWorld(group, index, new THREE.Vector3(side * (shell.half + 0.85), shell.windowY[1] - 0.05, zm));
       const into = toWorld(group, index, new THREE.Vector3(-side * 0.4, shell.FL, zm)).sub(from).normalize();
-      const look = new THREE.Raycaster(from, into).intersectObjects([...inner, node], true)
+      const look = lookHits(from, into, [...inner, node], camera)
         .filter((h) => h.face && h.face.normal.clone().transformDirection(h.object.matrixWorld).dot(into) < 0);
       const firstOpaque = look.find((h) => !((h.object as THREE.Mesh).material as THREE.Material).transparent);
       assert.ok(look[0] && ((look[0].object as THREE.Mesh).material as THREE.Material).transparent, `${kind} side ${side}: glass first`);

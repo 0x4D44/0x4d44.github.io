@@ -11,6 +11,7 @@ import { headlampCandidates } from '../src/train-headlamp-light.ts';
 import { buildIntercityTrain, disposeIntercityTrain } from '../src/train-intercity.ts';
 import { haloPlacements, lampEnds, poolPlacements } from '../src/train-lamp-pool.ts';
 import { BODY_LOD_DISTANCE, bodyLodDistance } from '../src/train-lod.ts';
+// @ts-expect-error the evidence tool is plain JavaScript
 import { readBodyLods, readBogieLods, trainCosts } from '../../tools/train-framing.mjs';
 import { build158, build170, dispose158, dispose170 } from '../src/train-scotrail-dmu.ts';
 import { buildWvEmuTrain, disposeWvEmuTrain } from '../src/train-wv-emu.ts';
