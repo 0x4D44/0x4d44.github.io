@@ -235,7 +235,7 @@
    "tags": [
     "perf"
    ],
-   "note": "Speed was timed on five different days on a shared machine. The four seats added on 18 Nov were timed on a near-idle box, the others under heavier load. GPT-5 high was not timed because it fails parity, so its speed scores 0 by rule. The speed gate (gain separated from noise) holds, but speed-of-reference fractions from different days are not strictly comparable. The top eight seats score within 3 points of each other; their order is within judge noise. The four seats added on 19 Nov (GPT-6.2 Sol ultra, GPT-6.2 Astra xhigh, Opus 4.8 high and GPT-5 high) were judged in a separate panel with four of the published seats as anchors; their scores sit on the same scale (anchors moved by at most 1.1 points) but they have no panel rank. In the separate panel these seats score within 3 points of the next, so their order is within judge noise: GPT-6.2 Sol ultra, GPT-6 Astra xhigh, GPT-6.2 Astra xhigh and GPT-6.1 Sol ultra. The three seats added on 25 Nov (GPT-5.3-Codex high, GPT-5.6 Sol high and GPT-4.1) were judged in a separate panel with four of the published seats as anchors; their scores sit on the same scale (anchors moved by at most 1.2 points) but they have no panel rank. In the separate panel, GPT-5.6 Sol high and Opus 4.5 high score within 3 points of each other; their order is within judge noise. The one seat added on 6 Dec (Gemini 4 Carbon high) was judged in a separate panel with four of the published seats as anchors; its score sits on the same scale (anchors moved by at most 0.2 points) but it has no panel rank. In the separate panel these seats score within 3 points of the next, so their order is within judge noise: GPT-6 Astra xhigh, GPT-6.1 Sol ultra and Gemini 4 Carbon high. The one seat added on 6 Dec (Gemini 4 Neon high) was judged in a separate panel with four of the published seats as anchors; its score sits on the same scale (anchors moved by at most 0.3 points) but it has no panel rank. In the separate panel these seats score within 3 points of the next, so their order is within judge noise: GPT-6 Astra xhigh, Gemini 4 Neon high and GPT-6.1 Sol ultra. The three seats added on 6 Dec (Opus 5 high, Opus 4.6 high and Opus 4.7 high) were judged in a separate panel with four of the published seats as anchors; their scores sit on the same scale (anchors moved by at most 1.4 points) but they have no panel rank. In the separate panel these seats score within 3 points of the next, so their order is within judge noise: GPT-6 Astra xhigh, Opus 5 high and GPT-6.1 Sol ultra. The two seats added on 9 Dec (Gemini Orchestrator (Neon + Hydrogen) and Gemini 4 Hydrogen high) were judged in a separate panel with four of the published seats as anchors; their scores sit on the same scale (anchors moved by at most 1.4 points) but they have no panel rank. In the separate panel, Gemini Orchestrator (Neon + Hydrogen) and Gemini 4 Hydrogen high score within 3 points of each other; their order is within judge noise. The three seats added on 11 Dec (GPT-6.3 Astra ultra, GPT-6.3 Astra medium and GPT-6.3 Astra xhigh) were judged in a separate panel with four of the published seats as anchors; their scores sit on the same scale (anchors moved by at most 0.7 points) but they have no panel rank. In the separate panel these seats score within 3 points of the next, so their order is within judge noise: GPT-6.3 Astra ultra, GPT-6 Astra xhigh, GPT-6.3 Astra medium, GPT-6.1 Sol ultra and GPT-6.3 Astra xhigh. The one seat added on 11 Dec (Gemini 4 Neon medium) was judged in a separate panel with four of the published seats as anchors; its score sits on the same scale (anchors moved by at most 0.5 points) but it has no panel rank. In the separate panel these seats score within 3 points of the next, so their order is within judge noise: GPT-6 Astra xhigh, Gemini 4 Neon medium and GPT-6.1 Sol ultra. The one seat added on 20 Dec (Gemini Helium high) was judged in a separate panel with four of the published seats as anchors; its score sits on the same scale (anchors moved by at most 1.0 points) but it has no panel rank. The one seat added on 21 Dec (Gemini Helium medium) was judged in a separate panel with four of the published seats as anchors; its score sits on the same scale (anchors moved by at most 1.3 points) but it has no panel rank. The one seat added on 21 Dec (Gemini Helium xhigh) was judged in a separate panel with four of the published seats as anchors; its score sits on the same scale (anchors moved by at most 1.0 points) but it has no panel rank. The one seat added on 21 Dec (Opus 5.6 high) was judged in a separate panel with four of the published seats as anchors; its score sits on the same scale (anchors moved by at most 0.9 points) but it has no panel rank. In the separate panel, GPT-6.1 Sol ultra and Opus 5.6 high score within 3 points of each other; their order is within judge noise. The one seat added on 21 Dec (Opus 5.6 medium) was judged in a separate panel with four of the published seats as anchors; its score sits on the same scale (anchors moved by at most 1.3 points) but it has no panel rank. The one seat added on 21 Dec (Opus 5.6 xhigh) was judged in a separate panel with four of the published seats as anchors; its score sits on the same scale (anchors moved by at most 1.1 points) but it has no panel rank. In the separate panel, GPT-6.1 Sol ultra and Opus 5.6 xhigh score within 3 points of each other; their order is within judge noise. The one seat added on 24 Dec (Opus 5.6 low) was judged in a separate panel with four of the published seats as anchors; its score sits on the same scale (anchors moved by at most 1.3 points) but it has no panel rank. The one seat added on 24 Dec (Sonnet 5.6 high) was judged in a separate panel with four of the published seats as anchors; its score sits on the same scale (anchors moved by at most 1.1 points) but it has no panel rank. In the separate panel, GPT-6.1 Sol ultra and Sonnet 5.6 high score within 3 points of each other; their order is within judge noise. The one seat added on 24 Dec (Sonnet 5.6 low) was judged in a separate panel with four of the published seats as anchors; its score sits on the same scale (anchors moved by at most 1.1 points) but it has no panel rank. The one seat added on 24 Dec (Sonnet 5.6 medium) was judged in a separate panel with four of the published seats as anchors; its score sits on the same scale (anchors moved by at most 1.3 points) but it has no panel rank. In the separate panel, GPT-6.1 Sol ultra and Sonnet 5.6 medium score within 3 points of each other; their order is within judge noise. The one seat added on 24 Dec (Sonnet 5.6 xhigh) was judged in a separate panel with four of the published seats as anchors; its score sits on the same scale (anchors moved by at most 1.2 points) but it has no panel rank. In the separate panel, GPT-6.1 Sol ultra and Sonnet 5.6 xhigh score within 3 points of each other; their order is within judge noise."
+   "note": "Speed was timed on several different days on a shared machine. The four seats added on 18 Nov were timed on a near-idle box, the others under heavier load. GPT-5 high was not timed because it fails parity, so its speed scores 0 by rule. The speed gate (gain separated from noise) holds, but speed-of-reference fractions from different days are not strictly comparable. The top eight seats score within 3 points of each other; their order is within judge noise. The four seats added on 19 Nov (GPT-6.2 Sol ultra, GPT-6.2 Astra xhigh, Opus 4.8 high and GPT-5 high) were judged in a separate panel with four of the published seats as anchors; their scores sit on the same scale (anchors moved by at most 1.1 points) but they have no panel rank. In the separate panel these seats score within 3 points of the next, so their order is within judge noise: GPT-6.2 Sol ultra, GPT-6 Astra xhigh, GPT-6.2 Astra xhigh and GPT-6.1 Sol ultra. The three seats added on 25 Nov (GPT-5.3-Codex high, GPT-5.6 Sol high and GPT-4.1) were judged in a separate panel with four of the published seats as anchors; their scores sit on the same scale (anchors moved by at most 1.2 points) but they have no panel rank. In the separate panel, GPT-5.6 Sol high and Opus 4.5 high score within 3 points of each other; their order is within judge noise. The one seat added on 6 Dec (Gemini 4 Carbon high) was judged in a separate panel with four of the published seats as anchors; its score sits on the same scale (anchors moved by at most 0.2 points) but it has no panel rank. In the separate panel these seats score within 3 points of the next, so their order is within judge noise: GPT-6 Astra xhigh, GPT-6.1 Sol ultra and Gemini 4 Carbon high. The one seat added on 6 Dec (Gemini 4 Neon high) was judged in a separate panel with four of the published seats as anchors; its score sits on the same scale (anchors moved by at most 0.3 points) but it has no panel rank. In the separate panel these seats score within 3 points of the next, so their order is within judge noise: GPT-6 Astra xhigh, Gemini 4 Neon high and GPT-6.1 Sol ultra. The three seats added on 6 Dec (Opus 5 high, Opus 4.6 high and Opus 4.7 high) were judged in a separate panel with four of the published seats as anchors; their scores sit on the same scale (anchors moved by at most 1.4 points) but they have no panel rank. In the separate panel these seats score within 3 points of the next, so their order is within judge noise: GPT-6 Astra xhigh, Opus 5 high and GPT-6.1 Sol ultra. The two seats added on 9 Dec (Gemini Orchestrator (Neon + Hydrogen) and Gemini 4 Hydrogen high) were judged in a separate panel with four of the published seats as anchors; their scores sit on the same scale (anchors moved by at most 1.4 points) but they have no panel rank. In the separate panel, Gemini Orchestrator (Neon + Hydrogen) and Gemini 4 Hydrogen high score within 3 points of each other; their order is within judge noise. The three seats added on 11 Dec (GPT-6.3 Astra ultra, GPT-6.3 Astra medium and GPT-6.3 Astra xhigh) were judged in a separate panel with four of the published seats as anchors; their scores sit on the same scale (anchors moved by at most 0.7 points) but they have no panel rank. In the separate panel these seats score within 3 points of the next, so their order is within judge noise: GPT-6.3 Astra ultra, GPT-6 Astra xhigh, GPT-6.3 Astra medium, GPT-6.1 Sol ultra and GPT-6.3 Astra xhigh. The one seat added on 11 Dec (Gemini 4 Neon medium) was judged in a separate panel with four of the published seats as anchors; its score sits on the same scale (anchors moved by at most 0.5 points) but it has no panel rank. In the separate panel these seats score within 3 points of the next, so their order is within judge noise: GPT-6 Astra xhigh, Gemini 4 Neon medium and GPT-6.1 Sol ultra. Gemini Helium high was judged again on 30 Dec in a separate panel with four of the published seats as anchors; its score sits on the same scale (anchors moved by at most 0.8 points) but it has no panel rank. In the separate panel, GPT-6.1 Sol ultra and Gemini Helium high score within 3 points of each other; their order is within judge noise. Gemini Helium medium was judged again on 30 Dec in a separate panel with four of the published seats as anchors; its score sits on the same scale (anchors moved by at most 1.1 points) but it has no panel rank. In the separate panel, GPT-6.1 Sol ultra and Gemini Helium medium score within 3 points of each other; their order is within judge noise. Gemini Helium xhigh was judged again on 30 Dec in a separate panel with four of the published seats as anchors; its score sits on the same scale (anchors moved by at most 1.3 points) but it has no panel rank. In the separate panel, Gemini Helium xhigh and GPT-6 Astra xhigh score within 3 points of each other; their order is within judge noise. Opus 5.6 high was judged again on 30 Dec in a separate panel with four of the published seats as anchors; its score sits on the same scale (anchors moved by at most 1.3 points) but it has no panel rank. In the separate panel, Opus 5.6 high and GPT-6 Astra xhigh score within 3 points of each other; their order is within judge noise. Opus 5.6 low was judged again on 30 Dec in a separate panel with four of the published seats as anchors; its score sits on the same scale (anchors moved by at most 1.1 points) but it has no panel rank. In the separate panel these seats score within 3 points of the next, so their order is within judge noise: GPT-6 Astra xhigh, Opus 5.6 low and GPT-6.1 Sol ultra. Opus 5.6 medium was judged again on 30 Dec in a separate panel with four of the published seats as anchors; its score sits on the same scale (anchors moved by at most 1.3 points) but it has no panel rank. In the separate panel these seats score within 3 points of the next, so their order is within judge noise: GPT-6 Astra xhigh, Opus 5.6 medium and GPT-6.1 Sol ultra. Opus 5.6 xhigh was judged again on 30 Dec in a separate panel with four of the published seats as anchors; its score sits on the same scale (anchors moved by at most 0.9 points) but it has no panel rank. In the separate panel these seats score within 3 points of the next, so their order is within judge noise: GPT-6 Astra xhigh, Opus 5.6 xhigh and GPT-6.1 Sol ultra. Sonnet 5.6 high was judged again on 30 Dec in a separate panel with four of the published seats as anchors; its score sits on the same scale (anchors moved by at most 1.1 points) but it has no panel rank. In the separate panel, Sonnet 5.6 high and GPT-6 Astra xhigh score within 3 points of each other; their order is within judge noise. Sonnet 5.6 low was judged again on 30 Dec in a separate panel with four of the published seats as anchors; its score sits on the same scale (anchors moved by at most 0.7 points) but it has no panel rank. In the separate panel, Sonnet 5.6 low and GPT-6 Astra xhigh score within 3 points of each other; their order is within judge noise. Sonnet 5.6 medium was judged again on 30 Dec in a separate panel with four of the published seats as anchors; its score sits on the same scale (anchors moved by at most 1.2 points) but it has no panel rank. In the separate panel, Sonnet 5.6 medium and GPT-6 Astra xhigh score within 3 points of each other; their order is within judge noise. Sonnet 5.6 xhigh was judged again on 30 Dec in a separate panel with four of the published seats as anchors; its score sits on the same scale (anchors moved by at most 0.8 points) but it has no panel rank. In the separate panel these seats score within 3 points of the next, so their order is within judge noise: Sonnet 5.6 xhigh, GPT-6 Astra xhigh and GPT-6.1 Sol ultra."
   },
   {
    "id": "COD-02",
@@ -297,7 +297,7 @@
    "tags": [
     "perf"
    ],
-   "note": "Speed was timed on four different days on a shared machine. The four seats added on 18 Nov were timed on a near-idle box, the others under heavier load. The speed gate (gain separated from noise) holds, but speed-of-reference fractions from different days are not strictly comparable. The top seven seats score within 3 points of each other; their order is within judge noise. The four seats added on 19 Nov (GPT-6.2 Astra xhigh, GPT-6.2 Sol ultra, Opus 4.8 high and GPT-5 high) were judged in a separate panel with four of the published seats as anchors. The anchors moved by up to 6.0 points against their published scores, in both directions, so compare them with the anchors in that panel rather than with this table. They have no panel rank. In the separate panel these seats score within 3 points of the next, so their order is within judge noise: GPT-6 Astra xhigh, GPT-6.2 Astra xhigh, GPT-6.2 Sol ultra and GPT-6.1 Sol ultra. The three seats added on 25 Nov (GPT-5.3-Codex high, GPT-5.6 Sol high and GPT-4.1) were judged in a separate panel with four of the published seats as anchors. The anchors moved by up to 6.0 points against their published scores, in both directions, so compare them with the anchors in that panel rather than with this table. They have no panel rank. In the separate panel, GPT-4.1 and o3 high score within 3 points of each other; their order is within judge noise. The one seat added on 5 Dec (Gemini 4 Neon high) was judged in a separate panel with four of the published seats as anchors. The anchors moved by up to 4.8 points against their published scores, in both directions, so compare it with the anchors in that panel rather than with this table. It has no panel rank. In the separate panel these seats score within 3 points of the next, so their order is within judge noise: GPT-6 Astra xhigh, GPT-6.1 Sol ultra and Gemini 4 Neon high. The one seat added on 6 Dec (Gemini 4 Carbon high) was judged in a separate panel with four of the published seats as anchors. The anchors moved by up to 5.5 points against their published scores, in both directions, so compare it with the anchors in that panel rather than with this table. It has no panel rank. The three seats added on 6 Dec (Opus 5 high, Opus 4.6 high and Opus 4.7 high) were judged in a separate panel with four of the published seats as anchors. The anchors moved by up to 6.5 points against their published scores, in both directions, so compare them with the anchors in that panel rather than with this table. They have no panel rank. The two seats added on 9 Dec (Gemini Orchestrator (Neon + Hydrogen) and Gemini 4 Hydrogen high) were judged in a separate panel with four of the published seats as anchors. The anchors moved by up to 4.0 points against their published scores, all upward; these scores probably read high by a similar margin, so compare them with the anchors in that panel rather than with this table. They have no panel rank. The three seats added on 11 Dec (GPT-6.3 Astra ultra, GPT-6.3 Astra xhigh and GPT-6.3 Astra medium) were judged in a separate panel with four of the published seats as anchors. The anchors moved by up to 4.0 points against their published scores, in both directions, so compare them with the anchors in that panel rather than with this table. They have no panel rank. In the separate panel these seats score within 3 points of the next, so their order is within judge noise: GPT-6.3 Astra ultra, GPT-6 Astra xhigh, GPT-6.3 Astra xhigh, GPT-6.1 Sol ultra and GPT-6.3 Astra medium. The one seat added on 11 Dec (Gemini 4 Neon medium) was judged in a separate panel with four of the published seats as anchors. The anchors moved by up to 5.3 points against their published scores, in both directions, so compare it with the anchors in that panel rather than with this table. It has no panel rank. In the separate panel these seats score within 3 points of the next, so their order is within judge noise: GPT-6 Astra xhigh, Gemini 4 Neon medium and GPT-6.1 Sol ultra. The one seat added on 20 Dec (Gemini Helium high) was judged in a separate panel with four of the published seats as anchors. The anchors moved by up to 6.2 points against their published scores, in both directions, so compare it with the anchors in that panel rather than with this table. It has no panel rank. The one seat added on 21 Dec (Gemini Helium medium) was judged in a separate panel with four of the published seats as anchors. The anchors moved by up to 6.5 points against their published scores, in both directions, so compare it with the anchors in that panel rather than with this table. It has no panel rank. The one seat added on 21 Dec (Gemini Helium xhigh) was judged in a separate panel with four of the published seats as anchors. The anchors moved by up to 5.8 points against their published scores, in both directions, so compare it with the anchors in that panel rather than with this table. It has no panel rank. The one seat added on 21 Dec (Opus 5.6 high) was judged in a separate panel with four of the published seats as anchors. The anchors moved by up to 6.3 points against their published scores, in both directions, so compare it with the anchors in that panel rather than with this table. It has no panel rank. The one seat added on 21 Dec (Opus 5.6 medium) was judged in a separate panel with four of the published seats as anchors. The anchors moved by up to 6.3 points against their published scores, in both directions, so compare it with the anchors in that panel rather than with this table. It has no panel rank. The one seat added on 21 Dec (Opus 5.6 xhigh) was judged in a separate panel with four of the published seats as anchors. The anchors moved by up to 7.2 points against their published scores, in both directions, so compare it with the anchors in that panel rather than with this table. It has no panel rank. The one seat added on 24 Dec (Opus 5.6 low) was judged in a separate panel with four of the published seats as anchors. The anchors moved by up to 6.7 points against their published scores, in both directions, so compare it with the anchors in that panel rather than with this table. It has no panel rank. The one seat added on 24 Dec (Sonnet 5.6 high) was judged in a separate panel with four of the published seats as anchors. The anchors moved by up to 6.3 points against their published scores, in both directions, so compare it with the anchors in that panel rather than with this table. It has no panel rank. The one seat added on 24 Dec (Sonnet 5.6 low) was judged in a separate panel with four of the published seats as anchors. The anchors moved by up to 6.4 points against their published scores, in both directions, so compare it with the anchors in that panel rather than with this table. It has no panel rank. The one seat added on 24 Dec (Sonnet 5.6 medium) was judged in a separate panel with four of the published seats as anchors. The anchors moved by up to 7.5 points against their published scores, in both directions, so compare it with the anchors in that panel rather than with this table. It has no panel rank. The one seat added on 24 Dec (Sonnet 5.6 xhigh) was judged in a separate panel with four of the published seats as anchors. The anchors moved by up to 6.5 points against their published scores, in both directions, so compare it with the anchors in that panel rather than with this table. It has no panel rank."
+   "note": "Speed was timed on several different days on a shared machine. The four seats added on 18 Nov were timed on a near-idle box, the others under heavier load. The speed gate (gain separated from noise) holds, but speed-of-reference fractions from different days are not strictly comparable. The top seven seats score within 3 points of each other; their order is within judge noise. The four seats added on 19 Nov (GPT-6.2 Astra xhigh, GPT-6.2 Sol ultra, Opus 4.8 high and GPT-5 high) were judged in a separate panel with four of the published seats as anchors. The anchors moved by up to 6.0 points against their published scores, in both directions, so compare them with the anchors in that panel rather than with this table. They have no panel rank. In the separate panel these seats score within 3 points of the next, so their order is within judge noise: GPT-6 Astra xhigh, GPT-6.2 Astra xhigh, GPT-6.2 Sol ultra and GPT-6.1 Sol ultra. The three seats added on 25 Nov (GPT-5.3-Codex high, GPT-5.6 Sol high and GPT-4.1) were judged in a separate panel with four of the published seats as anchors. The anchors moved by up to 6.0 points against their published scores, in both directions, so compare them with the anchors in that panel rather than with this table. They have no panel rank. In the separate panel, GPT-4.1 and o3 high score within 3 points of each other; their order is within judge noise. The one seat added on 5 Dec (Gemini 4 Neon high) was judged in a separate panel with four of the published seats as anchors. The anchors moved by up to 4.8 points against their published scores, in both directions, so compare it with the anchors in that panel rather than with this table. It has no panel rank. In the separate panel these seats score within 3 points of the next, so their order is within judge noise: GPT-6 Astra xhigh, GPT-6.1 Sol ultra and Gemini 4 Neon high. The one seat added on 6 Dec (Gemini 4 Carbon high) was judged in a separate panel with four of the published seats as anchors. The anchors moved by up to 5.5 points against their published scores, in both directions, so compare it with the anchors in that panel rather than with this table. It has no panel rank. The three seats added on 6 Dec (Opus 5 high, Opus 4.6 high and Opus 4.7 high) were judged in a separate panel with four of the published seats as anchors. The anchors moved by up to 6.5 points against their published scores, in both directions, so compare them with the anchors in that panel rather than with this table. They have no panel rank. The two seats added on 9 Dec (Gemini Orchestrator (Neon + Hydrogen) and Gemini 4 Hydrogen high) were judged in a separate panel with four of the published seats as anchors. The anchors moved by up to 4.0 points against their published scores, all upward; these scores probably read high by a similar margin, so compare them with the anchors in that panel rather than with this table. They have no panel rank. The three seats added on 11 Dec (GPT-6.3 Astra ultra, GPT-6.3 Astra xhigh and GPT-6.3 Astra medium) were judged in a separate panel with four of the published seats as anchors. The anchors moved by up to 4.0 points against their published scores, in both directions, so compare them with the anchors in that panel rather than with this table. They have no panel rank. In the separate panel these seats score within 3 points of the next, so their order is within judge noise: GPT-6.3 Astra ultra, GPT-6 Astra xhigh, GPT-6.3 Astra xhigh, GPT-6.1 Sol ultra and GPT-6.3 Astra medium. The one seat added on 11 Dec (Gemini 4 Neon medium) was judged in a separate panel with four of the published seats as anchors. The anchors moved by up to 5.3 points against their published scores, in both directions, so compare it with the anchors in that panel rather than with this table. It has no panel rank. In the separate panel these seats score within 3 points of the next, so their order is within judge noise: GPT-6 Astra xhigh, Gemini 4 Neon medium and GPT-6.1 Sol ultra. The one seat added on 21 Dec (Opus 5.6 xhigh) was judged in a separate panel with four of the published seats as anchors. The anchors moved by up to 7.2 points against their published scores, in both directions, so compare it with the anchors in that panel rather than with this table. It has no panel rank. Gemini Helium high was judged again on 30 Dec in a separate panel with four of the published seats as anchors. The anchors moved by up to 5.2 points against their published scores, in both directions, so compare it with the anchors in that panel rather than with this table. It has no panel rank. In the separate panel these seats score within 3 points of the next, so their order is within judge noise: Gemini Helium high, GPT-6 Astra xhigh and GPT-6.1 Sol ultra. Gemini Helium medium was judged again on 30 Dec in a separate panel with four of the published seats as anchors. The anchors moved by up to 6.2 points against their published scores, in both directions, so compare it with the anchors in that panel rather than with this table. It has no panel rank. In the separate panel these seats score within 3 points of the next, so their order is within judge noise: GPT-6 Astra xhigh, GPT-6.1 Sol ultra and Gemini Helium medium. Gemini Helium xhigh was judged again on 30 Dec in a separate panel with four of the published seats as anchors. The anchors moved by up to 6.2 points against their published scores, in both directions, so compare it with the anchors in that panel rather than with this table. It has no panel rank. In the separate panel these seats score within 3 points of the next, so their order is within judge noise: Gemini Helium xhigh, GPT-6 Astra xhigh and GPT-6.1 Sol ultra. Opus 5.6 high was judged again on 30 Dec in a separate panel with four of the published seats as anchors. The anchors moved by up to 6.3 points against their published scores, in both directions, so compare it with the anchors in that panel rather than with this table. It has no panel rank. In the separate panel these seats score within 3 points of the next, so their order is within judge noise: Opus 5.6 high, GPT-6 Astra xhigh and GPT-6.1 Sol ultra. Opus 5.6 low was judged again on 30 Dec in a separate panel with four of the published seats as anchors. The anchors moved by up to 5.7 points against their published scores, in both directions, so compare it with the anchors in that panel rather than with this table. It has no panel rank. In the separate panel these seats score within 3 points of the next, so their order is within judge noise: Opus 5.6 low, GPT-6 Astra xhigh and GPT-6.1 Sol ultra. Opus 5.6 medium was judged again on 30 Dec in a separate panel with four of the published seats as anchors. The anchors moved by up to 6.8 points against their published scores, in both directions, so compare it with the anchors in that panel rather than with this table. It has no panel rank. In the separate panel these seats score within 3 points of the next, so their order is within judge noise: Opus 5.6 medium, GPT-6 Astra xhigh and GPT-6.1 Sol ultra. Sonnet 5.6 high was judged again on 30 Dec in a separate panel with four of the published seats as anchors. The anchors moved by up to 6.5 points against their published scores, in both directions, so compare it with the anchors in that panel rather than with this table. It has no panel rank. Sonnet 5.6 low was judged again on 30 Dec in a separate panel with four of the published seats as anchors. The anchors moved by up to 7.2 points against their published scores, in both directions, so compare it with the anchors in that panel rather than with this table. It has no panel rank. Sonnet 5.6 medium was judged again on 30 Dec in a separate panel with four of the published seats as anchors. The anchors moved by up to 7.2 points against their published scores, in both directions, so compare it with the anchors in that panel rather than with this table. It has no panel rank. In the separate panel these seats score within 3 points of the next, so their order is within judge noise: GPT-6 Astra xhigh, Sonnet 5.6 medium and GPT-6.1 Sol ultra. Sonnet 5.6 xhigh was judged again on 30 Dec in a separate panel with four of the published seats as anchors. The anchors moved by up to 6.4 points against their published scores, in both directions, so compare it with the anchors in that panel rather than with this table. It has no panel rank. In the separate panel these seats score within 3 points of the next, so their order is within judge noise: GPT-6 Astra xhigh, Sonnet 5.6 xhigh and GPT-6.1 Sol ultra."
   }
  ],
  "results": [
@@ -3053,18 +3053,20 @@
    "run": 1,
    "date": "2026-12-20",
    "metrics": {
-    "score": 86.0,
-    "rubric": 83.1,
-    "score_claude": 89.0,
-    "score_gpt": 83.1,
-    "judge_sd": 3.0,
-    "bonus": 0.0,
+    "score": 92.4,
+    "rubric": 92.8,
+    "score_claude": 92.0,
+    "score_gpt": 92.8,
+    "judge_sd": 0.4,
+    "bonus": 0.3,
     "cost_usd": 4.569,
     "wall_min": 20.6,
     "gates_ok": true,
     "builds": true,
     "hidden_pass": 1.0,
-    "parity_ok": true
+    "parity_ok": true,
+    "speed_ok": true,
+    "speed_of_ref": 0.971
    },
    "flags": [
     "separate_panel"
@@ -3076,18 +3078,20 @@
    "run": 1,
    "date": "2026-12-21",
    "metrics": {
-    "score": 84.1,
-    "rubric": 81.2,
-    "score_claude": 87.0,
-    "score_gpt": 81.2,
-    "judge_sd": 3.0,
+    "score": 90.6,
+    "rubric": 90.8,
+    "score_claude": 90.3,
+    "score_gpt": 90.8,
+    "judge_sd": 0.4,
     "bonus": 0.0,
     "cost_usd": 1.907,
     "wall_min": 15.1,
     "gates_ok": true,
     "builds": true,
     "hidden_pass": 1.0,
-    "parity_ok": true
+    "parity_ok": true,
+    "speed_ok": true,
+    "speed_of_ref": 0.957
    },
    "flags": [
     "separate_panel"
@@ -3099,18 +3103,20 @@
    "run": 1,
    "date": "2026-12-21",
    "metrics": {
-    "score": 89.3,
-    "rubric": 88.8,
-    "score_claude": 89.7,
-    "score_gpt": 88.9,
-    "judge_sd": 0.8,
-    "bonus": 0.2,
+    "score": 98.2,
+    "rubric": 98.8,
+    "score_claude": 97.7,
+    "score_gpt": 98.8,
+    "judge_sd": 0.7,
+    "bonus": 0.3,
     "cost_usd": 5.954,
     "wall_min": 41.9,
     "gates_ok": true,
     "builds": true,
     "hidden_pass": 1.0,
-    "parity_ok": true
+    "parity_ok": true,
+    "speed_ok": true,
+    "speed_of_ref": 1.005
    },
    "flags": [
     "separate_panel"
@@ -3122,21 +3128,48 @@
    "run": 1,
    "date": "2026-12-21",
    "metrics": {
-    "score": 91.4,
-    "rubric": 88.8,
-    "score_claude": 94.0,
-    "score_gpt": 88.8,
-    "judge_sd": 2.8,
-    "bonus": 0.3,
+    "score": 98.4,
+    "rubric": 98.8,
+    "score_claude": 98.0,
+    "score_gpt": 98.8,
+    "judge_sd": 0.4,
+    "bonus": 0.8,
     "cost_usd": 17.186,
     "wall_min": 113.0,
     "gates_ok": true,
     "builds": true,
     "hidden_pass": 1.0,
-    "parity_ok": true
+    "parity_ok": true,
+    "speed_ok": true,
+    "speed_of_ref": 1.034
    },
    "flags": [
     "resumed",
+    "separate_panel"
+   ]
+  },
+  {
+   "seat": "opus-5.6-low",
+   "task": "COD-01",
+   "run": 1,
+   "date": "2026-12-24",
+   "metrics": {
+    "score": 95.0,
+    "rubric": 95.0,
+    "score_claude": 95.0,
+    "score_gpt": 95.0,
+    "judge_sd": 0.0,
+    "bonus": 1.0,
+    "cost_usd": 4.417,
+    "wall_min": 47.5,
+    "gates_ok": true,
+    "builds": true,
+    "hidden_pass": 1.0,
+    "parity_ok": true,
+    "speed_ok": true,
+    "speed_of_ref": 1.153
+   },
+   "flags": [
     "separate_panel"
    ]
   },
@@ -3146,18 +3179,20 @@
    "run": 1,
    "date": "2026-12-21",
    "metrics": {
-    "score": 85.1,
-    "rubric": 83.8,
-    "score_claude": 86.3,
-    "score_gpt": 83.8,
-    "judge_sd": 1.3,
-    "bonus": 0.5,
+    "score": 93.9,
+    "rubric": 93.8,
+    "score_claude": 94.0,
+    "score_gpt": 93.8,
+    "judge_sd": 0.1,
+    "bonus": 0.7,
     "cost_usd": 5.41,
     "wall_min": 67.5,
     "gates_ok": true,
     "builds": true,
     "hidden_pass": 1.0,
-    "parity_ok": true
+    "parity_ok": true,
+    "speed_ok": true,
+    "speed_of_ref": 1.076
    },
    "flags": [
     "separate_panel"
@@ -3169,41 +3204,20 @@
    "run": 1,
    "date": "2026-12-21",
    "metrics": {
-    "score": 89.4,
-    "rubric": 87.5,
-    "score_claude": 91.3,
-    "score_gpt": 87.5,
-    "judge_sd": 2.6,
+    "score": 95.1,
+    "rubric": 95.3,
+    "score_claude": 95.0,
+    "score_gpt": 95.3,
+    "judge_sd": 0.1,
     "bonus": 0.3,
     "cost_usd": 9.861,
     "wall_min": 75.6,
     "gates_ok": true,
     "builds": true,
     "hidden_pass": 1.0,
-    "parity_ok": true
-   },
-   "flags": [
-    "separate_panel"
-   ]
-  },
-  {
-   "seat": "opus-5.6-low",
-   "task": "COD-01",
-   "run": 1,
-   "date": "2026-12-24",
-   "metrics": {
-    "score": 86.8,
-    "rubric": 85.0,
-    "score_claude": 88.7,
-    "score_gpt": 85.0,
-    "judge_sd": 2.0,
-    "bonus": 0.3,
-    "cost_usd": 4.417,
-    "wall_min": 47.5,
-    "gates_ok": true,
-    "builds": true,
-    "hidden_pass": 1.0,
-    "parity_ok": true
+    "parity_ok": true,
+    "speed_ok": true,
+    "speed_of_ref": 0.78
    },
    "flags": [
     "separate_panel"
@@ -3215,18 +3229,20 @@
    "run": 1,
    "date": "2026-12-24",
    "metrics": {
-    "score": 89.8,
-    "rubric": 87.5,
-    "score_claude": 92.0,
-    "score_gpt": 87.5,
-    "judge_sd": 2.3,
-    "bonus": 0.8,
+    "score": 97.0,
+    "rubric": 97.0,
+    "score_claude": 97.0,
+    "score_gpt": 97.0,
+    "judge_sd": 0.0,
+    "bonus": 1.0,
     "cost_usd": 4.038,
     "wall_min": 112.2,
     "gates_ok": true,
     "builds": true,
     "hidden_pass": 1.0,
-    "parity_ok": true
+    "parity_ok": true,
+    "speed_ok": true,
+    "speed_of_ref": 0.95
    },
    "flags": [
     "separate_panel"
@@ -3238,18 +3254,20 @@
    "run": 1,
    "date": "2026-12-24",
    "metrics": {
-    "score": 88.6,
-    "rubric": 87.5,
-    "score_claude": 89.7,
-    "score_gpt": 87.5,
-    "judge_sd": 1.1,
-    "bonus": 0.3,
+    "score": 97.2,
+    "rubric": 97.5,
+    "score_claude": 97.0,
+    "score_gpt": 97.5,
+    "judge_sd": 0.2,
+    "bonus": 0.5,
     "cost_usd": 1.955,
     "wall_min": 42.1,
     "gates_ok": true,
     "builds": true,
     "hidden_pass": 1.0,
-    "parity_ok": true
+    "parity_ok": true,
+    "speed_ok": true,
+    "speed_of_ref": 1.098
    },
    "flags": [
     "separate_panel"
@@ -3261,18 +3279,20 @@
    "run": 1,
    "date": "2026-12-24",
    "metrics": {
-    "score": 90.2,
-    "rubric": 88.8,
-    "score_claude": 91.7,
-    "score_gpt": 88.8,
-    "judge_sd": 2.3,
+    "score": 98.3,
+    "rubric": 98.5,
+    "score_claude": 98.0,
+    "score_gpt": 98.7,
+    "judge_sd": 0.4,
     "bonus": 0.0,
     "cost_usd": 2.188,
     "wall_min": 44.0,
     "gates_ok": true,
     "builds": true,
     "hidden_pass": 1.0,
-    "parity_ok": true
+    "parity_ok": true,
+    "speed_ok": true,
+    "speed_of_ref": 0.974
    },
    "flags": [
     "separate_panel"
@@ -3284,18 +3304,20 @@
    "run": 1,
    "date": "2026-12-24",
    "metrics": {
-    "score": 90.8,
-    "rubric": 88.8,
-    "score_claude": 92.7,
-    "score_gpt": 88.9,
-    "judge_sd": 1.9,
-    "bonus": 0.3,
+    "score": 98.4,
+    "rubric": 98.8,
+    "score_claude": 98.0,
+    "score_gpt": 98.8,
+    "judge_sd": 0.4,
+    "bonus": 0.7,
     "cost_usd": 6.756,
     "wall_min": 116.0,
     "gates_ok": true,
     "builds": true,
     "hidden_pass": 1.0,
-    "parity_ok": true
+    "parity_ok": true,
+    "speed_ok": true,
+    "speed_of_ref": 1.064
    },
    "flags": [
     "resumed",
@@ -9977,116 +9999,6 @@
    ]
   },
   {
-   "seat": "gemini-helium-high",
-   "task": "FIX-02",
-   "run": 1,
-   "date": "2026-12-20",
-   "metrics": {
-    "score": 86.4,
-    "rubric": 79.4,
-    "score_claude": 93.3,
-    "score_gpt": 79.4,
-    "judge_sd": 7.0,
-    "bonus": 0.3,
-    "cost_usd": 2.873,
-    "wall_min": 30.6,
-    "gates_ok": true,
-    "builds": true,
-    "parity_ok": true
-   },
-   "flags": [
-    "separate_panel"
-   ]
-  },
-  {
-   "seat": "gemini-helium-medium",
-   "task": "FIX-02",
-   "run": 1,
-   "date": "2026-12-21",
-   "metrics": {
-    "score": 81.1,
-    "rubric": 76.3,
-    "score_claude": 86.0,
-    "score_gpt": 76.3,
-    "judge_sd": 5.0,
-    "bonus": 0.0,
-    "cost_usd": 1.933,
-    "wall_min": 22.8,
-    "gates_ok": true,
-    "builds": true,
-    "parity_ok": true
-   },
-   "flags": [
-    "separate_panel"
-   ]
-  },
-  {
-   "seat": "gemini-helium-xhigh",
-   "task": "FIX-02",
-   "run": 1,
-   "date": "2026-12-21",
-   "metrics": {
-    "score": 85.0,
-    "rubric": 79.4,
-    "score_claude": 90.7,
-    "score_gpt": 79.4,
-    "judge_sd": 5.7,
-    "bonus": 1.0,
-    "cost_usd": 3.547,
-    "wall_min": 27.9,
-    "gates_ok": true,
-    "builds": true,
-    "parity_ok": true
-   },
-   "flags": [
-    "separate_panel"
-   ]
-  },
-  {
-   "seat": "opus-5.6-high",
-   "task": "FIX-02",
-   "run": 1,
-   "date": "2026-12-21",
-   "metrics": {
-    "score": 83.7,
-    "rubric": 80.0,
-    "score_claude": 87.3,
-    "score_gpt": 80.0,
-    "judge_sd": 4.1,
-    "bonus": 0.2,
-    "cost_usd": 3.558,
-    "wall_min": 26.7,
-    "gates_ok": true,
-    "builds": true,
-    "parity_ok": true
-   },
-   "flags": [
-    "separate_panel"
-   ]
-  },
-  {
-   "seat": "opus-5.6-medium",
-   "task": "FIX-02",
-   "run": 1,
-   "date": "2026-12-21",
-   "metrics": {
-    "score": 83.8,
-    "rubric": 77.5,
-    "score_claude": 90.0,
-    "score_gpt": 77.5,
-    "judge_sd": 6.2,
-    "bonus": 0.5,
-    "cost_usd": 3.486,
-    "wall_min": 37.9,
-    "gates_ok": true,
-    "builds": true,
-    "parity_ok": true
-   },
-   "flags": [
-    "separate_panel"
-   ]
-  },
-  {
    "seat": "opus-5.6-xhigh",
    "task": "FIX-02",
    "run": 1,
@@ -10109,22 +10021,144 @@
    ]
   },
   {
+   "seat": "gemini-helium-high",
+   "task": "FIX-02",
+   "run": 1,
+   "date": "2026-12-20",
+   "metrics": {
+    "score": 98.5,
+    "rubric": 99.4,
+    "score_claude": 97.7,
+    "score_gpt": 99.4,
+    "judge_sd": 0.9,
+    "bonus": 0.3,
+    "cost_usd": 2.873,
+    "wall_min": 30.6,
+    "gates_ok": true,
+    "builds": true,
+    "parity_ok": true,
+    "speed_ok": true,
+    "speed_of_ref": 1.129
+   },
+   "flags": [
+    "separate_panel"
+   ]
+  },
+  {
+   "seat": "gemini-helium-medium",
+   "task": "FIX-02",
+   "run": 1,
+   "date": "2026-12-21",
+   "metrics": {
+    "score": 94.6,
+    "rubric": 96.3,
+    "score_claude": 93.0,
+    "score_gpt": 96.3,
+    "judge_sd": 2.0,
+    "bonus": 0.2,
+    "cost_usd": 1.933,
+    "wall_min": 22.8,
+    "gates_ok": true,
+    "builds": true,
+    "parity_ok": true,
+    "speed_ok": true,
+    "speed_of_ref": 1.091
+   },
+   "flags": [
+    "separate_panel"
+   ]
+  },
+  {
+   "seat": "gemini-helium-xhigh",
+   "task": "FIX-02",
+   "run": 1,
+   "date": "2026-12-21",
+   "metrics": {
+    "score": 98.9,
+    "rubric": 99.4,
+    "score_claude": 98.3,
+    "score_gpt": 99.4,
+    "judge_sd": 0.6,
+    "bonus": 0.7,
+    "cost_usd": 3.547,
+    "wall_min": 27.9,
+    "gates_ok": true,
+    "builds": true,
+    "parity_ok": true,
+    "speed_ok": true,
+    "speed_of_ref": 1.045
+   },
+   "flags": [
+    "separate_panel"
+   ]
+  },
+  {
+   "seat": "opus-5.6-high",
+   "task": "FIX-02",
+   "run": 1,
+   "date": "2026-12-21",
+   "metrics": {
+    "score": 99.5,
+    "rubric": 100.0,
+    "score_claude": 99.0,
+    "score_gpt": 100.0,
+    "judge_sd": 0.8,
+    "bonus": 0.7,
+    "cost_usd": 3.558,
+    "wall_min": 26.7,
+    "gates_ok": true,
+    "builds": true,
+    "parity_ok": true,
+    "speed_ok": true,
+    "speed_of_ref": 1.155
+   },
+   "flags": [
+    "separate_panel"
+   ]
+  },
+  {
    "seat": "opus-5.6-low",
    "task": "FIX-02",
    "run": 1,
    "date": "2026-12-24",
    "metrics": {
-    "score": 84.4,
-    "rubric": 78.8,
-    "score_claude": 90.0,
-    "score_gpt": 78.8,
-    "judge_sd": 5.7,
-    "bonus": 1.2,
+    "score": 98.4,
+    "rubric": 98.8,
+    "score_claude": 98.0,
+    "score_gpt": 98.8,
+    "judge_sd": 0.4,
+    "bonus": 1.5,
     "cost_usd": 3.938,
     "wall_min": 39.0,
     "gates_ok": true,
     "builds": true,
-    "parity_ok": true
+    "parity_ok": true,
+    "speed_ok": true,
+    "speed_of_ref": 1.181
+   },
+   "flags": [
+    "separate_panel"
+   ]
+  },
+  {
+   "seat": "opus-5.6-medium",
+   "task": "FIX-02",
+   "run": 1,
+   "date": "2026-12-21",
+   "metrics": {
+    "score": 97.3,
+    "rubric": 97.5,
+    "score_claude": 97.0,
+    "score_gpt": 97.7,
+    "judge_sd": 0.4,
+    "bonus": 0.7,
+    "cost_usd": 3.486,
+    "wall_min": 37.9,
+    "gates_ok": true,
+    "builds": true,
+    "parity_ok": true,
+    "speed_ok": true,
+    "speed_of_ref": 1.179
    },
    "flags": [
     "separate_panel"
@@ -10136,17 +10170,19 @@
    "run": 1,
    "date": "2026-12-24",
    "metrics": {
-    "score": 75.1,
-    "rubric": 72.5,
-    "score_claude": 77.7,
-    "score_gpt": 72.5,
-    "judge_sd": 3.0,
+    "score": 91.9,
+    "rubric": 92.5,
+    "score_claude": 91.3,
+    "score_gpt": 92.5,
+    "judge_sd": 0.9,
     "bonus": 0.0,
     "cost_usd": 2.734,
     "wall_min": 93.2,
     "gates_ok": true,
     "builds": true,
-    "parity_ok": true
+    "parity_ok": true,
+    "speed_ok": true,
+    "speed_of_ref": 1.091
    },
    "flags": [
     "separate_panel"
@@ -10158,17 +10194,19 @@
    "run": 1,
    "date": "2026-12-24",
    "metrics": {
-    "score": 69.0,
-    "rubric": 68.1,
-    "score_claude": 70.0,
-    "score_gpt": 68.1,
-    "judge_sd": 1.5,
-    "bonus": 0.2,
+    "score": 81.2,
+    "rubric": 81.7,
+    "score_claude": 80.7,
+    "score_gpt": 81.7,
+    "judge_sd": 0.8,
+    "bonus": 0.0,
     "cost_usd": 1.13,
     "wall_min": 68.9,
     "gates_ok": true,
     "builds": true,
-    "parity_ok": true
+    "parity_ok": true,
+    "speed_ok": true,
+    "speed_of_ref": 0.681
    },
    "flags": [
     "resumed",
@@ -10181,17 +10219,19 @@
    "run": 1,
    "date": "2026-12-24",
    "metrics": {
-    "score": 82.2,
-    "rubric": 77.5,
-    "score_claude": 87.0,
-    "score_gpt": 77.5,
-    "judge_sd": 4.9,
-    "bonus": 0.3,
+    "score": 96.8,
+    "rubric": 97.3,
+    "score_claude": 96.3,
+    "score_gpt": 97.3,
+    "judge_sd": 0.6,
+    "bonus": 0.7,
     "cost_usd": 1.463,
     "wall_min": 87.6,
     "gates_ok": true,
     "builds": true,
-    "parity_ok": true
+    "parity_ok": true,
+    "speed_ok": true,
+    "speed_of_ref": 0.988
    },
    "flags": [
     "separate_panel"
@@ -10203,17 +10243,19 @@
    "run": 1,
    "date": "2026-12-24",
    "metrics": {
-    "score": 82.3,
-    "rubric": 77.5,
-    "score_claude": 87.0,
-    "score_gpt": 77.7,
-    "judge_sd": 4.7,
-    "bonus": 1.2,
+    "score": 96.0,
+    "rubric": 97.5,
+    "score_claude": 95.0,
+    "score_gpt": 97.0,
+    "judge_sd": 1.9,
+    "bonus": 1.5,
     "cost_usd": 5.473,
     "wall_min": 107.0,
     "gates_ok": true,
     "builds": true,
-    "parity_ok": true
+    "parity_ok": true,
+    "speed_ok": true,
+    "speed_of_ref": 1.087
    },
    "flags": [
     "separate_panel"
@@ -10241,7 +10283,7 @@
    "COD-01: the seats were timed in five groups (six, six, the two Sol medium/max seats, the four seats added on 18 Nov, on a near-idle box, then three of the four seats added on 19 Nov; GPT-5 high was not timed because it fails parity, so its speed scores 0 by rule) on different days on a shared machine; the speed gate holds for each, but speed-of-reference fractions across groups are not strictly comparable. Sol max was re-timed once because its first timing ran under about three times the load the others had; the first attempt is kept in its record.",
    "FIX-02: Haiku's speed gain (1.15 of the reference) was timed under heavy machine load; every timing pair was faster, so its speed gate pass stands, but the size of the gain is uncertain.",
    "COD-01 and FIX-02: the API seats added on 25 Nov (GPT-5.6 Sol, GPT-5.3 Codex, GPT-4.1) were not timed because the shared machine stayed too busy, so their speed columns are blank; their judges were told speed is unknown, not failed. GPT-4.1's COD-01 patch did not apply.",
-   "COD-01 and FIX-02: Gemini Helium (three efforts), Claude Opus 5.6 and Claude Sonnet 5.6 (four efforts each) have not been speed-tested, because the timing machine was busy. Their speed columns are blank and the missing speed score counts as 0, worth up to 10 of 100 rubric points on COD-01 and 20 on FIX-02, so these scores may rise once the runs are timed.",
+   "COD-01 and FIX-02: Gemini Helium (three efforts), Claude Opus 5.6 and Claude Sonnet 5.6 (four efforts each) were speed-tested on 30 Dec, on a quieter machine than most earlier seats had, and then judged again. One test is still to come: Claude Opus 5.6 xhigh on FIX-02. Its speed column is blank and the missing speed score counts as 0, worth up to 20 of 100 rubric points, so that score may rise.",
    "Claude Opus 5.6 high: TST-01 and DES-01 are reruns. The first attempts ran out of time on an overloaded machine and are kept in the records; the first DES-01 delivered no design and would have scored 0. Opus 5.6 xhigh also ran out of time on DES-01, on a mostly quiet machine; it was not rerun and scores 0.",
    "DES-01: the usual limit is two hours. Claude Opus 5.6 low and Sonnet 5.6 medium ran out of time at two hours and were rerun with four; Sonnet 5.6 high and xhigh had four from the start. Only Sonnet 5.6 high and xhigh used more than two hours.",
    "TST-02: Claude Sonnet 5.6 high ran out of time at two hours; it was rerun once with the same limit and the new score counts.",
