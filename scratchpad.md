@@ -3,11 +3,6 @@
 Out-of-scope observations spotted while working on something else. A separate,
 human-invoked review triages these — don't fix them inline.
 
-- [ ] 2026-11-11 — `kings-cross-src/web/src/train.ts:flankTop` (AT300 lamp cluster flank stop, about lines 1662–1686) is dead code for every
-  shipped kind (lner5, lner9, hull5, lumo5). The window stays at least 0.113 m inside the stop. Five mutants there survive the round-6
-  trainweb run as equivalent; a scratch probe showed identical vertices to 1e-7 m. A control showed the stop first bites at FLANK_FRACTION 0.88
-  (the code uses 0.8). Either drop the stop and its mutants, or add a kind or test case where it bites. Inference: it dates from round 5's window
-  change (bc930eb1).
 
 - [ ] 2026-10-31 — `plan-to-build/index.html:film3D` (the tour's `wk` keys): polish the independent review left as it is. (1) Z+35.3 to 36.9: between
   BATH and BED 1 the head faces the corridor's blank north wall 0.5 m away for about 1.6 s (no room is in view); a heading of about 150 on the
@@ -261,6 +256,3 @@ human-invoked review triages these — don't fix them inline.
   Sunrise first laps with either guide.
 - [ ] 2026-10-31 — Keyboard gate: Normal `assist` mean place is 4.0 over 16 races (limit 3.5); Hard `aiSpeed` was raised 0.79 -> 0.87 so Hard tap/hands stay inside the gate
   after the guide stopped tumbling. The gate wants assist <= 3.5 and hands >= 4.5 together, a one-place window narrower than the 16-race noise: re-define it, or add races.
-- [ ] 2026-11-08 — `kings-cross-src/web/index.html:5` (the CSP meta): `connect-src` lists `ws://[::1]:*`, which Chrome rejects ("contains an invalid source", logged on every load, seen in tools/perf.mjs consoleErrors). Probably a CSP host-source cannot be an IPv6 literal, so the entry does nothing (guess: check before dropping it; the 127.0.0.1 and localhost entries already cover the loopback relay). web/tests/csp.test.ts pins the policy, so change both together.
-- [ ] 2026-11-08 — `kings-cross-src/core/city.ts:runSurface`: a bridge or railway-crossing street is one straight line between the ground at its two ends. Where the ground between them stands above that line the deck is under the ground (the worst asphalt in the page's own mesh is 3.3 m under it; 1.5% of the asphalt by area is under it at all). Clamping the deck to `ground + layer` at each cross-section would cure it; check the bridges the real data tags first.
-- [ ] 2026-11-08 — `kings-cross-src/web/src/main.ts` (cityLoaded): terrain, seats and the draped city cost about +200 ms of main-thread CPU on an M5 Max (tools/perf.mjs: core/city.ts 139 -> 277 ms self, core/terrain.ts ~125 ms, run to run noise included). A slow phone pays several times that. Bake `seatY` per building and the drape into kx-city.json at build time, or run `buildCity` and `buildTerrainMesh` in a Worker.
