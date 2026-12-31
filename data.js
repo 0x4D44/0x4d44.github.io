@@ -16,6 +16,17 @@
 
 window.ESSAYS = [
   {
+    slug: "bramblewick",
+    title: "Bramblewick",
+    tagline: "A cosy 3D washing, farming, and tinkering adventure built for iPad Pro. Clean up a gravy-soaked island cottage, grow magical crops, craft eight brass washing gadgets, rescue sixteen farm animals, and earn a proper cup of tea in the right mug. TypeScript, Three.js, procedural Web Audio, offline PWA.",
+    url: "https://0x4d44.github.io/bramblewick/",
+    illustration: "ill-bramblewick",
+    date: "2026-12-31T14:40:00",
+    year: 2026,
+    tag: "games",
+    real: true,
+  },
+  {
     slug: "sonnet-worker-trial",
     title: "Sonnet on the tools: two days with Sonnet 5.6 as a fleet worker",
     tagline: "A fleet of coding agents moved its well-defined work to Claude Sonnet 5.6. Six teams counted 75 tasks, and one ran a blind comparison with Opus 5.6. An excellent checker, and a fixer that needs a reviewer. Static HTML, no libraries.",
@@ -2481,7 +2492,7 @@ window.COLLECTIONS = [
       "token-predictor", "midi-observatory", "cowork"] },
   { id: "games", name: "The Games Room", icon: "ill-cards",
     blurb: "Games you play to win — cards, boards, racers, a flight sim and a rollercoaster.",
-    slugs: ["imminence", "rift-runner", "mdbridge", "mdhearts", "aotearoa-rally", "southern-cross-rally", "OxAlphaRally", "cairn-run-rally", "opus-rally", "stratego", "game-of-dracula", "lost-valley-dinosaurs", "iron-vertex", "african-star", "vector-gp", "kart-racing", "mdopenbench", "skyblitz", "bogle-castle", "brilliancy", "onu", "quixo", "quarto", "pylos", "focus",
+    slugs: ["bramblewick", "imminence", "rift-runner", "mdbridge", "mdhearts", "aotearoa-rally", "southern-cross-rally", "OxAlphaRally", "cairn-run-rally", "opus-rally", "stratego", "game-of-dracula", "lost-valley-dinosaurs", "iron-vertex", "african-star", "vector-gp", "kart-racing", "mdopenbench", "skyblitz", "bogle-castle", "brilliancy", "onu", "quixo", "quarto", "pylos", "focus",
       "salient", "estimation-whist-game", "humanity-retention", "span-of-control",
       "pigeon-protocol", "bunched",
       "coil", "japanese-wordle", "tidecall", "flight", "northern-line-1987",
