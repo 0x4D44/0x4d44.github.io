@@ -116,6 +116,9 @@ undo it.
   `almanac.css` (room for the back button) and, in `index.html`, its `<link>`, the
   description/`og:`/icon lines in place of `claude:search`, and the back-button script.
 
+- `slc256-game/` ← `github.com/0x4D44/slc256-game` (private) — one built page, Rust as WebAssembly
+  inside it. Never edit it here: change the source, `node build.mjs`, copy `out/index.html` over.
+
 **Self-bootstrapping "bundler" pages** — 20 documents (find them with
 `grep -l '__bundler/template' */index.html`) carry their whole page
 JSON-escaped inside

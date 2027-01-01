@@ -16,6 +16,17 @@
 
 window.ESSAYS = [
   {
+    slug: "slc256-game",
+    title: "Asked and Answered: the rack",
+    tagline: "Wire 1970s Norbit 2 logic blocks, pin to pin, until the rack answers to one address out of 256. Then the phone rings in the small hours: one hidden fault, a voltmeter, three spare blocks and a running clock. The first piece of a bigger game. Rust as WebAssembly, SVG and plain JS.",
+    url: "https://0x4d44.github.io/slc256-game/",
+    illustration: "ill-slc256",
+    date: "2027-01-01T01:40:00",
+    year: 2027,
+    tags: ["games", "engineering"],
+    real: true,
+  },
+  {
     slug: "bramblewick",
     title: "Bramblewick",
     tagline: "A cosy 3D washing, farming, and tinkering adventure built for iPad Pro. Clean up a gravy-soaked island cottage, grow magical crops, craft eight brass washing gadgets, rescue sixteen farm animals, and earn a proper cup of tea in the right mug. TypeScript, Three.js, procedural Web Audio, offline PWA.",
@@ -2492,7 +2503,7 @@ window.COLLECTIONS = [
       "token-predictor", "midi-observatory", "cowork"] },
   { id: "games", name: "The Games Room", icon: "ill-cards",
     blurb: "Games you play to win — cards, boards, racers, a flight sim and a rollercoaster.",
-    slugs: ["bramblewick", "imminence", "rift-runner", "mdbridge", "mdhearts", "aotearoa-rally", "southern-cross-rally", "OxAlphaRally", "cairn-run-rally", "opus-rally", "stratego", "game-of-dracula", "lost-valley-dinosaurs", "iron-vertex", "african-star", "vector-gp", "kart-racing", "mdopenbench", "skyblitz", "bogle-castle", "brilliancy", "onu", "quixo", "quarto", "pylos", "focus",
+    slugs: ["slc256-game", "bramblewick", "imminence", "rift-runner", "mdbridge", "mdhearts", "aotearoa-rally", "southern-cross-rally", "OxAlphaRally", "cairn-run-rally", "opus-rally", "stratego", "game-of-dracula", "lost-valley-dinosaurs", "iron-vertex", "african-star", "vector-gp", "kart-racing", "mdopenbench", "skyblitz", "bogle-castle", "brilliancy", "onu", "quixo", "quarto", "pylos", "focus",
       "salient", "estimation-whist-game", "humanity-retention", "span-of-control",
       "pigeon-protocol", "bunched",
       "coil", "japanese-wordle", "tidecall", "flight", "northern-line-1987",
@@ -2541,7 +2552,7 @@ window.COLLECTIONS = [
   { id: "machine", name: "The Machine Room", icon: "ill-pc",
     blurb: "Emulators, retro hardware and vanished software, brought back.",
     slugs: ["f1gp-internals", "mos-6502", "winrisk", "triangle-engine", "x86-evolution", "win2k", "world-in-640k", "picoem", "mddskimg", "mdminecraft", "mddosem", "chasing-dosbox-x", "mddosem-win16",
-      "mdrll", "lighthouse", "spectrum-analyzer", "netmeeting", "data-logger", "pigeon-protocol", "third-party-bugs", "relay-computer", "mdhwpc"] },
+      "mdrll", "lighthouse", "spectrum-analyzer", "netmeeting", "data-logger", "pigeon-protocol", "third-party-bugs", "relay-computer", "slc256-game", "mdhwpc"] },
   { id: "code", name: "Code", icon: "ill-loc",
     blurb: "Code walkthroughs, Rust and libraries.",
     slugs: ["linux-hardening", "higher-computing", "f1gp-internals", "mos-6502", "winrisk", "mdtpw", "mdmdview", "mdkloc", "readex", "ropus", "mdmcp", "nonogram",
